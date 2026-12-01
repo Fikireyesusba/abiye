@@ -11,7 +11,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - App: order page right column = one **Order progress** panel (`orders/[id]/order-progress.tsx`) replacing Update status / Courier / Assigned staff; actions `startPreparing`, `markReady`; shared stages (`delivery-stage.ts`) in orders list, order page, customer page; courier app "Being prepared" until packed; Business app phone in all stages.
 - Tests: db 20_checkout, 96_customer_emails, 99zzx_kpis, courier tests (packed before pickup), 99zzzk (+5); e2e admin, courier (55), partner (36).
 - All 44 browser suites (emails / telegram-feed updated to the new steps), unit and db tests pass.
-- ⏳ Owner: apply 0080.
+- ✅ 0080 applied in production (owner confirmed 2026-12-01).
 
 ## Grafana monitoring (requested 2026-11-27)
 
