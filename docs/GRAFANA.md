@@ -1,6 +1,8 @@
 # Grafana monitoring (Grafana Cloud, browser only)
 
-The website has a **private metrics link** — `https://abiye.site/api/metrics` — that Grafana Cloud reads every minute.
+> Use the **www** address: `abiye.site` redirects to `www.abiye.site`, and Grafana does not follow redirects ("did not return a valid response").
+
+The website has a **private metrics link** — `https://www.abiye.site/api/metrics` — that Grafana Cloud reads every minute.
 It returns **totals only** (no names, phones, emails or order contents) and only to someone who has the token.
 Until the Super Admin creates a token, the link refuses everyone.
 
@@ -16,14 +18,14 @@ The token (40 letters / digits) is shown **once** — copy it into your password
 
 ## 2. Check
 
-Open `https://abiye.site/api/metrics` in the browser — it must ask for a user name and password (401). That is correct.
+Open `https://www.abiye.site/api/metrics` in the browser — it must ask for a user name and password (401). That is correct.
 
 ## 3. Grafana Cloud
 
 1. Create a free account at grafana.com → it creates your stack (e.g. `abiye.grafana.net`).
 2. **Connections → Add new connection → "Metrics Endpoint"** → Install / Add new scrape job:
    - Scrape job name: `abiye`
-   - Scrape job URL: `https://abiye.site/api/metrics`
+   - Scrape job URL: `https://www.abiye.site/api/metrics`
    - Type of authentication: **Basic** — Username: `grafana` (anything), Password: **the token**
    - Scrape interval: **every minute**
    - **Test connection** → **Save scrape job**.
