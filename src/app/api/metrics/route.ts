@@ -13,7 +13,7 @@ function givenToken(header: string): string {
   if (header.startsWith("Bearer ")) return header.slice(7).trim();
   if (header.startsWith("Basic ")) {
     const decoded = Buffer.from(header.slice(6).trim(), "base64").toString("utf8");
-    return decoded.slice(decoded.indexOf(":") + 1);
+    return decoded.slice(decoded.indexOf(":") + 1).trim(); // a pasted token may carry a space / line break
   }
   return "";
 }
