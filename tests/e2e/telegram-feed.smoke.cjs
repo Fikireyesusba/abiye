@@ -156,8 +156,8 @@ const cron = () => fetch(`${B}/api/cron/notifications`, { headers: { authorizati
     // order steps are never sent (even if the old switch is on)
     sql(`update website_settings set value = value || '{"order_progress": true}' where key = 'telegram_feed'`);
     sql(`begin; select set_config('request.jwt.claims', json_build_object('sub', (select id from auth.users where email = '${OWNER.email}'), 'role', 'authenticated', 'aal', 'aal2')::text, true);
-         set local role authenticated; select public.admin_update_order_status((select id from orders where order_number = '${num}'), 'processing', null);
-         select public.admin_update_order_status((select id from orders where order_number = '${num}'), 'ready_for_pickup', null); commit;`);
+         set local role authenticated; select public.admin_start_preparing((select id from orders where order_number = '${num}'), auth.uid());
+         select public.admin_mark_ready((select id from orders where order_number = '${num}')); commit;`);
     await cron();
     await sleep(1500);
     check(!orderMsgs.some((t) => t.includes("ORDER READY FOR PICKUP") && t.includes(num)), "order steps are not sent");
