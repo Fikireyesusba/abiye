@@ -215,7 +215,10 @@
     "delivery_locked": "Too many wrong delivery codes. Call the office — they will check the order.",
     "account_pending": "Your account is under verification. You can order once our team has approved it — usually within one working day.",
     "handoff_locked": "Too many wrong hand-over PINs. Call the office — they will re-assign the courier.",
-    "invalid_pickup_point": "This pickup shop is not available any more. Please choose another one."
+    "invalid_pickup_point": "This pickup shop is not available any more. Please choose another one.",
+    "staff_required": "Choose who prepares this order first.",
+    "courier_required": "Assign a courier before marking the order ready.",
+    "order_not_ready": "This order is still being prepared — wait until the office marks it ready."
   },
   "header": {
     "menu": "Menu",

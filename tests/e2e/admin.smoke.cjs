@@ -189,10 +189,12 @@ async function toast(page, text) {
     "verification audit-logged with the verifier");
 
   // ---- Fulfillment + assignment + notes
+  // One progress panel: the owner starts preparing and gives it to the staff member.
   await p.goto(`${B}/admin/orders/${o1b.id}`);
-  await p.locator("select[name=assignee]").selectOption(staffId);
-  await submitIn(p, p.locator("form:has(select[name=assignee])"));
-  await toast(p, "Order assigned");
+  check((await p.locator("[data-testid=order-progress] [data-step=paid]").getAttribute("data-done")) === "true", "progress panel: Paid ticked");
+  await p.locator("[data-testid=next-step] select[name=staff]").selectOption(staffId);
+  await submitIn(p, p.locator("[data-testid=next-step] form:has(select[name=staff])"));
+  await toast(p, "Preparing");
   await p.goto(`${B}/admin/orders/${o1b.id}?tab=history`);
   await p.fill("textarea[name=body]", "Customer prefers afternoon delivery");
   await submitIn(p, p.locator("form:has(textarea[name=body])"));
@@ -216,11 +218,11 @@ async function toast(page, text) {
   await s.goto(`${B}/admin/orders/${o1b.id}`);
   check((await s.locator("text=Payment evidence").count()) === 0, "staff cannot see payment receipts");
   check((await s.locator("button:has-text('Cancel order')").count()) === 0, "staff cannot cancel orders");
-  await submitIn(s, s.locator("form:has(button:has-text('Start processing'))"));
-  await toast(s, "status updated");
-  await submitIn(s, s.locator("form:has(button:has-text('Mark out for delivery'))"));
-  await toast(s, "status updated");
-  check(sql(`select status from orders where id = '${o1b.id}'`) === "out_for_delivery", "staff moves assigned order through fulfillment");
+  check(sql(`select status || ' ' || (assigned_to = '${staffId}') from orders where id = '${o1b.id}'`) === "processing true", "the staff member prepares their assigned order");
+  check(await s.locator("button:has-text('Mark out for delivery')").count() === 0, "nobody marks a delivery “on the way” by hand");
+  await submitIn(s, s.locator("form:has(button:has-text('Packed'))"));
+  await toast(s, "Assign a courier");
+  check(sql(`select ready_at is null from orders where id = '${o1b.id}'`) === "t", "a delivery cannot be marked ready without a courier");
 
   // ---- Manager: no revenue, no bank accounts, no staff
   const mctx = await b.newContext();

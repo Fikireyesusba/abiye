@@ -63,7 +63,7 @@ export default async function CourierPage() {
             <li key={d.order_id} className="space-y-3 rounded-xl border bg-card p-4" data-testid="delivery">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-lg font-semibold">{d.order_number}</span>
-                <Badge variant={onTheWay ? "info" : "secondary"}>{onTheWay ? "On the way" : "To pick up"}</Badge>
+                <Badge variant={onTheWay ? "info" : d.ready ? "warning" : "secondary"}>{onTheWay ? "On the way" : d.ready ? "Ready — pick up" : "Being prepared"}</Badge>
                 {shop && <Badge variant="outline">Partner shop</Badge>}
               </div>
               {d.fail_reason && !onTheWay && <p className="rounded-md bg-warning/10 p-2 text-sm">Last try failed: {d.fail_reason}</p>}
@@ -73,7 +73,7 @@ export default async function CourierPage() {
                 {shop && d.partner_phone && (
                   <a href={`tel:${d.partner_phone}`} className="inline-flex items-center gap-1 text-primary"><Phone className="size-4" aria-hidden /> {d.partner_phone}</a>
                 )}
-                {!shop && d.customer_phone && (
+                {d.customer_phone && (
                   <a href={`tel:${d.customer_phone}`} className="inline-flex items-center gap-1 text-primary"><Phone className="size-4" aria-hidden /> {formatEthiopianPhone(d.customer_phone)}</a>
                 )}
                 <a href={map} target="_blank" rel="noopener noreferrer" className="flex items-start gap-1 text-primary">
@@ -85,7 +85,11 @@ export default async function CourierPage() {
               </div>
               {!onTheWay ? (
                 <div className="space-y-2">
-                  <ActionForm action={pickUp} hidden={{ orderId: d.order_id }} submitLabel="Picked up — on my way" className="[&_button]:w-full" />
+                  {d.ready ? (
+                    <ActionForm action={pickUp} hidden={{ orderId: d.order_id }} submitLabel="Picked up — on my way" className="[&_button]:w-full" />
+                  ) : (
+                    <p className="rounded-md bg-muted p-3 text-center text-sm" data-testid="being-prepared">Being prepared at the office — your app rings when it is packed and ready.</p>
+                  )}
                   <details className="text-sm">
                     <summary className="cursor-pointer text-muted-foreground">Can&apos;t take this delivery?</summary>
                     <ActionForm action={declineDelivery} hidden={{ orderId: d.order_id }} submitLabel="Decline" variant="outline" size="sm" className="mt-2 space-y-2"

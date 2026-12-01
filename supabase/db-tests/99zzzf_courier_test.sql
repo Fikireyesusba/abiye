@@ -38,6 +38,10 @@ select pg_temp.ok((select count(*) from public.notifications_outbox where event_
 select pg_temp.login(:staff2);
 select pg_temp.ok((select customer_phone is not null and address_line is not null and active from public.courier_deliveries()), 'courier sees phone and address of the assigned delivery');
 select pg_temp.throws(format($$select public.courier_deliver(%L, '0000')$$, :'oid'::uuid), 'invalid_transition', 'cannot deliver before picking up');
+select pg_temp.throws(format($$select public.courier_pick_up(%L)$$, :'oid'), 'order_not_ready', 'the courier cannot pick it up before the office marks it packed (0080)');
+reset role;
+update public.orders set ready_at = now() where id = :'oid'::uuid;  -- packed (0080)
+select pg_temp.login(:staff2);
 select public.courier_pick_up(:'oid'::uuid);
 reset role;
 select pg_temp.ok((select status::text from public.orders where id = :'oid'::uuid) = 'out_for_delivery', 'picked up → out for delivery (customer is told)');
@@ -75,6 +79,9 @@ select pg_temp.login(:manager);
 select public.admin_assign_courier(:'oid2'::uuid, :staff2);
 reset role;
 select pg_temp.login(:staff2);
+reset role;
+update public.orders set ready_at = now() where id = :'oid2'::uuid;  -- packed (0080)
+select pg_temp.login(:staff2);
 select public.courier_pick_up(:'oid2'::uuid);
 select pg_temp.throws(format($$select public.courier_fail(%L, 'x')$$, :'oid2'::uuid), 'invalid_reason', 'a reason is needed');
 select public.courier_fail(:'oid2'::uuid, 'Customer not answering');
@@ -83,6 +90,9 @@ select pg_temp.ok((select status::text = 'processing' and delivery_fail_reason =
                    where id = :'oid2'::uuid), 'could not deliver: back to preparing, reason kept');
 select pg_temp.ok((select count(*) from public.notifications_outbox where event_type = 'delivery_update' and payload ->> 'step' = 'failed' and payload ->> 'reason' = 'Customer not answering') = 1,
   'failed delivery announced with the reason');
+select pg_temp.login(:staff2);
+reset role;
+update public.orders set ready_at = now() where id = :'oid2'::uuid;  -- packed (0080)
 select pg_temp.login(:staff2);
 select public.courier_pick_up(:'oid2'::uuid);
 select count(public.courier_deliver(:'oid2'::uuid, 'zzzz')) from generate_series(1, 5);

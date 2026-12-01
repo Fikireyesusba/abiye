@@ -31,6 +31,9 @@ reset role;
 -- courier: number and customer name only (no products / prices)
 select pg_temp.login(:staff2);
 select pg_temp.ok((select customer_name = 'Test Customer' and order_number is not null from public.courier_deliveries() where order_id = :'oid'::uuid), 'courier sees the order number and the customer name');
+reset role;
+update public.orders set ready_at = now() where id = :'oid'::uuid;  -- packed (0080)
+select pg_temp.login(:staff2);
 select public.courier_pick_up(:'oid'::uuid);
 reset role;
 select pg_temp.ok(not exists (select 1 from information_schema.routines r join information_schema.parameters p on p.specific_name = r.specific_name

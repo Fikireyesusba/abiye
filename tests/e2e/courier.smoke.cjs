@@ -138,6 +138,19 @@ async function tryLogin(page, base, email, password) {
     const code = sql(`select delivery_code from orders where id = '${order.order_id}'`);
     check(/^\d{4}$/.test(code), "assigned: a 4-digit delivery code is made");
 
+    await c.goto(`${U("courier")}/courier`);
+    check(await c.locator("[data-testid=delivery]", { hasText: order.order_number }).locator("[data-testid=being-prepared]").count() === 1
+      && await c.locator("[data-testid=delivery]", { hasText: order.order_number }).locator("button:has-text('Picked up')").count() === 0,
+      "courier: “Being prepared” — no pick-up button until the office marks it packed");
+    // ---- office, one progress panel: start preparing (staff), then packed + courier → the courier can pick it up
+    await m.goto(`${U("ocs")}/admin/orders/${order.order_id}`);
+    await m.locator("[data-testid=next-step] button:has-text('Start preparing')").click();
+    await toast(m, "Preparing");
+    await m.locator("[data-testid=next-step] button:has-text('Packed')").click();
+    await toast(m, "Marked ready");
+    check(sql(`select (ready_at is not null) || ' ' || (assigned_to is not null) || ' ' || status from orders where id = '${order.order_id}'`) === "true true processing",
+      "order page: Start preparing → Packed — hand to courier (staff and courier recorded)");
+
     // ---- courier: sees it, picks it up
     await c.goto(`${U("courier")}/courier`);
     const card = c.locator("[data-testid=delivery]", { hasText: order.order_number });
@@ -229,9 +242,9 @@ async function tryLogin(page, base, email, password) {
     await c.goto(`${U("courier")}/courier/earnings`);
     check((await c.locator("main").innerText()).includes("CASH-001"), "courier sees the payment (with the reference)");
     check(sql(`select string_agg(payload->>'step', ',' order by id) from notifications_outbox where event_type = 'delivery_update' and payload->>'order_id' = '${order.order_id}'`)
-      === "open,assigned,picked_up,delivered", "every step announced in the orders & payments Telegram group");
+      === "open,assigned,ready,picked_up,delivered", "every step announced in the orders & payments Telegram group");
     await m.goto(`${U("ocs")}/admin/orders/${order.order_id}`);
-    check((await m.locator("[data-testid=courier-panel]").innerText()).includes("customer's code checked"), "admin order page: courier, times and delivery confirmed");
+    check((await m.locator("[data-testid=order-progress]").innerText()).includes("Delivered (customer's PIN)"), "admin order page: every step ticked in one progress panel");
 
     // ---- change password page (staff / admin / courier): email + current password + code + new password twice
     const sp = await fresh();

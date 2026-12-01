@@ -43,8 +43,11 @@ select pg_temp.ok(:'ccode' ~ '^\d{4}$' and :'scode' ~ '^\d{4}$' and :'ccode' <> 
 
 -- Courier: sees the shop (not the customer), picks up; cannot "deliver" a shop order
 select pg_temp.login(:staff2);
-select pg_temp.ok((select partner_shop = 'Hawassa Corner' and customer_name = 'Test Customer' and customer_phone is null and handoff_code is null from public.courier_deliveries() where order_id = :'oid'::uuid),
-  'courier sees the partner shop and the customer name only');
+select pg_temp.ok((select partner_shop = 'Hawassa Corner' and customer_name = 'Test Customer' and customer_phone is not null and handoff_code is null from public.courier_deliveries() where order_id = :'oid'::uuid),
+  'courier sees the partner shop and the customer name and phone (no products)');
+reset role;
+update public.orders set ready_at = now() where id = :'oid'::uuid;  -- packed (0080)
+select pg_temp.login(:staff2);
 select public.courier_pick_up(:'oid'::uuid);
 select pg_temp.ok((select handoff_code = :'ccode' from public.courier_deliveries() where order_id = :'oid'::uuid), 'courier sees their hand-over PIN once on the way');
 select pg_temp.throws(format($$select public.courier_deliver(%L, %L)$$, :'oid', :'pin'), 'invalid_transition', 'shop orders are not delivered to the door');
@@ -52,8 +55,8 @@ reset role;
 
 -- Shop: incoming, enters the courier's PIN (wrong, then right)
 select pg_temp.login(:staff);
-select pg_temp.ok((select stage = 'incoming' and shop_code = :'scode' and customer_name = 'Test Customer' and customer_phone is null from public.partner_orders() where order_id = :'oid'::uuid),
-  'Business app: incoming order (customer name, no phone) with the shop PIN to give the courier');
+select pg_temp.ok((select stage = 'incoming' and shop_code = :'scode' and customer_name = 'Test Customer' and customer_phone is not null from public.partner_orders() where order_id = :'oid'::uuid),
+  'Business app: incoming order (customer name and phone) with the shop PIN to give the courier');
 select pg_temp.ok(not public.partner_receive(:'oid'::uuid, '0000') or :'ccode' = '0000', 'wrong courier PIN refused');
 select pg_temp.ok(public.partner_receive(:'oid'::uuid, :'ccode'), 'shop enters the courier''s PIN');
 select pg_temp.throws(format($$select public.partner_hand_over(%L, %L)$$, :'oid', :'pin'), 'invalid_transition', 'not at the shop until the courier enters the shop PIN too');
@@ -124,6 +127,9 @@ select pg_temp.login(:manager);
 select public.admin_assign_courier(:'oid2'::uuid, :staff2);
 reset role;
 select handoff_shop_code as scode2 from public.orders where id = :'oid2'::uuid \gset
+select pg_temp.login(:staff2);
+reset role;
+update public.orders set ready_at = now() where id = :'oid2'::uuid;  -- packed (0080)
 select pg_temp.login(:staff2);
 select public.courier_pick_up(:'oid2'::uuid);
 select public.courier_handoff(:'oid2'::uuid, lpad(((:'scode2'::int + n) % 10000)::text, 4, '0')) from generate_series(1, 5) n;

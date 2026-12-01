@@ -52,6 +52,43 @@ export async function updateOrderStatus(_prev: ActionResult | null, fd: FormData
   return ok("Order status updated.");
 }
 
+/** Step 2: a staff member starts preparing the paid order. */
+export async function startPreparing(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  const ctx = await requirePermission("orders.manage", "orders.update_fulfillment");
+  const parsed = z.object({ orderId: guid, staff: z.union([guid, z.literal("")]) }).safeParse(formObject(fd));
+  if (!parsed.success) return fail("Invalid request.");
+  const staff = parsed.data.staff || ctx.userId;
+  const { error } = await (await createSupabaseServerClient()).rpc("admin_start_preparing", { p_order_id: parsed.data.orderId, p_staff: staff });
+  if (error) {
+    if (error.message === "invalid_assignee") return fail("Choose an active staff member (not a courier or partner shop).");
+    if (error.message === "invalid_transition") return fail("Only a paid order waiting to be prepared can be started.");
+    return dbError(error);
+  }
+  dispatchSoon();
+  revalidatePath(`/admin/orders/${parsed.data.orderId}`);
+  revalidatePath("/admin/orders");
+  return ok("Preparing — the order is assigned.");
+}
+
+/** Step 3: packed. Delivery / partner shop: a courier is required (it rings in their app); our shop: ready for the customer. */
+export async function markReady(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  await requirePermission("orders.manage", "orders.update_fulfillment");
+  const parsed = z.object({ orderId: guid, courier: z.union([guid, z.literal("")]).default("") }).safeParse(formObject(fd));
+  if (!parsed.success) return fail("Invalid request.");
+  const { error } = await (await createSupabaseServerClient()).rpc("admin_mark_ready", {
+    p_order_id: parsed.data.orderId, p_courier: (parsed.data.courier || null) as unknown as string,
+  });
+  if (error) {
+    if (error.message === "invalid_assignee") return fail("Choose an active courier.");
+    if (error.message === "invalid_transition") return fail("Only an order being prepared can be marked ready.");
+    return dbError(error);
+  }
+  dispatchSoon();
+  revalidatePath(`/admin/orders/${parsed.data.orderId}`);
+  revalidatePath("/admin/orders");
+  return ok("Marked ready — for delivery orders the courier's app rings to pick it up.");
+}
+
 export async function assignOrder(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
   await requirePermission("orders.manage");
   const parsed = z.object({ orderId: guid, assignee: z.union([guid, z.literal("")]) }).safeParse(formObject(fd));

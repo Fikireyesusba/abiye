@@ -35,6 +35,9 @@ const ADMIN_MESSAGES: Record<string, string> = {
   invalid_amount: "Check the amount (the discount must be lower than the total).",
   invalid_reason: "Please give a reason (5–300 characters).",
   promo_in_use: "This promotion was used (or an order waiting for payment has it). Revoke it instead — it stays in the records.",
+  staff_required: "Choose who prepares this order first.",
+  courier_required: "Assign a courier before marking the order ready — delivery and partner-shop orders always go with a courier.",
+  order_not_ready: "The order is not packed yet.",
   promo_has_customers: "This code is given to customers. Remove it from each customer first.",
 };
 

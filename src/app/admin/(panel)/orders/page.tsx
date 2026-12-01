@@ -1,3 +1,4 @@
+import { deliveryStage } from "@/lib/orders/delivery-stage";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Download, FileSpreadsheet } from "lucide-react";
@@ -32,7 +33,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
   const supabase = await createSupabaseServerClient();
   let query = supabase
     .from("orders")
-    .select("id, order_number, customer_name, customer_phone, fulfillment_method, city, total_etb, status, payment_status, created_at, assigned_to, channel", { count: "exact" })
+    .select("id, order_number, customer_name, customer_phone, fulfillment_method, city, total_etb, status, payment_status, created_at, assigned_to, channel, courier_id, partner_snapshot, ready_at", { count: "exact" })
     .order("created_at", { ascending: false })
     .range((page - 1) * PAGE, page * PAGE - 1);
   // Searching by number / phone also finds unpaid checkouts (e.g. a customer calling about one).
@@ -96,7 +97,8 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
             </Td>
             <Td>{o.channel === "in_store" ? "Sold at the shop" : o.fulfillment_method === "pickup" ? "Pickup" : `Delivery · ${o.city}`}</Td>
             <Td className="tabular-nums">{formatETB(toSantim(o.total_etb))}</Td>
-            <Td><StatusBadge kind="order" status={o.status} /></Td>
+            <Td><StatusBadge kind="order" status={o.status} />
+              {(() => { const st = deliveryStage({ ...o, partner_snapshot: o.partner_snapshot as { name?: string } | null }); return st ? <span className="block text-xs text-muted-foreground" data-testid="list-stage">{st.en}</span> : null; })()}</Td>
             <Td><StatusBadge kind="payment" status={o.payment_status} /></Td>
             <Td className="text-xs text-muted-foreground">{formatDateTime(o.created_at, "en")}</Td>
           </tr>

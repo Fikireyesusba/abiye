@@ -51,6 +51,8 @@ const ACTION_LABELS: Record<string, string> = {
   delivery_failed: "Courier could not deliver",
   delivery_code_locked: "Delivery code locked (5 wrong tries)",
   pin_wrong: "Wrong PIN entered",
+  order_preparing: "Started preparing (staff assigned)",
+  order_ready: "Order packed / ready",
   grafana_alerts_set: "Grafana monitoring alerts switched",
   vehicle_added: "Vehicle added",
   vehicle_updated: "Vehicle changed",

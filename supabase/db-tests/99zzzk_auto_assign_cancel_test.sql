@@ -61,6 +61,9 @@ select pg_temp.login(:manager);
 select pg_temp.throws(format($$select public.admin_update_order_status(%L, 'out_for_delivery')$$, :'o1'), 'invalid_transition', 'office cannot mark a courier order "on the way" (the courier does)');
 reset role;
 select pg_temp.login(:staff2);
+reset role;
+update public.orders set ready_at = now() where id = :'o1'::uuid;  -- packed (0080)
+select pg_temp.login(:staff2);
 select public.courier_pick_up(:'o1'::uuid);
 reset role;
 select pg_temp.login(:manager);
@@ -91,6 +94,9 @@ select courier_id as c3 from public.orders where id = :'o3'::uuid \gset
 select pg_temp.ok(:'c3' <> '', 'partner shop order: courier assigned when paid');
 select handoff_courier_code as cc, handoff_shop_code as sc from public.orders where id = :'o3'::uuid \gset
 select pg_temp.login(:'c3');
+reset role;
+update public.orders set ready_at = now() where id = :'o3'::uuid;  -- packed (0080)
+select pg_temp.login(:'c3');
 select public.courier_pick_up(:'o3'::uuid);
 select public.courier_handoff(:'o3'::uuid, :'sc');
 reset role;
@@ -111,5 +117,27 @@ reset role;
 -- auto-assign switch (Super Admin)
 select pg_temp.login(:manager);
 select pg_temp.throws($$select public.admin_set_auto_assign(false)$$, 'forbidden', 'only the Super Admin switches auto-assign');
+reset role;
+-- 0080: one flow — Paid → Start preparing (staff) → Packed + courier (rings) → courier picks up
+set role service_role;
+create temp table t_o9 as select public.create_order_for_user(:customer, pg_temp.order_payload(gen_random_uuid(),
+  jsonb_build_array(jsonb_build_object('type', 'product', 'product_id', '20000000-0000-0000-0000-000000000007', 'quantity', 1)), 'delivery')) as r;
+reset role;
+select r ->> 'order_id' as o9 from t_o9 \gset
+update public.orders set status = 'confirmed', payment_status = 'verified', payment_verified_at = now() where id = :'o9'::uuid;
+select pg_temp.login(:manager);
+select pg_temp.throws(format($$select public.admin_update_order_status(%L, 'processing')$$, :'o9'), 'staff_required', 'preparing needs a staff member');
+select pg_temp.throws(format($$select public.admin_start_preparing(%L, %L)$$, :'o9', :staff2), 'invalid_assignee', 'a courier cannot be the one preparing');
+select public.admin_start_preparing(:'o9'::uuid, :manager);
+select public.admin_mark_ready(:'o9'::uuid, :staff2);
+reset role;
+select pg_temp.ok((select status = 'processing' and assigned_to = :manager and courier_id = :staff2 and ready_at is not null from public.orders where id = :'o9'::uuid)
+                  and (select count(*) from public.courier_notifications where order_id = :'o9'::uuid and kind = 'assigned' and title like 'Ready for pickup%') = 1,
+  'packed: staff and courier recorded, the courier app rings "Ready for pickup"');
+select pg_temp.login(:staff2);
+select pg_temp.ok((select ready and customer_phone is not null from public.courier_deliveries() where order_id = :'o9'::uuid), 'courier: ready to pick up, with the customer''s phone');
+reset role;
+select pg_temp.login(:manager);
+select pg_temp.throws(format($$select public.admin_mark_ready(%L, %L)$$, :'o9', :staff2), 'invalid_transition', 'cannot mark ready twice');
 reset role;
 rollback;

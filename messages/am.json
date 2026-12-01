@@ -215,7 +215,10 @@
     "delivery_locked": "Too many wrong delivery codes. Call the office — they will check the order.",
     "account_pending": "Your account is under verification. You can order once our team has approved it — usually within one working day.",
     "handoff_locked": "በጣም ብዙ የተሳሳቱ የማስረከቢያ ፒኖች። ቢሮውን ይደውሉ።",
-    "invalid_pickup_point": "ይህ የመውሰጃ ሱቅ አሁን አይገኝም። እባክዎ ሌላ ይምረጡ።"
+    "invalid_pickup_point": "ይህ የመውሰጃ ሱቅ አሁን አይገኝም። እባክዎ ሌላ ይምረጡ።",
+    "staff_required": "መጀመሪያ ትዕዛዙን የሚያዘጋጀውን ይምረጡ።",
+    "courier_required": "ትዕዛዙን ዝግጁ ከማድረግዎ በፊት መልእክተኛ ይመድቡ።",
+    "order_not_ready": "ትዕዛዙ ገና እየተዘጋጀ ነው።"
   },
   "header": {
     "menu": "ማውጫ",

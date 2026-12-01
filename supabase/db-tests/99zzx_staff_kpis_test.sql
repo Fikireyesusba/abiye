@@ -12,8 +12,8 @@ select pg_temp.ok(not exists (select 1 from public.notifications_outbox where ch
   'no customer message before the payment is accepted');
 select pg_temp.login(:manager);
 select public.admin_review_payment((select id from public.payment_submissions where order_id = (select id from t_o)), 'verified');
-select public.admin_update_order_status((select id from t_o), 'processing');
-select public.admin_update_order_status((select id from t_o), 'ready_for_pickup');
+select public.admin_start_preparing((select id from t_o), :manager);
+select public.admin_mark_ready((select id from t_o));
 select public.admin_update_order_status((select id from t_o), 'completed');
 reset role;
 select pg_temp.ok(exists (select 1 from public.notifications_outbox where channel = 'email' and event_type = 'customer_order_confirmed' and payload ->> 'order_id' = (select id::text from t_o)),

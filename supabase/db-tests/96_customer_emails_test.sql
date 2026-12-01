@@ -37,9 +37,17 @@ select public.submit_payment(jsonb_build_object('order_id', (select id from t_o)
 reset role;
 select pg_temp.login(:manager);
 select public.admin_review_payment((select id from public.payment_submissions where order_id = (select id from t_o) and status = 'pending'), 'verified');
-select public.admin_update_order_status((select id from t_o), 'processing');
-select public.admin_update_order_status((select id from t_o), 'out_for_delivery');
-select public.admin_update_order_status((select id from t_o), 'completed');
+-- 0080: delivery orders go Preparing → Ready (courier) → courier app (pick up, customer PIN)
+select public.admin_start_preparing((select id from t_o), :manager);
+reset role;
+update public.profiles set role_id = (select id from public.admin_roles where key = 'courier') where id = :staff2;
+select pg_temp.login(:manager);
+select public.admin_mark_ready((select id from t_o), :staff2);
+reset role;
+select id as eo, delivery_code as epin from public.orders where id = (select id from t_o) \gset
+select pg_temp.login(:staff2);
+select public.courier_pick_up(:'eo'::uuid);
+select public.courier_deliver(:'eo'::uuid, :'epin');
 reset role;
 select pg_temp.ok(pg_temp.emails('customer_order_confirmed') = 1, 'payment verified: confirmation email');
 select pg_temp.ok((select payload::text not like '%@%' and recipient_user_id = :customer from public.notifications_outbox where channel = 'email' and event_type = 'customer_order_confirmed'),

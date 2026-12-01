@@ -180,7 +180,7 @@ const titleCase = (s: string) => s.replaceAll("_", " ").replace(/^./, (c) => c.t
 
 const DELIVERY_STEP: Record<string, string> = {
   assigned: "Assigned to a courier", picked_up: "Picked up — on the way", delivered: "Delivered (code checked)",
-  failed: "Could not deliver", code_locked: "Delivery code locked (5 wrong tries)", declined: "Declined by the courier", open: "No courier free — open for couriers of the city", cancelled: "Cancelled by the office (courier / shop told)", at_shop: "At the partner shop (PINs checked)", collected: "Collected at the partner shop", handoff_locked: "Shop hand-over locked (5 wrong PINs)",
+  failed: "Could not deliver", code_locked: "Delivery code locked (5 wrong tries)", declined: "Declined by the courier", ready: "Packed — ready for the courier", open: "No courier free — open for couriers of the city", cancelled: "Cancelled by the office (courier / shop told)", at_shop: "At the partner shop (PINs checked)", collected: "Collected at the partner shop", handoff_locked: "Shop hand-over locked (5 wrong PINs)",
 };
 const PROMO_CHANGE: Record<string, string> = {
   created: "Created", changed: "Changed", switched_on: "Switched on", switched_off: "Switched off", revoked: "Revoked",

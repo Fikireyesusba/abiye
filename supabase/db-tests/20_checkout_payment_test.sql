@@ -162,10 +162,15 @@ select pg_temp.login(:staff);
 select pg_temp.ok((select count(*) from public.orders) = 1, 'staff see only their assigned order');
 select pg_temp.ok((select count(*) from public.order_items) = 2, 'staff see items of their assigned order only');
 select pg_temp.ok((select count(*) from public.payment_submissions) = 0, 'staff cannot see payment receipts');
-select public.admin_update_order_status((select id from public.orders limit 1), 'processing', 'Packing');
-select public.admin_update_order_status((select id from public.orders limit 1), 'out_for_delivery');
+select pg_temp.throws(format($$select public.admin_start_preparing(%L, %L)$$, (select id from public.orders limit 1), :manager),
+  'staff_required', 'staff can only start preparing an order themselves');
+select public.admin_start_preparing((select id from public.orders limit 1), :staff);
+select pg_temp.throws(format($$select public.admin_update_order_status(%L, 'out_for_delivery')$$, (select id from public.orders limit 1)),
+  'invalid_transition', 'nobody marks a delivery "on the way" by hand (the courier app does)');
+select pg_temp.throws(format($$select public.admin_mark_ready(%L)$$, (select id from public.orders limit 1)),
+  'courier_required', 'a delivery order cannot be ready without a courier');
 select pg_temp.throws(format($$select public.admin_update_order_status(%L, 'cancelled', 'x')$$,
-  (select id from public.orders limit 1)), 'forbidden', 'staff cannot cancel an order on its way (only the office: orders.manage)');
+  (select id from public.orders limit 1)), 'forbidden', 'staff cannot cancel (only the office: orders.manage)');
 insert into public.order_notes (order_id, body) select id, 'Customer asked for evening delivery' from public.orders limit 1;
 select pg_temp.ok((select count(*) from public.order_notes) = 1, 'staff can add internal notes to assigned order');
 reset role;

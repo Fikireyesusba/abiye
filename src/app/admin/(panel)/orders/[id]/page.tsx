@@ -4,14 +4,11 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { ActionForm } from "@/components/admin/action-form";
 import { ReceiptPreview } from "@/components/admin/receipt-preview";
-import { PageHeader, Panel, SubTabs, fieldClass, pickTab } from "@/components/admin/ui";
+import { PageHeader, Panel, SubTabs, pickTab } from "@/components/admin/ui";
 import { StatusBadge } from "@/components/status/status-badge";
 import { Textarea } from "@/components/ui/textarea";
-import { nextStatuses, type OrderStatus } from "@/lib/admin/order-flow";
-import { appRun, deliveryStage, type StageInput } from "@/lib/orders/delivery-stage";
-import { addOrderNote, assignCourier, assignOrder, reviewPayment, updateOrderStatus } from "@/lib/admin/order-actions";
-import { UserIdLink } from "@/components/admin/user-id";
-import { memberIds } from "@/lib/admin/member-ids";
+import { addOrderNote, reviewPayment } from "@/lib/admin/order-actions";
+import { OrderProgress } from "./order-progress";
 import { requirePermission } from "@/lib/auth/guards";
 import { formatDateTime } from "@/lib/datetime";
 import { formatETB, toSantim } from "@/lib/money";
@@ -21,10 +18,6 @@ import { formatEthiopianPhone } from "@/lib/validation/phone";
 
 export const metadata: Metadata = { title: "Order" };
 const etb = (n: number) => formatETB(toSantim(n));
-const STATUS_LABEL: Record<string, string> = {
-  processing: "Start processing", ready_for_pickup: "Mark ready for pickup", out_for_delivery: "Mark out for delivery",
-  completed: "Mark completed", cancelled: "Cancel order",
-};
 
 export default async function OrderDetailPage({ params, searchParams }: PageProps<"/admin/orders/[id]">) {
   const ctx = await requirePermission("orders.view_all", "orders.view_assigned");
@@ -40,30 +33,32 @@ export default async function OrderDetailPage({ params, searchParams }: PageProp
   if (!order) notFound(); // RLS: also not found when not visible to this role
 
   const can = (p: Parameters<typeof ctx.permissions.has>[0]) => ctx.permissions.has(p);
-  const [{ data: submissions }, { data: staff }, { data: couriers }] = await Promise.all([
+  const delivery = order.fulfillment_method === "delivery" || !!order.partner_shop_id;
+  const [{ data: submissions }, { data: staff }, { data: courierRows }, { data: people }] = await Promise.all([
     can("payments.view")
       ? supabase.from("payment_submissions").select("*").eq("order_id", id).order("submitted_at", { ascending: false })
       : Promise.resolve({ data: [] as never[] }),
     can("orders.manage")
-      ? supabase.from("profiles").select("id, full_name, is_active").eq("is_active", true).order("full_name")
-      : Promise.resolve({ data: [] as { id: string; full_name: string; is_active: boolean }[] }),
-    can("orders.manage") && order.fulfillment_method === "delivery"
-      ? supabase.from("profiles").select("id, full_name, role:admin_roles!inner(key)").eq("is_active", true).eq("admin_roles.key", "courier").order("full_name")
-      : Promise.resolve({ data: [] as { id: string; full_name: string }[] }),
+      ? supabase.from("profiles").select("id, full_name, is_active, role:admin_roles(key)").eq("is_active", true).order("full_name")
+      : Promise.resolve({ data: [] as { id: string; full_name: string; is_active: boolean; role: { key: string } | null }[] }),
+    can("orders.manage") && delivery ? supabase.rpc("admin_couriers") : Promise.resolve({ data: [] }),
+    // Names of the staff member and the courier on this order (visible to anyone who can see the order).
+    supabase.from("profiles").select("id, full_name").in("id", [order.assigned_to, order.courier_id].filter((x): x is string => !!x)),
   ]);
-  const courierIds = await memberIds([...(couriers ?? []).map((c) => c.id), ...(order.courier_id ? [order.courier_id] : [])]);
+  const couriers = (courierRows ?? []).filter((c) => c.is_active).map((c) => ({
+    id: c.id, full_name: c.full_name, on_duty: c.on_duty, active: Number(c.active_deliveries),
+    for_city: c.on_duty && !!order.delivery_zone_id && (c.zone_ids ?? []).includes(order.delivery_zone_id),
+  }));
+  const names = new Map([...(people ?? []), ...(staff ?? [])].map((p) => [p.id, p.full_name] as [string, string]));
+  const preparers = (staff ?? []).filter((p) => !["courier", "partner"].includes((p.role as { key?: string } | null)?.key ?? ""));
+  const pendingPayment = (submissions ?? []).find((x) => x.status === "pending");
   const signed = await Promise.all(
     (submissions ?? []).map(async (s) => (await supabase.storage.from("payment-receipts").createSignedUrl(s.receipt_path, 300)).data?.signedUrl ?? null),
   );
 
   const history = [...order.history].sort((a, b) => a.created_at.localeCompare(b.created_at));
   const notes = [...order.notes].sort((a, b) => a.created_at.localeCompare(b.created_at));
-  const staffName = new Map((staff ?? []).map((s) => [s.id, s.full_name]));
-  const runByApps = appRun(order as StageInput);
-  const stage = deliveryStage(order as StageInput);
-  const transitions = nextStatuses(order.status as OrderStatus, order.fulfillment_method, runByApps).filter(
-    (s) => s !== "cancelled" || can("orders.manage"),
-  );
+  const staffName = names;
   const canFulfil = can("orders.manage") || can("orders.update_fulfillment");
   const bank = order.bank_snapshot as Record<string, string | null>;
 
@@ -86,7 +81,7 @@ export default async function OrderDetailPage({ params, searchParams }: PageProp
         description={`Placed ${formatDateTime(order.created_at, "en")}`}
         actions={
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-            <span className="flex items-center gap-1.5">Order <StatusBadge kind="order" status={order.status} />{stage && <span className="text-sm text-muted-foreground" data-testid="delivery-stage">{stage.en}</span>}</span>
+            <span className="flex items-center gap-1.5">Order <StatusBadge kind="order" status={order.status} /></span>
             <span className="flex items-center gap-1.5">Payment <StatusBadge kind="payment" status={order.payment_status} /></span>
           </div>
         }
@@ -173,25 +168,8 @@ export default async function OrderDetailPage({ params, searchParams }: PageProp
         </div>
 
         <div className="space-y-6">
-          {canFulfil && transitions.length > 0 && (
-            <Panel title="Update status">
-              <div className="space-y-3">
-                {runByApps && ["confirmed", "processing", "out_for_delivery", "ready_for_pickup"].includes(order.status) && (
-                  <p className="text-xs text-muted-foreground" data-testid="app-run-note">“On the way”, “at the shop” and “completed” are set by the courier and Business apps (PINs). You can re-assign, take it back or cancel — the courier and the shop see it at once.</p>
-                )}
-                {transitions.filter((s) => s !== "cancelled").map((s) => (
-                  <ActionForm key={s} action={updateOrderStatus} hidden={{ orderId: order.id, status: s }} submitLabel={STATUS_LABEL[s] ?? s} className="[&_button]:w-full" />
-                ))}
-                {transitions.includes("cancelled") && (
-                  <ActionForm action={updateOrderStatus} hidden={{ orderId: order.id, status: "cancelled" }} submitLabel="Cancel order"
-                    variant="destructive" confirm={order.payment_status === "verified" ? "This order is PAID. Cancelling requires a manual refund. Continue?" : "Cancel this order and release its stock?"}
-                    className={`${transitions.length > 1 ? "border-t pt-3" : ""} [&_button]:w-full`}>
-                    <Textarea name="note" required rows={2} maxLength={1000} placeholder="Reason for cancelling" aria-label="Cancellation reason" />
-                  </ActionForm>
-                )}
-              </div>
-            </Panel>
-          )}
+          <OrderProgress order={order} staff={preparers} couriers={couriers} names={names} canFulfil={canFulfil} canManage={can("orders.manage")}
+            me={ctx.userId} pendingPaymentId={can("payments.verify") ? pendingPayment?.id ?? null : null} />
 
           <Panel title="Customer">
             <dl className="space-y-2 text-sm">
@@ -204,49 +182,6 @@ export default async function OrderDetailPage({ params, searchParams }: PageProp
             </dl>
           </Panel>
 
-          {(order.fulfillment_method === "delivery" || order.partner_shop_id) && (can("orders.manage") || order.courier_id) && (
-            <Panel title="Courier">
-              <div className="space-y-3 text-sm" data-testid="courier-panel">
-                {order.courier_id ? (
-                  <dl className="space-y-1">
-                    <div className="flex gap-2"><dt className="text-muted-foreground">Courier (User ID)</dt><dd><UserIdLink id={courierIds.get(order.courier_id)} /></dd></div>
-                    {order.courier_assigned_at && <div className="flex gap-2"><dt className="text-muted-foreground">Assigned</dt><dd>{formatDateTime(order.courier_assigned_at, "en")}</dd></div>}
-                    {order.picked_up_at && <div className="flex gap-2"><dt className="text-muted-foreground">Picked up</dt><dd>{formatDateTime(order.picked_up_at, "en")}</dd></div>}
-                    {order.partner_shop_id && (
-                      <div className="flex gap-2"><dt className="text-muted-foreground">Hand-over</dt><dd data-testid="handoff-status">
-                        {order.at_shop_at ? `at the shop since ${formatDateTime(order.at_shop_at, "en")} (PINs checked both ways)`
-                          : `courier PIN ${order.handoff_shop_at ? "✓" : "…"} · shop PIN ${order.handoff_courier_at ? "✓" : "…"}`}
-                        {order.handoff_tries >= 5 && !order.at_shop_at && <span className="block text-destructive">Locked after 5 wrong PINs — re-assign the same courier to unlock.</span>}
-                      </dd></div>
-                    )}
-                    {order.delivered_at && <div className="flex gap-2"><dt className="text-muted-foreground">{order.partner_shop_id ? "Collected" : "Delivered"}</dt><dd>{formatDateTime(order.delivered_at, "en")} (customer&apos;s code checked)</dd></div>}
-                    {order.delivery_fail_reason && !order.delivered_at && <div className="flex gap-2 text-destructive"><dt>Last try failed</dt><dd>{order.delivery_fail_reason} ({order.delivery_attempts}×)</dd></div>}
-                    {order.delivery_code_tries >= 5 && !order.delivered_at && <p className="text-destructive">Delivery code locked after 5 wrong tries — re-assign the courier to unlock it.</p>}
-                  </dl>
-                ) : <p className="text-muted-foreground">No courier yet.</p>}
-                {can("orders.manage") && ["confirmed", "processing", "out_for_delivery"].includes(order.status) && (
-                  <ActionForm action={assignCourier} hidden={{ orderId: order.id }} submitLabel={order.courier_id ? "Change courier" : "Assign courier"} variant="outline" size="sm">
-                    <select name="courier" defaultValue={order.courier_id ?? ""} className={fieldClass} aria-label="Courier">
-                      <option value="">{order.courier_id ? "Remove courier" : "Choose a courier…"}</option>
-                      {(couriers ?? []).map((c) => <option key={c.id} value={c.id}>{c.full_name} · {courierIds.get(c.id) ?? ""}</option>)}
-                    </select>
-                  </ActionForm>
-                )}
-                {can("orders.manage") && (couriers ?? []).length === 0 && <p className="text-xs text-muted-foreground">Add couriers under Staff (permission set “Courier”).</p>}
-              </div>
-            </Panel>
-          )}
-
-          {can("orders.manage") && (
-            <Panel title="Assigned staff">
-              <ActionForm action={assignOrder} hidden={{ orderId: order.id }} submitLabel="Save assignment" variant="outline" size="sm">
-                <select name="assignee" defaultValue={order.assigned_to ?? ""} className={fieldClass} aria-label="Assign to">
-                  <option value="">Unassigned</option>
-                  {(staff ?? []).map((s) => <option key={s.id} value={s.id}>{s.full_name}</option>)}
-                </select>
-              </ActionForm>
-            </Panel>
-          )}
         </div>
       </div>
     </>

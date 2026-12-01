@@ -60,7 +60,8 @@ export default async function BusinessOrdersPage() {
               <span className="font-mono text-lg font-semibold">{r.order_number}</span>
               <Badge variant="info">On the way</Badge>
             </div>
-            <p className="text-sm">Customer: <span className="font-medium">{r.customer_name}</span></p>
+            <p className="text-sm">Customer: <span className="font-medium">{r.customer_name}</span>
+              {r.customer_phone && <> · <a href={`tel:${r.customer_phone}`} className="inline-flex items-center gap-1 text-primary"><Phone className="size-3.5" aria-hidden />{formatEthiopianPhone(r.customer_phone)}</a></>}</p>
             {r.courier_name && (
               <p className="text-sm">Courier: <span className="font-medium">{r.courier_name}</span>
                 {r.courier_phone && <> · <a href={`tel:${r.courier_phone}`} className="inline-flex items-center gap-1 text-primary"><Phone className="size-3.5" aria-hidden />{formatEthiopianPhone(r.courier_phone)}</a></>}</p>
@@ -113,6 +114,7 @@ export default async function BusinessOrdersPage() {
               <li key={r.order_id} className="flex flex-wrap items-center gap-2 px-4 py-2" data-testid="expected-order">
                 <span className="font-mono">{r.order_number}</span>
                 <span>{r.customer_name}</span>
+                {r.customer_phone && <a href={`tel:${r.customer_phone}`} className="text-xs text-primary">{formatEthiopianPhone(r.customer_phone)}</a>}
                 <span className="text-xs text-muted-foreground">{r.courier_name ? `courier ${r.courier_name}` : "no courier yet"}</span>
               </li>
             ))}

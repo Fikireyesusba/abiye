@@ -135,6 +135,15 @@ const ZONE = "40000000-0000-0000-0000-000000000001";
     await biz.goto(`${U("business")}/business`);
     check((await biz.locator("[data-testid=expected-order]", { hasText: orderNo }).count()) === 1, "Business app: order listed as coming soon");
 
+    // ---- office, one progress panel: start preparing (staff), then packed + courier → the courier can pick it up
+    await m.goto(`${U("ocs")}/admin/orders/${orderId}`);
+    await m.locator("[data-testid=next-step] button:has-text('Start preparing')").click();
+    await toast(m, "Preparing");
+    await m.locator("[data-testid=next-step] button:has-text('Packed')").click();
+    await toast(m, "Marked ready");
+    check(sql(`select (ready_at is not null) || ' ' || (assigned_to is not null) || ' ' || status from orders where id = '${orderId}'`) === "true true processing",
+      "partner order: Start preparing → Packed — hand to courier");
+
     // ---- Courier: picks up, sees the shop (not the customer)
     const c = await fresh(true);
     await adminLogin(c, U("courier"), courier.email, "PartnerE2E2026x", "/courier");
@@ -199,14 +208,14 @@ const ZONE = "40000000-0000-0000-0000-000000000001";
       `${U("ops")}/admin/exports/download?kind=partner_orders&from=2026-01-01&to=2030-12-31&shop=${shopId}`);
     check(xl.startsWith("200 application/vnd.openxmlformats"), "Super Admin downloads the partner shop orders Excel");
     await o.goto(`${U("ops")}/admin/orders/${orderId}`);
-    check((await o.locator("[data-testid=handoff-status]").innerText()).includes("PINs checked both ways"), "admin order page: hand-over status");
+    check((await o.locator("[data-testid=order-progress]").innerText()).includes("PINs checked both ways"), "admin order page: hand-over status in the progress panel");
     await o.goto(`${U("ops")}/admin/delivery-monitor?tab=log&app=business`);
     const log = await o.locator("main").innerText();
     check(log.includes("Wrong PIN entered") && log.includes(orderNo) && log.includes("hand-over PIN"), "Delivery monitor: the Business app's wrong PIN is in the app log");
     await o.goto(`${U("ops")}/admin/delivery-monitor?tab=people`);
     check((await o.locator("[data-testid=monitor-person]", { hasText: `Shop Clerk ${RUN}` }).innerText()).includes(shopName), "Delivery monitor: shop staff with their shop and last activity");
     check(sql(`select string_agg(payload->>'step', ',' order by id) from notifications_outbox where event_type = 'delivery_update' and payload->>'order_id' = '${orderId}'`)
-      === "open,assigned,picked_up,at_shop,collected", "every step announced in the orders & payments Telegram group");
+      === "open,assigned,ready,picked_up,at_shop,collected", "every step announced in the orders & payments Telegram group");
 
     // ---- Auto-assign when paid, office cancels at the shop → courier and shop see it cancelled
     await c.goto(`${U("courier")}/courier/duty`);
@@ -223,9 +232,9 @@ const ZONE = "40000000-0000-0000-0000-000000000001";
     sql(`update orders set status = 'confirmed', payment_status = 'verified', payment_verified_at = now() where id = '${o2.order_id}'`);
     check(sql(`select courier_id from orders where id = '${o2.order_id}'`) === courier.id, "payment verified → the on-duty courier for the city is assigned automatically");
     await m.goto(`${U("ocs")}/admin/orders/${o2.order_id}`);
-    check((await m.locator("[data-testid=delivery-stage]").innerText()).includes("Courier assigned"), "admin order page: delivery stage matches the courier app");
+    check((await m.locator("[data-testid=delivery-stage]").innerText()).includes("Paid — waiting to be prepared"), "admin order page: the stage the courier app also shows");
     check(await m.locator("button:has-text('Mark out for delivery'), button:has-text('Mark ready for pickup')").count() === 0
-      && await m.locator("[data-testid=app-run-note]").count() === 1, "admin cannot skip the courier / shop steps by hand");
+      && await m.locator("[data-testid=next-step] button:has-text('Start preparing')").count() === 1, "only the next step is offered (no skipping to on the way / at the shop)");
     await m.locator("form:has(button:has-text('Cancel order')) textarea").fill("Customer asked to cancel");
     m.on("dialog", (d) => d.accept());
     await m.click("button:has-text('Cancel order')");

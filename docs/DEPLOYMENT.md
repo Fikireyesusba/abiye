@@ -206,6 +206,18 @@ Customers in other cities can collect their order at a **partner shop**. The cou
 - 5 wrong hand-over PINs lock the hand-over (re-assign the same courier on the order to unlock); 5 wrong customer PINs lock the pickup (call the office).
 - **Admin → Partner shops** (Super Admin): shops (on the way / at the shop / collected / to pay), **Shop staff**, **Add shop**, **Excel** (orders collected at partner shops). Shop page: details, open orders, unpaid → **Mark as paid**, payments. The shop sees its earnings and payments in the app. Every step is in the Activity log and the orders & payments Telegram group.
 
+### One order flow (migration 0080)
+
+Everything for an order happens in **one "Order progress" panel** on the order page (Orders → an order), step by step — only the next step's button is shown:
+
+1. **Paid** — "Check and verify the payment" (opens the payment) until verified. A courier is chosen automatically at this moment for delivery / partner-shop orders.
+2. **Start preparing** — choose who prepares it (staff without "manage orders" take it themselves). Staff see only the orders given to them.
+3. **Packed — hand to courier** (delivery / partner shop): a courier is **required** (the one chosen automatically, or pick one — couriers on duty for that city first). The courier's app **rings "Ready for pickup"**. For our own shop: **Mark ready for pickup**, then **Collected by the customer**.
+4. **On the way** — only when the courier taps "Picked up" in the courier app (they cannot before step 3).
+5. **Delivered** with the customer's PIN (courier app), or **at the partner shop** (PINs both ways) → **Collected** with the customer's PIN (Business app).
+
+The office cannot move a delivery forward by hand; while it waits for pickup the courier can be changed, and the order can be **cancelled** at any step (courier and shop see it). The orders list, the order page and the customer's order page show the same stage. Couriers and partner shops see the **order number and the customer's name and phone** — never the products or prices.
+
 ### Courier flow linked end to end (migration 0075)
 
 - **Automatic assignment:** when a delivery or partner-shop order is paid (payment verified, or paid with balance), the least busy courier **on duty for that city** (for a partner shop: the shop's city) gets it at once — never one who declined it. The Verify message on the payment page says who got it. Switch: Couriers & delivery → Dispatch → **Auto-assign ON / OFF** (Super Admin).

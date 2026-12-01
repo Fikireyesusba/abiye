@@ -65,6 +65,9 @@ reset role;
 select pg_temp.login(:staff2);
 select pg_temp.ok((select count(*) from public.courier_notifications where kind = 'assigned') = 2 and (public.courier_me() ->> 'latest_unread_assigned') is not null,
   'courier notified (and the app rings for the latest unread delivery)');
+reset role;
+update public.orders set ready_at = now() where id = :'oid'::uuid;  -- packed (0080)
+select pg_temp.login(:staff2);
 select public.courier_pick_up(:'oid'::uuid);
 reset role;
 select delivery_code as code from public.orders where id = :'oid'::uuid \gset

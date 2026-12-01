@@ -5,6 +5,13 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## One order flow (requested 2026-12-01)
+
+- Migration **0080** `20261201000080_unified_order_flow.sql`: `orders.ready_at`; `admin_start_preparing(order, staff)` (staff_required / invalid_assignee; staff without orders.manage only themselves); `admin_mark_ready(order, courier)` (delivery / partner: courier_required, rings the courier "Ready for pickup", delivery_event `ready`; own-shop pickup → ready_for_pickup); `admin_update_order_status` by hand only: cancel, confirmed→processing with a staff member, own-shop pickup ready/collected; `courier_pick_up` needs ready_at (order_not_ready); `courier_deliveries` / `partner_orders` show the customer's phone (+ `ready`); late "not picked up" counted from ready. New errors staff_required, courier_required, order_not_ready.
+- App: order page right column = one **Order progress** panel (`orders/[id]/order-progress.tsx`) replacing Update status / Courier / Assigned staff; actions `startPreparing`, `markReady`; shared stages (`delivery-stage.ts`) in orders list, order page, customer page; courier app "Being prepared" until packed; Business app phone in all stages.
+- Tests: db 20_checkout, 96_customer_emails, 99zzx_kpis, courier tests (packed before pickup), 99zzzk (+5); e2e admin, courier (55), partner (36).
+- ⏳ Owner: apply 0080.
+
 ## Grafana monitoring (requested 2026-11-27)
 
 - Migration **0077** `20261127000077_metrics.sql`: `public.metrics_snapshot()` (service role only): totals only.
