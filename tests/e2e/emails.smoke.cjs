@@ -139,7 +139,7 @@ const asManager = (q) => {
 
     // ---- 3. Temporary failure is retried; permanent failure gives up
     mode = "fail500";
-    asManager(`select public.admin_update_order_status('${orderId}', 'processing'); select public.admin_update_order_status('${orderId}', 'ready_for_pickup')`);
+    asManager(`select public.admin_start_preparing('${orderId}', auth.uid()); select public.admin_mark_ready('${orderId}')`);
     await cron();
     check(sql(`select status || ':' || attempts from notifications_outbox where channel = 'email' and event_type = 'customer_order_ready_for_pickup' and payload->>'order_id' = '${orderId}'`) === "failed:1",
       "provider error: email kept for retry");
