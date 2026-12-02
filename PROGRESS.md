@@ -5,6 +5,13 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Revenue in sync (dashboard = Grafana) + Grafana takes security alerts (requested 2026-12-02)
+
+- Migration **0083** `20261203000083_revenue_sync_grafana_security.sql`: `private.order_net_revenue(o)` (paid − refunded; 0 when cancelled after payment), `private.order_refund_due(o)` (cancelled after payment, not paid by balance, not refunded yet), `private.is_sensitive_admin_action(action, entity)`. `admin_dashboard_stats` redefined: revenue total / 14 days / daily bars use the rule; paid orders exclude cancelled (`orders_cancelled_paid` separate); `refunds_total`, `cancelled_paid_etb`, `refunds_due_etb`. `metrics_snapshot` redefined: revenue today / month net (same rule), `revenue_gross_month_etb`, `orders_cancelled_after_payment_month`, `refunds_due_etb`, `security_high_risk_emails`, `staff_signins_today`, `admin_changes_15m` / `_today`. `telegram_filter`: with the Grafana switch on, also drops `security_event`, `security_alert`, `admin_action` (owner's choice "Security + admin too"); work messages stay.
+- App: dashboard card "Revenue (after refunds & cancellations)", "Paid orders" hint with cancelled-after-payment, new "Money to give back" card; chart title. Prometheus: 9 new metrics. Grafana: dashboard row "Money back and security alerts" (6 panels), 3 new alert rules (23 total: suspicious email, sensitive admin change, money to give back); docs/GRAFANA.md. Notifications page text for the switch.
+- Tests: db `99zzzp_revenue_sync_test.sql` (11), `99zzzm` updated; unit prometheus (+ every Grafana panel / rule uses a real metric).
+- ⏳ Owner: run 0083; re-import the Grafana dashboard (Overwrite) and alert rules; make sure the "Monitoring alerts are sent by Grafana" switch is ticked.
+
 ## Edit lock on saved information (requested 2026-12-02)
 
 - `ActionForm` (`src/components/admin/action-form.tsx`): forms whose button starts with "Save" are read-only (fields in a disabled fieldset) until **Edit** is clicked; then Save / Cancel (Cancel restores the values); after a successful save they lock again. `locked={false}` opts out (support reply form, first printing quote), `locked` forces it. Applies to every section (staff, settings, couriers, partners, products, banners, categories, promotions, documents, notifications, services, KPI targets, courier app profile …). No migration.

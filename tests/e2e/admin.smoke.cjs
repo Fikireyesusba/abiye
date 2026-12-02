@@ -70,7 +70,7 @@ async function toast(page, text) {
   check(p.url().includes("/admin/login?next=%2Fadmin%2Fsettings"), "unauthenticated admin page → login with return path");
   await login(p, OWNER.email, OWNER.password, "//evil.example.com");
   check(new URL(p.url()).host === new URL(B).host && new URL(p.url()).pathname === "/admin", "open-redirect in ?next is neutralised");
-  check((await p.locator("text=Verified revenue").count()) > 0, "super admin sees revenue");
+  check((await p.locator("text=Revenue — last 14 days").count()) > 0, "super admin sees revenue");
 
   // ---- Staff accounts
   await p.goto(`${B}/admin/staff?tab=add`);
@@ -230,7 +230,7 @@ async function toast(page, text) {
   const m = await mctx.newPage();
   m.on("dialog", (d) => d.accept());
   await login(m, mgrEmail, mgrPw);
-  check((await m.locator("text=Verified revenue").count()) === 0, "manager does not see revenue");
+  check((await m.locator("text=Revenue — last 14 days").count()) === 0, "manager does not see revenue");
   check((await m.goto(`${B}/admin/staff`)).status() === 404, "manager cannot open staff management");
   check((await m.goto(`${B}/admin/settings`)).status() === 404, "manager cannot open settings / bank accounts");
   await m.goto(`${B}/admin/orders/${o2.id}`);

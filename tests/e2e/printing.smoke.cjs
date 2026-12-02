@@ -4,7 +4,7 @@
  * Mutates the local database. Never point it at production.
  */
 const { chromium } = require("playwright");
-const { adminLogin, edit } = require("./_admin.cjs");
+const { adminLogin } = require("./_admin.cjs");
 const { execSync } = require("child_process");
 const { PDFDocument } = require("pdf-lib");
 const { ensureCustomer, loginCustomer, fillIfEditable } = require("./_customer.cjs");

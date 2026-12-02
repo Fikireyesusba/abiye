@@ -35,12 +35,18 @@ Open `https://www.abiye.site/api/metrics` in the browser — it must ask for a u
 The dashboard: Shop today (website up, revenue, paid orders, payments to verify and how long the oldest waits, orders by status),
 Deliveries (waiting for a courier, late, couriers online, delivered today, wrong PINs, locked orders, by stage / problem),
 Customers, stock, support and documents, System health and security (stuck / failed notifications, virus scan problems,
-delivery monitor and daily jobs running, database size, security events).
+delivery monitor and daily jobs running, database size, security events), Money back and security alerts (refunds this month,
+money to give back, cancelled after payment, high-risk emails, staff sign-ins, admin changes). Revenue = paid − refunds, without
+orders cancelled after payment — exactly the same figure as the admin dashboard.
+
+**Already imported the dashboard before?** Import the file again and choose **Overwrite** to get the new panels.
 
 ## 4. Alerts from Grafana to Telegram
 
 Grafana sends the **monitoring alerts** (numbers crossing a limit). The website keeps sending the **event messages**
-(payments with the receipt, printing documents, support tickets, Excel files, delivery steps, security events with details).
+(payments with the receipt, printing documents, support tickets, Excel files, account approvals, promotions, internal requests).
+Security (failed sign-ins, suspicious emails) and sensitive admin changes also come from Grafana once the switch is on; the details
+are in Admin → Security and the Activity log.
 
 ### 4a. Telegram contact point
 
@@ -64,7 +70,9 @@ Severity: {{ .Labels.severity }}
    → Group by `alertname`; Group wait `30s`; Repeat interval `4h` (a firing alert is repeated every 4 h until fixed) → **Update default policy**.
    (Optional: a second contact point for the security group and a nested policy `severity = critical` → that group.)
 
-### 4b. Alert rules (20)
+### 4b. Alert rules (23)
+
+**Already imported the rules before?** Import the file again (it replaces the `abiye` group) to add the 3 new rules.
 
 **Fastest:** Grafana → **Alerting → Alert rules** → **More → Import** (“Import to Grafana-managed rules”) → *YAML file* →
 upload **docs/grafana/abiye-alert-rules.yaml** (download it from GitHub → "Download raw file") → choose the Prometheus data source
@@ -92,6 +100,9 @@ evaluation group `abiye` every `1m`, pending period as listed, labels `severity`
 | Infected upload blocked | `max(abiye_upload_scans_24h{result="blocked"}) > 0` | 0m | critical |
 | Daily job not running | `max(abiye_job_last_run_age_seconds) > 93600` | 0m | warning |
 | Many failed staff sign-ins | `sum(abiye_security_events_24h{kind=~"admin_login_failed|admin_mfa_failed|admin_login_not_staff"}) > 10` | 0m | critical |
+| Suspicious email (possible attack) | `max(abiye_security_high_risk_emails) > 0` | 0m | critical |
+| Sensitive admin change | `max(abiye_admin_changes_15m) > 0` | 0m | info |
+| Money to give back | `max(abiye_refunds_due_etb) > 0` | 24h | warning |
 | Accounts waiting for approval | `max(abiye_accounts_pending_approval) > 0` | 120m | info |
 | Database nearly full | `max(abiye_database_size_bytes) > 450000000` | 0m | warning |
 
@@ -99,7 +110,7 @@ evaluation group `abiye` every `1m`, pending period as listed, labels `severity`
 
 When a test alert from Grafana has reached Telegram: website **Admin → Notifications → Telegram activity feed** → tick
 **“Monitoring alerts are sent by Grafana”** → Save. From then on the website no longer sends its own copies of: late deliveries,
-wrong PINs / locked orders, documents expiring, low / out of stock. Untick it to get them from the website again
+wrong PINs / locked orders, documents expiring, low / out of stock, security events and suspicious emails, sensitive admin changes. Untick it to get them from the website again
 (e.g. if you stop using Grafana).
 
 The yellow "action needed" markers, the Delivery monitor page and the Documents page in the admin keep working as before.
@@ -113,7 +124,9 @@ Only do this if you are comfortable keeping that key in Grafana; the shop metric
 ## Metrics list (for your own panels)
 
 `abiye_up`, `abiye_orders{status}`, `abiye_orders_created_today`, `abiye_orders_paid_today`, `abiye_orders_completed_today`,
-`abiye_orders_cancelled_today`, `abiye_revenue_today_etb`, `abiye_revenue_month_etb`, `abiye_payments_pending`,
+`abiye_orders_cancelled_today`, `abiye_revenue_today_etb`, `abiye_revenue_month_etb` (after refunds & cancellations), `abiye_revenue_gross_month_etb`,
+`abiye_refunds_today_etb`, `abiye_refunds_month_etb`, `abiye_refunds_due_etb`, `abiye_orders_cancelled_after_payment_month`,
+`abiye_security_high_risk_emails`, `abiye_staff_signins_today`, `abiye_admin_changes_15m`, `abiye_admin_changes_today`, `abiye_payments_pending`,
 `abiye_payments_oldest_pending_minutes`, `abiye_topups_pending`, `abiye_deliveries{stage}`, `abiye_deliveries_late{kind}`,
 `abiye_delivered_today`, `abiye_couriers_online`, `abiye_couriers_active`, `abiye_wrong_pins_today`, `abiye_printing_jobs{status}`,
 `abiye_support_open`, `abiye_accounts_pending_approval`, `abiye_signups_today`, `abiye_customers_total`, `abiye_products_active`,

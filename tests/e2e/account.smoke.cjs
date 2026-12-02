@@ -4,7 +4,7 @@
  *   NODE_PATH=$(npm root -g) node --env-file=.env.local tests/e2e/account.smoke.cjs
  */
 const { chromium } = require("playwright");
-const { adminLogin, edit } = require("./_admin.cjs");
+const { adminLogin } = require("./_admin.cjs");
 const { execSync } = require("child_process");
 const { ensureCustomer, loginCustomer } = require("./_customer.cjs");
 

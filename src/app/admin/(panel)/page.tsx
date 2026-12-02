@@ -23,6 +23,11 @@ interface Stats {
   printing_open: number | null;
   revenue_verified_total: number | null;
   revenue_verified_period: number | null;
+  orders_cancelled_paid?: number;
+  revenue_gross_total?: number | null;
+  refunds_total?: number | null;
+  cancelled_paid_etb?: number | null;
+  refunds_due_etb?: number | null;
   daily: { day: string; orders: number; revenue: number | null }[];
 }
 
@@ -45,13 +50,15 @@ export default async function DashboardPage({ searchParams }: PageProps<"/admin"
   if (error || !raw) throw new Error("Could not load dashboard");
   const s = raw as unknown as Stats;
   const showRevenue = s.revenue_verified_total !== null;
-  // Refunds (money back) are taken off: revenue shown is net (paid orders − refunds).
-  const { data: refundRows } = showRevenue
-    ? await supabase.rpc("admin_refunds", { p_from: "2000-01-01T00:00:00Z", p_to: "2999-01-01T00:00:00Z" })
-    : { data: [] };
-  const sumRefunds = (since: number) => (refundRows ?? []).filter((r) => Date.parse(r.refunded_at) >= since).reduce((a, r) => a + Number(r.amount_etb), 0);
-  const refundsAll = sumRefunds(0);
-  const refundsPeriod = sumRefunds(Date.parse(s.daily[0]?.day ? `${s.daily[0].day}T00:00:00Z` : "2000-01-01T00:00:00Z"));
+  // Revenue is worked out by the database (same rule as Grafana): paid − refunds; orders cancelled after payment count 0.
+  const refunds = Number(s.refunds_total ?? 0);
+  const cancelledPaid = Number(s.cancelled_paid_etb ?? 0);
+  const due = Number(s.refunds_due_etb ?? 0);
+  const revenueHint = [
+    `${etb(Number(s.revenue_verified_period))} in the last 14 days`,
+    refunds > 0 ? `refunds ${etb(refunds)}` : "",
+    cancelledPaid > 0 ? `cancelled after payment ${etb(cancelledPaid)}` : "",
+  ].filter(Boolean).join(" · ");
   // Axis shows the day of month only (fits phones); tooltip + table carry the full date.
   const dayLabel = (d: string) => String(new Date(`${d}T12:00:00Z`).getUTCDate());
 
@@ -66,9 +73,12 @@ export default async function DashboardPage({ searchParams }: PageProps<"/admin"
       <NeedsAction />
 
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4 [&>*]:min-w-0">
-        {showRevenue && <StatCard label="Revenue (after refunds)" value={etb(s.revenue_verified_total! - refundsAll)}
-          hint={`${etb(s.revenue_verified_period! - refundsPeriod)} in the last 14 days${refundsAll > 0 ? ` · refunds ${etb(refundsAll)}` : ""}`} />}
-        <StatCard label="Paid orders" value={s.orders_total} hint={`${s.orders_today} today`} href="/admin/orders" />
+        {showRevenue && <StatCard label="Revenue (after refunds & cancellations)" value={etb(Number(s.revenue_verified_total))} hint={revenueHint} />}
+        <StatCard label="Paid orders" value={s.orders_total}
+          hint={`${s.orders_today} today${s.orders_cancelled_paid ? ` · ${s.orders_cancelled_paid} cancelled after payment (not counted)` : ""}`} href="/admin/orders" />
+        {showRevenue && due > 0 && (
+          <StatCard label="Money to give back" value={etb(due)} hint="Cancelled after payment, not refunded yet — open the order → Refunds" href="/admin/orders?status=cancelled" tone="warning" />
+        )}
         {s.pending_payments !== null && (
           <StatCard label="Payments to verify" value={s.pending_payments} href="/admin/payments?status=pending" tone={s.pending_payments > 0 ? "warning" : undefined} />
         )}
@@ -86,9 +96,9 @@ export default async function DashboardPage({ searchParams }: PageProps<"/admin"
       </div>
 
       <div className="grid items-start gap-6 xl:grid-cols-[1.4fr_1fr] [&>*]:min-w-0">
-        <Panel title={showRevenue ? "Verified revenue — last 14 days (ETB)" : "Orders — last 14 days"}>
+        <Panel title={showRevenue ? "Revenue — last 14 days (ETB, after refunds & cancellations)" : "Orders — last 14 days"}>
           <BarChart
-            title={showRevenue ? "Verified revenue per day, last 14 days" : "Orders per day, last 14 days"}
+            title={showRevenue ? "Revenue per day (by payment day, after refunds & cancellations), last 14 days" : "Orders per day, last 14 days"}
             data={s.daily.map((d) => ({
               label: dayLabel(d.day),
               full: new Date(`${d.day}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }),

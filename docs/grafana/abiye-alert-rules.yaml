@@ -167,6 +167,33 @@ groups:
         annotations:
           summary: "{{ $value }} failed staff sign-ins / codes in 24 h."
           action: "Admin → Security."
+      - alert: Suspicious email (possible attack)
+        expr: 'max(abiye_security_high_risk_emails) > 0'
+        for: 0m
+        labels:
+          severity: critical
+          app: abiye
+        annotations:
+          summary: "{{ $value }} email(s) look like an attack (many failed sign-ins / codes, several networks) and are not blocked."
+          action: "Admin → Security → Active alerts: block the email or mark it reviewed."
+      - alert: Sensitive admin change
+        expr: 'max(abiye_admin_changes_15m) > 0'
+        for: 0m
+        labels:
+          severity: info
+          app: abiye
+        annotations:
+          summary: "{{ $value }} sensitive admin change(s) in the last 15 minutes (staff, permissions, bank accounts, settings, exports …)."
+          action: "Nothing to do if expected; otherwise check Admin → Activity log."
+      - alert: Money to give back
+        expr: 'max(abiye_refunds_due_etb) > 0'
+        for: 24h
+        labels:
+          severity: warning
+          app: abiye
+        annotations:
+          summary: "{{ $value }} ETB from orders cancelled after payment has not been refunded for a day."
+          action: "Open the cancelled order → Refunds (money back)."
       - alert: Accounts waiting for approval
         expr: 'max(abiye_accounts_pending_approval) > 0'
         for: 120m
