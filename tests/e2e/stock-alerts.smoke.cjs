@@ -75,7 +75,7 @@ const SKU = `E2E-NTF-${RUN.toUpperCase()}`;
       "customer emailed when it is back");
     check(sql(`select notified_at is not null from stock_alerts where product_id = '${pid}' and user_id = '${uid}'`) === "t", "request closed after telling the customer");
 
-    // ---- selling down: low-stock alert at 3, sold-out alert at 0 (Telegram + staff email)
+    // ---- selling down: low-stock at 3, sold out at 0 (Grafana alerts with the SKU)
     const mark = Number(sql("select coalesce(max(id),0) from notifications_outbox"));
     await o.goto(`${B}/admin/inventory`);
     const row2 = o.locator("tr", { hasText: `Notify Charger ${RUN}` });
@@ -84,7 +84,8 @@ const SKU = `E2E-NTF-${RUN.toUpperCase()}`;
     await row2.locator("button:has-text('Apply')").click();
     await o.waitForSelector("[data-sonner-toast]");
     await o.waitForTimeout(500);
-    check(sql(`select count(*) from notifications_outbox where id > ${mark} and event_type = 'low_stock' and payload->>'product_id' = '${pid}'`) === "1", "Telegram low-stock alert at the alert level");
+    check(sql(`select (metrics_snapshot() -> 'alert_ids' -> 'low_stock') ? (select sku from products where id = '${pid}')`) === "t"
+      && sql(`select count(*) from notifications_outbox where id > ${mark} and event_type = 'low_stock'`) === "0", "low stock: Grafana alert with the SKU (no website message)");
     check(sql(`select count(*) from notifications_outbox where id > ${mark} and channel = 'email' and event_type like 'staff_%'`) === "0", "no staff email (stock alerts go to the stock Telegram group)");
     await o.reload();
     const row3 = o.locator("tr", { hasText: `Notify Charger ${RUN}` });
@@ -93,7 +94,7 @@ const SKU = `E2E-NTF-${RUN.toUpperCase()}`;
     await row3.locator("button:has-text('Apply')").click();
     await o.waitForSelector("[data-sonner-toast]");
     await o.waitForTimeout(500);
-    check(sql(`select count(*) from notifications_outbox where id > ${mark} and event_type = 'out_of_stock' and payload->>'product_id' = '${pid}'`) === "1", "sold-out alert");
+    check(sql(`select (metrics_snapshot() -> 'alert_ids' -> 'sold_out') ? (select sku from products where id = '${pid}')`) === "t", "sold out: Grafana alert with the SKU");
     await v.goto(`${B}/products/${SLUG}`);
     await v.locator("a:has-text('Sign in to be notified')").waitFor();
     check(true, "the product shows the notify option again once sold out");
