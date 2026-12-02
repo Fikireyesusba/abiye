@@ -5,6 +5,11 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Staff never "waiting for approval" (reported 2026-12-02)
+
+- Grafana showed 1 account to approve, the admin page none: a staff / courier / partner login with a customer-account row still "pending" (the page leaves staff out, the metric did not). Migration **0084** `20261203000084_staff_not_pending.sql`: existing staff rows → approved; trigger on `profiles` insert approves the person's customer row; `customer_accounts` before-insert approves rows of existing staff. Test db `99zzzq_staff_not_pending_test.sql` (5).
+- ⏳ Owner: run 0084.
+
 ## Revenue in sync (dashboard = Grafana) + Grafana takes security alerts (requested 2026-12-02)
 
 - Migration **0083** `20261203000083_revenue_sync_grafana_security.sql`: `private.order_net_revenue(o)` (paid − refunded; 0 when cancelled after payment), `private.order_refund_due(o)` (cancelled after payment, not paid by balance, not refunded yet), `private.is_sensitive_admin_action(action, entity)`. `admin_dashboard_stats` redefined: revenue total / 14 days / daily bars use the rule; paid orders exclude cancelled (`orders_cancelled_paid` separate); `refunds_total`, `cancelled_paid_etb`, `refunds_due_etb`. `metrics_snapshot` redefined: revenue today / month net (same rule), `revenue_gross_month_etb`, `orders_cancelled_after_payment_month`, `refunds_due_etb`, `security_high_risk_emails`, `staff_signins_today`, `admin_changes_15m` / `_today`. `telegram_filter`: with the Grafana switch on, also drops `security_event`, `security_alert`, `admin_action` (owner's choice "Security + admin too"); work messages stay.
