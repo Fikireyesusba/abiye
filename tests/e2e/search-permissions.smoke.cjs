@@ -69,6 +69,7 @@ const toast = (p, t) => p.waitForSelector(`[data-sonner-toast]:has-text("${t}")`
     const item = o.locator(`details[data-member="${mail}"]`);
     await item.locator("summary").click();
     check(await item.locator("input[value='orders.manage']:disabled:checked").count() === 1, "permissions from the set shown ticked and locked");
+    await item.locator("[data-testid=edit-unlock]").click();
     await item.locator("input[value='customers.view']").check();
     await item.locator("button:has-text('Save personal permissions')").click();
     await toast(o, "Personal permissions saved");

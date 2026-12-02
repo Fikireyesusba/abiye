@@ -6,7 +6,7 @@
 const { chromium } = require("playwright");
 const { execSync } = require("child_process");
 const ExcelJS = require("exceljs");
-const { adminLogin } = require("./_admin.cjs");
+const { adminLogin, edit } = require("./_admin.cjs");
 const { ensureCustomer, loginCustomer } = require("./_customer.cjs");
 
 const B = process.env.BASE_URL ?? "http://localhost:3100";
@@ -63,6 +63,7 @@ const addisDay = (offsetDays = 0) => new Intl.DateTimeFormat("en-CA", { timeZone
     await adminLogin(o0, B, OWNER.email, OWNER.password);
     await o0.goto(`${B}/admin/customers/${uid}`);
     await o0.click("summary:has-text('Change personal details')");
+    await edit(o0, "input[name=fullName]");
     await o0.fill("input[name=fullName]", "Mekdes Alemu");
     await o0.fill("input[name=phone]", "0922 45 67 89");
     await o0.fill("input[name=email]", `new-${email}`);

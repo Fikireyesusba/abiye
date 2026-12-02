@@ -78,4 +78,9 @@ async function passMfa(page, email) {
   await page.waitForURL((u) => !u.pathname.startsWith("/admin/mfa"), { timeout: 15000 });
 }
 
-module.exports = { adminLogin, passMfa, nextCode, resetFactors, totp };
+/** Saved-information forms are read-only until "Edit" is clicked: unlock the form that holds `field`. */
+async function edit(page, field) {
+  await page.locator(`form:has(${field}) [data-testid=edit-unlock]`).first().click();
+}
+
+module.exports = { edit, adminLogin, passMfa, nextCode, resetFactors, totp };

@@ -5,7 +5,7 @@
 const { chromium } = require("playwright");
 const { execSync } = require("child_process");
 const ExcelJS = require("exceljs");
-const { adminLogin } = require("./_admin.cjs");
+const { adminLogin, edit } = require("./_admin.cjs");
 
 const B = process.env.BASE_URL ?? "http://localhost:3100";
 const DB = "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
@@ -27,6 +27,7 @@ const check = (ok, msg) => results.push(`${ok ? "ok  " : "FAIL"} - ${msg}`);
     check(await o.locator("th", { hasText: "Tickets resolved" }).count() === 1 && await o.locator("th", { hasText: "Payments approved" }).count() === 1
       && await o.locator("th", { hasText: "Ticket resolution time" }).count() === 1, "KPI columns: tickets, payments, resolution time …");
     await o.goto(`${B}/admin/performance?tab=targets`);
+    await edit(o, "input[name=target]");
     await o.selectOption("select[name=metric]", "payments_approved");
     await o.fill("input[name=target]", "10");
     await o.selectOption("select[name=period]", "day");

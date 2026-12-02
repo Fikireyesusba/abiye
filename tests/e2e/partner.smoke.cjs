@@ -67,6 +67,7 @@ const ZONE = "40000000-0000-0000-0000-000000000001";
     check(sql(`select phone || ' ' || handling_fee_etb from partner_shops where id = '${shopId}'`) === "+251462201122 40.00", "Super Admin adds a partner shop (phone, handling fee)");
     await o.goto(`${U("ops")}/admin/partners?tab=staff`);
     const staffRow = o.locator("[data-testid=partner-staff] li", { hasText: `Shop Clerk ${RUN}` });
+    await staffRow.locator("[data-testid=edit-unlock]").click();
     await staffRow.locator("select[name=shopId]").selectOption(shopId);
     await staffRow.locator("button:has-text('Save')").click();
     await toast(o, "Staff member linked");

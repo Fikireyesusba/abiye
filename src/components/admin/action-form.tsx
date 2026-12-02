@@ -1,6 +1,6 @@
 "use client";
 import { useRef, useState, useTransition } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2, Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import type { ActionResult } from "@/lib/admin/result";
@@ -11,6 +11,10 @@ type Action = (prev: ActionResult | null, fd: FormData) => Promise<ActionResult>
 /**
  * Form bound to an admin server action. Shows the result as a toast and inline
  * message; optionally asks for confirmation for destructive actions.
+ *
+ * Forms that change saved information (button "Save …") are LOCKED: the values
+ * are read-only until the admin clicks Edit; then Save / Cancel. Pass
+ * `locked={false}` for working forms (replies, quotes) or `locked` to force it.
  */
 export function ActionForm({
   action,
@@ -23,6 +27,7 @@ export function ActionForm({
   resetOnSuccess,
   hidden,
   keepSuccess,
+  locked,
 }: {
   action: Action;
   children?: React.ReactNode;
@@ -35,7 +40,12 @@ export function ActionForm({
   hidden?: Record<string, string>;
   /** Keep the success message on screen (e.g. a one-time temporary password). */
   keepSuccess?: boolean;
+  /** Read-only until "Edit" is clicked. Default: on when the button label starts with "Save". */
+  locked?: boolean;
 }) {
+  const lockable = locked ?? (typeof submitLabel === "string" && /^Save\b/.test(submitLabel));
+  const [editing, setEditing] = useState(false);
+  const isLocked = lockable && !editing;
   const [state, setState] = useState<ActionResult | null>(null);
   const [pending, startTransition] = useTransition();
   const ref = useRef<HTMLFormElement>(null);
@@ -50,6 +60,7 @@ export function ActionForm({
       if (res.ok) {
         toast.success(res.message ?? "Saved");
         if (resetOnSuccess) ref.current?.reset();
+        setEditing(false);
       } else toast.error(res.error);
       setState(res);
     });
@@ -62,19 +73,38 @@ export function ActionForm({
       // form afterwards: on a validation error the admin keeps everything typed.
       onSubmit={(e) => {
         e.preventDefault();
+        if (isLocked) return;
         if (confirm && !window.confirm(confirm)) return;
         run(new FormData(e.currentTarget));
       }}
     >
       {hidden && Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
-      {children}
+      {lockable ? (
+        <fieldset disabled={isLocked} data-locked={isLocked ? "true" : undefined}
+          className="contents [&_:is(input,select,textarea):disabled]:cursor-default [&_:is(input,select,textarea):disabled]:bg-muted/40 [&_:is(input,select,textarea):disabled]:opacity-100 [&_:is(input,select,textarea):disabled]:text-foreground">
+          {children}
+        </fieldset>
+      ) : children}
       {state && !state.ok && <p role="alert" className="text-sm text-destructive">{state.error}</p>}
       {keepSuccess && state?.ok && state.message && (
         <p role="status" className="rounded-md bg-success/10 p-3 text-sm break-words whitespace-pre-line text-foreground">{state.message}</p>
       )}
-      <Button type="submit" variant={variant} size={size} disabled={pending}>
-        {pending && <Loader2 className="animate-spin" />} {submitLabel}
-      </Button>
+      {isLocked ? (
+        <Button type="button" variant="outline" size={size} onClick={() => setEditing(true)} data-testid="edit-unlock">
+          <Pencil /> Edit
+        </Button>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" variant={variant} size={size} disabled={pending}>
+            {pending && <Loader2 className="animate-spin" />} {submitLabel}
+          </Button>
+          {lockable && (
+            <Button type="button" variant="ghost" size={size} disabled={pending} onClick={() => { ref.current?.reset(); setState(null); setEditing(false); }}>
+              Cancel
+            </Button>
+          )}
+        </div>
+      )}
     </form>
   );
 }

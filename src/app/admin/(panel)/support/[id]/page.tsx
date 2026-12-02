@@ -57,7 +57,7 @@ export default async function SupportTicketAdminPage({ params }: PageProps<"/adm
           </Panel>
           {canManage && (
             <Panel title="Answer or update">
-              <ActionForm action={updateTicket} hidden={{ ticketId: k.id }} submitLabel="Save" resetOnSuccess className="space-y-3">
+              <ActionForm action={updateTicket} hidden={{ ticketId: k.id }} submitLabel="Save" locked={false} resetOnSuccess className="space-y-3">
                 <label className="block text-sm">Message
                   <textarea name="message" rows={4} maxLength={3000} placeholder="Write to the customer (they get an email and a phone notification)…" className={`${fieldClass} mt-1 h-auto py-2`} />
                 </label>

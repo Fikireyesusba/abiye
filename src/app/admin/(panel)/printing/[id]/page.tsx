@@ -77,7 +77,7 @@ export default async function PrintingJobPage({ params }: PageProps<"/admin/prin
 
           {manage && quotable && (
             <Panel title={job.status === "awaiting_quote" ? "Set the price (needed before the customer can pay)" : "Re-quote"}>
-              <ActionForm action={quotePrintingJob} hidden={{ jobId: job.id }} submitLabel="Save quote" keepSuccess>
+              <ActionForm action={quotePrintingJob} hidden={{ jobId: job.id }} submitLabel="Save quote" locked={job.status !== "awaiting_quote"} keepSuccess>
                 <div className="grid gap-3 sm:grid-cols-3">
                   <Field label="Total pages (all files)" hint="Per copy"><Input name="pageCount" type="number" min={1} max={5000} required defaultValue={job.page_count ?? ""} /></Field>
                   <Field label="Total price (ETB, optional)" hint="Empty = calculate from the price list"><Input name="total" type="number" min={1} step="0.01" /></Field>

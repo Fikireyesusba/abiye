@@ -9,7 +9,7 @@ const crypto = require("crypto");
 const { spawn, execSync } = require("child_process");
 const { chromium } = require("playwright");
 const { createClient } = require("@supabase/supabase-js");
-const { adminLogin } = require("./_admin.cjs");
+const { adminLogin, edit } = require("./_admin.cjs");
 const { ensureCustomer, loginCustomer } = require("./_customer.cjs");
 
 if (!/127\.0\.0\.1|localhost/.test(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "")) throw new Error("Local Supabase only");
@@ -93,6 +93,7 @@ async function paidOrder(cid, ref, bytes) {
 
     // ---- set up the archive
     await o.goto(`${B}/admin/notifications?tab=archive`);
+    await edit(o, "input[name=email]");
     await o.fill("input[name=email]", "not an email");
     await o.click("button:has-text('Save address')");
     await o.waitForTimeout(800);
@@ -142,6 +143,7 @@ async function paidOrder(cid, ref, bytes) {
     check(mails(ARCHIVE, ok.number).length === 1 && mails(ARCHIVE, early.number).length === 1, "nothing is sent twice");
 
     // ---- change address → old one is told
+    await edit(o, "input[name=email]");
     await o.fill("input[name=email]", ARCHIVE2);
     await o.click("button:has-text('Save address')");
     check(await waitFor(() => mails(ARCHIVE, "Archive address changed").length === 1), "previous address notified of the change");

@@ -5,7 +5,7 @@
  */
 const { chromium } = require("playwright");
 const { spawn, execSync } = require("child_process");
-const { adminLogin, nextCode } = require("./_admin.cjs");
+const { adminLogin, nextCode, edit } = require("./_admin.cjs");
 const { ensureCustomer, loginCustomer } = require("./_customer.cjs");
 
 const PORT = 3107;
@@ -198,6 +198,7 @@ async function tryLogin(page, base, email, password) {
       `courier: Earnings shows the delivery (${etbText} = the city price, to be paid)`);
     await c.goto(`${U("courier")}/courier/profile`);
     check(await c.locator("select[name=vehicle]").count() === 0, "courier cannot change the vehicle (set by the office)");
+    await edit(c, "input[name=phone]");
     await c.fill("input[name=phone]", "0911556677");
     await c.click("button:has-text('Save')");
     await toast(c, "Details saved");
@@ -205,6 +206,7 @@ async function tryLogin(page, base, email, password) {
 
     // ---- Super Admin: vehicle & documents, HR details
     await o.goto(`${U("ops")}/admin/couriers/${courierId}`);
+    await edit(o, "[data-testid=vehicle-select]");
     await o.selectOption("[data-testid=vehicle-select]", "motorcycle");
     await o.click("button:has-text('Save')");
     await toast(o, "Motorcycle or car");
@@ -221,6 +223,7 @@ async function tryLogin(page, base, email, password) {
     await toast(o, "Courier saved");
     check(sql(`select vehicle || ' ' || plate_number || ' ' || licence_number from courier_profiles where profile_id = '${courierId}'`) === "motorcycle AA-4521 DL-5544", "Super Admin: motorcycle with documents saved");
     await o.goto(`${U("ops")}/admin/staff/${courierId}`);
+    await edit(o, "input[name=fayda_number]");
     await o.fill("input[name=fayda_number]", "123456789012");
     await o.fill("input[name=passport_number]", "ep1234567");
     await o.fill("input[name=job_title]", "Courier");
@@ -230,6 +233,7 @@ async function tryLogin(page, base, email, password) {
 
     // ---- Super Admin: delivery discount steps by purchase amount
     await o.goto(`${U("ops")}/admin/settings?tab=delivery`);
+    await edit(o, "input[name=amount_0]");
     await o.fill("input[name=amount_0]", "10000");
     await o.fill("input[name=pct_0]", "30");
     await o.fill("input[name=amount_1]", "5000");

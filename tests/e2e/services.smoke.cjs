@@ -5,7 +5,7 @@
  */
 const { chromium } = require("playwright");
 const { execSync } = require("child_process");
-const { adminLogin } = require("./_admin.cjs");
+const { adminLogin, edit } = require("./_admin.cjs");
 const { ensureCustomer, loginCustomer } = require("./_customer.cjs");
 
 const B = process.env.BASE_URL ?? "http://localhost:3100";
@@ -25,6 +25,7 @@ const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }
     await adminLogin(o, B, OWNER.email, OWNER.password);
     await o.goto(`${B}/admin/services`);
     check(await o.locator("aside a[href='/admin/services']").count() === 1 && await o.locator("[data-service]").count() === 5, "Manage services section with 5 services");
+    await edit(o, "#svc-printing");
     await o.uncheck("#svc-printing");
     await o.uncheck("#svc-shop");
     await o.fill("#note_en", `Back on Monday ${RUN}`);
@@ -54,6 +55,7 @@ const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }
 
     // back on
     await o.goto(`${B}/admin/services`);
+    await edit(o, "#svc-printing");
     await o.check("#svc-printing");
     await o.check("#svc-shop");
     await o.fill("#note_en", "");
