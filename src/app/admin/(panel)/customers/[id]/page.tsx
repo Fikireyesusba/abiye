@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { SignInPanel } from "@/components/admin/sign-in-panel";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -107,7 +108,7 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
                 <ActionForm action={updateCustomerDetails} hidden={hidden} submitLabel="Save details" size="sm" keepSuccess className="mt-3 space-y-3"
                   confirm="Change this customer's personal details? A new email becomes their sign-in.">
                   <label className="block text-sm">Full name<input name="fullName" required minLength={2} maxLength={120} defaultValue={c.full_name ?? ""} className={`${fieldClass} mt-1`} /></label>
-                  <label className="block text-sm">Phone<input name="phone" type="tel" maxLength={20} defaultValue={c.phone ?? ""} placeholder="0911 234 567" className={`${fieldClass} mt-1`} /></label>
+                  <label className="block text-sm">Phone<PhoneInput defaultValue={c.phone} className="mt-1" /></label>
                   <label className="block text-sm">Email (sign-in)<input name="email" type="email" required maxLength={254} defaultValue={c.email} className={`${fieldClass} mt-1`} /></label>
                   <div className="grid gap-3 sm:grid-cols-2">
                     <label className="block text-sm">Date of birth<input name="dateOfBirth" type="date" min="1900-01-01" max={maxBirthDate(10)} defaultValue={person?.date_of_birth ?? ""} className={`${fieldClass} mt-1`} /></label>

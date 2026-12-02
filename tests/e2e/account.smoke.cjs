@@ -52,9 +52,13 @@ async function emailLink(to, subjectPart) {
 
   // ---- 2. Sign up → email confirmation
   const email = `buyer-${RUN}@example.com`;
+  // unique +251 9… number for this run
+  const phoneLocal = `9${String(parseInt(RUN, 36) % 100000000).padStart(8, "0")}`;
   await p.goto(`${B}/account/signup?next=/checkout`);
+  check((await p.locator("[data-slot=phone-input]").innerText()).includes("+251"), "sign-up asks for the phone with a fixed +251");
   await p.fill("#fullName", "Selamawit Tadesse");
   await p.fill("#email", email);
+  await p.fill("#phone", phoneLocal);
   await p.fill("#password", "weak");
   await p.fill("#confirm", "weak");
   await p.check("input[name=acceptTerms]");
@@ -83,7 +87,25 @@ async function emailLink(to, subjectPart) {
   await p.check("input[name=acceptTerms]");
   await p.click("form button[type=submit]");
   await p.waitForSelector("text=Check your email");
-  check(true, "sign-up asks the customer to confirm their email");
+  check(sql(`select c.phone from customer_accounts c join auth.users u on u.id = c.id where u.email = '${email}'`) === `+251${phoneLocal}`, "sign-up asks the customer to confirm their email; phone saved as +251…");
+  // one account per email and per phone
+  const dup = await (await b.newContext()).newPage();
+  const signUp = async (mail, ph) => {
+    await dup.goto(`${B}/account/signup`);
+    await dup.fill("#fullName", "Second Try");
+    await dup.fill("#email", mail);
+    await dup.fill("#phone", ph);
+    await dup.fill("#password", "Second2026pass");
+    await dup.fill("#confirm", "Second2026pass");
+    await dup.check("input[name=acceptTerms]");
+    await dup.click("form button[type=submit]");
+    await dup.waitForSelector("form [role=alert]");
+    return dup.locator("form [role=alert]").innerText();
+  };
+  check((await signUp(email, "933123456")).includes("already exists"), "same email again: refused (account already exists)");
+  check((await signUp(`second-${RUN}@example.com`, `0${phoneLocal}`)).includes("already used by another account")
+    && sql(`select count(*) from auth.users where email = 'second-${RUN}@example.com'`) === "0", "same phone with another email: refused");
+  check((await signUp(`third-${RUN}@example.com`, "+44 7700 900123")).includes("valid Ethiopian"), "only +251 numbers accepted");
   check(sql(`select count(*) from public.profiles p join auth.users u on u.id = p.id where u.email = '${email}'`) === "0", "signing up grants no admin access");
 
   await p.goto(`${B}/account/login`);
@@ -120,7 +142,7 @@ async function emailLink(to, subjectPart) {
   await p.waitForSelector("text=Order summary");
   check((await p.inputValue("#fullName")) === "Selamawit Tadesse", "checkout prefilled with the account name");
   check((await p.locator(`text=Ordering as ${email}`).count()) === 1, "checkout shows which account is ordering");
-  await p.fill("#phone", "0911 23 45 67");
+  check(await p.locator("#phone").getAttribute("readonly") !== null, "checkout: the phone from sign-up is filled in and locked");
   check(await p.locator("button[type=submit]:has-text('Place order')").isDisabled(), "Place order disabled until terms are accepted");
   await p.check("label:has-text('I agree') input[type=checkbox]");
   await p.click("button[type=submit]:has-text('Place order')");
@@ -128,7 +150,7 @@ async function emailLink(to, subjectPart) {
   const orderId = p.url().split("/order-success/")[1];
   const userId = sql(`select id from auth.users where email = '${email}'`);
   check(sql(`select user_id from orders where id = '${orderId}'`) === userId, "order is linked to the customer's account");
-  check(sql(`select phone from customer_accounts where id = '${userId}'`) === "+251911234567", "phone saved to the account for next time");
+  check(sql(`select customer_phone from orders where id = '${orderId}'`) === `+251${phoneLocal}`, "order uses the account's +251 phone");
 
   // ---- 4. My account: orders, owner access from another device, isolation
   await p.goto(`${B}/account`);

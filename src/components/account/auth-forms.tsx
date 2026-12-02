@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Loader2, MailCheck, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { Label } from "@/components/ui/label";
 import { ageFrom, maxBirthDate } from "@/lib/age";
 import {
@@ -93,6 +94,10 @@ export function SignUpForm({ next }: { next: string }) {
           <Label htmlFor="email">{t("email")}</Label>
           <Input id="email" name="email" type="email" autoComplete="email" required defaultValue={state.email} placeholder="name@gmail.com" aria-describedby="email-hint" />
           <p id="email-hint" className="text-xs text-muted-foreground">{t("gmailHint")}</p>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="phone">{t("phone")}</Label>
+          <PhoneInput id="phone" required defaultValue={state.phone} />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
@@ -231,7 +236,7 @@ export function ProfileForm({ details, zones }: { details: ProfileDetails; zones
           <Label htmlFor="phone">{t("phone")}</Label>
           {saved.phone
             ? <p id="phone" className="flex h-10 items-center rounded-md border bg-muted px-3 text-sm">{saved.phone}</p>
-            : <Input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" maxLength={20} />}
+            : <PhoneInput id="phone" />}
         </div>
         <div className="space-y-2">
           <Label htmlFor="dateOfBirth">{t("dateOfBirth")}</Label>

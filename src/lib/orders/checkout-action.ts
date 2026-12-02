@@ -92,6 +92,7 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
   const v = parsed.data;
   // Name and phone come from the account (not editable at checkout).
   const contact = await accountContact(user.id, { fullName: v.fullName, phone: v.phone });
+  if (contact.phoneTaken) return { ok: false, error: "phone_taken", fieldErrors: { phone: "phone_taken" } };
 
   const ip = await clientIpKey();
   const allowed = await rateLimitAll([

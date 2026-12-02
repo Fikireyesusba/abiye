@@ -1,5 +1,6 @@
 import "server-only";
 import { normalizeEthiopianPhone } from "@/lib/validation/phone";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getCustomerAccount } from "./session";
 
 /**
@@ -11,7 +12,11 @@ export async function accountContact(userId: string, submitted: { fullName: stri
   const account = await getCustomerAccount(userId);
   const name = account?.full_name?.trim() || null;
   const phone = account?.phone || null;
+  const newPhone = phone ? null : normalizeEthiopianPhone(submitted.phone);
+  // A phone given now must not belong to another account (one account per phone; the database enforces it too).
+  const phoneTaken = !!newPhone && !(await (await createSupabaseServerClient()).rpc("my_phone_available", { p_phone: newPhone })).data;
   return {
+    phoneTaken,
     fullName: name ?? submitted.fullName,
     phone: phone ?? (normalizeEthiopianPhone(submitted.phone) ?? submitted.phone),
     /** Missing details to store on the account (set once). */

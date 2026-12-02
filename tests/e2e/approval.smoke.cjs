@@ -22,7 +22,7 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
   const badEmail = `shady-${RUN}@example.com`;
   const goodId = await ensureCustomer(goodEmail, "NewbieE2E2026x", { approved: false });
   const badId = await ensureCustomer(badEmail, "ShadyE2E2026x", { approved: false });
-  sql(`update customer_accounts set full_name = 'Newbie Person', phone = '+251911778899' where id = '${goodId}'`);
+  sql(`update customer_accounts set full_name = 'Newbie Person', phone = '+2519' || lpad((random() * 1e8)::bigint::text, 8, '0') where id = '${goodId}'`);
   const b = await chromium.launch();
   try {
     // ---- pending customer: notice, browse, no ordering, support works

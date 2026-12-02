@@ -86,6 +86,7 @@ export async function submitPrintJob(input: unknown): Promise<SubmitPrintResult>
   const v = parsed.data;
   // Name and phone come from the account (not editable).
   const contact = await accountContact(user.id, { fullName: v.fullName, phone: v.phone });
+  if (contact.phoneTaken) return { ok: false, error: "phone_taken", field: "phone" };
   const settings = await getSiteSettings();
   if (v.copies > settings.printing.max_copies) return { ok: false, error: "too_many_copies", field: "copies" };
 

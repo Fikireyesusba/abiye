@@ -5,7 +5,7 @@
  * Mutates the local database (creates orders). Never point it at production.
  */
 const { chromium } = require("playwright");
-const { ensureCustomer, loginCustomer } = require("./_customer.cjs");
+const { ensureCustomer, loginCustomer, uniquePhone } = require("./_customer.cjs");
 const { execSync } = require("child_process");
 const fs = require("fs");
 const os = require("os");
@@ -74,11 +74,12 @@ function resetSampleStock() {
   await p.waitForSelector("#phone-error");
   check((await p.locator("#phone-error").textContent()).includes("Ethiopian"), "invalid phone rejected server-side with field error");
 
-  await p.fill("#phone", "0911 22 33 44");
+  const phone = uniquePhone();
+  await p.fill("#phone", phone);
   await p.click("button[type=submit]");
   await p.waitForURL(/\/order-success\//, { timeout: 20000 });
   const orderId = p.url().split("/order-success/")[1].split("?")[0];
-  check(sql(`select full_name || '|' || phone from customer_accounts where id = (select id from auth.users where email = '${CUSTOMER.email}')`) === "Abebe Kebede|+251911223344",
+  check(sql(`select full_name || '|' || phone from customer_accounts where id = (select id from auth.users where email = '${CUSTOMER.email}')`) === `Abebe Kebede|+251${phone.slice(1)}`,
     "name and phone entered once are saved to the account");
   check(!p.url().includes("t="), "order page URL contains no access token");
   check((await p.locator("h1").textContent()).startsWith("Order ET-"), "redirected to order confirmation");

@@ -29,10 +29,19 @@ async function loginCustomer(page, base, email, password, next = "/account") {
   await page.waitForURL((u) => !u.pathname.startsWith("/account/login"), { timeout: 15000 });
 }
 
-/** Checkout / printing contact fields come from the account (read-only once set): fill only when editable. */
-async function fillIfEditable(page, selector, value) {
-  const el = page.locator(selector);
-  if ((await el.getAttribute("readonly")) === null) await el.fill(value);
+/**
+ * A phone number no other account uses (one account per phone since migration 0087): "09XXXXXXXX".
+ * Random, so repeated test runs never collide with numbers saved by earlier runs.
+ */
+function uniquePhone() {
+  return `09${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}`;
 }
 
-module.exports = { ensureCustomer, loginCustomer, fillIfEditable };
+/** Checkout / printing contact fields come from the account (read-only once set): fill only when editable.
+ *  Phone fields get a fresh unique number (the value given is only an example). */
+async function fillIfEditable(page, selector, value) {
+  const el = page.locator(selector);
+  if ((await el.getAttribute("readonly")) === null) await el.fill(/phone/i.test(selector) ? uniquePhone() : value);
+}
+
+module.exports = { ensureCustomer, loginCustomer, fillIfEditable, uniquePhone };

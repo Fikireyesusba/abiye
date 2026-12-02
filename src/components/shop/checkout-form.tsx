@@ -7,6 +7,7 @@ import { AlertTriangle, Loader2, Lock, Tag, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -248,8 +249,7 @@ export function CheckoutForm({
             </div>
             <div className="space-y-2 sm:col-span-2">
               <Label htmlFor="phone">{t("checkout.phone")}</Label>
-              <Input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" required maxLength={20}
-                placeholder={t("checkout.phoneHint")} value={form.phone} onChange={set("phone")}
+              <PhoneInput id="phone" required value={form.phone} onChange={set("phone")}
                 readOnly={!!defaults.phone} className={defaults.phone ? "bg-muted" : undefined}
                 aria-invalid={!!fieldErrors.phone} aria-describedby={fieldErrors.phone ? "phone-error" : undefined} />
               {fieldError("phone")}

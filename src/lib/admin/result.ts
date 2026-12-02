@@ -38,6 +38,7 @@ const ADMIN_MESSAGES: Record<string, string> = {
   staff_required: "Choose who prepares this order first.",
   courier_required: "Assign a courier before marking the order ready — delivery and partner-shop orders always go with a courier.",
   order_not_ready: "The order is not packed yet.",
+  phone_taken: "This phone number is already used by another customer account.",
   promo_has_customers: "This code is given to customers. Remove it from each customer first.",
 };
 

@@ -7,7 +7,7 @@ const { chromium } = require("playwright");
 const { execSync } = require("child_process");
 const ExcelJS = require("exceljs");
 const { adminLogin, edit } = require("./_admin.cjs");
-const { ensureCustomer, loginCustomer } = require("./_customer.cjs");
+const { ensureCustomer, loginCustomer, uniquePhone } = require("./_customer.cjs");
 
 const B = process.env.BASE_URL ?? "http://localhost:3100";
 const DB = "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
@@ -40,7 +40,8 @@ const addisDay = (offsetDays = 0) => new Intl.DateTimeFormat("en-CA", { timeZone
     check((await c.locator("main").innerText()).includes(email) && (await c.locator("main").innerText()).includes("can only be changed by us"), "email shown, and how to change details");
     await c.click("button:has-text('Change delivery details')");
     check(await c.locator("input#fullName").count() === 0, "name already set: not editable");
-    await c.fill("#phone", "0911 45 67 89");  // missing phone: can be added once
+    const phone1 = uniquePhone(), phone2 = uniquePhone();
+    await c.fill("#phone", phone1);  // missing phone: can be added once
     await c.selectOption("#zoneId", ZONE);
     await c.fill("#address", "Bole, near Edna Mall, house 12");
     await c.click("form button:has-text('Save')");
@@ -48,13 +49,13 @@ const addisDay = (offsetDays = 0) => new Intl.DateTimeFormat("en-CA", { timeZone
     const view = await c.locator("main").innerText();
     check(view.includes("E2E Customer") && view.includes("Bole, near Edna Mall, house 12"), "saved details shown after saving");
     check(sql(`select full_name || '|' || phone || '|' || default_zone_id || '|' || default_address from customer_accounts where id = '${uid}'`)
-      === `E2E Customer|+251911456789|${ZONE}|Bole, near Edna Mall, house 12`, "phone added once, delivery details saved");
+      === `E2E Customer|+251${phone1.slice(1)}|${ZONE}|Bole, near Edna Mall, house 12`, "phone added once, delivery details saved");
     await c.reload();
     await c.click("button:has-text('Change delivery details')");
     check(await c.locator("input#phone").count() === 0 && await c.locator("input#fullName").count() === 0, "phone now locked too");
     sql(`set role authenticated; select set_config('request.jwt.claims', '{"sub":"${uid}","role":"authenticated"}', false);
          update customer_accounts set full_name = 'Hacker', phone = '+251922000000' where id = '${uid}'`);
-    check(sql(`select full_name || '|' || phone from customer_accounts where id = '${uid}'`) === "E2E Customer|+251911456789", "database keeps name and phone even when sent directly");
+    check(sql(`select full_name || '|' || phone from customer_accounts where id = '${uid}'`) === `E2E Customer|+251${phone1.slice(1)}`, "database keeps name and phone even when sent directly");
     check(sql(`select count(*) from audit_logs where action = 'profile_updated' and entity_id = '${uid}' and after_data->>'address' is not null`) >= "1", "change recorded on the customer timeline");
 
     // ---- staff change the locked details (name, phone, email)
@@ -65,12 +66,12 @@ const addisDay = (offsetDays = 0) => new Intl.DateTimeFormat("en-CA", { timeZone
     await o0.click("summary:has-text('Change personal details')");
     await edit(o0, "input[name=fullName]");
     await o0.fill("input[name=fullName]", "Mekdes Alemu");
-    await o0.fill("input[name=phone]", "0922 45 67 89");
+    await o0.fill("input[name=phone]", phone2);
     await o0.fill("input[name=email]", `new-${email}`);
     await o0.click("button:has-text('Save details')");
     await o0.waitForSelector("[data-sonner-toast]:has-text('Details saved')");
     check(sql(`select a.full_name || '|' || a.phone || '|' || u.email from customer_accounts a join auth.users u on u.id = a.id where a.id = '${uid}'`)
-      === `Mekdes Alemu|+251922456789|new-${email}`, "staff changed name, phone and sign-in email");
+      === `Mekdes Alemu|+251${phone2.slice(1)}|new-${email}`, "staff changed name, phone and sign-in email");
     check(sql(`select count(*) from audit_logs where action = 'profile_updated' and entity_id = '${uid}' and before_data->>'email' = '${email}'`) === "1", "email change recorded (old → new)");
     await c.goto(`${B}/account`);
     if (c.url().includes("/login")) await loginCustomer(c, B, `new-${email}`, "ProfileE2E2026x");

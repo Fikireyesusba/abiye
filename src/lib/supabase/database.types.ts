@@ -1922,6 +1922,9 @@ isOneToOne: false
               "code": string,"description_am": string,"description_en": string,"discount_type": string,"discount_value": number,"ends_at": string,"min_order_etb": number,"title_am": string,"title_en": string
             }[]
                            },
+"my_phone_available":
+{ Args: { "p_phone": string }; Returns: boolean
+                           },
 "my_product_review":
 { Args: { "p_product_id": string }; Returns: Json
                            },
@@ -2000,6 +2003,9 @@ isOneToOne: false
                            },
 "signup_email_allowed":
 { Args: { "p_email": string }; Returns: boolean
+                           },
+"signup_identity_check":
+{ Args: { "p_email": string,"p_phone": string }; Returns: string
                            },
 "staff_create_ticket":
 { Args: { "p": Json }; Returns: string

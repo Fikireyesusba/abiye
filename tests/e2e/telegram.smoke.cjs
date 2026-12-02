@@ -86,7 +86,7 @@ const cron = (auth = true) => fetch(`${B}/api/cron/notifications`, { headers: au
     await ensureCustomer("telegram-e2e@example.com", "Telegram2026e2e");
     await loginCustomer(p, B, "telegram-e2e@example.com", "Telegram2026e2e");
     // The account's own name / phone are used for orders (with HTML in it: must be escaped in Telegram).
-    sql(`update customer_accounts set full_name = '<a href="https://phish.example">Click</a> & Co', phone = '+251911765432' where id = (select id from auth.users where email = 'telegram-e2e@example.com')`);
+    sql(`update customer_accounts set full_name = '<a href="https://phish.example">Click</a> & Co', phone = '+2519' || lpad((random() * 1e8)::bigint::text, 8, '0') where id = (select id from auth.users where email = 'telegram-e2e@example.com')`);
 
     // ---- 1. New order + receipt → photo with caption, sent immediately (no cron)
     await p.goto(B);

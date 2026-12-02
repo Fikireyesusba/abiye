@@ -11,13 +11,14 @@ import { clientIpKey, rateLimitAll } from "@/lib/security/rate-limit";
 import { sha256Hex } from "@/lib/security/tokens";
 import { endOtherSessions } from "@/lib/security/single-session";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { ethiopianPhoneSchema } from "@/lib/validation/checkout";
 import { getCustomerUser, getSignedInUserId, safeNext } from "./session";
 import { maxBirthDate } from "@/lib/age";
 import { getSiteSettings } from "@/lib/catalog/settings";
 
 /** Error codes are translation keys under "account.errors". */
-export type AccountState = { error?: string; ok?: string; email?: string; name?: string };
+export type AccountState = { error?: string; ok?: string; email?: string; name?: string; phone?: string };
 
 const email = z.email().max(254);
 /** Date of birth: a real date, at least 10 years ago, not before 1900. */
@@ -28,9 +29,13 @@ export async function signUpCustomer(_prev: AccountState, fd: FormData): Promise
   const values = {
     name: String(fd.get("fullName") ?? "").trim().slice(0, 120),
     email: String(fd.get("email") ?? "").trim().toLowerCase().slice(0, 254),
+    phone: String(fd.get("phone") ?? "").trim().slice(0, 20),
   };
   if (values.name.length < 2) return { ...values, error: "name" };
   if (!email.safeParse(values.email).success) return { ...values, error: "email" };
+  if (!values.phone) return { ...values, error: "phoneRequired" };
+  const phone = ethiopianPhoneSchema.safeParse(values.phone);
+  if (!phone.success) return { ...values, error: "phone" };
   if (!password.safeParse(fd.get("password")).success) return { ...values, error: "weakPassword" };
   if (fd.get("password") !== fd.get("confirm")) return { ...values, error: "passwordMismatch" };
   if (fd.get("acceptTerms") !== "on") return { ...values, error: "terms" };
@@ -52,25 +57,33 @@ export async function signUpCustomer(_prev: AccountState, fd: FormData): Promise
   // New accounts: Gmail addresses only (the database refuses others as well).
   const { data: allowed } = await supabase.rpc("signup_email_allowed", { p_email: values.email });
   if (allowed === false) return { ...values, error: "gmailOnly" };
+  // One account per email and per phone — active, waiting or deactivated (checked with the secret key, after the checks above).
+  const { data: taken, error: checkError } = await getSupabaseAdmin().rpc("signup_identity_check", { p_email: values.email, p_phone: phone.data });
+  if (checkError) {
+    console.error("[account] sign-up identity check failed:", checkError.code);
+    return { ...values, error: "generic" };
+  }
+  if (taken === "email_taken") return { ...values, error: "emailTaken" };
+  if (taken === "phone_taken") return { ...values, error: "phoneTaken" };
   const { error } = await supabase.auth.signUp({
     email: values.email,
     password: String(fd.get("password")),
     options: {
       data: {
-        full_name: values.name, accepted_terms: "true",
+        full_name: values.name, accepted_terms: "true", phone: phone.data,
         // Optional; checked again by the database (invalid values are ignored).
         ...(dob ? { date_of_birth: dob } : {}), ...(sex ? { sex } : {}),
       },
       emailRedirectTo: `${getServerEnv().APP_URL}/account`,
     },
   });
-  if (error && !/already|registered/i.test(error.message)) {
+  if (error && /already|registered/i.test(error.message)) return { ...values, error: "emailTaken" };
+  if (error) {
     if (/password/i.test(error.message)) return { ...values, error: "weakPassword" };
     if (/email_domain_not_allowed|Database error saving new user/i.test(error.message)) return { ...values, error: "gmailOnly" };
     console.error("[account] sign-up failed:", error.code ?? error.status);
     return { ...values, error: "generic" };
   }
-  // Same answer whether or not the email already exists (no account enumeration).
   return { ok: "checkEmail", email: values.email };
 }
 
@@ -188,6 +201,7 @@ export async function updateCustomerAccount(_prev: AccountState, fd: FormData): 
     })
     .eq("id", user.id);
   if (!error) { revalidatePath("/account"); revalidatePath("/account/details"); }
+  if (error && /phone_taken/.test(error.message)) return { error: "phoneTaken" };
   return error ? { error: "generic" } : { ok: "saved" };
 }
 

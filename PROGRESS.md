@@ -5,6 +5,13 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## One account per email and per phone; +251 phones (requested 2026-12-02)
+
+- Migration **0087** `20261203000087_unique_customer_identity.sql`: `private.phone_in_use`; trigger `customer_accounts_phone_unique` (error `phone_taken`) on insert / phone change; unique index on `customer_accounts(phone)` only when existing data has no duplicates (notice otherwise); `signup_identity_check(email, phone)` → ok / email_taken / phone_taken (service role only — no account fishing); `my_phone_available(phone)` (signed-in customers); `handle_new_user` keeps the sign-up phone when valid and free. Phones stay `+251 9…` / `+251 7…` (existing check constraints on customer_accounts, customers, orders, printing_jobs).
+- App: sign-up asks for the phone (required, `PhoneInput` with a fixed +251 prefix — `src/components/ui/phone-input.tsx`, also on profile, checkout, admin customer page); sign-up refused with a clear message when the email or phone belongs to any account (active, waiting or deactivated) — checked with the secret key after validation and the rate limit; checkout / printing / profile refuse a phone used by another account. New error code `phone_taken` (errors.ts, messages en/am, admin messages); account errors emailTaken / phoneTaken / phoneRequired.
+- Tests: db `99zzzr_unique_customer_identity_test.sql` (8); e2e account (sign-up phone, duplicate email / phone, non-+251 refused); test helper `uniquePhone()` (random numbers so runs never collide).
+- ⏳ Owner: run 0087 (if it prints a notice about shared phone numbers, some old accounts share a phone — list them with the query in the chat).
+
 ## Grafana only + IDs in every alert; alerting cleanup (requested 2026-12-02)
 
 - Migration **0086** `20261203000086_grafana_only_alert_ids.sql`: `metrics_snapshot.alert_ids` — per alert the User IDs (6 digits) / order / top-up / ticket numbers / SKUs / plates (never names or emails); "waited too long" lists hold only items past the limit (payments & top-ups 1 h, no courier 30 min, accounts 2 h, refunds due 1 day) so rules fire at once. Helpers `private.member_of_email`, `private.expiring_ref`. `telegram_filter`: monitoring / security / admin-change / stock events are never queued (Grafana is the only source); `admin_set_grafana_alerts` dropped; setting `monitoring.grafana_alerts` removed.
