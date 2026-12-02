@@ -8,7 +8,7 @@ const { execSync } = require("child_process");
 const fs = require("fs");
 const path = require("path");
 const os = require("os");
-const { adminLogin, edit } = require("./_admin.cjs");
+const { adminLogin } = require("./_admin.cjs");
 const { ensureCustomer } = require("./_customer.cjs");
 
 const B = process.env.BASE_URL ?? "http://localhost:3100";
@@ -92,17 +92,6 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     await toast(o, "Document deleted");
     check(sql(`select count(*) from documents where profile_id = '${sid}'`) === "0" && sql(`select count(*) from storage.objects where name = '${file}'`) === "0",
       "deleted: the record and the file");
-    // Grafana switch (Admin → Notifications): on and off again
-    await o.goto(`${B}/admin/notifications?tab=telegram`);
-    await edit(o, "[data-testid=grafana-alerts-toggle]");
-    await o.check("[data-testid=grafana-alerts-toggle]");
-    await o.locator("form:has([data-testid=grafana-alerts-toggle]) button[type=submit]").click();
-    await toast(o, "Monitoring alerts now come from Grafana");
-    check(sql("select value->>'grafana_alerts' from website_settings where key = 'monitoring'") === "true", "switch: monitoring alerts handed to Grafana");
-    await edit(o, "[data-testid=grafana-alerts-toggle]");
-    await o.uncheck("[data-testid=grafana-alerts-toggle]");
-    await o.locator("form:has([data-testid=grafana-alerts-toggle]) button[type=submit]").click();
-    await toast(o, "The website sends its monitoring alerts again");
     // other staff cannot open the section
     const s = await (await b.newContext()).newPage();
     await adminLogin(s, B, email, "DocStaffE2E2026x");

@@ -11,19 +11,18 @@ delete from public.notifications_outbox;
 update public.products set stock_quantity = 9 where id = :charger;
 select pg_temp.ok(not exists (select 1 from public.notifications_outbox), 'no alert above the level');
 update public.products set stock_quantity = 5 where id = :charger;
-select pg_temp.ok((select count(*) from public.notifications_outbox where channel = 'telegram' and event_type = 'low_stock') = 1, 'Telegram alert at the low-stock level');
-select pg_temp.ok(not exists (select 1 from public.notifications_outbox where channel = 'email' and event_type like 'staff_%')
-                  and (select payload ->> 'stock' from public.notifications_outbox where event_type = 'low_stock') = '5'
-                  and private.telegram_group('low_stock') = 'stock', 'stock alert goes to the stock Telegram group (no staff email)');
-update public.products set stock_quantity = 3 where id = :charger;
-select pg_temp.ok((select count(*) from public.notifications_outbox where event_type = 'low_stock') = 1, 'not repeated while already low');
+-- 0086: low / sold-out stock is alerted by Grafana (with the SKU); the website sends no Telegram message and no staff email.
+select pg_temp.ok(not exists (select 1 from public.notifications_outbox where event_type = 'low_stock')
+                  and not exists (select 1 from public.notifications_outbox where channel = 'email' and event_type like 'staff_%')
+                  and (public.metrics_snapshot() -> 'alert_ids' -> 'low_stock') ? (select sku from public.products where id = :charger),
+  'low stock: Grafana lists the SKU; no website Telegram message or staff email');
 
 -- customer asks to be told; only when sold out
 select pg_temp.login(:customer);
 select pg_temp.throws(format($$select public.request_stock_alert(%L)$$, :charger), 'invalid_request', 'cannot ask while in stock');
 reset role;
 update public.products set stock_quantity = 0 where id = :charger;
-select pg_temp.ok((select count(*) from public.notifications_outbox where channel = 'telegram' and event_type = 'out_of_stock') = 1, 'sold-out alert');
+select pg_temp.ok((public.metrics_snapshot() -> 'alert_ids' -> 'sold_out') ? (select sku from public.products where id = :charger), 'sold out: Grafana lists the SKU');
 select pg_temp.login(:customer);
 select public.request_stock_alert(:charger);
 select public.request_stock_alert(:charger);

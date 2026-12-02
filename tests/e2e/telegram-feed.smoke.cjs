@@ -6,7 +6,7 @@
 const http = require("http");
 const { spawn, execSync } = require("child_process");
 const { chromium } = require("playwright");
-const { adminLogin, edit } = require("./_admin.cjs");
+const { adminLogin } = require("./_admin.cjs");
 const { ensureCustomer } = require("./_customer.cjs");
 
 if (!/127\.0\.0\.1|localhost/.test(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "")) throw new Error("Local Supabase only");
@@ -18,7 +18,6 @@ const TG_PORT = 4597;
 const MAIL_PORT = 4596;
 const TOKEN = "7000000001:AAFakeTokenForLocalTestsOnly_abcdefghijk";
 const SEC_TOKEN = "7000000002:AAFakeSecurityTokenForLocalTestsOnly_abcd";
-const STOCK_TOKEN = "7000000003:AAFakeStockTokenForLocalTestsOnly_abcdefg";
 const REC_TOKEN = "7000000004:AAFakeReceiptsTokenForLocalTestsOnly_abcde";
 const PRINT_TOKEN = "7000000005:AAFakePrintingTokenForLocalTestsOnly_abcd";
 const KEY = "re_TestKeyForLocalOnly_1234567890";
@@ -32,7 +31,6 @@ const tg = [];
 let rightsError = false; // simulate "member cannot send messages"
 const secMsgs = [];
 const orderMsgs = [];
-const stockMsgs = [];
 const recMsgs = [];
 const printMsgs = [];
 const printFiles = [];
@@ -48,7 +46,7 @@ const tgServer = http.createServer((req, res) => {
       return res.end(JSON.stringify({ ok: false, error_code: 400, description: "Bad Request: not enough rights to send text messages to the chat" }));
     }
     tg.push(text ?? "");
-    ({ [SEC_TOKEN]: secMsgs, [STOCK_TOKEN]: stockMsgs, [REC_TOKEN]: recMsgs, [PRINT_TOKEN]: printMsgs }[token] ?? orderMsgs).push(text ?? "");
+    ({ [SEC_TOKEN]: secMsgs, [REC_TOKEN]: recMsgs, [PRINT_TOKEN]: printMsgs }[token] ?? orderMsgs).push(text ?? "");
     if (token === PRINT_TOKEN) printFiles.push(body.match(/filename="([^"]+)"/)?.[1] ?? "");
     res.writeHead(200, { "content-type": "application/json" });
     res.end(JSON.stringify({ ok: true, result: { message_id: tg.length } }));
@@ -78,7 +76,7 @@ const cron = () => fetch(`${B}/api/cron/notifications`, { headers: { authorizati
   const app = spawn("npx", ["next", "start", "-p", String(PORT)], {
     env: { ...process.env, TELEGRAM_BOT_TOKEN: TOKEN, TELEGRAM_ADMIN_CHAT_ID: "-100123", TELEGRAM_API_BASE: `http://127.0.0.1:${TG_PORT}`,
            TELEGRAM_SECURITY_BOT_TOKEN: SEC_TOKEN, TELEGRAM_SECURITY_CHAT_ID: "-100456",
-           TELEGRAM_STOCK_BOT_TOKEN: STOCK_TOKEN, TELEGRAM_STOCK_CHAT_ID: "-100789", TELEGRAM_RECEIPTS_BOT_TOKEN: REC_TOKEN, TELEGRAM_RECEIPTS_CHAT_ID: "-100321",
+           TELEGRAM_RECEIPTS_BOT_TOKEN: REC_TOKEN, TELEGRAM_RECEIPTS_CHAT_ID: "-100321",
            TELEGRAM_PRINTING_BOT_TOKEN: PRINT_TOKEN, TELEGRAM_PRINTING_CHAT_ID: "-100654",
            RESEND_API_KEY: KEY, EMAIL_FROM: "Abiye <orders@example.com>", EMAIL_API_BASE: `http://127.0.0.1:${MAIL_PORT}`, APP_URL: B },
     stdio: ["ignore", "pipe", "pipe"], detached: true,
@@ -100,24 +98,28 @@ const cron = () => fetch(`${B}/api/cron/notifications`, { headers: { authorizati
       await p.click("button[type=submit]");
       await p.waitForSelector("[role=alert]");
     }
-    check(await waitFor(() => has("SECURITY: NON-STAFF ACCOUNT TRIED THE ADMIN PANEL", INTRUDER) || has("SECURITY: WRONG PASSWORD", INTRUDER)),
-      "failed admin sign-in reported to Telegram");
-    check(has("Service: Admin sign-in", INTRUDER), "with service and event name");
-    check(await waitFor(() => has("SECURITY ALERT: HIGH-RISK EMAIL", INTRUDER)), "🚨 high-risk alert");
+    // 0086: security alerts come from Grafana (User ID + link) — the website records the events but posts nothing.
+    await cron();
+    await sleep(1500);
+    check(Number(sql(`select count(*) from security_events where email = '${INTRUDER}'`)) >= 2 && !has(INTRUDER),
+      "failed admin sign-ins recorded (Security page), not posted by the website (Grafana alerts)");
 
     // ---- successful admin sign-in
     const o = await (await b.newContext({ viewport: { width: 1280, height: 1000 } })).newPage();
     o.on("dialog", (d) => d.accept());
     await adminLogin(o, B, OWNER.email, OWNER.password);
-    check(await waitFor(() => has("SECURITY: SIGNED IN", OWNER.email)), "admin sign-in reported");
+    check(!has("SECURITY: SIGNED IN", OWNER.email), "admin sign-ins are not posted (recorded under Security)");
 
     // ---- admin action: block an email
     await o.goto(`${B}/admin/security?tab=blocked`);
     await o.fill("input[name=email]", INTRUDER);
     await o.fill("input[name=reason]", "Tried the admin panel");
     await o.click("form button:has-text('Block')");
-    check(await waitFor(() => has("ADMIN ACTION: EMAIL BLOCKED", "Tried the admin panel")), "blocking reported with who and why");
-    check(has("Service: Security · Type: Email blocked") && has("Suggested action"), "admin action: service, type and suggested action");
+    await o.waitForSelector("[data-sonner-toast]");
+    await cron();
+    await sleep(1500);
+    check(sql(`select count(*) from audit_logs where action = 'email_blocked' and entity_id = '${INTRUDER.toLowerCase()}'`) >= "1" && !has("ADMIN ACTION: EMAIL BLOCKED"),
+      "blocking an email: in the Activity log, not posted by the website (Grafana 'Sensitive admin change')");
 
     // ---- copy of a customer notification
     const cid = await ensureCustomer(`feed-${RUN}@example.com`, "FeedE2E2026x");
@@ -133,9 +135,7 @@ const cron = () => fetch(`${B}/api/cron/notifications`, { headers: { authorizati
     check(!has("SENT: ORDER PLACED (HOW TO PAY)", num), "no copies of customer emails in Telegram (payments only)");
 
     // ---- the two groups
-    check(secMsgs.some((t) => t.includes(INTRUDER)) && !orderMsgs.some((t) => t.includes(INTRUDER)), "security messages go only to the security group");
     check(!secMsgs.some((t) => t.includes(num)), "order messages never go to the security group");
-    check(secMsgs.some((t) => t.includes("ADMIN ACTION: EMAIL BLOCKED")), "admin actions go to the security group");
     await sleep(1500);
     check(!orderMsgs.some((t) => t.includes("ORDER PLACED — AWAITING PAYMENT") && t.includes(num)), "by default: no 'order placed' message (approvals only)");
     // receipt uploaded → orders group (needs approval); decision → receipts group gets the receipt record
@@ -149,10 +149,11 @@ const cron = () => fetch(`${B}/api/cron/notifications`, { headers: { authorizati
     await cron();
     check(await waitFor(() => recMsgs.some((t) => t.includes("PAYMENT VERIFIED") && t.includes(num) && t.includes(`FTFEED${RUN}`))), "verified receipt → receipts group");
     check(await waitFor(() => orderMsgs.some((t) => t.includes("PAYMENT VERIFIED") && t.includes(num))), "completed (verified) payment → orders group");
-    // stock alert → stock group
+    // stock: Grafana alerts with the SKU — no website message, no stock group any more
     sql("update products set stock_quantity = 80, low_stock_threshold = 5 where sku = 'SMP-CH-001'; update products set stock_quantity = 3 where sku = 'SMP-CH-001'; update products set stock_quantity = 80 where sku = 'SMP-CH-001'");
     await cron();
-    check(await waitFor(() => stockMsgs.some((t) => t.includes("LOW STOCK"))) && !orderMsgs.some((t) => t.includes("LOW STOCK")), "stock alert → stock group (not the orders group)");
+    await sleep(1500);
+    check(!tg.some((t) => t.includes("LOW STOCK")), "low stock is not posted by the website (Grafana alerts with the SKU)");
     // order steps are never sent (even if the old switch is on)
     sql(`update website_settings set value = value || '{"order_progress": true}' where key = 'telegram_feed'`);
     sql(`begin; select set_config('request.jwt.claims', json_build_object('sub', (select id from auth.users where email = '${OWNER.email}'), 'role', 'authenticated', 'aal', 'aal2')::text, true);
@@ -229,21 +230,10 @@ const cron = () => fetch(`${B}/api/cron/notifications`, { headers: { authorizati
     await o.waitForSelector("[data-sonner-toast]:has-text('retried')");
     check(await waitFor(() => orderMsgs.slice(beforeRetry).some((t) => t.includes("Test message — orders & payments group"))), "Retry all failed delivers once the bot can post");
 
-    // ---- switches: security off → no more security messages
+    // ---- cleanup: the old switches and the stock group are gone
     await o.goto(`${B}/admin/notifications?tab=telegram`);
-    await edit(o, "input[name=security]");
-    await o.uncheck("input[name=security]");
-    await o.click("form:has(input[name=security]) button[type=submit]");
-    await o.waitForSelector("[data-sonner-toast]:has-text('Telegram activity feed saved')");
-    const before = tg.length;
-    const q = await (await b.newContext({ extraHTTPHeaders: { "x-forwarded-for": "192.0.2.55" } })).newPage();
-    await q.goto(`${B}/admin/login`);
-    await q.fill("#email", `quiet-${RUN}@example.com`);
-    await q.fill("#password", "wrong-password-123");
-    await q.click("button[type=submit]");
-    await q.waitForSelector("[role=alert]");
-    await sleep(2500);
-    check(!tg.slice(before).some((t) => t.includes(`quiet-${RUN}@example.com`)), "no security messages when switched off");
+    check(await o.locator("input[name=security]").count() === 0 && await o.locator("[data-testid=grafana-alerts-toggle]").count() === 0
+      && !(await o.locator("main").innerText()).includes("Stock group"), "no security / Grafana switches and no Stock group in the admin");
     check(tg.every((t) => /Service: .+ · Type: .+/.test(t)), `every message has service + type (${tg.length} messages)`);
   } catch (e) {
     check(false, `crashed: ${e.message.split("\n")[0]}`);

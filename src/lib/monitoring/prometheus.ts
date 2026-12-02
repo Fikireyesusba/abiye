@@ -1,6 +1,7 @@
 /**
  * Prometheus text format (what Grafana Cloud's "Metrics Endpoint" integration reads) from the database's
- * metrics_snapshot(): totals only — no names, phones, emails or order contents.
+ * metrics_snapshot(): totals, plus for each alert the User IDs / order, ticket and top-up numbers / SKUs / plates it is
+ * about and a link to the admin page — never names, phones, emails or order contents.
  */
 type Snap = Record<string, unknown>;
 type Metric = { name: string; help: string; type?: "gauge" | "counter"; values: [Record<string, string> | null, number][] };
@@ -15,9 +16,37 @@ const byLabel = (name: string, help: string, label: string, v: unknown, always: 
   return { name, help, values: keys.map((k) => [{ [label]: k }, num(m[k])]) };
 };
 
+/** Admin page each alert opens (the alert's "Open in admin" link). */
+export const ALERT_PAGES: Record<string, string> = {
+  payments_waiting_1h: "/admin/payments?status=pending",
+  topups_waiting_1h: "/admin/wallet",
+  no_courier_30m: "/admin/couriers",
+  waiting_courier: "/admin/couriers",
+  late: "/admin/delivery-monitor",
+  locked: "/admin/delivery-monitor",
+  sold_out: "/admin/inventory?filter=low",
+  low_stock: "/admin/inventory?filter=low",
+  documents_expiring: "/admin/documents?tab=expiring",
+  documents_expired: "/admin/documents?tab=expiring",
+  accounts_waiting_2h: "/admin/approvals",
+  support_open: "/admin/support",
+  refunds_due_1d: "/admin/orders?status=cancelled",
+  signin_customer: "/admin/security",
+  signin_staff: "/admin/security",
+  suspicious_emails: "/admin/security",
+  admin_changes: "/admin/activity",
+};
+const MAX_IDS = 10;
+const idList = (v: unknown): string[] => (Array.isArray(v) ? v.map((x) => String(x)).filter(Boolean) : []);
+/** "ET-10012, ET-10013 +3 more" — kept short so a Telegram message stays readable. */
+export function idLabel(ids: string[]): string {
+  const safe = ids.map((x) => x.replace(/[^A-Za-z0-9 _.-]/g, "").slice(0, 40));
+  return safe.length > MAX_IDS ? `${safe.slice(0, MAX_IDS).join(", ")} +${safe.length - MAX_IDS} more` : safe.join(", ");
+}
+
 const ORDER_STATUSES = ["awaiting_payment", "pending_verification", "payment_rejected", "confirmed", "processing", "ready_for_pickup", "out_for_delivery", "completed", "cancelled", "expired"];
 
-export function toPrometheus(s: Snap): string {
+export function toPrometheus(s: Snap, adminBase: string | null = null): string {
   const d = map(s.deliveries);
   const metrics: Metric[] = [
     byLabel("abiye_orders", "Orders by status (open ones, plus those that finished today)", "status", s.orders_by_status, ORDER_STATUSES),
@@ -66,6 +95,14 @@ export function toPrometheus(s: Snap): string {
     one("abiye_delivery_monitor_last_check_age_seconds", "Seconds since the delivery monitor last checked (-1 = never)", s.monitor_last_scan_age_seconds),
     one("abiye_database_size_bytes", "Database size", s.database_size_bytes),
   ];
+  // One series per alert: value = how many, labels = which ones (IDs only) and where to look.
+  const ids = map(s.alert_ids);
+  const base = (adminBase ?? "").replace(/\/$/, "");
+  metrics.push({ name: "abiye_alert", help: "Items each alert is about: count, IDs (User IDs, order / ticket / top-up numbers, SKUs, plates) and the admin link",
+    values: Object.keys(ALERT_PAGES).map((k) => {
+      const list = idList(ids[k]);
+      return [{ alert: k, ids: idLabel(list), link: base ? `${base}${ALERT_PAGES[k]}` : ALERT_PAGES[k] }, list.length];
+    }) });
   const out: string[] = [];
   for (const m of metrics) {
     out.push(`# HELP ${m.name} ${m.help}`, `# TYPE ${m.name} ${m.type ?? "gauge"}`);

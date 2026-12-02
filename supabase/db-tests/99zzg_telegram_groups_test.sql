@@ -42,7 +42,7 @@ reset role;
 select pg_temp.ok((select count(*) from t_orders) >= 8 and not exists (select 1 from t_orders where event_type in ('security_event', 'security_alert', 'admin_action')),
                   'orders group gets orders, payments and printing only');
 select pg_temp.ok((select count(*) from t_sec) >= 1 and not exists (select 1 from t_sec where event_type not in ('security_event', 'security_alert', 'admin_action')),
-                  'security group gets security only');
+                  'security group gets security only (filter off in this file; in production Grafana sends these)');
 set role authenticated;
 select pg_temp.throws($$select * from public.claim_telegram(true, 10)$$, '%permission denied%', 'only the server can claim messages');
 reset role;

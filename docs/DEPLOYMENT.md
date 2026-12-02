@@ -127,7 +127,7 @@ It refuses to run again once an active Super Admin exists. (Developers can inste
 5. In Vercel → Settings → Environment Variables (Production), add `TELEGRAM_BOT_TOKEN` and `TELEGRAM_ADMIN_CHAT_ID` (mark the token **Sensitive**), then redeploy.
 6. Sign in to `/admin/notifications` and press **Send test message**. You should see the test message in the group.
 7. **Second bot for security** (recommended): repeat steps 1–4 for a new bot and a separate private group (e.g. "Abiye Security"), then add `TELEGRAM_SECURITY_BOT_TOKEN` (Sensitive) and `TELEGRAM_SECURITY_CHAT_ID` in Vercel and redeploy. Security events, 🚨 alerts, admin sign-ins and admin actions go there; orders, payments, printing, top-ups, stock and customer-message copies stay in the first group. Test it with the security group's **Send test message**.
-8. Optional third and fourth bots, same way: **stock** (`TELEGRAM_STOCK_BOT_TOKEN`, `TELEGRAM_STOCK_CHAT_ID`; low stock / sold out — until set, these go to the orders group) and **receipts** (`TELEGRAM_RECEIPTS_BOT_TOKEN`, `TELEGRAM_RECEIPTS_CHAT_ID`; the receipt file of every verified / rejected payment), and a fifth for **printing** (`TELEGRAM_PRINTING_BOT_TOKEN`, `TELEGRAM_PRINTING_CHAT_ID`; every document of a printing job, as a file, as soon as the customer submits the payment), and a sixth for **support** (`TELEGRAM_SUPPORT_BOT_TOKEN`, `TELEGRAM_SUPPORT_CHAT_ID`; every new Support & feedback ticket and customer reply). Each group has its own test button.
+8. Optional third bot, same way: **receipts** (`TELEGRAM_RECEIPTS_BOT_TOKEN`, `TELEGRAM_RECEIPTS_CHAT_ID`; the receipt file of every verified / rejected payment), and a fifth for **printing** (`TELEGRAM_PRINTING_BOT_TOKEN`, `TELEGRAM_PRINTING_CHAT_ID`; every document of a printing job, as a file, as soon as the customer submits the payment), and a sixth for **support** (`TELEGRAM_SUPPORT_BOT_TOKEN`, `TELEGRAM_SUPPORT_CHAT_ID`; every new Support & feedback ticket and customer reply). Each group has its own test button.
 
 **How delivery works.** Every order event writes a row to `notifications_outbox` in the same database transaction, so an order can never be lost because Telegram is down. The message is sent immediately after the customer's request finishes (Next.js `after()`), with the payment receipt attached as a photo (or PDF). Failed sends retry with backoff (1, 2, 4 … minutes, 8 attempts) whenever the next event happens or the retry job runs; `/admin/notifications` shows failures and has a **Retry** button.
 
@@ -283,7 +283,7 @@ Plan limits: the free plan has a monthly scan limit and scans files up to **3.5 
 
 ## 6d. Grafana monitoring (optional, migration 0077)
 
-Private metrics link `/api/metrics` for Grafana Cloud (totals only, token-protected; off until `METRICS_TOKEN` is set in Vercel).
+Private metrics link `/api/metrics` for Grafana Cloud (totals and IDs only, protected by the token created in Admin → Notifications). Grafana sends all monitoring and security alerts (docs/GRAFANA.md).
 Step-by-step: **docs/GRAFANA.md**; dashboard to import: **docs/grafana/abiye-dashboard.json**.
 
 ## 7. Security headers

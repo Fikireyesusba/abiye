@@ -1,6 +1,6 @@
 # Abiye alert rules (Prometheus rule format) for Grafana Cloud.
 # Grafana → Alerting → Alert rules → "More" / "Import" (Import to Grafana-managed rules) → upload this file,
-# or create each rule by hand from docs/GRAFANA.md. Data source: your Grafana Cloud Prometheus (grafanacloud-…-prom).
+# or create each rule by hand from docs/GRAFANA.md. Alerts carry IDs (User IDs, order numbers, SKUs …) and an admin link. Data source: your Grafana Cloud Prometheus (grafanacloud-…-prom).
 groups:
   - name: abiye
     interval: 1m
@@ -15,49 +15,54 @@ groups:
           summary: "The website cannot be reached or cannot read the database."
           action: "Check Vercel (deployments) and Supabase (project status)."
       - alert: Payment waiting too long
-        expr: 'max(abiye_payments_oldest_pending_minutes) > 60'
+        expr: 'abiye_alert{alert="payments_waiting_1h"} > 0'
         for: 0m
         labels:
           severity: warning
           app: abiye
         annotations:
-          summary: "A customer payment has waited {{ $value }} minutes for verification."
+          summary: "{{ $value }} payment(s) waiting more than an hour for verification — order(s): {{ $labels.ids }}"
+          link: "{{ $labels.link }}"
           action: "Admin → Payments → verify or reject."
       - alert: Top-up waiting
-        expr: 'max(abiye_topups_pending) > 0'
-        for: 60m
+        expr: 'abiye_alert{alert="topups_waiting_1h"} > 0'
+        for: 0m
         labels:
           severity: warning
           app: abiye
         annotations:
-          summary: "{{ $value }} wallet top-up(s) waiting for more than an hour."
+          summary: "{{ $value }} wallet top-up(s) waiting more than an hour: {{ $labels.ids }}"
+          link: "{{ $labels.link }}"
           action: "Admin → Wallet."
       - alert: Paid orders without a courier
-        expr: 'max(abiye_deliveries{stage="waiting_courier"}) > 0'
-        for: 30m
+        expr: 'abiye_alert{alert="no_courier_30m"} > 0'
+        for: 0m
         labels:
           severity: warning
           app: abiye
         annotations:
-          summary: "{{ $value }} paid order(s) still without a courier."
+          summary: "{{ $value }} paid order(s) without a courier for 30+ minutes: {{ $labels.ids }}"
+          link: "{{ $labels.link }}"
           action: "Couriers & delivery → Dispatch."
       - alert: Late deliveries
-        expr: 'sum(abiye_deliveries_late) > 0'
+        expr: 'abiye_alert{alert="late"} > 0'
         for: 5m
         labels:
           severity: warning
           app: abiye
         annotations:
-          summary: "{{ $value }} delivery / pickup order(s) are late."
+          summary: "{{ $value }} delivery / pickup order(s) are late: {{ $labels.ids }}"
+          link: "{{ $labels.link }}"
           action: "Admin → Delivery monitor → Now."
       - alert: Orders locked by wrong PINs
-        expr: 'max(abiye_deliveries{stage="locked"}) > 0'
+        expr: 'abiye_alert{alert="locked"} > 0'
         for: 0m
         labels:
           severity: critical
           app: abiye
         annotations:
-          summary: "{{ $value }} order(s) locked after 5 wrong PINs."
+          summary: "{{ $value }} order(s) locked after 5 wrong PINs: {{ $labels.ids }}"
+          link: "{{ $labels.link }}"
           action: "Call the courier / shop and customer; re-assign the courier to unlock."
       - alert: Many wrong PINs today
         expr: 'max(abiye_wrong_pins_today) > 3'
@@ -69,49 +74,54 @@ groups:
           summary: "{{ $value }} wrong PINs entered today in the courier / Business apps."
           action: "Admin → Delivery monitor → App log."
       - alert: No courier online
-        expr: 'max(abiye_couriers_online) < 1 and max(abiye_deliveries{stage="waiting_courier"}) > 0'
+        expr: 'abiye_alert{alert="waiting_courier"} > 0 and on() (max(abiye_couriers_online) < 1)'
         for: 15m
         labels:
           severity: warning
           app: abiye
         annotations:
-          summary: "Orders are waiting but no courier is on duty."
+          summary: "No courier is on duty and {{ $value }} order(s) are waiting: {{ $labels.ids }}"
+          link: "{{ $labels.link }}"
           action: "Call the couriers."
       - alert: Products sold out
-        expr: 'max(abiye_products_out_of_stock) > 0'
+        expr: 'abiye_alert{alert="sold_out"} > 0'
         for: 0m
         labels:
           severity: warning
           app: abiye
         annotations:
-          summary: "{{ $value }} product(s) sold out."
+          summary: "{{ $value }} product(s) sold out — SKU: {{ $labels.ids }}"
+          link: "{{ $labels.link }}"
           action: "Admin → Inventory (restock)."
       - alert: Products low on stock
-        expr: 'max(abiye_products_low_stock) > 0'
+        expr: 'abiye_alert{alert="low_stock"} > 0'
         for: 0m
         labels:
           severity: info
           app: abiye
         annotations:
-          summary: "{{ $value }} product(s) at or below their low-stock level."
+          summary: "{{ $value }} product(s) at or below their low-stock level — SKU: {{ $labels.ids }}"
+          link: "{{ $labels.link }}"
           action: "Admin → Inventory."
       - alert: Documents expiring
-        expr: 'max(abiye_documents_expiring_30d) > 0'
+        expr: 'abiye_alert{alert="documents_expiring"} > 0'
         for: 0m
         labels:
           severity: info
           app: abiye
         annotations:
-          summary: "{{ $value }} document(s) / insurance / licence(s) expire within 30 days."
+          summary: "{{ $value }} document(s) / insurance / licence(s) expire within 30 days — User ID / plate: {{ $labels.ids }}"
+          link: "{{ $labels.link }}"
           action: "Admin → Documents & vehicles → Expiring."
       - alert: Documents expired
-        expr: 'max(abiye_documents_expired) > 0'
+        expr: 'abiye_alert{alert="documents_expired"} > 0'
         for: 0m
         labels:
           severity: warning
           app: abiye
         annotations:
-          summary: "{{ $value }} document(s) / insurance / licence(s) have expired."
+          summary: "{{ $value }} document(s) / insurance / licence(s) have expired — User ID / plate: {{ $labels.ids }}"
+          link: "{{ $labels.link }}"
           action: "Renew and upload the new copy."
       - alert: Notifications stuck
         expr: 'max(abiye_notifications_backlog) > 0'
@@ -168,58 +178,64 @@ groups:
           summary: "{{ $value }} failed staff sign-ins / codes in 24 h."
           action: "Admin → Security."
       - alert: Customer sign-in failed
-        expr: 'sum(abiye_security_events_15m{kind="customer_login_failed"}) > 0'
+        expr: 'abiye_alert{alert="signin_customer"} > 0'
         for: 0m
         labels:
           severity: info
           app: abiye
         annotations:
-          summary: "{{ $value }} failed customer sign-in(s) in the last 15 minutes."
+          summary: "Failed customer sign-in in the last 15 minutes — User ID(s): {{ $labels.ids }}"
+          link: "{{ $labels.link }}"
           action: "Nothing to do for one or two (wrong password). Many → Admin → Security → Suspicious emails."
       - alert: Staff sign-in failed
-        expr: 'sum(abiye_security_events_15m{kind=~"admin_login_failed|admin_mfa_failed|admin_login_not_staff|staff_customer_login"}) > 0'
+        expr: 'abiye_alert{alert="signin_staff"} > 0'
         for: 0m
         labels:
           severity: warning
           app: abiye
         annotations:
-          summary: "{{ $value }} failed staff sign-in(s) / codes in the last 15 minutes."
+          summary: "Failed staff sign-in / code in the last 15 minutes — User ID(s): {{ $labels.ids }}"
+          link: "{{ $labels.link }}"
           action: "If it was not one of your staff, check Admin → Security and block the email."
       - alert: Suspicious email (possible attack)
-        expr: 'max(abiye_security_high_risk_emails) > 0'
+        expr: 'abiye_alert{alert="suspicious_emails"} > 0'
         for: 0m
         labels:
           severity: critical
           app: abiye
         annotations:
-          summary: "{{ $value }} email(s) look like an attack (many failed sign-ins / codes, several networks) and are not blocked."
+          summary: "{{ $value }} email(s) look like an attack (many failed sign-ins / codes) and are not blocked — User ID(s): {{ $labels.ids }}"
+          link: "{{ $labels.link }}"
           action: "Admin → Security → Active alerts: block the email or mark it reviewed."
       - alert: Sensitive admin change
-        expr: 'max(abiye_admin_changes_15m) > 0'
+        expr: 'abiye_alert{alert="admin_changes"} > 0'
         for: 0m
         labels:
           severity: info
           app: abiye
         annotations:
-          summary: "{{ $value }} sensitive admin change(s) in the last 15 minutes (staff, permissions, bank accounts, settings, exports …)."
+          summary: "Sensitive admin change(s) in the last 15 minutes (staff, permissions, bank accounts, settings, exports …) — by User ID: {{ $labels.ids }}"
+          link: "{{ $labels.link }}"
           action: "Nothing to do if expected; otherwise check Admin → Activity log."
       - alert: Money to give back
-        expr: 'max(abiye_refunds_due_etb) > 0'
-        for: 24h
+        expr: 'abiye_alert{alert="refunds_due_1d"} > 0'
+        for: 0m
         labels:
           severity: warning
           app: abiye
         annotations:
-          summary: "{{ $value }} ETB from orders cancelled after payment has not been refunded for a day."
+          summary: "{{ $value }} order(s) cancelled after payment, not refunded for a day: {{ $labels.ids }}"
+          link: "{{ $labels.link }}"
           action: "Open the cancelled order → Refunds (money back)."
       - alert: Accounts waiting for approval
-        expr: 'max(abiye_accounts_pending_approval) > 0'
-        for: 120m
+        expr: 'abiye_alert{alert="accounts_waiting_2h"} > 0'
+        for: 0m
         labels:
           severity: info
           app: abiye
         annotations:
-          summary: "{{ $value }} new customer account(s) waiting for approval."
+          summary: "{{ $value }} new customer account(s) waiting for approval for 2+ hours — User ID(s): {{ $labels.ids }}"
+          link: "{{ $labels.link }}"
           action: "Admin → Account approvals."
       - alert: Database nearly full
         expr: 'max(abiye_database_size_bytes) > 450000000'

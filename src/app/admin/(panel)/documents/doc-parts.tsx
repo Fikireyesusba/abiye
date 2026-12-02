@@ -53,7 +53,7 @@ export async function DocumentList({ supabase, docs, target, kinds }: {
         <Field label="Type"><select name="kind" required defaultValue="" className={fieldClass}><option value="">Choose…</option>{kinds.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
         <Field label="Name"><input name="title" required maxLength={120} placeholder="e.g. Fayda card (front and back)" className={fieldClass} /></Field>
         <Field label="Issued (optional)"><input name="issued_on" type="date" className={fieldClass} /></Field>
-        <Field label="Expires (optional)" hint="You get a Telegram alert 30 days before."><input name="expires_on" type="date" className={fieldClass} /></Field>
+        <Field label="Expires (optional)" hint="Grafana alerts 30 days before (Abiye Monitoring group)."><input name="expires_on" type="date" className={fieldClass} /></Field>
         <Field label="File (PDF, JPG, PNG or WEBP, max 10 MB)" className="sm:col-span-2"><input name="file" type="file" required accept="application/pdf,image/jpeg,image/png,image/webp" className={fieldClass} aria-label="Document file" /></Field>
         <Field label="Notes (optional)" className="sm:col-span-2"><input name="notes" maxLength={500} className={fieldClass} /></Field>
       </ActionForm>

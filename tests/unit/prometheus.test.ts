@@ -19,7 +19,16 @@ describe("Grafana metrics (Prometheus text)", () => {
     ]) expect(text).toContain(line);
   });
   it("only numbers — nothing personal can appear", () => {
-    for (const l of text.split("\n").filter((x) => x && !x.startsWith("#"))) expect(l).toMatch(/^abiye_[a-z0-9_]+(\{[a-z_]+="[A-Za-z0-9_-]+"\})? -?\d+(\.\d+)?$/);
+    for (const l of text.split("\n").filter((x) => x && !x.startsWith("#") && !x.startsWith("abiye_alert{"))) expect(l).toMatch(/^abiye_[a-z0-9_]+(\{[a-z_]+="[A-Za-z0-9_-]+"\})? -?\d+(\.\d+)?$/);
+  });
+  it("alerts carry IDs and a link — never an email", () => {
+    const t = toPrometheus({ alert_ids: { signin_customer: ["459631", "no account"], sold_out: ["SMP-HC-001"], late: Array.from({ length: 12 }, (_, i) => `ET-100${i + 10}`),
+      suspicious_emails: ["evil@example.com"] } }, "https://operations.abiye.site");
+    expect(t).toContain('abiye_alert{alert="signin_customer",ids="459631, no account",link="https://operations.abiye.site/admin/security"} 2');
+    expect(t).toContain('abiye_alert{alert="sold_out",ids="SMP-HC-001",link="https://operations.abiye.site/admin/inventory?filter=low"} 1');
+    expect(t).toContain("+2 more\"");
+    expect(t).not.toContain("@");
+    for (const l of t.split("\n").filter((x) => x.startsWith("abiye_alert{"))) expect(l).toMatch(/^abiye_alert\{alert="[a-z0-9_]+",ids="[A-Za-z0-9 ,_.+-]*",link="[^"]+"\} \d+$/);
   });
   it("every Grafana panel and alert rule uses a metric the website sends", () => {
     const known = new Set(text.split("\n").filter((l) => l.startsWith("# TYPE ")).map((l) => l.split(" ")[2]));

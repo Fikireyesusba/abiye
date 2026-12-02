@@ -4,7 +4,7 @@ import { CheckCircle2, XCircle } from "lucide-react";
 import { ActionForm } from "@/components/admin/action-form";
 import { PageHeader, Panel, SubTabs, Table, Td, fieldClass, pickTab } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/badge";
-import { clearNotifications, retryAllFailed, retryNotification, createMetricsToken, saveGrafanaAlerts, savePendingPaymentAlerts, saveTelegramFeed, sendGroupTest, sendSecurityTest, sendTestNotification } from "@/lib/admin/notification-actions";
+import { clearNotifications, retryAllFailed, retryNotification, createMetricsToken, savePendingPaymentAlerts, sendGroupTest, sendSecurityTest, sendTestNotification } from "@/lib/admin/notification-actions";
 import { Download, FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { describe } from "@/lib/telegram/format";
@@ -28,18 +28,16 @@ type Row = { id: number; channel: string; event_type: string; status: "pending" 
 const CATEGORIES = [
   { key: "payments", label: "Payments & wallet", hint: "Receipts and top-ups waiting for approval, completed payments (verified, paid with balance)", group: "orders" },
   { key: "orders", label: "Orders & printing", hint: "Printing requests to quote (and older order-step messages)", group: "orders" },
-  { key: "stock", label: "Stock", hint: "Low stock and sold out", group: "stock" },
   { key: "receipts", label: "Receipt files", hint: "Every verified / rejected receipt, with the file", group: "receipts" },
   { key: "printing", label: "Printing documents", hint: "Each document of a printing job, once its payment is approved", group: "printing" },
-  { key: "security", label: "Security & admin", hint: "Security events, 🚨 alerts, admin sign-ins and sensitive admin actions", group: "security" },
+  { key: "security", label: "Security & admin", hint: "New accounts to approve, promotions, internal requests (older: security events and admin actions, now sent by Grafana)", group: "security" },
   { key: "customers", label: "Customer messages", hint: "Emails and phone notifications to customers, receipt-archive emails (and their copies in Telegram)", group: "orders" },
   { key: "other", label: "Tests", hint: "Test messages", group: "orders" },
 ] as const;
 function categoryOf(r: Pick<Row, "channel" | "event_type">): (typeof CATEGORIES)[number]["key"] {
   if (r.channel !== "telegram" || r.event_type === "notification_copy") return "customers";
-  if (["security_event", "security_alert", "admin_action", "security_test"].includes(r.event_type)) return "security";
+  if (["security_event", "security_alert", "admin_action", "security_test", "account_pending", "promotion_alert", "internal_ticket", "low_stock", "out_of_stock", "stock_test"].includes(r.event_type)) return "security";
   if (["new_order", "payment_resubmitted", "payment_verified", "payment_rejected", "wallet_topup", "topup_verified", "topup_rejected", "wallet_order_paid"].includes(r.event_type)) return "payments";
-  if (["low_stock", "out_of_stock", "stock_test"].includes(r.event_type)) return "stock";
   if (["receipt_record", "receipts_test"].includes(r.event_type)) return "receipts";
   if (["printing_document", "printing_test"].includes(r.event_type)) return "printing";
   if (r.event_type === "test_message") return "other";
@@ -59,7 +57,6 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
   const ctx = await requirePermission("settings.manage");
   const configured = !!telegramConfig();
   const securityConfigured = !!securityTelegramConfig();
-  const stockConfigured = !!groupConfig("stock");
   const receiptsConfigured = !!groupConfig("receipts");
   const printingConfigured = !!groupConfig("printing");
   const supportConfigured = !!groupConfig("support");
@@ -91,8 +88,7 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
     supabase.rpc("admin_telegram_feed"),
     supabase.from("website_settings").select("value").eq("key", "monitoring").maybeSingle(),
   ]);
-  const monitoring = (monitoringRow?.value ?? {}) as { grafana_alerts?: boolean; metrics_token_hash?: string; metrics_token_at?: string };
-  const grafanaAlerts = monitoring.grafana_alerts === true;
+  const monitoring = (monitoringRow?.value ?? {}) as { metrics_token_hash?: string; metrics_token_at?: string };
   const appUrl = getServerEnv().APP_URL;
   const feed = (feedRaw ?? null) as { security: boolean; admin: boolean; notifications: boolean; order_progress?: boolean; printing_requests?: boolean; pending_payments?: boolean } | null;
   const today = zoneToday();
@@ -201,16 +197,8 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
             {securityConfigured ? <CheckCircle2 className="size-5 text-success" aria-hidden /> : <XCircle className="size-5 text-destructive" aria-hidden />}
             {securityConfigured ? "Connected (TELEGRAM_SECURITY_BOT_TOKEN / TELEGRAM_SECURITY_CHAT_ID)." : "Not connected — create a second bot and group, then set TELEGRAM_SECURITY_BOT_TOKEN and TELEGRAM_SECURITY_CHAT_ID in Vercel and redeploy. Until then security messages are kept 24 hours, then dropped."}
           </p>
-          <p className="mb-3 text-xs text-muted-foreground">Security events (failed / successful admin sign-ins, wrong codes, blocked attempts, rate limits), 🚨 high-risk alerts, and sensitive admin actions.</p>
+          <p className="mb-3 text-xs text-muted-foreground">New customer accounts waiting for approval, promotion changes, internal requests. Failed sign-ins, suspicious emails, admin changes, deliveries, PINs, documents and stock alerts come from <strong>Grafana</strong> (its own Telegram group) — every event is still listed under Security and the Activity log.</p>
           <ActionForm action={sendSecurityTest} submitLabel="Send test message" variant="outline" size="sm" />
-        </Panel>
-        <Panel title="Stock group">
-          <p className="mb-2 flex items-center gap-2 text-sm">
-            {stockConfigured ? <CheckCircle2 className="size-5 text-success" aria-hidden /> : <XCircle className="size-5 text-destructive" aria-hidden />}
-            {stockConfigured ? "Connected (TELEGRAM_STOCK_BOT_TOKEN / TELEGRAM_STOCK_CHAT_ID)." : "Not connected — until TELEGRAM_STOCK_BOT_TOKEN and TELEGRAM_STOCK_CHAT_ID are set, stock alerts go to the orders & payments group."}
-          </p>
-          <p className="mb-3 text-xs text-muted-foreground">Low stock (at each product&apos;s alert level) and sold out. Stock alerts are no longer emailed.</p>
-          <ActionForm action={sendGroupTest} hidden={{ group: "stock" }} submitLabel="Send test message" variant="outline" size="sm" />
         </Panel>
         <Panel title="Receipts group">
           <p className="mb-2 flex items-center gap-2 text-sm">
@@ -239,7 +227,7 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
       </div>
       {feed && (
         <Panel title="Telegram activity feed" className="mb-6">
-          <p className="mb-3 text-sm text-muted-foreground">Approved payments go to the orders & payments group (payments waiting for approval only if switched on below); stock alerts and receipt files to their groups. Choose the rest below. Each message shows its <strong>service</strong> and <strong>event</strong> name with the details; identical security events within 5 minutes are grouped.</p>
+          <p className="mb-3 text-sm text-muted-foreground">Approved payments go to the orders & payments group (payments waiting for approval only if switched on below); receipt files, printing documents and support tickets to their groups. Monitoring and security alerts (late deliveries, PINs, documents, stock, failed sign-ins, suspicious emails, admin changes) come only from <strong>Grafana</strong>, with the User IDs / order numbers and a link.</p>
           {ctx.role === "super_admin" && (
             <div className="mb-4 space-y-2 border-b pb-4 text-sm" data-testid="grafana-token">
               <p><strong>Grafana metrics link:</strong> <span className="font-mono">{appUrl.replace(/\/$/, "")}/api/metrics</span> —{" "}
@@ -249,19 +237,9 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
               {monitoring.metrics_token_hash && <ActionForm action={createMetricsToken} hidden={{ remove: "1" }} submitLabel="Remove token" size="sm" variant="secondary" confirm="Remove the token? Grafana can no longer read the metrics." />}
             </div>
           )}
-          <ActionForm action={saveGrafanaAlerts} submitLabel="Save" size="sm" className="mb-4 space-y-2 border-b pb-4">
-            <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="grafana_alerts" defaultChecked={grafanaAlerts} className="mt-0.5 size-4 accent-[var(--primary)]" data-testid="grafana-alerts-toggle" />
-              <span><strong>Monitoring alerts are sent by Grafana</strong> — the website stops sending its own Telegram copies of: late deliveries, wrong PINs / locked orders, documents expiring, low / out of stock, <strong>security</strong> (failed sign-ins, suspicious emails) and <strong>sensitive admin changes</strong>. Switch on only after the Grafana alert rules (all 25) and Telegram contact point are set up (docs/GRAFANA.md). Work messages still come from the website: payments with receipts, printing files, support, receipts, Excel files, account approvals, promotions, internal requests. Every event is still recorded in Admin → Security and the Activity log.</span></label>
-          </ActionForm>
           <ActionForm action={savePendingPaymentAlerts} submitLabel="Save" size="sm" className="mb-4 space-y-2 border-b pb-4">
             <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="pending_payments" defaultChecked={feed.pending_payments ?? false} className="mt-0.5 size-4 accent-[var(--primary)]" data-testid="pending-payments-toggle" />
               <span><strong>Also alert order payments waiting for approval</strong> → orders &amp; payments group. Off: only approved payments are sent; waiting ones show as red counts under Payments. (Top-ups are always alerted: waiting, approved and rejected.)</span></label>
-          </ActionForm>
-          <ActionForm action={saveTelegramFeed} submitLabel="Save" size="sm" className="space-y-2">
-            <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="security" defaultChecked={feed.security} className="mt-0.5 size-4 accent-[var(--primary)]" />
-              <span><strong>Security events and alerts</strong> → security group</span></label>
-            <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="admin" defaultChecked={feed.admin} className="mt-0.5 size-4 accent-[var(--primary)]" />
-              <span><strong>Sensitive admin actions</strong> (blocking, staff / roles / bank / settings changes, deactivations, wallet corrections, exports, resets) → security group</span></label>
           </ActionForm>
         </Panel>
       )}
@@ -318,7 +296,7 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
       <SubTabs base="/admin/notifications" param="cat" level={2} keep={{ tab: "messages", q: nq || undefined, from: nFrom || undefined, to: nTo || undefined }} active={cat.key}
         tabs={cats.map((c) => ({ key: c.key, label: c.failed ? `${c.label} · ${c.failed} failed` : c.label, count: c.list.length }))} />
       <section data-category={cat.key} className="space-y-2">
-        <p className="text-xs text-muted-foreground">{cat.hint}{cat.key !== "customers" && ` · ${({ security: "Security group", stock: stockConfigured ? "Stock group" : "Orders & payments group (until a stock bot is set)", receipts: "Receipts group", printing: "Printing group", orders: "Orders & payments group" } as Record<string, string>)[cat.group]}`}
+        <p className="text-xs text-muted-foreground">{cat.hint}{cat.key !== "customers" && ` · ${({ security: "Security group", receipts: "Receipts group", printing: "Printing group", orders: "Orders & payments group" } as Record<string, string>)[cat.group]}`}
           {cat.waiting > 0 && <Badge variant="info" className="ml-2">{cat.waiting} waiting</Badge>}</p>
         <Table scroll head={["#", "Event", "Via", "About", "Status", "Attempts", "Created", "Last error", ""]} empty="Nothing yet.">
           {cat.list.map((r) => (

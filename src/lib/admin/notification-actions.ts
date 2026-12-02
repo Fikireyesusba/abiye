@@ -45,19 +45,6 @@ export async function retryNotification(_prev: ActionResult | null, fd: FormData
   return failed ? fail("Still failing — see the error below.") : ok("Message re-sent.");
 }
 
-/** Super Admin: which activity reaches the staff Telegram chat. */
-export async function saveTelegramFeed(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("settings.manage");
-  const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.rpc("admin_set_telegram_feed", {
-    p_security: fd.get("security") === "on", p_admin: fd.get("admin") === "on", p_notifications: fd.get("notifications") === "on",
-    p_order_progress: fd.get("order_progress") === "on", p_printing_requests: false,
-  });
-  if (error) return dbError(error);
-  revalidatePath("/admin/notifications");
-  return ok("Telegram activity feed saved.");
-}
-
 /** Retry every failed message at once (customer messages and both Telegram groups). */
 export async function retryAllFailed(): Promise<ActionResult> {
   await requirePermission("settings.manage");
@@ -104,21 +91,11 @@ export async function createMetricsToken(_prev: ActionResult | null, fd: FormDat
     : `Your Grafana token (copy it now — it is shown only once):\n${token}\n\nIn Grafana's Metrics Endpoint: Basic authentication, user name grafana, password = this token.`);
 }
 
-/** Monitoring alerts (late deliveries, wrong PINs, expiring documents, stock) are sent by Grafana instead of the website. */
-export async function saveGrafanaAlerts(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("settings.manage");
-  const on = fd.get("grafana_alerts") === "on";
-  const { error } = await (await createSupabaseServerClient()).rpc("admin_set_grafana_alerts", { p_on: on });
-  if (error) return dbError(error);
-  revalidatePath("/admin/notifications");
-  return ok(on ? "Monitoring alerts now come from Grafana (the website stops sending its copies)." : "The website sends its monitoring alerts again.");
-}
-
-/** Test message for the stock or receipts group. */
+/** Test message for the receipts, printing or support group. */
 export async function sendGroupTest(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
   await requirePermission("settings.manage");
   const raw = fd.get("group");
-  const group = raw === "stock" || raw === "receipts" || raw === "printing" || raw === "support" ? raw : null;
+  const group = raw === "receipts" || raw === "printing" || raw === "support" ? raw : null;
   if (!group) return fail("Invalid request.");
   if (!groupConfig(group)) {
     const v = group.toUpperCase();

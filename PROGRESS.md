@@ -5,11 +5,19 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Grafana only + IDs in every alert; alerting cleanup (requested 2026-12-02)
+
+- Migration **0086** `20261203000086_grafana_only_alert_ids.sql`: `metrics_snapshot.alert_ids` — per alert the User IDs (6 digits) / order / top-up / ticket numbers / SKUs / plates (never names or emails); "waited too long" lists hold only items past the limit (payments & top-ups 1 h, no courier 30 min, accounts 2 h, refunds due 1 day) so rules fire at once. Helpers `private.member_of_email`, `private.expiring_ref`. `telegram_filter`: monitoring / security / admin-change / stock events are never queued (Grafana is the only source); `admin_set_grafana_alerts` dropped; setting `monitoring.grafana_alerts` removed.
+- App: `/api/metrics` adds `abiye_alert{alert, ids, link}` (link = Super Admin address + admin page); METRICS_TOKEN env support removed (token from the admin only). Stock Telegram group removed (TelegramGroup, env, Notifications page, test button); Grafana switch and the security / admin feed switches removed from Admin → Notifications; texts on Delivery monitor and Documents say Grafana alerts.
+- Grafana: alert rules rewritten to `abiye_alert{alert="…"}` with `{{ $labels.ids }}` in the summary and `link` annotation (25 rules); contact-point message template with "Open in admin". docs/GRAFANA.md (rules table regenerated, "Which alert goes where", cleanup), DEPLOYMENT.md.
+- Tests: db 99zzzm (+IDs, no email), 99zzzp, 99zza, 99zzk, 99zzzl, 99zzzj, 99zzzb, 99zzg updated; unit prometheus (+IDs/link); e2e metrics (12), telegram-feed (29), documents (11).
+- ⏳ Owner: run 0086; re-import alert rules; update the Grafana message template; delete Vercel variables TELEGRAM_STOCK_BOT_TOKEN, TELEGRAM_STOCK_CHAT_ID (and METRICS_TOKEN if present).
+
 ## Staff never "waiting for approval" (reported 2026-12-02)
 
 - Grafana showed 1 account to approve, the admin page none: a staff / courier / partner login with a customer-account row still "pending" (the page leaves staff out, the metric did not). Migration **0084** `20261203000084_staff_not_pending.sql`: existing staff rows → approved; trigger on `profiles` insert approves the person's customer row; `customer_accounts` before-insert approves rows of existing staff. Test db `99zzzq_staff_not_pending_test.sql` (5).
 - ✅ 0084 applied (owner confirmed 2026-12-02).
-- Migration **0085** `20261203000085_signin_alerts_15m.sql`: metric `security_events_15m{kind}`; Grafana rules "Customer sign-in failed" and "Staff sign-in failed" (25 total). docs/GRAFANA.md table "Which alert goes where". ⏳ Owner: run 0085, re-import alert rules.
+- Migration **0085** `20261203000085_signin_alerts_15m.sql`: metric `security_events_15m{kind}`; Grafana rules "Customer sign-in failed" and "Staff sign-in failed" (25 total). docs/GRAFANA.md table "Which alert goes where". ✅ 0085 superseded by 0086 (run both).
 
 ## Revenue in sync (dashboard = Grafana) + Grafana takes security alerts (requested 2026-12-02)
 

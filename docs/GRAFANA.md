@@ -14,7 +14,6 @@ The token (40 letters / digits) is shown **once** — copy it into your password
 (not even you) can read it again; if it is lost, press **Create a new token** and put the new one in Grafana.
 **Remove token** switches the link off.
 
-(Alternative: a `METRICS_TOKEN` variable in Vercel also works — not needed.)
 
 ## 2. Check
 
@@ -60,7 +59,8 @@ Use one of your existing bots and groups (or make a new "Abiye Monitoring" group
 ```
 {{ range .Alerts }}{{ if eq .Status "firing" }}🚨 <b>{{ .Labels.alertname }}</b>{{ else }}✅ <b>Resolved: {{ .Labels.alertname }}</b>{{ end }}
 {{ .Annotations.summary }}
-👉 {{ .Annotations.action }}
+👉 {{ .Annotations.action }}{{ if .Annotations.link }}
+🔗 <a href="{{ .Annotations.link }}">Open in admin</a>{{ end }}
 Severity: {{ .Labels.severity }}
 {{ end }}
 ```
@@ -83,54 +83,51 @@ evaluation group `abiye` every `1m`, pending period as listed, labels `severity`
 | Alert | Expression | Pending | Severity |
 |---|---|---|---|
 | Website or database down | `max(abiye_up) < 1 or absent(abiye_up)` | 5m | critical |
-| Payment waiting too long | `max(abiye_payments_oldest_pending_minutes) > 60` | 0m | warning |
-| Top-up waiting | `max(abiye_topups_pending) > 0` | 60m | warning |
-| Paid orders without a courier | `max(abiye_deliveries{stage="waiting_courier"}) > 0` | 30m | warning |
-| Late deliveries | `sum(abiye_deliveries_late) > 0` | 5m | warning |
-| Orders locked by wrong PINs | `max(abiye_deliveries{stage="locked"}) > 0` | 0m | critical |
+| Payment waiting too long | `abiye_alert{alert="payments_waiting_1h"} > 0` | 0m | warning |
+| Top-up waiting | `abiye_alert{alert="topups_waiting_1h"} > 0` | 0m | warning |
+| Paid orders without a courier | `abiye_alert{alert="no_courier_30m"} > 0` | 0m | warning |
+| Late deliveries | `abiye_alert{alert="late"} > 0` | 5m | warning |
+| Orders locked by wrong PINs | `abiye_alert{alert="locked"} > 0` | 0m | critical |
 | Many wrong PINs today | `max(abiye_wrong_pins_today) > 3` | 0m | warning |
-| No courier online | `max(abiye_couriers_online) < 1 and max(abiye_deliveries{stage="waiting_courier"}) > 0` | 15m | warning |
-| Products sold out | `max(abiye_products_out_of_stock) > 0` | 0m | warning |
-| Products low on stock | `max(abiye_products_low_stock) > 0` | 0m | info |
-| Documents expiring | `max(abiye_documents_expiring_30d) > 0` | 0m | info |
-| Documents expired | `max(abiye_documents_expired) > 0` | 0m | warning |
+| No courier online | `abiye_alert{alert="waiting_courier"} > 0 and on() (max(abiye_couriers_online) < 1)` | 15m | warning |
+| Products sold out | `abiye_alert{alert="sold_out"} > 0` | 0m | warning |
+| Products low on stock | `abiye_alert{alert="low_stock"} > 0` | 0m | info |
+| Documents expiring | `abiye_alert{alert="documents_expiring"} > 0` | 0m | info |
+| Documents expired | `abiye_alert{alert="documents_expired"} > 0` | 0m | warning |
 | Notifications stuck | `max(abiye_notifications_backlog) > 0` | 15m | warning |
 | Notifications failing | `max(abiye_notifications_24h{status="dead"}) > 0` | 0m | warning |
 | Virus scan not working | `max(abiye_upload_scans_24h{result="unavailable"}) > 0` | 0m | critical |
 | Infected upload blocked | `max(abiye_upload_scans_24h{result="blocked"}) > 0` | 0m | critical |
 | Daily job not running | `max(abiye_job_last_run_age_seconds) > 93600` | 0m | warning |
-| Many failed staff sign-ins | `sum(abiye_security_events_24h{kind=~"admin_login_failed|admin_mfa_failed|admin_login_not_staff"}) > 10` | 0m | critical |
-| Customer sign-in failed | `sum(abiye_security_events_15m{kind="customer_login_failed"}) > 0` | 0m | info |
-| Staff sign-in failed | `sum(abiye_security_events_15m{kind=~"admin_login_failed|admin_mfa_failed|admin_login_not_staff|staff_customer_login"}) > 0` | 0m | warning |
-| Suspicious email (possible attack) | `max(abiye_security_high_risk_emails) > 0` | 0m | critical |
-| Sensitive admin change | `max(abiye_admin_changes_15m) > 0` | 0m | info |
-| Money to give back | `max(abiye_refunds_due_etb) > 0` | 24h | warning |
-| Accounts waiting for approval | `max(abiye_accounts_pending_approval) > 0` | 120m | info |
+| Many failed staff sign-ins | `sum(abiye_security_events_24h{kind=~"admin_login_failed\|admin_mfa_failed\|admin_login_not_staff"}) > 10` | 0m | critical |
+| Customer sign-in failed | `abiye_alert{alert="signin_customer"} > 0` | 0m | info |
+| Staff sign-in failed | `abiye_alert{alert="signin_staff"} > 0` | 0m | warning |
+| Suspicious email (possible attack) | `abiye_alert{alert="suspicious_emails"} > 0` | 0m | critical |
+| Sensitive admin change | `abiye_alert{alert="admin_changes"} > 0` | 0m | info |
+| Money to give back | `abiye_alert{alert="refunds_due_1d"} > 0` | 0m | warning |
+| Accounts waiting for approval | `abiye_alert{alert="accounts_waiting_2h"} > 0` | 0m | info |
 | Database nearly full | `max(abiye_database_size_bytes) > 450000000` | 0m | warning |
 
-### 4c. Switch over (no double alerts)
+### 4c. Grafana is the only source (migration 0086)
 
-When a test alert from Grafana has reached Telegram: website **Admin → Notifications → Telegram activity feed** → tick
-**“Monitoring alerts are sent by Grafana”** → Save. From then on the website no longer sends its own copies of: late deliveries,
-wrong PINs / locked orders, documents expiring, low / out of stock, security events and suspicious emails, sensitive admin changes. Untick it to get them from the website again
-(e.g. if you stop using Grafana).
+The website no longer sends its own Telegram messages for late deliveries, wrong PINs / locked orders, documents, low /
+sold-out stock, failed sign-ins, suspicious emails or admin changes — Grafana does (there is no switch any more). Every
+alert names what it is about — **User IDs** (6 digits), order / top-up numbers, SKUs or vehicle plates (never names or
+emails) — and has an **Open in admin** link. The yellow "action needed" markers, Delivery monitor, Documents, Security
+and Activity log pages keep working as before.
 
-The yellow "action needed" markers, the Delivery monitor page and the Documents page in the admin keep working as before.
-
-## Which alert goes where (with "Monitoring alerts are sent by Grafana" ticked)
+## Which alert goes where
 
 | Telegram group | Sent by | What |
 |---|---|---|
-| **Abiye Monitoring** (new bot) | Grafana | All 25 alert rules: website down; payment / top-up waiting too long; paid orders without a courier; late deliveries; locked orders and wrong PINs; no courier online; sold out / low stock; documents expiring / expired; notifications stuck / failing; virus scan; daily jobs; failed customer sign-ins; failed staff sign-ins; many failed staff sign-ins; suspicious email (possible attack); sensitive admin change; money to give back; accounts waiting for approval; database nearly full. Each comes as 🚨 and again as ✅ Resolved; repeated every 4 h while unresolved. |
-| **Orders & payments** | Website | Payments to verify (with the receipt) and re-sent receipts (switch: Admin → Notifications → Telegram activity feed), payment verified, wallet top-ups, delivery steps (picked up, delivered, declined, failed…), refunds. |
-| **Security & admin** | Website | Work messages only: new account waiting for approval, promotions changed / used, internal requests (new, approved, rejected, resolved), "Send test" from Admin → Notifications. |
+| **Abiye Monitoring** | Grafana | All 25 alert rules: website down; payment / top-up waiting over an hour; paid orders without a courier for 30 min; late deliveries; locked orders and wrong PINs; no courier online; sold out / low stock; documents expiring / expired; notifications stuck / failing; virus scan; daily jobs; failed customer sign-ins; failed staff sign-ins; many failed staff sign-ins; suspicious email; sensitive admin change; money to give back; accounts waiting for approval; database nearly full. 🚨 when it starts, ✅ Resolved when fixed, repeated every 4 h while unresolved. |
+| **Orders & payments** | Website | Payments to verify (with the receipt; switch: Admin → Notifications), payment verified, wallet top-ups, delivery steps, refunds. |
+| **Security & admin** | Website | New account waiting for approval, promotions changed / used, internal requests, test messages. |
 | **Printing** | Website | Printing documents once the payment is verified. |
 | **Support** | Website | New support tickets, customer replies, ratings. |
-| **Stock** | Website | Nothing while Grafana is on (low / sold-out stock comes from Grafana); its "Send test" still works. |
 | **Receipts** | Website | Copy of every verified / rejected receipt, every Excel export. |
 
-Untick the switch to get delivery, PIN, document, stock, security and admin-change alerts from the website again (with
-full details, e.g. which email failed to sign in). Every event is always recorded in Admin → Security / Activity log.
+The old **Stock** bot and group are no longer used (remove `TELEGRAM_STOCK_BOT_TOKEN` and `TELEGRAM_STOCK_CHAT_ID` from Vercel).
 
 ## 5. Optional: Supabase server metrics
 

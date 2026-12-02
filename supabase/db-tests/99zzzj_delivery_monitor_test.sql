@@ -15,8 +15,10 @@ update public.orders set status = 'confirmed', payment_status = 'verified', paym
 select pg_temp.ok((select kind from private.delivery_overdue() where order_id = :'oid'::uuid) = 'not_dispatched', 'paid 3 h ago without a courier is late');
 select private.delivery_monitor_scan();
 select private.delivery_monitor_scan();
-select pg_temp.ok((select count(*) from public.notifications_outbox where event_type = 'delivery_alert' and payload ->> 'order_id' = :'oid' and payload ->> 'kind' = 'not_dispatched') = 1,
-  'one alert per order and problem (not repeated by the next check)');
+select pg_temp.ok(not exists (select 1 from public.notifications_outbox where event_type = 'delivery_alert')
+                  and (public.metrics_snapshot() -> 'alert_ids' -> 'late') ? (select order_number from public.orders where id = :'oid'::uuid)
+                  and (public.metrics_snapshot() -> 'alert_ids' -> 'no_courier_30m') ? (select order_number from public.orders where id = :'oid'::uuid),
+  'late order alerted by Grafana with its order number (not by the website)');
 
 -- the tick: staff only, at most every 5 minutes
 select pg_temp.login(:outsider);
@@ -46,10 +48,9 @@ select pg_temp.login(:staff2);
 select public.courier_deliver(:'oid'::uuid, lpad(((:'pin'::int + n) % 10000)::text, 4, '0')) from generate_series(1, 3) n;
 reset role;
 select pg_temp.ok((select count(*) from public.audit_logs where action = 'pin_wrong' and entity_id = :'oid') = 3, 'every wrong PIN is in the log');
-select pg_temp.ok((select count(*) from public.notifications_outbox where event_type = 'delivery_pin_alert' and payload ->> 'order_id' = :'oid' and (payload ->> 'tries')::int = 3
-                     and channel = 'telegram' and payload ->> 'pin' = 'customer_pin_at_door') = 1
-                  and private.telegram_group('delivery_pin_alert') = 'security',
-  '3rd wrong PIN: security alert');
+select pg_temp.ok(not exists (select 1 from public.notifications_outbox where event_type = 'delivery_pin_alert')
+                  and (public.metrics_snapshot() ->> 'wrong_pins_today')::int >= 3,
+  'wrong PINs counted for Grafana (no website message)');
 
 -- on the way too long
 update public.orders set picked_up_at = now() - interval '7 hours' where id = :'oid'::uuid;

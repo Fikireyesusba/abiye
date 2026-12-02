@@ -21,22 +21,23 @@ select pg_temp.ok((select public.metrics_snapshot_for('grafana-test-token-012345
 select pg_temp.throws($$select public.metrics_snapshot_for('grafana-test-token-0123456789-WRONGWRONG')$$, 'forbidden', 'a wrong token is refused');
 reset role;
 
--- 0078: with "monitoring alerts from Grafana" on, the website's own copies are not queued; events still are.
-select pg_temp.login(:manager);
-select pg_temp.throws($$select public.admin_set_grafana_alerts(true)$$, 'forbidden', 'only settings.manage can switch it');
-reset role;
-select pg_temp.login(:super);
-select public.admin_set_grafana_alerts(true);
-reset role;
+-- 0086: Grafana is the only source of monitoring / security alerts: the website never queues them; work messages still go.
 select private.enqueue_notification('low_stock', 'test-low-' || gen_random_uuid(), '{"name":"x"}');
 select private.enqueue_notification('delivery_alert', 'test-late-' || gen_random_uuid(), '{"kind":"delivery_late"}');
 select private.enqueue_notification('account_pending', 'test-acc-' || gen_random_uuid(), '{}');
 select pg_temp.ok((select count(*) from public.notifications_outbox where dedupe_key like 'test-low-%' or dedupe_key like 'test-late-%') = 0
                   and (select count(*) from public.notifications_outbox where dedupe_key like 'test-acc-%') = 1,
-  'Grafana on: no website copies of monitoring alerts; work messages still sent');
-select pg_temp.login(:super);
-select public.admin_set_grafana_alerts(false);
-reset role;
-select private.enqueue_notification('low_stock', 'test-low2-' || gen_random_uuid(), '{"name":"x"}');
-select pg_temp.ok((select count(*) from public.notifications_outbox where dedupe_key like 'test-low2-%') = 1, 'Grafana off: the website sends them again');
+  'no website copies of monitoring alerts; work messages still sent');
+select pg_temp.ok(not exists (select 1 from pg_proc where proname = 'admin_set_grafana_alerts'), 'the old Grafana switch is gone');
+-- alert_ids: what each alert is about — IDs only, never emails
+update public.products set stock_quantity = 0 where id = '20000000-0000-0000-0000-000000000007';
+insert into public.security_events (kind, email) values ('customer_login_failed', (select email from auth.users where id = :customer)),
+                                                      ('customer_login_failed', 'nobody-here@gmail.com');
+select public.metrics_snapshot() -> 'alert_ids' as ids \gset
+select pg_temp.ok((:'ids'::jsonb -> 'sold_out') ? (select sku from public.products where id = '20000000-0000-0000-0000-000000000007'),
+  'sold-out alert lists the SKU');
+select pg_temp.ok((:'ids'::jsonb -> 'signin_customer') ? (select member_id::text from public.customer_accounts where id = :customer)
+                  and (:'ids'::jsonb -> 'signin_customer') ? 'no account',
+  'failed sign-in alert lists the User ID (or "no account")');
+select pg_temp.ok(:'ids' not like '%@%', 'no email address anywhere in the alert IDs');
 rollback;

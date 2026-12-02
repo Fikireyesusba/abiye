@@ -51,11 +51,11 @@ reset role;
 select pg_temp.ok((select bool_and(event_type = 'receipt_record') and count(*) = 1 from t_r), 'receipts group claims receipts only');
 select pg_temp.ok(not exists (select 1 from t_o where event_type = 'receipt_record'), 'orders group does not get receipt files');
 
--- stock: Telegram, no email
+-- stock: alerted by Grafana (0086) — no website Telegram message, no email
 update public.products set stock_quantity = 20, low_stock_threshold = 5 where id = :charger;
 update public.products set stock_quantity = 4 where id = :charger;
-select pg_temp.ok(exists (select 1 from public.notifications_outbox where event_type = 'low_stock')
-                  and not exists (select 1 from public.notifications_outbox where channel = 'email' and event_type like 'staff_%'), 'stock alert by Telegram, no email');
+select pg_temp.ok(not exists (select 1 from public.notifications_outbox where event_type = 'low_stock')
+                  and not exists (select 1 from public.notifications_outbox where channel = 'email' and event_type like 'staff_%'), 'stock: no website message or email (Grafana alerts)');
 
 -- group tests
 select pg_temp.login(:manager);

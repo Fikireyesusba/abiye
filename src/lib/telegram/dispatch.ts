@@ -12,7 +12,7 @@ import { sendMedia, sendMessage, type SendResult, type TelegramConfig } from "./
 import { buildMessage, CAPTION_LIMIT, esc, MESSAGE_LIMIT, truncate, type OutboxRow } from "./format";
 
 const ATTACHMENT_BUCKETS = new Set(["payment-receipts", "printing-files"]);
-const FEED_EVENTS = new Set(["security_event", "security_alert", "admin_action", "notification_copy", "security_test", "stock_test", "receipts_test"]);
+const FEED_EVENTS = new Set(["notification_copy", "security_test", "receipts_test"]);
 
 /** Orders & payments group (first bot). */
 export function telegramConfig(): TelegramConfig | null {
@@ -21,8 +21,9 @@ export function telegramConfig(): TelegramConfig | null {
   return { token: env.TELEGRAM_BOT_TOKEN, chatId: env.TELEGRAM_ADMIN_CHAT_ID, apiBase: env.TELEGRAM_API_BASE ?? "https://api.telegram.org" };
 }
 
-export type TelegramGroup = "orders" | "security" | "stock" | "receipts" | "printing" | "support";
-export const TELEGRAM_GROUPS = ["orders", "security", "stock", "receipts", "printing", "support"] as const;
+/** Website Telegram groups (work messages). Monitoring, security and stock alerts come from Grafana (migration 0086). */
+export type TelegramGroup = "orders" | "security" | "receipts" | "printing" | "support";
+export const TELEGRAM_GROUPS = ["orders", "security", "receipts", "printing", "support"] as const;
 
 function configFrom(token: string | undefined, chatId: string | undefined): TelegramConfig | null {
   if (!token || !chatId) return null;
@@ -35,7 +36,6 @@ export function groupConfig(group: TelegramGroup): TelegramConfig | null {
   switch (group) {
     case "orders": return configFrom(env.TELEGRAM_BOT_TOKEN, env.TELEGRAM_ADMIN_CHAT_ID);
     case "security": return configFrom(env.TELEGRAM_SECURITY_BOT_TOKEN, env.TELEGRAM_SECURITY_CHAT_ID);
-    case "stock": return configFrom(env.TELEGRAM_STOCK_BOT_TOKEN, env.TELEGRAM_STOCK_CHAT_ID);
     case "receipts": return configFrom(env.TELEGRAM_RECEIPTS_BOT_TOKEN, env.TELEGRAM_RECEIPTS_CHAT_ID);
     case "printing": return configFrom(env.TELEGRAM_PRINTING_BOT_TOKEN, env.TELEGRAM_PRINTING_CHAT_ID);
     case "support": return configFrom(env.TELEGRAM_SUPPORT_BOT_TOKEN, env.TELEGRAM_SUPPORT_CHAT_ID);
@@ -129,13 +129,12 @@ export async function dispatchNotifications(limit = 20): Promise<DispatchSummary
 
 /**
  * One group: claim its due rows (SKIP LOCKED), send, record the outcome. A group that is not set up
- * leaves its rows waiting (they expire) — except stock alerts, which use the orders bot until a stock bot exists.
+ * leaves its rows waiting (they expire).
  */
 export async function dispatchGroup(group: TelegramGroup | boolean, limit = 20): Promise<DispatchSummary> {
   const g: TelegramGroup = group === true ? "security" : group === false ? "orders" : group;
-  if (g === "stock" && !groupConfig("stock")) return { configured: false, sent: 0, failed: 0 }; // sent by the orders bot below
   const cfg = groupConfig(g);
-  const groups = g === "orders" && !groupConfig("stock") ? ["orders", "stock"] : [g];
+  const groups = [g];
   if (!cfg) return { configured: false, sent: 0, failed: 0 };
   const db = getSupabaseAdmin();
   const { data: rows, error } = await db.rpc("claim_telegram_groups", { p_groups: groups, p_limit: limit });

@@ -24,10 +24,10 @@ reset role;
 
 select private.delivery_monitor_scan();
 select private.delivery_monitor_scan();
-select pg_temp.ok((select count(*) from public.notifications_outbox where event_type = 'document_expiry') >= 2
-                  and (select count(*) from public.notifications_outbox where event_type = 'document_expiry' and payload ->> 'label' = 'Licence') = 1
-                  and private.telegram_group('document_expiry') = 'security',
-  'expiry alerts to the security group, once per item');
+select pg_temp.ok(not exists (select 1 from public.notifications_outbox where event_type = 'document_expiry')
+                  and jsonb_array_length(public.metrics_snapshot() -> 'alert_ids' -> 'documents_expiring') >= 1
+                  and jsonb_array_length(public.metrics_snapshot() -> 'alert_ids' -> 'documents_expired') >= 1,
+  'expiring / expired documents alerted by Grafana (User ID / plate), not by the website');
 select pg_temp.ok((select count(*) from public.audit_logs where action = 'document_added' and metadata::text like '%.pdf%') = 0, 'file paths are not in the Activity log');
 
 -- access

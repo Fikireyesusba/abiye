@@ -30,7 +30,7 @@ const ago = (iso: string | null) => {
   return m < 60 ? `${m} min ago` : m < 48 * 60 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`;
 };
 
-/** Courier and Business apps: what is happening now, what is late, who was active, and every app event. Alerts go to Telegram. */
+/** Courier and Business apps: what is happening now, what is late, who was active, and every app event. Alerts are sent by Grafana (with order numbers). */
 export default async function DeliveryMonitorPage({ searchParams }: PageProps<"/admin/delivery-monitor">) {
   const ctx = await requirePermission("couriers.manage", "orders.manage", "partners.manage");
   const canSet = ctx.permissions.has("couriers.manage");
@@ -56,7 +56,7 @@ export default async function DeliveryMonitorPage({ searchParams }: PageProps<"/
 
   return (
     <>
-      <PageHeader title="Delivery monitor" description={`Courier and Abiye Business apps. Late deliveries and repeated wrong PINs are alerted on Telegram${s.enabled === false ? " (alerts are switched OFF)" : ""}. Last check ${ago(s.last_scan_at ?? null)}.`} />
+      <PageHeader title="Delivery monitor" description={`Courier and Abiye Business apps. Late deliveries and wrong PINs are alerted by Grafana in the Abiye Monitoring Telegram group, with the order numbers${s.enabled === false ? " (late checks are switched OFF)" : ""}. Last check ${ago(s.last_scan_at ?? null)}.`} />
       <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="monitor-cards">
         {cards.map(([label, n, warn]) => (
           <div key={label} className={`rounded-xl border bg-card p-3 ${warn ? "border-destructive/40" : ""}`}>
@@ -129,7 +129,7 @@ export default async function DeliveryMonitorPage({ searchParams }: PageProps<"/
       )}
 
       {tab === "alerts" && canSet && (
-        <Panel title="When to alert (Telegram)" className="max-w-2xl">
+        <Panel title="When an order counts as late (Grafana alerts)" className="max-w-2xl">
           <ActionForm action={saveDeliveryMonitor} submitLabel="Save" className="grid gap-3 sm:grid-cols-2">
             <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" name="enabled" defaultChecked={s.enabled !== false} className="size-4 accent-[var(--primary)]" /> Alerts on</label>
             <Field label="Paid order without a courier after (hours)"><input name="dispatch_wait_hours" type="number" step="0.25" min={0.25} max={168} required defaultValue={s.dispatch_wait_hours ?? 2} className={fieldClass} /></Field>
