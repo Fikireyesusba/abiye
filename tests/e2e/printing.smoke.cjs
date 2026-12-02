@@ -4,7 +4,7 @@
  * Mutates the local database. Never point it at production.
  */
 const { chromium } = require("playwright");
-const { adminLogin } = require("./_admin.cjs");
+const { adminLogin, edit } = require("./_admin.cjs");
 const { execSync } = require("child_process");
 const { PDFDocument } = require("pdf-lib");
 const { ensureCustomer, loginCustomer, fillIfEditable } = require("./_customer.cjs");
@@ -160,6 +160,7 @@ async function fillContact(p, name, phone) {
   // ---- 6. Prices editor
   await a.goto(`${B}/admin/printing/prices`);
   const row = a.locator("li form").filter({ has: a.locator("input[name=paper_size][value='A4']") }).first();
+  await row.locator("[data-testid=edit-unlock]").click();
   await row.locator("input[name=price_per_page_etb]").fill("4");
   await row.locator("button[type=submit]").click();
   await toast(a, "Price saved");

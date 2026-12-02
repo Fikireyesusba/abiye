@@ -5,7 +5,7 @@
  * Mutates the local database. Never point it at production.
  */
 const { chromium } = require("playwright");
-const { adminLogin } = require("./_admin.cjs");
+const { adminLogin, edit } = require("./_admin.cjs");
 const { ensureCustomer } = require("./_customer.cjs");
 const { execSync } = require("child_process");
 const fs = require("fs");
@@ -115,6 +115,7 @@ async function toast(page, text) {
   check(sql(`select count(*) from product_images where product_id = '${productId}' and is_primary`) === "1", "uploaded image verified and set as main image");
   check(await p.locator("nav a[aria-current=page]:has-text('Images')").count() === 1, "new product opens on the Images tab");
   await p.click("nav a:has-text('Details')");
+  await edit(p, "input[name=sku]");
   await p.selectOption("select[name=status]", "active");
   await submitIn(p, p.locator("form:has(input[name=sku])"));
   await toast(p, "Product saved");
@@ -243,6 +244,7 @@ async function toast(page, text) {
   await p.goto(`${B}/admin/settings?tab=contact`);
   const hours = `Mon–Sat 9:00–19:00 (${RUN})`;
   const hoursForm = p.locator("form:has(input[name=hours_en])");
+  await hoursForm.locator("[data-testid=edit-unlock]").click();
   await hoursForm.locator("input[name=hours_en]").fill(hours);
   await submitIn(p, hoursForm);
   await toast(p, "Settings saved");
@@ -251,6 +253,7 @@ async function toast(page, text) {
 
   await p.goto(`${B}/admin/settings?tab=delivery`);
   const delForm = p.locator("form:has(input[name=payment_window_minutes])");
+  await delForm.locator("[data-testid=edit-unlock]").click();
   await delForm.locator("input[name=delivery_enabled]").uncheck();
   await delForm.locator("input[name=pickup_enabled]").uncheck();
   await submitIn(p, delForm);
@@ -268,6 +271,7 @@ async function toast(page, text) {
   const auditBefore = Number(sql(`select count(*) from audit_logs where entity_type = 'bank_accounts' and action = 'update'`));
   await p.goto(`${B}/admin/settings?tab=banks`);
   const bankForm = p.locator("form:has(input[value='1000000000000'])");
+  await bankForm.locator("[data-testid=edit-unlock]").click();
   await bankForm.locator("input[name=account_number]").fill("1000123456789");
   await submitIn(p, bankForm);
   await toast(p, "Bank account saved");

@@ -5,6 +5,11 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Edit lock on saved information (requested 2026-12-02)
+
+- `ActionForm` (`src/components/admin/action-form.tsx`): forms whose button starts with "Save" are read-only (fields in a disabled fieldset) until **Edit** is clicked; then Save / Cancel (Cancel restores the values); after a successful save they lock again. `locked={false}` opts out (support reply form, first printing quote), `locked` forces it. Applies to every section (staff, settings, couriers, partners, products, banners, categories, promotions, documents, notifications, services, KPI targets, courier app profile …). No migration.
+- e2e helper `edit(page, field)` in `tests/e2e/_admin.cjs`; suites updated to unlock before editing.
+
 ## Internal requests: engineering tickets, access and approval requests (requested 2026-12-02)
 
 - Migration **0082** `20261202000082_internal_tickets.sql`: permissions `internal_tickets.create` (every admin-portal set except courier / partner; new sets get it by trigger) and `internal_tickets.engineering` (new built-in set **Engineering** + Super Admin; Engineering also gets dashboard.view). Tables `internal_tickets` (number IT-1001…, kind engineering / access / approval, category, priority, status, requested_permission, requester, assignee, decision) and `internal_ticket_messages` (RLS: requester; engineering for engineering tickets; Super Admin all). Functions `staff_create_ticket`, `staff_ticket_reply` (requester answer → back to Open), `admin_ticket_update` (engineering: status / assignee / note), `admin_decide_ticket` (Super Admin + MFA; reject needs a reason; approving ACCESS inserts into profile_permissions at once), `staff_ticket_seen`, `internal_ticket_counts`, `internal_ticket_people` (names for tickets the caller sees + engineers). Telegram `internal_ticket` → security & admin group (new, resolved, closed, approved, rejected). Audit internal_ticket_created / _status / _approved / _rejected.

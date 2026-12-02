@@ -6,7 +6,7 @@
 const http = require("http");
 const { spawn, execSync } = require("child_process");
 const { chromium } = require("playwright");
-const { adminLogin } = require("./_admin.cjs");
+const { adminLogin, edit } = require("./_admin.cjs");
 const { ensureCustomer } = require("./_customer.cjs");
 
 if (!/127\.0\.0\.1|localhost/.test(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "")) throw new Error("Local Supabase only");
@@ -231,6 +231,7 @@ const cron = () => fetch(`${B}/api/cron/notifications`, { headers: { authorizati
 
     // ---- switches: security off → no more security messages
     await o.goto(`${B}/admin/notifications?tab=telegram`);
+    await edit(o, "input[name=security]");
     await o.uncheck("input[name=security]");
     await o.click("form:has(input[name=security]) button[type=submit]");
     await o.waitForSelector("[data-sonner-toast]:has-text('Telegram activity feed saved')");

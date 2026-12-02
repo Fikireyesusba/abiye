@@ -4,7 +4,7 @@
  *   NODE_PATH=$(npm root -g) node --env-file=.env.local tests/e2e/account.smoke.cjs
  */
 const { chromium } = require("playwright");
-const { adminLogin } = require("./_admin.cjs");
+const { adminLogin, edit } = require("./_admin.cjs");
 const { execSync } = require("child_process");
 const { ensureCustomer, loginCustomer } = require("./_customer.cjs");
 
@@ -241,6 +241,7 @@ async function emailLink(to, subjectPart) {
   const original = sql("select json_build_object('contact', (select value from website_settings where key='contact'), 'social', (select value from website_settings where key='social'), 'legal', (select value from website_settings where key='legal'))::text");
   await a.goto(`${B}/admin/settings?tab=contact`);
   const contact = a.locator("form:has(input[name=whatsapp])");
+  await contact.locator("[data-testid=edit-unlock]").click();
   await contact.locator("input[name=phone]").fill("0911 00 11 22");
   await contact.locator("input[name=email]").fill("abiyeshop@gmail.com");
   await contact.locator("input[name=whatsapp]").fill("0911 00 11 22");
@@ -249,6 +250,7 @@ async function emailLink(to, subjectPart) {
   await a.waitForSelector('[data-sonner-toast]:has-text("Settings saved")');
   await a.goto(`${B}/admin/settings?tab=social`);
   const social = a.locator("form:has(input[name=instagram])");
+  await social.locator("[data-testid=edit-unlock]").click();
   await social.locator("input[name=instagram]").fill("https://instagram.com/abiyeshop");
   await social.locator("input[name=tiktok]").fill("https://www.tiktok.com/@abiyeshop");
   await social.locator("input[name=facebook]").fill("https://facebook.com/abiyeshop");
@@ -273,6 +275,7 @@ async function emailLink(to, subjectPart) {
   // ---- About us: written in Admin → Settings → About us
   await a.goto(`${B}/admin/settings?tab=about`);
   const about = a.locator("form:has([data-testid=about-body])");
+  await about.locator("[data-testid=edit-unlock]").click();
   await about.locator("input[name=title_en]").fill(`About Abiye ${RUN}`);
   await about.locator("[data-testid=about-body]").fill(`## Our story ${RUN}\n\n{name} was started to make shopping easy. <b>bold?</b>`);
   await about.locator("input[name=show_services]").uncheck();
@@ -288,6 +291,7 @@ async function emailLink(to, subjectPart) {
 
   await a.goto(`${B}/admin/settings?tab=legal`);
   const legal = a.locator("form:has(textarea[name=terms_en])");
+  await legal.locator("[data-testid=edit-unlock]").click();
   const termsEn = await legal.locator("textarea[name=terms_en]").inputValue();
   await legal.locator("textarea[name=terms_en]").fill(`${termsEn}\n\n## Exchanges ${RUN}\n\nItems can be exchanged within 3 days with the receipt. <script>alert(1)</script>`);
   await legal.locator("input[name=approved]").check();
