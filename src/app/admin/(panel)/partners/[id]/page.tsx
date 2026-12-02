@@ -6,6 +6,7 @@ import { ActionForm } from "@/components/admin/action-form";
 import { PageHeader, Panel, Table, Td, fieldClass } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/badge";
 import { payPartner } from "@/lib/admin/partner-admin-actions";
+import { EarningAdjust } from "@/components/admin/earning-adjust";
 import { requirePermission } from "@/lib/auth/guards";
 import { formatDateTime } from "@/lib/datetime";
 import { formatETB, toSantim } from "@/lib/money";
@@ -17,7 +18,7 @@ const etb = (n: number | string | null | undefined) => formatETB(toSantim(Number
 
 /** One partner shop (Super Admin): details, open orders, unpaid handling fees → Mark as paid, payments. */
 export default async function PartnerShopPage({ params, searchParams }: PageProps<"/admin/partners/[id]">) {
-  await requirePermission("partners.manage");
+  const ctx = await requirePermission("partners.manage");
   const { id } = await params;
   const created = (await searchParams).created === "1";
   const supabase = await createSupabaseServerClient();
@@ -25,7 +26,7 @@ export default async function PartnerShopPage({ params, searchParams }: PageProp
   const s = (all ?? []).find((x) => x.id === id);
   if (!s) notFound();
   const [{ data: earnings }, { data: payouts }, { data: open }, { data: zones }] = await Promise.all([
-    supabase.from("partner_earnings").select("id, order_id, order_number, amount_etb, earned_at, payout_id").eq("shop_id", id).order("earned_at", { ascending: false }).limit(200),
+    supabase.from("partner_earnings").select("id, order_id, order_number, amount_etb, earned_at, payout_id, kind, reason").eq("shop_id", id).order("earned_at", { ascending: false }).limit(200),
     supabase.from("partner_payouts").select("id, amount_etb, orders, reference, note, paid_at").eq("shop_id", id).order("paid_at", { ascending: false }).limit(50),
     supabase.from("orders").select("id, order_number, status, at_shop_at").eq("partner_shop_id", id).eq("payment_status", "verified")
       .in("status", ["confirmed", "processing", "out_for_delivery", "ready_for_pickup"]).order("created_at"),
@@ -47,7 +48,9 @@ export default async function PartnerShopPage({ params, searchParams }: PageProp
                 <ul className="mb-4 divide-y text-sm" data-testid="partner-unpaid">
                   {unpaid.map((e) => (
                     <li key={e.id} className="flex items-center gap-2 py-1.5">
-                      <Link href={`/admin/orders/${e.order_id}`} className="font-mono text-primary hover:underline">{e.order_number}</Link>
+                      {e.kind === "adjustment"
+                        ? <span className="text-xs"><span className="font-medium">{Number(e.amount_etb) > 0 ? "Bonus" : "Deduction"}</span> · {e.reason}{e.order_number !== "ADJUSTMENT" ? ` · ${e.order_number}` : ""}</span>
+                        : <Link href={`/admin/orders/${e.order_id}`} className="font-mono text-primary hover:underline">{e.order_number}</Link>}
                       <span className="text-xs text-muted-foreground">{formatDateTime(e.earned_at, "en")}</span>
                       <span className="ml-auto tabular-nums">{etb(e.amount_etb)}</span>
                     </li>
@@ -73,6 +76,7 @@ export default async function PartnerShopPage({ params, searchParams }: PageProp
               </ul>
             )}
           </Panel>
+          {ctx.role === "super_admin" && ctx.permissions.has("refunds.manage") && <EarningAdjust party="partner" id={id} />}
           <Panel title="Payments">
             <Table head={["Paid", "Amount", "Orders", "Reference", "Note"]} empty="No payments yet.">
               {(payouts ?? []).map((p) => (

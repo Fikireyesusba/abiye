@@ -25,7 +25,7 @@ export default async function MyOrdersPage() {
   // RLS: a customer can only read their own orders and printing jobs.
   const supabase = await createSupabaseServerClient();
   const [{ data: orders }, { data: jobs }] = await Promise.all([
-    supabase.from("orders").select("id, order_number, status, payment_status, total_etb, created_at").eq("user_id", user.id)
+    supabase.from("orders").select("id, order_number, status, payment_status, total_etb, created_at, delivery_code, fulfillment_method, partner_shop_id").eq("user_id", user.id)
       .order("created_at", { ascending: false }).limit(100),
     supabase.from("printing_jobs").select("id, job_number, status, total_etb, created_at, order_id").eq("user_id", user.id)
       .order("created_at", { ascending: false }).limit(100),
@@ -39,11 +39,12 @@ export default async function MyOrdersPage() {
   const printJobs = (jobs ?? []).filter((j) => j.order_id && paidOrders.has(j.order_id));
   const printWaiting = (jobs ?? []).filter((j) => ["awaiting_quote", "awaiting_payment"].includes(j.status) && !j.order_id);
   // Each order: number, date, total, status and a Track button (status timeline on the order page).
-  const Row = ({ href, number, at, total, badge }: { href: string; number: string; at: string; total: number | null; badge: React.ReactNode }) => (
+  const Row = ({ href, number, at, total, badge, pin }: { href: string; number: string; at: string; total: number | null; badge: React.ReactNode; pin?: string | null }) => (
     <li className="flex flex-wrap items-center gap-3 py-3" data-testid="order-row">
       <span className="min-w-0 flex-1">
         <span className="block font-medium">{number}</span>
         <span className="block text-xs text-muted-foreground">{formatDateTime(at, locale)}</span>
+        {pin && <span className="mt-1 inline-block rounded-md bg-primary/10 px-2 py-0.5 text-xs font-medium" data-testid="order-pin">{t("order.deliveryCodeTitle")}: <span className="font-mono text-sm font-bold tracking-widest">{pin}</span></span>}
       </span>
       {total !== null && <span className="text-sm tabular-nums">{formatETB(toSantim(total), locale)}</span>}
       {badge}
@@ -72,7 +73,8 @@ export default async function MyOrdersPage() {
           <p className="text-sm text-muted-foreground">{t("account.noOrders")} <Link href="/shop" className="text-primary underline">{t("nav.shop")}</Link></p>
         ) : (
           <ul className="divide-y rounded-xl border bg-card px-4" data-testid="my-orders">
-            {list.map((o) => <Row key={o.id} href={`/order-success/${o.id}`} number={o.order_number} at={o.created_at} total={o.total_etb} badge={<StatusBadge kind="order" status={o.status} />} />)}
+            {list.map((o) => <Row key={o.id} href={`/order-success/${o.id}`} number={o.order_number} at={o.created_at} total={o.total_etb} badge={<StatusBadge kind="order" status={o.status} />}
+              pin={(o.fulfillment_method === "delivery" || o.partner_shop_id) && ["confirmed", "processing", "out_for_delivery", "ready_for_pickup"].includes(o.status) ? o.delivery_code : null} />)}
           </ul>
         )}
       </section>

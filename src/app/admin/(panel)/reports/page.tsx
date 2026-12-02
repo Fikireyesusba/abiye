@@ -1,3 +1,4 @@
+import { zoneDayStartIso } from "@/lib/datetime";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Download } from "lucide-react";
@@ -34,6 +35,11 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
   if (isMissingDbFunction(error)) return <DatabaseUpdateNeeded title="Sales reports" migration="20261120000033_sales_reports.sql" />;
   if (error || !data) throw new Error("Could not load the report");
   const r = data as unknown as SalesReport;
+  // Money back to customers in the same period (by refund date) → net sales.
+  const dayStart = (d: string) => zoneDayStartIso(d);
+  const after = (d: string) => new Date(Date.parse(`${d}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
+  const { data: refunds } = await supabase.rpc("admin_refunds", { p_from: dayStart(range.from), p_to: dayStart(after(range.to)) });
+  const refundTotal = (refunds ?? []).reduce((a, x) => a + Number(x.amount_etb), 0);
   const t = r.totals;
   const title = reportTitle(range);
   const exportHref = `/admin/reports/export?${new URLSearchParams({ kind: range.kind, value: range.value })}`;
@@ -73,6 +79,8 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
             <Row label="Delivery fees" value={etb(t.delivery_fees)} muted />
             <Row label="Discounts given" value={`−${etb(t.discounts)}`} muted />
             <Row label="Sales (paid orders)" value={etb(t.sales)} strong />
+            <Row label={`Refunds (money back, ${(refunds ?? []).length})`} value={`−${etb(refundTotal)}`} muted />
+            <Row label="Net sales (after refunds)" value={etb(Number(t.sales) - refundTotal)} strong />
             <Row label="Average paid order" value={etb(t.average_order)} />
           </dl>
         </Panel>

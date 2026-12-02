@@ -206,6 +206,12 @@ Customers in other cities can collect their order at a **partner shop**. The cou
 - 5 wrong hand-over PINs lock the hand-over (re-assign the same courier on the order to unlock); 5 wrong customer PINs lock the pickup (call the office).
 - **Admin → Partner shops** (Super Admin): shops (on the way / at the shop / collected / to pay), **Shop staff**, **Add shop**, **Excel** (orders collected at partner shops). Shop page: details, open orders, unpaid → **Mark as paid**, payments. The shop sees its earnings and payments in the app. Every step is in the Activity log and the orders & payments Telegram group.
 
+### Refunds and bonus / deduction (migration 0081)
+
+- **Delivery PIN:** made as soon as the payment is verified. The customer sees it on the order page, in My orders and in the confirmation email (and when it is on its way). The courier asks for it at the door.
+- **Refund (money back)** — Super Admin, on the order page → "Refunds (money back)" → *Refund the customer…*: amount (full or part), reason (wrong item, damaged, item missing, not delivered, late, cancelled, other) + what happened, and how: **customer's Abiye balance** (added at once), bank transfer, cash or other (+ reference). The customer is emailed and sees it on their order page; Telegram (orders group) and the Activity log record it. Revenue on the dashboard and in Sales reports is shown **after refunds**; Excel → Refunds lists them.
+- **Bonus / deduction** for a courier (Couriers & delivery → courier) or a partner shop (Partner shops → shop): + or − amount with a reason (and optional order number). It is part of their next payment and shown in their app.
+
 ### One order flow (migration 0080)
 
 Everything for an order happens in **one "Order progress" panel** on the order page (Orders → an order), step by step — only the next step's button is shown:

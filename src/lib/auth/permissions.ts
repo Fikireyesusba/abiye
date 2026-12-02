@@ -43,6 +43,7 @@ export const PERMISSIONS = [
   "partner.own",
   "partners.manage",
   "documents.manage",
+  "refunds.manage",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];

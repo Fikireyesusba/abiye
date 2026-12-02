@@ -438,10 +438,18 @@
     "history": "Order history",
     "orderDate": "Ordered on {date}",
     "notFound": "Order not found. Open it using the private link from your checkout.",
-    "deliveryCodeTitle": "Your delivery code",
-    "deliveryCodeHint": "Give this code to the courier only when you receive your order.",
+    "deliveryCodeTitle": "Your delivery PIN",
+    "deliveryCodeHint": "The courier asks for this PIN. Give it only when you receive your order.",
     "pickupCodeTitle": "Your pickup PIN at {shop}",
-    "pickupCodeHint": "Your order is at the shop. Give this PIN to the shop only when you receive your order."
+    "pickupCodeHint": "Your order is at the shop. Give this PIN to the shop only when you receive your order.",
+    "pickupCodeEarlyHint": "Give this PIN to the shop when you collect your order. We will tell you when it is there.",
+    "refundedTitle": "Refunded: {amount}",
+    "refundMethod": {
+      "bank_transfer": "bank transfer",
+      "cash": "cash",
+      "wallet": "to your balance",
+      "other": "other"
+    }
   },
   "track": {
     "title": "Track your order",

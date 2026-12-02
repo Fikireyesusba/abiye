@@ -131,14 +131,14 @@ isOneToOne: false
                   ]
                 },"courier_earnings": {
                   Row: {
-                    "amount_etb": number,"courier_id": string,"earned_at": string,"id": number,"order_id": string,"order_number": string,"payout_id": string | null
+                    "amount_etb": number,"courier_id": string,"created_by": string | null,"earned_at": string,"id": number,"kind": string,"order_id": string | null,"order_number": string,"payout_id": string | null,"reason": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_etb": number,"courier_id": string,"earned_at"?: string,"id"?: never,"order_id": string,"order_number": string,"payout_id"?: string | null
+                    "amount_etb": number,"courier_id": string,"created_by"?: string | null,"earned_at"?: string,"id"?: never,"kind"?: string,"order_id"?: string | null,"order_number": string,"payout_id"?: string | null,"reason"?: string | null
                   }
                   Update: {
-                    "amount_etb"?: number,"courier_id"?: string,"earned_at"?: string,"id"?: never,"order_id"?: string,"order_number"?: string,"payout_id"?: string | null
+                    "amount_etb"?: number,"courier_id"?: string,"created_by"?: string | null,"earned_at"?: string,"id"?: never,"kind"?: string,"order_id"?: string | null,"order_number"?: string,"payout_id"?: string | null,"reason"?: string | null
                   }
                   Relationships: [
                     {
@@ -455,6 +455,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"order_refunds": {
+                  Row: {
+                    "amount_etb": number,"created_at": string,"created_by": string | null,"id": string,"method": string,"order_id": string,"reason": string,"reason_kind": string,"reference": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_etb": number,"created_at"?: string,"created_by"?: string | null,"id"?: string,"method": string,"order_id": string,"reason": string,"reason_kind": string,"reference"?: string | null
+                  }
+                  Update: {
+                    "amount_etb"?: number,"created_at"?: string,"created_by"?: string | null,"id"?: string,"method"?: string,"order_id"?: string,"reason"?: string,"reason_kind"?: string,"reference"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "order_refunds_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"order_status_history": {
                   Row: {
                     "changed_by": string | null,"created_at": string,"from_payment_status": Database["public"]['Enums']["payment_status"] | null,"from_status": Database["public"]['Enums']["order_status"] | null,"id": number,"note": string | null,"order_id": string,"to_payment_status": Database["public"]['Enums']["payment_status"],"to_status": Database["public"]['Enums']["order_status"]
@@ -477,14 +497,14 @@ isOneToOne: false
                   ]
                 },"orders": {
                   Row: {
-                    "access_token_hash": string,"address_line": string | null,"assigned_to": string | null,"at_shop_at": string | null,"bank_account_id": string | null,"bank_snapshot": NonNullable<Json>,"cancelled_at": string | null,"channel": string,"city": string | null,"courier_assigned_at": string | null,"courier_id": string | null,"created_at": string,"currency": string,"customer_id": string,"customer_name": string,"customer_phone": string,"delivered_at": string | null,"delivery_attempts": number,"delivery_code": string | null,"delivery_code_tries": number,"delivery_fail_reason": string | null,"delivery_failed_at": string | null,"delivery_fee_etb": number,"delivery_fee_full_etb": number | null,"delivery_instructions": string | null,"delivery_zone_id": string | null,"discount_etb": number,"fulfillment_method": Database["public"]['Enums']["fulfillment_method"],"handoff_courier_at": string | null,"handoff_courier_code": string | null,"handoff_shop_at": string | null,"handoff_shop_code": string | null,"handoff_tries": number,"id": string,"idempotency_key": string,"locale": string,"order_number": string,"partner_shop_id": string | null,"partner_snapshot": Json | null,"payment_due_at": string,"payment_method": string,"payment_status": Database["public"]['Enums']["payment_status"],"payment_verified_at": string | null,"payment_verified_by": string | null,"picked_up_at": string | null,"promotion_id": string | null,"ready_at": string | null,"status": Database["public"]['Enums']["order_status"],"subtotal_etb": number,"total_etb": number,"tracking_code_hash": string,"updated_at": string,"user_id": string | null
+                    "access_token_hash": string,"address_line": string | null,"assigned_to": string | null,"at_shop_at": string | null,"bank_account_id": string | null,"bank_snapshot": NonNullable<Json>,"cancelled_at": string | null,"channel": string,"city": string | null,"courier_assigned_at": string | null,"courier_id": string | null,"created_at": string,"currency": string,"customer_id": string,"customer_name": string,"customer_phone": string,"delivered_at": string | null,"delivery_attempts": number,"delivery_code": string | null,"delivery_code_tries": number,"delivery_fail_reason": string | null,"delivery_failed_at": string | null,"delivery_fee_etb": number,"delivery_fee_full_etb": number | null,"delivery_instructions": string | null,"delivery_zone_id": string | null,"discount_etb": number,"fulfillment_method": Database["public"]['Enums']["fulfillment_method"],"handoff_courier_at": string | null,"handoff_courier_code": string | null,"handoff_shop_at": string | null,"handoff_shop_code": string | null,"handoff_tries": number,"id": string,"idempotency_key": string,"locale": string,"order_number": string,"partner_shop_id": string | null,"partner_snapshot": Json | null,"payment_due_at": string,"payment_method": string,"payment_status": Database["public"]['Enums']["payment_status"],"payment_verified_at": string | null,"payment_verified_by": string | null,"picked_up_at": string | null,"promotion_id": string | null,"ready_at": string | null,"refunded_etb": number,"status": Database["public"]['Enums']["order_status"],"subtotal_etb": number,"total_etb": number,"tracking_code_hash": string,"updated_at": string,"user_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "access_token_hash": string,"address_line"?: string | null,"assigned_to"?: string | null,"at_shop_at"?: string | null,"bank_account_id"?: string | null,"bank_snapshot": NonNullable<Json>,"cancelled_at"?: string | null,"channel"?: string,"city"?: string | null,"courier_assigned_at"?: string | null,"courier_id"?: string | null,"created_at"?: string,"currency"?: string,"customer_id": string,"customer_name": string,"customer_phone": string,"delivered_at"?: string | null,"delivery_attempts"?: number,"delivery_code"?: string | null,"delivery_code_tries"?: number,"delivery_fail_reason"?: string | null,"delivery_failed_at"?: string | null,"delivery_fee_etb"?: number,"delivery_fee_full_etb"?: number | null,"delivery_instructions"?: string | null,"delivery_zone_id"?: string | null,"discount_etb"?: number,"fulfillment_method": Database["public"]['Enums']["fulfillment_method"],"handoff_courier_at"?: string | null,"handoff_courier_code"?: string | null,"handoff_shop_at"?: string | null,"handoff_shop_code"?: string | null,"handoff_tries"?: number,"id"?: string,"idempotency_key": string,"locale"?: string,"order_number"?: string,"partner_shop_id"?: string | null,"partner_snapshot"?: Json | null,"payment_due_at": string,"payment_method"?: string,"payment_status"?: Database["public"]['Enums']["payment_status"],"payment_verified_at"?: string | null,"payment_verified_by"?: string | null,"picked_up_at"?: string | null,"promotion_id"?: string | null,"ready_at"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"subtotal_etb": number,"total_etb": number,"tracking_code_hash": string,"updated_at"?: string,"user_id"?: string | null
+                    "access_token_hash": string,"address_line"?: string | null,"assigned_to"?: string | null,"at_shop_at"?: string | null,"bank_account_id"?: string | null,"bank_snapshot": NonNullable<Json>,"cancelled_at"?: string | null,"channel"?: string,"city"?: string | null,"courier_assigned_at"?: string | null,"courier_id"?: string | null,"created_at"?: string,"currency"?: string,"customer_id": string,"customer_name": string,"customer_phone": string,"delivered_at"?: string | null,"delivery_attempts"?: number,"delivery_code"?: string | null,"delivery_code_tries"?: number,"delivery_fail_reason"?: string | null,"delivery_failed_at"?: string | null,"delivery_fee_etb"?: number,"delivery_fee_full_etb"?: number | null,"delivery_instructions"?: string | null,"delivery_zone_id"?: string | null,"discount_etb"?: number,"fulfillment_method": Database["public"]['Enums']["fulfillment_method"],"handoff_courier_at"?: string | null,"handoff_courier_code"?: string | null,"handoff_shop_at"?: string | null,"handoff_shop_code"?: string | null,"handoff_tries"?: number,"id"?: string,"idempotency_key": string,"locale"?: string,"order_number"?: string,"partner_shop_id"?: string | null,"partner_snapshot"?: Json | null,"payment_due_at": string,"payment_method"?: string,"payment_status"?: Database["public"]['Enums']["payment_status"],"payment_verified_at"?: string | null,"payment_verified_by"?: string | null,"picked_up_at"?: string | null,"promotion_id"?: string | null,"ready_at"?: string | null,"refunded_etb"?: number,"status"?: Database["public"]['Enums']["order_status"],"subtotal_etb": number,"total_etb": number,"tracking_code_hash": string,"updated_at"?: string,"user_id"?: string | null
                   }
                   Update: {
-                    "access_token_hash"?: string,"address_line"?: string | null,"assigned_to"?: string | null,"at_shop_at"?: string | null,"bank_account_id"?: string | null,"bank_snapshot"?: NonNullable<Json>,"cancelled_at"?: string | null,"channel"?: string,"city"?: string | null,"courier_assigned_at"?: string | null,"courier_id"?: string | null,"created_at"?: string,"currency"?: string,"customer_id"?: string,"customer_name"?: string,"customer_phone"?: string,"delivered_at"?: string | null,"delivery_attempts"?: number,"delivery_code"?: string | null,"delivery_code_tries"?: number,"delivery_fail_reason"?: string | null,"delivery_failed_at"?: string | null,"delivery_fee_etb"?: number,"delivery_fee_full_etb"?: number | null,"delivery_instructions"?: string | null,"delivery_zone_id"?: string | null,"discount_etb"?: number,"fulfillment_method"?: Database["public"]['Enums']["fulfillment_method"],"handoff_courier_at"?: string | null,"handoff_courier_code"?: string | null,"handoff_shop_at"?: string | null,"handoff_shop_code"?: string | null,"handoff_tries"?: number,"id"?: string,"idempotency_key"?: string,"locale"?: string,"order_number"?: string,"partner_shop_id"?: string | null,"partner_snapshot"?: Json | null,"payment_due_at"?: string,"payment_method"?: string,"payment_status"?: Database["public"]['Enums']["payment_status"],"payment_verified_at"?: string | null,"payment_verified_by"?: string | null,"picked_up_at"?: string | null,"promotion_id"?: string | null,"ready_at"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"subtotal_etb"?: number,"total_etb"?: number,"tracking_code_hash"?: string,"updated_at"?: string,"user_id"?: string | null
+                    "access_token_hash"?: string,"address_line"?: string | null,"assigned_to"?: string | null,"at_shop_at"?: string | null,"bank_account_id"?: string | null,"bank_snapshot"?: NonNullable<Json>,"cancelled_at"?: string | null,"channel"?: string,"city"?: string | null,"courier_assigned_at"?: string | null,"courier_id"?: string | null,"created_at"?: string,"currency"?: string,"customer_id"?: string,"customer_name"?: string,"customer_phone"?: string,"delivered_at"?: string | null,"delivery_attempts"?: number,"delivery_code"?: string | null,"delivery_code_tries"?: number,"delivery_fail_reason"?: string | null,"delivery_failed_at"?: string | null,"delivery_fee_etb"?: number,"delivery_fee_full_etb"?: number | null,"delivery_instructions"?: string | null,"delivery_zone_id"?: string | null,"discount_etb"?: number,"fulfillment_method"?: Database["public"]['Enums']["fulfillment_method"],"handoff_courier_at"?: string | null,"handoff_courier_code"?: string | null,"handoff_shop_at"?: string | null,"handoff_shop_code"?: string | null,"handoff_tries"?: number,"id"?: string,"idempotency_key"?: string,"locale"?: string,"order_number"?: string,"partner_shop_id"?: string | null,"partner_snapshot"?: Json | null,"payment_due_at"?: string,"payment_method"?: string,"payment_status"?: Database["public"]['Enums']["payment_status"],"payment_verified_at"?: string | null,"payment_verified_by"?: string | null,"picked_up_at"?: string | null,"promotion_id"?: string | null,"ready_at"?: string | null,"refunded_etb"?: number,"status"?: Database["public"]['Enums']["order_status"],"subtotal_etb"?: number,"total_etb"?: number,"tracking_code_hash"?: string,"updated_at"?: string,"user_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -533,14 +553,14 @@ isOneToOne: false
                   ]
                 },"partner_earnings": {
                   Row: {
-                    "amount_etb": number,"earned_at": string,"id": number,"order_id": string,"order_number": string,"payout_id": string | null,"shop_id": string
+                    "amount_etb": number,"created_by": string | null,"earned_at": string,"id": number,"kind": string,"order_id": string | null,"order_number": string,"payout_id": string | null,"reason": string | null,"shop_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_etb": number,"earned_at"?: string,"id"?: never,"order_id": string,"order_number": string,"payout_id"?: string | null,"shop_id": string
+                    "amount_etb": number,"created_by"?: string | null,"earned_at"?: string,"id"?: never,"kind"?: string,"order_id"?: string | null,"order_number": string,"payout_id"?: string | null,"reason"?: string | null,"shop_id": string
                   }
                   Update: {
-                    "amount_etb"?: number,"earned_at"?: string,"id"?: never,"order_id"?: string,"order_number"?: string,"payout_id"?: string | null,"shop_id"?: string
+                    "amount_etb"?: number,"created_by"?: string | null,"earned_at"?: string,"id"?: never,"kind"?: string,"order_id"?: string | null,"order_number"?: string,"payout_id"?: string | null,"reason"?: string | null,"shop_id"?: string
                   }
                   Relationships: [
                     {
@@ -1184,6 +1204,9 @@ isOneToOne: false
 "admin_add_document":
 { Args: { "p": Json }; Returns: string
                            },
+"admin_adjust_earning":
+{ Args: { "p_amount": number,"p_id": string,"p_order_number"?: string,"p_party": string,"p_reason": string }; Returns: undefined
+                           },
 "admin_adjust_stock":
 { Args: { "p_change": number,"p_note"?: string,"p_product_id": string,"p_reason": Database["public"]['Enums']["inventory_reason"] }; Returns: number
                            },
@@ -1417,6 +1440,14 @@ isOneToOne: false
                            },
 "admin_receipt_archive_status":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_refund_order":
+{ Args: { "p_amount": number,"p_method": string,"p_order_id": string,"p_reason": string,"p_reason_kind": string,"p_reference"?: string }; Returns: Json
+                           },
+"admin_refunds":
+{ Args: { "p_from": string,"p_to": string }; Returns: {
+              "amount_etb": number,"by_user_id": string,"customer_user_id": string,"method": string,"order_id": string,"order_number": string,"order_total_etb": number,"reason": string,"reason_kind": string,"reference": string,"refunded_at": string
+            }[]
                            },
 "admin_reject_customer":
 { Args: { "p_reason": string,"p_user_id": string }; Returns: Json

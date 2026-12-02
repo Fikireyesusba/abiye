@@ -30,10 +30,12 @@ export function buildPush(event: string, p: Record<string, unknown>, locale: Loc
     case "customer_order_payment_rejected":
       return m([`Payment not verified — order cancelled`, `Order ${n}${p.note ? `: ${String(p.note).slice(0, 80)}` : " was cancelled."}`],
         [`ክፍያ አልተረጋገጠም — ትዕዛዝ ተሰርዟል`, `ትዕዛዝ ${n}${p.note ? `፦ ${String(p.note).slice(0, 80)}` : " ተሰርዟል።"}`], order);
+    case "customer_order_refunded":
+      return m([`Refund for order ${n}`, `We refunded ${money(p.amount_etb, "en")}.`], [`ተመላሽ ገንዘብ`, `ለትዕዛዝ ${n} ገንዘብ መልሰናል።`], order);
     case "customer_order_ready_for_pickup":
       return m([`Ready for pickup`, `Order ${n} is ready at our shop.`], [`ለመውሰድ ዝግጁ ነው`, `ትዕዛዝ ${n} በሱቃችን ዝግጁ ነው።`], order);
     case "customer_order_out_for_delivery":
-      return m([`On its way 🚚`, `Order ${n} is out for delivery. Keep your phone nearby.`], [`በመንገድ ላይ ነው 🚚`, `ትዕዛዝ ${n} እየደረሰ ነው። ስልክዎን በአቅራቢያ ያቆዩ።`], order);
+      return m([`On its way 🚚`, `Order ${n} is out for delivery. Your delivery PIN is on your order page.`], [`በመንገድ ላይ ነው 🚚`, `ትዕዛዝ ${n} እየደረሰ ነው። የማድረሻ ፒንዎ በትዕዛዝ ገጽዎ ላይ ነው።`], order);
     case "customer_order_completed":
       return m([`Order ${n} completed`, `Thank you for shopping with ${business}!`], [`ትዕዛዝ ${n} ተጠናቋል`, `ከ${business} ስለገዙ እናመሰግናለን!`], order);
     case "customer_order_cancelled":

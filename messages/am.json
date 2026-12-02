@@ -438,10 +438,18 @@
     "history": "የትዕዛዝ ታሪክ",
     "orderDate": "የታዘዘበት ቀን {date}",
     "notFound": "ትዕዛዙ አልተገኘም። ከክፍያ በኋላ በተሰጠዎት የግል ማገናኛ ይክፈቱት።",
-    "deliveryCodeTitle": "Your delivery code",
-    "deliveryCodeHint": "Give this code to the courier only when you receive your order.",
+    "deliveryCodeTitle": "የማድረሻ ፒንዎ",
+    "deliveryCodeHint": "መልእክተኛው ይህን ፒን ይጠይቃል። ትዕዛዝዎን ሲቀበሉ ብቻ ይስጡ።",
     "pickupCodeTitle": "በ{shop} ለመውሰድ የሚጠቅም ፒንዎ",
-    "pickupCodeHint": "ትዕዛዝዎ ሱቁ ውስጥ ነው። ይህን ፒን ሲቀበሉ ብቻ ለሱቁ ይስጡ።"
+    "pickupCodeHint": "ትዕዛዝዎ ሱቁ ውስጥ ነው። ይህን ፒን ሲቀበሉ ብቻ ለሱቁ ይስጡ።",
+    "pickupCodeEarlyHint": "ትዕዛዝዎን ሲወስዱ ይህን ፒን ለሱቁ ይስጡ። ሲደርስ እናሳውቅዎታለን።",
+    "refundedTitle": "ተመላሽ፦ {amount}",
+    "refundMethod": {
+      "bank_transfer": "የባንክ ማስተላለፊያ",
+      "cash": "ጥሬ ገንዘብ",
+      "wallet": "ወደ ሂሳብዎ",
+      "other": "ሌላ"
+    }
   },
   "track": {
     "title": "ትዕዛዝዎን ይከታተሉ",

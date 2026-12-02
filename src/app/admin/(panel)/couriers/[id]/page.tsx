@@ -6,6 +6,7 @@ import { ActionForm } from "@/components/admin/action-form";
 import { Field, PageHeader, Panel, Table, Td, fieldClass } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/badge";
 import { payCourier, saveCourier } from "@/lib/admin/courier-admin-actions";
+import { EarningAdjust } from "@/components/admin/earning-adjust";
 import { requirePermission } from "@/lib/auth/guards";
 import { formatDateTime } from "@/lib/datetime";
 import { formatETB, toSantim } from "@/lib/money";
@@ -16,14 +17,14 @@ const etb = (n: number | string | null | undefined) => formatETB(toSantim(Number
 
 /** One courier (Super Admin): details, own fee, unpaid deliveries → Mark as paid, payments, recent deliveries. */
 export default async function CourierPage({ params }: PageProps<"/admin/couriers/[id]">) {
-  await requirePermission("couriers.manage");
+  const ctx = await requirePermission("couriers.manage");
   const { id } = await params;
   const supabase = await createSupabaseServerClient();
   const { data: all } = await supabase.rpc("admin_couriers");
   const c = (all ?? []).find((x) => x.id === id);
   if (!c) notFound();
   const [{ data: earnings }, { data: payouts }, { data: active }] = await Promise.all([
-    supabase.from("courier_earnings").select("id, amount_etb, earned_at, payout_id, order:orders(id, order_number)").eq("courier_id", id).order("earned_at", { ascending: false }).limit(200),
+    supabase.from("courier_earnings").select("id, amount_etb, earned_at, payout_id, kind, reason, order_number, order:orders(id, order_number)").eq("courier_id", id).order("earned_at", { ascending: false }).limit(200),
     supabase.from("courier_payouts").select("id, amount_etb, deliveries, reference, note, paid_at").eq("courier_id", id).order("paid_at", { ascending: false }).limit(50),
     supabase.from("orders").select("id, order_number, status, city").eq("courier_id", id).in("status", ["confirmed", "processing", "out_for_delivery"]),
   ]);
@@ -42,7 +43,9 @@ export default async function CourierPage({ params }: PageProps<"/admin/couriers
                 <ul className="mb-4 divide-y text-sm" data-testid="unpaid-list">
                   {unpaid.map((e) => (
                     <li key={e.id} className="flex items-center gap-2 py-1.5">
-                      <Link href={`/admin/orders/${(e.order as { id?: string } | null)?.id}`} className="font-mono text-primary hover:underline">{(e.order as { order_number?: string } | null)?.order_number}</Link>
+                      {e.kind === "adjustment"
+                        ? <span className="text-xs"><span className="font-medium">{Number(e.amount_etb) > 0 ? "Bonus" : "Deduction"}</span> · {e.reason}{e.order_number !== "ADJUSTMENT" ? ` · ${e.order_number}` : ""}</span>
+                        : <Link href={`/admin/orders/${(e.order as { id?: string } | null)?.id}`} className="font-mono text-primary hover:underline">{(e.order as { order_number?: string } | null)?.order_number}</Link>}
                       <span className="text-xs text-muted-foreground">{formatDateTime(e.earned_at, "en")}</span>
                       <span className="ml-auto tabular-nums">{etb(e.amount_etb)}</span>
                     </li>
@@ -55,6 +58,7 @@ export default async function CourierPage({ params }: PageProps<"/admin/couriers
               </>
             )}
           </Panel>
+          {ctx.role === "super_admin" && ctx.permissions.has("refunds.manage") && <EarningAdjust party="courier" id={id} />}
           <Panel title="Payments">
             <Table head={["Paid", "Amount", "Deliveries", "Reference", "Note"]} empty="No payments yet.">
               {(payouts ?? []).map((p) => (

@@ -27,6 +27,8 @@ export function toPrometheus(s: Snap): string {
     one("abiye_orders_cancelled_today", "Orders cancelled today", s.orders_cancelled_today),
     one("abiye_revenue_today_etb", "Verified revenue today (ETB)", s.revenue_today_etb),
     one("abiye_revenue_month_etb", "Verified revenue this month (ETB)", s.revenue_month_etb),
+    one("abiye_refunds_today_etb", "Money refunded to customers today (ETB)", s.refunds_today_etb),
+    one("abiye_refunds_month_etb", "Money refunded to customers this month (ETB)", s.refunds_month_etb),
     one("abiye_payments_pending", "Payment receipts waiting for verification", s.payments_pending),
     one("abiye_payments_oldest_pending_minutes", "Minutes the oldest waiting payment has waited", s.payments_oldest_pending_minutes),
     one("abiye_topups_pending", "Wallet top-ups waiting for verification", s.topups_pending),

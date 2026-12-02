@@ -151,6 +151,17 @@ async function tryLogin(page, base, email, password) {
     check(sql(`select (ready_at is not null) || ' ' || (assigned_to is not null) || ' ' || status from orders where id = '${order.order_id}'`) === "true true processing",
       "order page: Start preparing → Packed — hand to courier (staff and courier recorded)");
 
+    // ---- customer: the PIN is there before the courier comes (order page and My orders)
+    {
+      const cu0 = await fresh();
+      await loginCustomer(cu0, U("shop"), custEmail, "CustomerE2E2026x");
+      await cu0.goto(`${U("shop")}/order-success/${order.order_id}`);
+      check((await cu0.locator("[data-testid=delivery-code]").innerText()).includes(code), "customer sees the delivery PIN before pickup (order page)");
+      await cu0.goto(`${U("shop")}/account/orders`);
+      check((await cu0.locator("[data-testid=order-pin]").first().innerText()).includes(code), "customer sees the delivery PIN in My orders");
+      await cu0.context().close();
+    }
+
     // ---- courier: sees it, picks it up
     await c.goto(`${U("courier")}/courier`);
     const card = c.locator("[data-testid=delivery]", { hasText: order.order_number });
@@ -166,6 +177,7 @@ async function tryLogin(page, base, email, password) {
     await loginCustomer(cu, U("shop"), custEmail, "CustomerE2E2026x");
     await cu.goto(`${U("shop")}/order-success/${order.order_id}`);
     check((await cu.locator("[data-testid=delivery-code]").innerText()).includes(code), "customer sees the delivery code while the order is on its way");
+    globalThis.__cu = cu;
 
     // ---- courier: wrong code, then the right one
     await c.goto(`${U("courier")}/courier`);
@@ -236,6 +248,27 @@ async function tryLogin(page, base, email, password) {
     await o.click("button:has-text('as paid')");
     await toast(o, `Payment of ${Number(fee)} ETB`);
     check(sql(`select count(*) || ':' || sum(amount_etb) from courier_payouts where courier_id = '${courierId}'`) === `1:${fee}`, "payment recorded");
+
+    // ---- Super Admin: deduction for the courier, refund for the customer (money back to their balance)
+    await o.locator("[data-testid=unpaid-list], body").first().waitFor();
+    await o.selectOption("select[name=sign]", "minus");
+    await o.fill("input[name=amount]", "10");
+    await o.fill("form:has(select[name=sign]) input[name=reason]", "Late delivery penalty");
+    await o.click("form:has(select[name=sign]) button:has-text('Record')");
+    await toast(o, "Deduction of 10 ETB recorded");
+    check(sql(`select amount_etb from courier_earnings where courier_id = '${courierId}' and kind = 'adjustment'`) === "-10.00", "courier deduction recorded (next payment)");
+    await o.goto(`${U("ops")}/admin/orders/${order.order_id}`);
+    await o.click("[data-testid=refund-panel] summary");
+    await o.fill("[data-testid=refund-panel] input[name=amount]", "100");
+    await o.selectOption("[data-testid=refund-panel] select[name=reason_kind]", "damaged");
+    await o.fill("[data-testid=refund-panel] input[name=reason]", "Charger arrived broken");
+    await o.selectOption("[data-testid=refund-panel] select[name=method]", "wallet");
+    await o.click("[data-testid=refund-panel] button:has-text('Record refund')");
+    await toast(o, "Refund recorded");
+    check(sql(`select refunded_etb from orders where id = '${order.order_id}'`) === "100.00" && sql(`select count(*) from wallet_ledger where order_id = '${order.order_id}' and kind = 'refund'`) === "1",
+      "Super Admin refunds 100 ETB to the customer's balance");
+    await globalThis.__cu.goto(`${U("shop")}/order-success/${order.order_id}`);
+    check((await globalThis.__cu.locator("[data-testid=refunds]").innerText()).includes("100"), "the customer sees the refund on their order page");
     const xl = await o.evaluate(async (u) => { const r = await fetch(u); return `${r.status} ${r.headers.get("content-type")}`; },
       `${U("ops")}/admin/exports/download?kind=courier_orders&from=2026-01-01&to=2030-12-31&courier=${courierId}`);
     check(xl.startsWith("200 application/vnd.openxmlformats"), "Super Admin downloads the courier orders Excel");

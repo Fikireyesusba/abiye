@@ -5,6 +5,14 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Delivery PIN at payment, refunds, earning adjustments (requested 2026-12-02)
+
+- Bug: the customer saw the delivery PIN only on the order page once the courier had picked up. Migration **0081** `20261202000081_pin_refunds_adjustments.sql`: trigger `orders_delivery_pin` makes the PIN when the payment is verified (delivery / partner); backfill for open orders. App: PIN on the order page from payment, in My orders, in the confirmation email; push says the PIN is on the order page.
+- Refunds (permission `refunds.manage`, Super Admin + MFA): `order_refunds` (amount, method bank_transfer / cash / wallet / other, reason kind + text, reference), `orders.refunded_etb` (order stays "paid"; revenue = paid − refunds), `admin_refund_order` (wallet → `wallet_post` 'refund'), `admin_refunds(from,to)`; Telegram `order_refunded`, customer email / push `customer_order_refunded`, audit `order_refunded`, Excel kind `refunds`, Grafana `abiye_refunds_today_etb` / `_month_etb`. Admin: order page "Refunds (money back)" panel; dashboard "Revenue (after refunds)"; Sales reports refunds + net sales; Exports → Refunds; customer order page shows refunds.
+- Earning adjustments: `courier_earnings` / `partner_earnings` get `kind` (delivery / adjustment), `reason`, `created_by` (adjustments have no order, may be negative); `admin_adjust_earning(party, id, amount, reason, order_number)`; counts of deliveries exclude adjustments (courier_me, admin_couriers, partner_me, admin_partner_shops redefined); sums / payouts include them. Admin: "Bonus or deduction" on courier and partner shop pages; apps show them.
+- Tests: db `99zzzn_pin_refunds_test.sql` (13); e2e `courier.smoke.cjs` (60).
+- ⏳ Owner: apply 0081.
+
 ## One order flow (requested 2026-12-01)
 
 - Migration **0080** `20261201000080_unified_order_flow.sql`: `orders.ready_at`; `admin_start_preparing(order, staff)` (staff_required / invalid_assignee; staff without orders.manage only themselves); `admin_mark_ready(order, courier)` (delivery / partner: courier_required, rings the courier "Ready for pickup", delivery_event `ready`; own-shop pickup → ready_for_pickup); `admin_update_order_status` by hand only: cancel, confirmed→processing with a staff member, own-shop pickup ready/collected; `courier_pick_up` needs ready_at (order_not_ready); `courier_deliveries` / `partner_orders` show the customer's phone (+ `ready`); late "not picked up" counted from ready. New errors staff_required, courier_required, order_not_ready.

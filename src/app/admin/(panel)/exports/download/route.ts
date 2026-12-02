@@ -25,6 +25,7 @@ const KINDS: Record<string, { perm: Permission; title: string; dated: boolean }>
   promotions: { perm: "promotions.manage", title: "Promotion uses", dated: true },
   courier_orders: { perm: "couriers.manage", title: "Courier orders", dated: true },
   partner_orders: { perm: "partners.manage", title: "Partner shop orders", dated: true },
+  refunds: { perm: "refunds.manage", title: "Refunds", dated: true },
 };
 type Sheet = { name: string; columns: { header: string; width: number }[]; rows: unknown[][] };
 
@@ -178,6 +179,18 @@ export async function GET(request: Request) {
       rows: (data ?? []).map((r) => [r.order_number, r.courier_user_id ?? "", r.courier_name ?? "", r.city ?? "", r.status, at(r.assigned_at), at(r.picked_up_at), at(r.delivered_at),
         r.delivery_attempts, r.fail_reason ?? "", Number(r.delivery_fee_etb), r.delivery_fee_full_etb === null ? "" : Number(r.delivery_fee_full_etb), Number(r.order_total_etb),
         r.courier_earned_etb === null ? "" : Number(r.courier_earned_etb), at(r.paid_out_at)]),
+    });
+  } else if (kind === "refunds") {
+    const { data, error } = await supabase.rpc("admin_refunds", { p_from: pFrom!, p_to: pTo! });
+    if (error) return fail("refunds");
+    sheets.push({
+      name: "Refunds",
+      columns: [
+        { header: "Refunded", width: 17 }, { header: "Order", width: 12 }, { header: "Customer User ID", width: 10 }, { header: "Order total (ETB)", width: 13 },
+        { header: "Refund (ETB)", width: 12 }, { header: "How", width: 16 }, { header: "Reason", width: 16 }, { header: "What happened", width: 40 },
+        { header: "Reference", width: 16 }, { header: "By User ID", width: 10 },
+      ],
+      rows: (data ?? []).map((r) => [at(r.refunded_at), r.order_number, r.customer_user_id ?? "", Number(r.order_total_etb), Number(r.amount_etb), r.method, r.reason_kind, r.reason, r.reference ?? "", r.by_user_id ?? ""]),
     });
   } else if (kind === "partner_orders") {
     // Orders collected at partner shops in the chosen dates (optionally one shop): times, prices, what the shop earned and when paid.

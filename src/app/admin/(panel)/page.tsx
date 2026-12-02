@@ -45,6 +45,13 @@ export default async function DashboardPage({ searchParams }: PageProps<"/admin"
   if (error || !raw) throw new Error("Could not load dashboard");
   const s = raw as unknown as Stats;
   const showRevenue = s.revenue_verified_total !== null;
+  // Refunds (money back) are taken off: revenue shown is net (paid orders − refunds).
+  const { data: refundRows } = showRevenue
+    ? await supabase.rpc("admin_refunds", { p_from: "2000-01-01T00:00:00Z", p_to: "2999-01-01T00:00:00Z" })
+    : { data: [] };
+  const sumRefunds = (since: number) => (refundRows ?? []).filter((r) => Date.parse(r.refunded_at) >= since).reduce((a, r) => a + Number(r.amount_etb), 0);
+  const refundsAll = sumRefunds(0);
+  const refundsPeriod = sumRefunds(Date.parse(s.daily[0]?.day ? `${s.daily[0].day}T00:00:00Z` : "2000-01-01T00:00:00Z"));
   // Axis shows the day of month only (fits phones); tooltip + table carry the full date.
   const dayLabel = (d: string) => String(new Date(`${d}T12:00:00Z`).getUTCDate());
 
@@ -59,7 +66,8 @@ export default async function DashboardPage({ searchParams }: PageProps<"/admin"
       <NeedsAction />
 
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4 [&>*]:min-w-0">
-        {showRevenue && <StatCard label="Verified revenue" value={etb(s.revenue_verified_total!)} hint={`${etb(s.revenue_verified_period!)} in the last 14 days`} />}
+        {showRevenue && <StatCard label="Revenue (after refunds)" value={etb(s.revenue_verified_total! - refundsAll)}
+          hint={`${etb(s.revenue_verified_period! - refundsPeriod)} in the last 14 days${refundsAll > 0 ? ` · refunds ${etb(refundsAll)}` : ""}`} />}
         <StatCard label="Paid orders" value={s.orders_total} hint={`${s.orders_today} today`} href="/admin/orders" />
         {s.pending_payments !== null && (
           <StatCard label="Payments to verify" value={s.pending_payments} href="/admin/payments?status=pending" tone={s.pending_payments > 0 ? "warning" : undefined} />

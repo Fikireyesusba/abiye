@@ -105,18 +105,26 @@ export default async function OrderSuccessPage({ params, searchParams }: PagePro
             <Banner tone="danger" icon={<AlertTriangle className="size-5" />} title={t("order.rejectedTitle")}
               text={`${lastRejection.review_note ? t("order.rejectedReason", { reason: lastRejection.review_note }) + " " : ""}${t("order.rejectedHelp")}`} />
           )}
-          {order.partner_snapshot && order.status === "ready_for_pickup" && order.delivery_code && (
+          {order.partner_snapshot && ["confirmed", "processing", "out_for_delivery", "ready_for_pickup"].includes(order.status) && order.delivery_code && (
             <div className="rounded-xl border-2 border-primary/40 bg-primary/5 p-4 text-center" data-testid="pickup-code">
               <p className="text-sm font-medium">{t("order.pickupCodeTitle", { shop: order.partner_snapshot.name })}</p>
               <p className="my-1 font-mono text-3xl font-bold tracking-[0.4em]">{order.delivery_code}</p>
-              <p className="text-xs text-muted-foreground">{t("order.pickupCodeHint")}</p>
+              <p className="text-xs text-muted-foreground">{order.status === "ready_for_pickup" ? t("order.pickupCodeHint") : t("order.pickupCodeEarlyHint")}</p>
             </div>
           )}
-          {!order.partner_snapshot && order.status === "out_for_delivery" && order.delivery_code && (
+          {!order.partner_snapshot && order.fulfillment_method === "delivery" && ["confirmed", "processing", "out_for_delivery"].includes(order.status) && order.delivery_code && (
             <div className="rounded-xl border-2 border-primary/40 bg-primary/5 p-4 text-center" data-testid="delivery-code">
               <p className="text-sm font-medium">{t("order.deliveryCodeTitle")}</p>
               <p className="my-1 font-mono text-3xl font-bold tracking-[0.4em]">{order.delivery_code}</p>
               <p className="text-xs text-muted-foreground">{t("order.deliveryCodeHint")}</p>
+            </div>
+          )}
+          {Number(order.refunded_etb) > 0 && (
+            <div className="rounded-xl border border-success/40 bg-success/5 p-4 text-sm" data-testid="refunds">
+              <p className="font-medium">{t("order.refundedTitle", { amount: formatETB(toSantim(Number(order.refunded_etb)), locale) })}</p>
+              <ul className="mt-1 text-xs text-muted-foreground">
+                {(order.refunds ?? []).map((r, i) => <li key={i}>{formatDateTime(r.created_at, locale)} · {formatETB(toSantim(Number(r.amount_etb)), locale)} · {t(`order.refundMethod.${r.method}`)}</li>)}
+              </ul>
             </div>
           )}
           {(() => {

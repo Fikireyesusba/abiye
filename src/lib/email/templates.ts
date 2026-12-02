@@ -94,11 +94,22 @@ function spec(row: EmailRow, ctx: EmailContext): Spec | null {
       return {
         subject: `Payment received — order ${n} confirmed / ክፍያ ተረጋግጧል`,
         en: { title: `Your payment is verified. Order ${n} is confirmed.`, lines: [
-          pickup ? "We are preparing your order. We will email you when it is ready for pickup." : "We are preparing your order for delivery. We will email you when it is on its way." ] },
+          pickup && !partner ? "We are preparing your order. We will email you when it is ready for pickup." : partner ? `We are preparing your order for ${esc(partner.name)}. We will email you when it is there.` : "We are preparing your order for delivery. We will email you when it is on its way.",
+          ...(pin ? [`Your ${partner ? "pickup" : "delivery"} PIN: <strong style="font-size:20px;letter-spacing:4px">${pin}</strong> — give it ${partner ? "to the shop" : "to the courier"} only when you receive your order. It is also on your order page.`] : []) ] },
         am: { title: `ክፍያዎ ተረጋግጧል። ትዕዛዝ ${n} ጸድቋል።`, lines: [
           pickup ? "ትዕዛዝዎን እያዘጋጀን ነው። ለመውሰድ ሲዘጋጅ በኢሜይል እናሳውቅዎታለን።" : "ትዕዛዝዎን ለማድረስ እያዘጋጀን ነው። ሲላክ በኢሜይል እናሳውቅዎታለን።" ] },
         button: viewOrder,
       };
+    case "customer_order_refunded": {
+      const how = ({ bank_transfer: ["by bank transfer", "በባንክ ማስተላለፊያ"], cash: ["in cash", "በጥሬ ገንዘብ"], wallet: ["to your Abiye balance", "ወደ አብዬ ሂሳብዎ"], other: ["", ""] } as Record<string, [string, string]>)[String(p.method)] ?? ["", ""];
+      const amount = esc(money(p.amount_etb, "en"));
+      return {
+        subject: `Refund for order ${n} / ተመላሽ ገንዘብ`,
+        en: { title: `We refunded ${amount} for order ${n}${how[0] ? ` ${how[0]}` : ""}.`, lines: ["We are sorry for the trouble. Contact us if anything is not right."] },
+        am: { title: `ለትዕዛዝ ${n} ${esc(money(p.amount_etb, "am"))} ${how[1]} መልሰናል።`, lines: ["ለተፈጠረው ችግር ይቅርታ እንጠይቃለን።"] },
+        button: viewOrder,
+      };
+    }
     case "customer_order_payment_rejected":
       return {
         subject: `Payment not verified — order ${n} cancelled / ክፍያ አልተረጋገጠም — ትዕዛዝ ተሰርዟል`,

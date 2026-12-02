@@ -89,6 +89,58 @@ export async function markReady(_prev: ActionResult | null, fd: FormData): Promi
   return ok("Marked ready — for delivery orders the courier's app rings to pick it up.");
 }
 
+/** Money back on a paid order (Super Admin): full or partial; to the customer's balance at once, or paid outside (bank / cash). */
+export async function refundOrder(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  const ctx = await requirePermission("refunds.manage");
+  if (ctx.role !== "super_admin") return fail("Only the Super Admin can refund.");
+  const v = z.object({
+    orderId: guid,
+    amount: z.coerce.number().positive("Enter the amount to refund.").max(100_000_000),
+    method: z.enum(["bank_transfer", "cash", "wallet", "other"], { message: "Choose how the money goes back." }),
+    reason_kind: z.enum(["wrong_item", "damaged", "missing_item", "not_delivered", "late", "cancelled", "other"], { message: "Choose the reason." }),
+    reason: z.string().trim().min(3, "Describe what happened (at least 3 characters).").max(500),
+    reference: z.string().trim().max(80).default(""),
+  }).safeParse(formObject(fd));
+  if (!v.success) return fail(v.error.issues[0]?.message ?? "Check the refund.");
+  const d = v.data;
+  const { data, error } = await (await createSupabaseServerClient()).rpc("admin_refund_order", {
+    p_order_id: d.orderId, p_amount: Math.round(d.amount * 100) / 100, p_method: d.method, p_reason_kind: d.reason_kind, p_reason: d.reason,
+    p_reference: d.reference || undefined,
+  });
+  if (error) {
+    if (error.message === "invalid_amount") return fail("The amount must be more than 0 and not more than what is left to refund.");
+    if (error.message === "wallet_limit") return fail("The customer's balance would go over the maximum — refund by bank or cash instead.");
+    if (error.message === "invalid_request") return fail("This order cannot be refunded (not paid, or no customer account for a balance refund).");
+    return dbError(error);
+  }
+  dispatchSoon();
+  revalidatePath(`/admin/orders/${d.orderId}`);
+  const r = data as { fully_refunded: boolean; refunded_total_etb: number };
+  return ok(`Refund recorded${d.method === "wallet" ? " and added to the customer's balance" : ""} — the customer is emailed.${r.fully_refunded ? " The order is now fully refunded." : ""}`);
+}
+
+/** Bonus (+) or deduction (−) for a courier or a partner shop, settled with their next payout (Super Admin). */
+export async function adjustEarning(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  const ctx = await requirePermission("refunds.manage");
+  if (ctx.role !== "super_admin") return fail("Only the Super Admin can adjust earnings.");
+  const v = z.object({
+    party: z.enum(["courier", "partner"]), id: guid,
+    sign: z.enum(["plus", "minus"]),
+    amount: z.coerce.number().positive("Enter the amount.").max(100000),
+    reason: z.string().trim().min(3, "Give a reason (at least 3 characters).").max(300),
+    order_number: z.string().trim().max(40).regex(/^[A-Za-z0-9-]*$/, "Order number: letters, digits and - only").default(""),
+  }).safeParse(formObject(fd));
+  if (!v.success) return fail(v.error.issues[0]?.message ?? "Check the adjustment.");
+  const d = v.data;
+  const amount = (d.sign === "minus" ? -1 : 1) * Math.round(d.amount * 100) / 100;
+  const { error } = await (await createSupabaseServerClient()).rpc("admin_adjust_earning", {
+    p_party: d.party, p_id: d.id, p_amount: amount, p_reason: d.reason, p_order_number: d.order_number || undefined,
+  });
+  if (error) return dbError(error);
+  revalidatePath(d.party === "courier" ? `/admin/couriers/${d.id}` : `/admin/partners/${d.id}`);
+  return ok(`${amount > 0 ? "Bonus" : "Deduction"} of ${Math.abs(amount)} ETB recorded — it is part of the next payment.`);
+}
+
 export async function assignOrder(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
   await requirePermission("orders.manage");
   const parsed = z.object({ orderId: guid, assignee: z.union([guid, z.literal("")]) }).safeParse(formObject(fd));

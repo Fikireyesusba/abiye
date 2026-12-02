@@ -9,6 +9,7 @@ import { StatusBadge } from "@/components/status/status-badge";
 import { Textarea } from "@/components/ui/textarea";
 import { addOrderNote, reviewPayment } from "@/lib/admin/order-actions";
 import { OrderProgress } from "./order-progress";
+import { RefundPanel } from "./refund-panel";
 import { requirePermission } from "@/lib/auth/guards";
 import { formatDateTime } from "@/lib/datetime";
 import { formatETB, toSantim } from "@/lib/money";
@@ -27,7 +28,7 @@ export default async function OrderDetailPage({ params, searchParams }: PageProp
 
   const { data: order } = await supabase
     .from("orders")
-    .select(`*, items:order_items(*), history:order_status_history(*), notes:order_notes(*)`)
+    .select(`*, items:order_items(*), history:order_status_history(*), notes:order_notes(*), refunds:order_refunds(*)`)
     .eq("id", id)
     .maybeSingle();
   if (!order) notFound(); // RLS: also not found when not visible to this role
@@ -137,6 +138,7 @@ export default async function OrderDetailPage({ params, searchParams }: PageProp
               <div className="flex justify-between"><dt className="text-muted-foreground">Delivery</dt><dd>{etb(order.delivery_fee_etb)}</dd></div>
               {Number(order.discount_etb) > 0 && <div className="flex justify-between text-success"><dt>Promo discount</dt><dd>−{etb(order.discount_etb)}</dd></div>}
               <div className="flex justify-between font-semibold"><dt>Total</dt><dd>{etb(order.total_etb)}</dd></div>
+              {Number(order.refunded_etb) > 0 && <div className="flex justify-between text-destructive"><dt>Refunded</dt><dd>−{etb(order.refunded_etb)}</dd></div>}
             </dl>
           </Panel>}
 
@@ -170,6 +172,11 @@ export default async function OrderDetailPage({ params, searchParams }: PageProp
         <div className="space-y-6">
           <OrderProgress order={order} staff={preparers} couriers={couriers} names={names} canFulfil={canFulfil} canManage={can("orders.manage")}
             me={ctx.userId} pendingPaymentId={can("payments.verify") ? pendingPayment?.id ?? null : null} />
+
+          {can("refunds.manage") && ctx.role === "super_admin" && order.payment_status === "verified" && (
+            <RefundPanel orderId={order.id} total={Number(order.total_etb)} refunded={Number(order.refunded_etb)} hasAccount={!!order.user_id}
+              refunds={[...(order.refunds ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at))} />
+          )}
 
           <Panel title="Customer">
             <dl className="space-y-2 text-sm">

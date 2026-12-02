@@ -115,6 +115,8 @@ export function suggestedAction(row: OutboxRow): string | null {
       if (p.step === "handoff_locked") return "Call the courier and the shop; re-assign the same courier on the order to unlock the hand-over.";
       if (p.step === "code_locked") return "Call the customer and the courier; re-assign the courier on the order to unlock the code.";
       return "Nothing to do — the customer sees the progress on their order page.";
+    case "order_refunded":
+      return p.method === "wallet" ? "Nothing to do — the money is already on the customer's balance." : "Send the money back (bank transfer / cash) if not done yet, and keep the reference.";
     case "document_expiry":
       return "Renew it and upload the new copy under Documents & vehicles (set the new expiry date).";
     case "delivery_alert":
@@ -202,6 +204,7 @@ export function describe(row: OutboxRow): [string, string] {
     case "excel_export": return ["Exports", `Excel: ${String(p.title ?? "file")}`];
     case "account_pending": return ["Customer accounts", "New account waiting for approval"];
     case "delivery_update": return ["Deliveries", DELIVERY_STEP[String(p.step)] ?? titleCase(String(p.step ?? ""))];
+    case "order_refunded": return ["Payments", "Refund (money back)"];
     case "document_expiry": return ["Documents & vehicles", p.expired ? "Expired" : "Expires soon"];
     case "delivery_alert": return ["Delivery monitor", MONITOR_KIND[String(p.kind)] ?? titleCase(String(p.kind ?? "alert"))];
     case "delivery_pin_alert": return [p.app === "business" ? "Abiye Business app" : "Courier app", `Wrong PINs: ${PIN_KIND[String(p.pin)] ?? String(p.pin ?? "")}`];
@@ -481,6 +484,19 @@ function buildBody(row: OutboxRow, appUrl: string): BuiltMessage {
       return {
         attachment: null,
         text: ["🆕 <b>NEW CUSTOMER ACCOUNT — WAITING FOR APPROVAL</b>", "", line("When", addisTime(p.at))].join("\n") + admin("/admin/approvals"),
+      };
+    case "order_refunded":
+      return {
+        attachment: null,
+        text: [
+          "↩️ <b>REFUND — MONEY BACK</b>",
+          "",
+          line("Order", p.order_number),
+          `Refund: <b>${esc(etb(p.amount_etb))}</b> (${esc(({ bank_transfer: "bank transfer", cash: "cash", wallet: "to the customer's balance", other: "other" } as Record<string, string>)[String(p.method)] ?? String(p.method))})`,
+          line("Reason", `${({ wrong_item: "Wrong item", damaged: "Damaged / broken", missing_item: "Item missing", not_delivered: "Not delivered", late: "Late", cancelled: "Cancelled", other: "Other" } as Record<string, string>)[String(p.reason_kind)] ?? p.reason_kind} — ${p.reason ?? ""}`),
+          line("Refunded so far", `${etb(p.refunded_total_etb)} of ${etb(p.total_etb)}`),
+          line("When", addisTime(p.at)),
+        ].join("\n") + orderLink,
       };
     case "document_expiry":
       return {
