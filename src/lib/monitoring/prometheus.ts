@@ -56,6 +56,7 @@ export function toPrometheus(s: Snap): string {
     one("abiye_staff_signins_today", "Staff sign-ins today", s.staff_signins_today),
     one("abiye_admin_changes_15m", "Sensitive admin changes in the last 15 minutes (staff, permissions, bank accounts, settings, exports …)", s.admin_changes_15m),
     one("abiye_admin_changes_today", "Sensitive admin changes today", s.admin_changes_today),
+    byLabel("abiye_security_events_15m", "Security events in the last 15 minutes by kind (failed sign-ins …)", "kind", s.security_events_15m, ["customer_login_failed", "admin_login_failed", "admin_mfa_failed", "admin_login_not_staff", "staff_customer_login", "login_blocked", "signup_blocked", "rate_limited"]),
     byLabel("abiye_security_events_24h", "Security events in the last 24 h by kind", "kind", s.security_events_24h),
     byLabel("abiye_upload_scans_24h", "Virus scans of uploads in the last 24 h by result", "result", s.upload_scans_24h, ["clean", "blocked", "unavailable"]),
     one("abiye_documents_expiring_30d", "Documents / insurance / licences expiring within 30 days", s.documents_expiring_30d),

@@ -26,6 +26,6 @@ describe("Grafana metrics (Prometheus text)", () => {
     const files = [readFileSync("docs/grafana/abiye-dashboard.json", "utf8"), readFileSync("docs/grafana/abiye-alert-rules.yaml", "utf8")];
     const used = new Set(files.flatMap((f) => f.match(/abiye_[a-z0-9_]+/g) ?? []));
     for (const m of used) expect(known, m).toContain(m);
-    expect(files[1].match(/- alert:/g)?.length).toBe(23);
+    expect(files[1].match(/- alert:/g)?.length).toBe(25);
   });
 });

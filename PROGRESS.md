@@ -8,7 +8,8 @@ Living tracker so work can continue across sessions. **Update this file at the e
 ## Staff never "waiting for approval" (reported 2026-12-02)
 
 - Grafana showed 1 account to approve, the admin page none: a staff / courier / partner login with a customer-account row still "pending" (the page leaves staff out, the metric did not). Migration **0084** `20261203000084_staff_not_pending.sql`: existing staff rows → approved; trigger on `profiles` insert approves the person's customer row; `customer_accounts` before-insert approves rows of existing staff. Test db `99zzzq_staff_not_pending_test.sql` (5).
-- ⏳ Owner: run 0084.
+- ✅ 0084 applied (owner confirmed 2026-12-02).
+- Migration **0085** `20261203000085_signin_alerts_15m.sql`: metric `security_events_15m{kind}`; Grafana rules "Customer sign-in failed" and "Staff sign-in failed" (25 total). docs/GRAFANA.md table "Which alert goes where". ⏳ Owner: run 0085, re-import alert rules.
 
 ## Revenue in sync (dashboard = Grafana) + Grafana takes security alerts (requested 2026-12-02)
 

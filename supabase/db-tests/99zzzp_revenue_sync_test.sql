@@ -67,4 +67,9 @@ update public.website_settings set value = value || '{"grafana_alerts": false}' 
 select private.enqueue_notification('security_event', 'test:sec:2', '{"kind":"admin_login_failed"}');
 select pg_temp.ok((select count(*) from public.notifications_outbox where event_type = 'security_event') = 1, 'Grafana off: security messages come from the website again');
 select pg_temp.ok((public.metrics_snapshot() ->> 'admin_changes_15m')::int >= 1, 'Grafana metric: sensitive admin changes in the last 15 minutes');
+-- 0085: failed sign-ins in the last 15 minutes (Grafana alerts on these once the website stops posting them)
+insert into public.security_events (kind, email) values ('customer_login_failed', 'someone@gmail.com'), ('customer_login_failed', 'someone@gmail.com');
+insert into public.security_events (kind, email, created_at) values ('customer_login_failed', 'old@gmail.com', now() - interval '1 hour');
+select pg_temp.ok((public.metrics_snapshot() -> 'security_events_15m' ->> 'customer_login_failed')::int = 2,
+  'Grafana metric: failed customer sign-ins in the last 15 minutes (older ones not counted)');
 rollback;

@@ -70,9 +70,9 @@ Severity: {{ .Labels.severity }}
    → Group by `alertname`; Group wait `30s`; Repeat interval `4h` (a firing alert is repeated every 4 h until fixed) → **Update default policy**.
    (Optional: a second contact point for the security group and a nested policy `severity = critical` → that group.)
 
-### 4b. Alert rules (23)
+### 4b. Alert rules (25)
 
-**Already imported the rules before?** Import the file again (it replaces the `abiye` group) to add the 3 new rules.
+**Already imported the rules before?** Import the file again (it replaces the `abiye` group) to add the new rules.
 
 **Fastest:** Grafana → **Alerting → Alert rules** → **More → Import** (“Import to Grafana-managed rules”) → *YAML file* →
 upload **docs/grafana/abiye-alert-rules.yaml** (download it from GitHub → "Download raw file") → choose the Prometheus data source
@@ -100,6 +100,8 @@ evaluation group `abiye` every `1m`, pending period as listed, labels `severity`
 | Infected upload blocked | `max(abiye_upload_scans_24h{result="blocked"}) > 0` | 0m | critical |
 | Daily job not running | `max(abiye_job_last_run_age_seconds) > 93600` | 0m | warning |
 | Many failed staff sign-ins | `sum(abiye_security_events_24h{kind=~"admin_login_failed|admin_mfa_failed|admin_login_not_staff"}) > 10` | 0m | critical |
+| Customer sign-in failed | `sum(abiye_security_events_15m{kind="customer_login_failed"}) > 0` | 0m | info |
+| Staff sign-in failed | `sum(abiye_security_events_15m{kind=~"admin_login_failed|admin_mfa_failed|admin_login_not_staff|staff_customer_login"}) > 0` | 0m | warning |
 | Suspicious email (possible attack) | `max(abiye_security_high_risk_emails) > 0` | 0m | critical |
 | Sensitive admin change | `max(abiye_admin_changes_15m) > 0` | 0m | info |
 | Money to give back | `max(abiye_refunds_due_etb) > 0` | 24h | warning |
@@ -115,6 +117,21 @@ wrong PINs / locked orders, documents expiring, low / out of stock, security eve
 
 The yellow "action needed" markers, the Delivery monitor page and the Documents page in the admin keep working as before.
 
+## Which alert goes where (with "Monitoring alerts are sent by Grafana" ticked)
+
+| Telegram group | Sent by | What |
+|---|---|---|
+| **Abiye Monitoring** (new bot) | Grafana | All 25 alert rules: website down; payment / top-up waiting too long; paid orders without a courier; late deliveries; locked orders and wrong PINs; no courier online; sold out / low stock; documents expiring / expired; notifications stuck / failing; virus scan; daily jobs; failed customer sign-ins; failed staff sign-ins; many failed staff sign-ins; suspicious email (possible attack); sensitive admin change; money to give back; accounts waiting for approval; database nearly full. Each comes as 🚨 and again as ✅ Resolved; repeated every 4 h while unresolved. |
+| **Orders & payments** | Website | Payments to verify (with the receipt) and re-sent receipts (switch: Admin → Notifications → Telegram activity feed), payment verified, wallet top-ups, delivery steps (picked up, delivered, declined, failed…), refunds. |
+| **Security & admin** | Website | Work messages only: new account waiting for approval, promotions changed / used, internal requests (new, approved, rejected, resolved), "Send test" from Admin → Notifications. |
+| **Printing** | Website | Printing documents once the payment is verified. |
+| **Support** | Website | New support tickets, customer replies, ratings. |
+| **Stock** | Website | Nothing while Grafana is on (low / sold-out stock comes from Grafana); its "Send test" still works. |
+| **Receipts** | Website | Copy of every verified / rejected receipt, every Excel export. |
+
+Untick the switch to get delivery, PIN, document, stock, security and admin-change alerts from the website again (with
+full details, e.g. which email failed to sign in). Every event is always recorded in Admin → Security / Activity log.
+
 ## 5. Optional: Supabase server metrics
 
 Grafana Cloud → **Connections → Add new connection → "Supabase"** → follow its steps (project reference + the Supabase **secret
@@ -126,7 +143,7 @@ Only do this if you are comfortable keeping that key in Grafana; the shop metric
 `abiye_up`, `abiye_orders{status}`, `abiye_orders_created_today`, `abiye_orders_paid_today`, `abiye_orders_completed_today`,
 `abiye_orders_cancelled_today`, `abiye_revenue_today_etb`, `abiye_revenue_month_etb` (after refunds & cancellations), `abiye_revenue_gross_month_etb`,
 `abiye_refunds_today_etb`, `abiye_refunds_month_etb`, `abiye_refunds_due_etb`, `abiye_orders_cancelled_after_payment_month`,
-`abiye_security_high_risk_emails`, `abiye_staff_signins_today`, `abiye_admin_changes_15m`, `abiye_admin_changes_today`, `abiye_payments_pending`,
+`abiye_security_events_15m{kind}`, `abiye_security_high_risk_emails`, `abiye_staff_signins_today`, `abiye_admin_changes_15m`, `abiye_admin_changes_today`, `abiye_payments_pending`,
 `abiye_payments_oldest_pending_minutes`, `abiye_topups_pending`, `abiye_deliveries{stage}`, `abiye_deliveries_late{kind}`,
 `abiye_delivered_today`, `abiye_couriers_online`, `abiye_couriers_active`, `abiye_wrong_pins_today`, `abiye_printing_jobs{status}`,
 `abiye_support_open`, `abiye_accounts_pending_approval`, `abiye_signups_today`, `abiye_customers_total`, `abiye_products_active`,

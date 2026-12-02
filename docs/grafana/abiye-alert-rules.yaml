@@ -167,6 +167,24 @@ groups:
         annotations:
           summary: "{{ $value }} failed staff sign-ins / codes in 24 h."
           action: "Admin → Security."
+      - alert: Customer sign-in failed
+        expr: 'sum(abiye_security_events_15m{kind="customer_login_failed"}) > 0'
+        for: 0m
+        labels:
+          severity: info
+          app: abiye
+        annotations:
+          summary: "{{ $value }} failed customer sign-in(s) in the last 15 minutes."
+          action: "Nothing to do for one or two (wrong password). Many → Admin → Security → Suspicious emails."
+      - alert: Staff sign-in failed
+        expr: 'sum(abiye_security_events_15m{kind=~"admin_login_failed|admin_mfa_failed|admin_login_not_staff|staff_customer_login"}) > 0'
+        for: 0m
+        labels:
+          severity: warning
+          app: abiye
+        annotations:
+          summary: "{{ $value }} failed staff sign-in(s) / codes in the last 15 minutes."
+          action: "If it was not one of your staff, check Admin → Security and block the email."
       - alert: Suspicious email (possible attack)
         expr: 'max(abiye_security_high_risk_emails) > 0'
         for: 0m
