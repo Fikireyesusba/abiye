@@ -14,7 +14,8 @@ export async function accountContact(userId: string, submitted: { fullName: stri
   const phone = account?.phone || null;
   const newPhone = phone ? null : normalizeEthiopianPhone(submitted.phone);
   // A phone given now must not belong to another account (one account per phone; the database enforces it too).
-  const phoneTaken = !!newPhone && !(await (await createSupabaseServerClient()).rpc("my_phone_available", { p_phone: newPhone })).data;
+  const check = newPhone ? await (await createSupabaseServerClient()).rpc("my_phone_available", { p_phone: newPhone }) : null;
+  const phoneTaken = !!check && !check.error && check.data === false;
   return {
     phoneTaken,
     fullName: name ?? submitted.fullName,

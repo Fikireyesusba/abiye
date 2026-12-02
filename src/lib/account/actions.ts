@@ -59,7 +59,8 @@ export async function signUpCustomer(_prev: AccountState, fd: FormData): Promise
   if (allowed === false) return { ...values, error: "gmailOnly" };
   // One account per email and per phone — active, waiting or deactivated (checked with the secret key, after the checks above).
   const { data: taken, error: checkError } = await getSupabaseAdmin().rpc("signup_identity_check", { p_email: values.email, p_phone: phone.data });
-  if (checkError) {
+  // PGRST202 / 42883: migration 0087 not run yet — sign-up keeps working (the email is still unique in Supabase).
+  if (checkError && checkError.code !== "PGRST202" && checkError.code !== "42883") {
     console.error("[account] sign-up identity check failed:", checkError.code);
     return { ...values, error: "generic" };
   }
