@@ -11,7 +11,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - App: `/api/metrics` adds `abiye_alert{alert, ids, link}` (link = Super Admin address + admin page); METRICS_TOKEN env support removed (token from the admin only). Stock Telegram group removed (TelegramGroup, env, Notifications page, test button); Grafana switch and the security / admin feed switches removed from Admin → Notifications; texts on Delivery monitor and Documents say Grafana alerts.
 - Grafana: alert rules rewritten to `abiye_alert{alert="…"}` with `{{ $labels.ids }}` in the summary and `link` annotation (25 rules); contact-point message template with "Open in admin". docs/GRAFANA.md (rules table regenerated, "Which alert goes where", cleanup), DEPLOYMENT.md.
 - Tests: db 99zzzm (+IDs, no email), 99zzzp, 99zza, 99zzk, 99zzzl, 99zzzj, 99zzzb, 99zzg updated; unit prometheus (+IDs/link); e2e metrics (12), telegram-feed (29), documents (11).
-- ⏳ Owner: run 0086; re-import alert rules; update the Grafana message template; delete Vercel variables TELEGRAM_STOCK_BOT_TOKEN, TELEGRAM_STOCK_CHAT_ID (and METRICS_TOKEN if present).
+- ✅ 0085 + 0086 applied in production (owner confirmed 2026-12-02). ⏳ Owner: re-import alert rules; update the Grafana message template; delete Vercel variables TELEGRAM_STOCK_BOT_TOKEN, TELEGRAM_STOCK_CHAT_ID (and METRICS_TOKEN if present).
 
 ## Staff never "waiting for approval" (reported 2026-12-02)
 
