@@ -1,0 +1,54 @@
+/** Labels for internal requests (engineering tickets, access requests, approval requests). */
+export const TICKET_KINDS = ["engineering", "access", "approval"] as const;
+export type TicketKind = (typeof TICKET_KINDS)[number];
+
+export const KIND_LABEL: Record<TicketKind, string> = {
+  engineering: "Engineering ticket",
+  access: "Access request",
+  approval: "Approval request",
+};
+export const KIND_HINT: Record<TicketKind, string> = {
+  engineering: "Something broken, a new idea, a device or account problem — goes to the Engineering team.",
+  access: "Ask for a permission you do not have. Once the Super Admin approves, you get it straight away.",
+  approval: "Ask the Super Admin to approve something (a purchase, discount, refund, leave, expense…).",
+};
+
+export const ENGINEERING_CATEGORIES = ["bug", "feature", "device", "account", "data", "other"] as const;
+export const APPROVAL_CATEGORIES = ["purchase", "discount", "refund", "leave", "expense", "other"] as const;
+export const CATEGORY_LABEL: Record<string, string> = {
+  bug: "Something is broken", feature: "New feature / improvement", device: "Device / hardware", account: "My account / sign-in", data: "Wrong data",
+  permission: "Permission", purchase: "Purchase", discount: "Discount", refund: "Refund", leave: "Leave / time off", expense: "Expense", other: "Other",
+};
+
+export const PRIORITIES = ["low", "normal", "high", "urgent"] as const;
+export const PRIORITY_LABEL: Record<string, string> = { low: "Low", normal: "Normal", high: "High", urgent: "Urgent" };
+export const PRIORITY_VARIANT: Record<string, "secondary" | "outline" | "warning" | "destructive"> = { low: "outline", normal: "secondary", high: "warning", urgent: "destructive" };
+
+export const ENGINEERING_STATUSES = ["open", "in_progress", "waiting", "resolved", "closed"] as const;
+export const STATUS_LABEL: Record<string, string> = {
+  open: "Open", in_progress: "In progress", waiting: "Waiting for requester", resolved: "Resolved", closed: "Closed",
+  pending: "Waiting for approval", approved: "Approved", rejected: "Rejected",
+};
+export const STATUS_VARIANT: Record<string, "secondary" | "outline" | "warning" | "success" | "destructive" | "default"> = {
+  open: "warning", in_progress: "default", waiting: "secondary", resolved: "success", closed: "outline",
+  pending: "warning", approved: "success", rejected: "destructive",
+};
+
+/** Plain-language names for permissions in the access-request picker. */
+export const PERMISSION_LABEL: Record<string, string> = {
+  "dashboard.view": "See the dashboard",
+  "products.view": "See products", "products.manage": "Add / edit products", "categories.manage": "Manage categories", "inventory.manage": "Manage stock",
+  "orders.view_all": "See all orders", "orders.view_assigned": "See my assigned orders", "orders.manage": "Manage orders", "orders.update_fulfillment": "Update order progress",
+  "payments.view": "See payments", "payments.verify": "Approve / reject payments",
+  "printing.view": "See printing jobs", "printing.manage": "Manage printing jobs", "printing.pricing": "Printing prices",
+  "customers.view": "See customers", "customers.manage": "Edit customers", "customers.approve": "Approve new accounts",
+  "wallet.manage": "Wallet top-ups", "wallet.adjust": "Adjust wallet balances",
+  "security.manage": "Security settings", "reports.operational": "Operational reports", "analytics.view": "Analytics & sales reports",
+  "promotions.manage": "Promotions", "staff.manage": "Manage staff", "settings.manage": "Website settings", "bank_accounts.manage": "Bank accounts",
+  "audit.view": "Activity log & security", "audit.manage": "Manage the activity log", "reviews.manage": "Product reviews", "data.manage": "Export & reset data",
+  "support.view": "See support tickets", "support.manage": "Answer support tickets", "kpi.view": "Staff performance", "kpi.manage": "Set staff targets",
+  "couriers.manage": "Couriers & delivery", "partners.manage": "Partner shops", "documents.manage": "Documents & vehicles", "refunds.manage": "Refunds & earning adjustments",
+  "internal_tickets.engineering": "Engineering queue",
+};
+/** Permissions nobody asks for through a request (couriers' / partner shops' own apps, or opening tickets itself). */
+export const NOT_REQUESTABLE = new Set(["deliveries.own", "partner.own", "internal_tickets.create"]);

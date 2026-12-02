@@ -1,0 +1,137 @@
+/**
+ * Internal requests: a staff member opens an engineering ticket, an access request and an approval request;
+ * Engineering works the ticket (only sees engineering tickets); the Super Admin approves access (given at once)
+ * and rejects an approval (reason required); yellow menu marker; couriers cannot open the section.
+ *   NODE_PATH=$(npm root -g):$(pwd)/node_modules node --env-file=.env.local tests/e2e/internal-tickets.smoke.cjs
+ */
+const { chromium } = require("playwright");
+const { execSync } = require("child_process");
+const { adminLogin } = require("./_admin.cjs");
+const { ensureCustomer } = require("./_customer.cjs");
+
+const B = process.env.BASE_URL ?? "http://localhost:3100";
+const DB = "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
+const OWNER = { email: "owner@abiye.local", password: process.env.ADMIN_E2E_PASSWORD ?? "LocalDevOwner2026" };
+const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }).toString().trim().split("\n").pop() ?? "";
+const results = [];
+const check = (ok, msg) => results.push(`${ok ? "ok  " : "FAIL"} - ${msg}`);
+const RUN = Date.now().toString(36);
+const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text("${text}")`, { timeout: 20000 });
+
+async function newRequest(page, kind, title, opts = {}) {
+  await page.goto(`${B}/admin/internal-tickets?tab=new`);
+  await page.locator(`label:has([data-testid=kind-${kind}])`).click();
+  if (opts.permission) await page.selectOption("[data-testid=ticket-permission]", opts.permission);
+  if (opts.category) await page.selectOption("[data-testid=ticket-category]", opts.category);
+  if (opts.priority) await page.selectOption("select[name=priority]", opts.priority);
+  await page.fill("[data-testid=ticket-title]", title);
+  await page.fill("[data-testid=ticket-body]", `${title} — details for the test run ${RUN}`);
+  await page.click("button:has-text('Send request')");
+  await page.waitForURL(/\/admin\/internal-tickets\/[0-9a-f-]{36}$/, { timeout: 15000 });
+  return new URL(page.url()).pathname.split("/").pop();
+}
+
+(async () => {
+  sql("delete from rate_limits");
+  const staffEmail = `itstaff-${RUN}@example.com`, engEmail = `iteng-${RUN}@example.com`, courEmail = `itcour-${RUN}@example.com`;
+  const sid = await ensureCustomer(staffEmail, "ItStaffE2E2026x");
+  const eid = await ensureCustomer(engEmail, "ItEngE2E2026x");
+  const cid = await ensureCustomer(courEmail, "ItCourE2E2026x");
+  sql(`insert into profiles (id, full_name, role_id) select '${sid}', 'Ticket Staff ${RUN}', id from admin_roles where key = 'staff'`);
+  sql(`insert into profiles (id, full_name, role_id) select '${eid}', 'Engineer ${RUN}', id from admin_roles where key = 'engineering'`);
+  sql(`insert into profiles (id, full_name, role_id) select '${cid}', 'Courier ${RUN}', id from admin_roles where key = 'courier'`);
+  const b = await chromium.launch();
+  try {
+    // staff: three requests
+    const s = await (await b.newContext({ viewport: { width: 1280, height: 1000 } })).newPage();
+    await adminLogin(s, B, staffEmail, "ItStaffE2E2026x");
+    check(await s.locator('aside a[href="/admin/internal-tickets"]').count() === 1, "staff: “Internal requests” in the menu");
+    const eng = await newRequest(s, "engineering", `Receipt upload spins ${RUN}`, { category: "bug", priority: "high" });
+    const num = sql(`select number from internal_tickets where id = '${eng}'`);
+    check(/^IT-\d{4,}$/.test(num) && (await s.locator("[data-testid=iticket-status]").innerText()) === "Open", `engineering ticket opened (${num})`);
+    const acc = await newRequest(s, "access", `Need payments ${RUN}`, { permission: "payments.view" });
+    check((await s.locator("[data-testid=iticket-permission]").innerText()) === "See payments", "access request names the permission in plain words");
+    const apr = await newRequest(s, "approval", `Toner ${RUN}`, { category: "purchase" });
+    check(sql(`select count(*) from notifications_outbox where event_type = 'internal_ticket' and payload->>'ticket_id' in ('${eng}', '${acc}', '${apr}')`) === "3",
+      "each request announced in the security & admin Telegram group");
+    await s.goto(`${B}/admin/internal-tickets?tab=new`);
+    await s.locator("label:has([data-testid=kind-access])").click();
+    check(await s.locator("[data-testid=ticket-permission] option[value='orders.view_assigned']").count() === 0, "access picker hides what the person already has");
+    await s.goto(`${B}/admin/internal-tickets`);
+    check(await s.locator(`[data-testid=iticket-${num}]`).count() === 1 && (await s.locator("[data-row]").count()) === 3, "My requests lists all three");
+
+    // engineering: queue, take, ask the requester
+    const e = await (await b.newContext({ viewport: { width: 1280, height: 1000 } })).newPage();
+    await adminLogin(e, B, engEmail, "ItEngE2E2026x");
+    const enav = e.locator('aside a[href="/admin/internal-tickets"]');
+    check(await enav.getAttribute("data-action-needed") === "true", "engineering: menu marked yellow (open tickets in the queue)");
+    await e.goto(`${B}/admin/internal-tickets?tab=engineering`);
+    const q = await e.locator("tbody").innerText();
+    check(q.includes(num) && !q.includes(`Need payments ${RUN}`) && !q.includes(`Toner ${RUN}`), "engineering sees the engineering ticket, not access / approval requests");
+    check((await e.goto(`${B}/admin/internal-tickets/${acc}`)).status() === 404, "engineering cannot open someone's access request");
+    await e.goto(`${B}/admin/internal-tickets/${eng}`);
+    await e.selectOption("[data-testid=iticket-set-status]", "waiting");
+    await e.fill("input[name=note]", "Which phone?");
+    await e.click("button:has-text('Update')");
+    await toast(e, "Ticket updated");
+    check(sql(`select status || ' ' || (assignee_id is null) from internal_tickets where id = '${eng}'`) === "waiting true", "status changed to waiting (note in the conversation)");
+    await e.goto(`${B}/admin/internal-tickets/${eng}`);
+    await e.selectOption("[data-testid=iticket-set-status]", "in_progress");
+    await e.click("button:has-text('Update')");
+    await toast(e, "Ticket updated");
+    check(sql(`select assignee_id from internal_tickets where id = '${eng}'`) === eid, "In progress: the engineer takes the ticket");
+    await e.fill("[data-testid=iticket-reply]", "Please send a screenshot");
+    await e.click("button:has-text('Send')");
+    await toast(e, "Message sent");
+
+    // requester sees the answer, replies
+    await s.goto(`${B}/admin/internal-tickets`);
+    check(await s.locator(`[data-testid=iticket-${num}]`).locator("text=New answer").count() === 1, "requester: “New answer” marker on the ticket");
+    await s.goto(`${B}/admin/internal-tickets/${eng}`);
+    const thread = await s.locator("[data-testid=iticket-messages]").innerText();
+    check(thread.includes("Which phone?") && thread.includes("Please send a screenshot"), "requester sees the engineer's note and message");
+    await s.fill("[data-testid=iticket-reply]", "Samsung A14");
+    await s.click("button:has-text('Send')");
+    await toast(s, "Message sent");
+    await s.goto(`${B}/admin/internal-tickets`);
+    check(await s.locator(`[data-testid=iticket-${num}]`).locator("text=New answer").count() === 0, "marker cleared once read");
+
+    // Super Admin: approvals
+    const o = await (await b.newContext({ viewport: { width: 1280, height: 1000 } })).newPage();
+    await adminLogin(o, B, OWNER.email, OWNER.password);
+    await o.goto(`${B}/admin/internal-tickets?tab=approvals`);
+    const ap = await o.locator("tbody").innerText();
+    check(ap.includes(`Ticket Staff ${RUN}`) && ap.includes("See payments"), "Super Admin: Approvals lists the requests with who asked and for what");
+    await o.goto(`${B}/admin/internal-tickets/${apr}`);
+    await o.locator("form:has(button:has-text('Reject'))").locator("button[type=submit]").click();
+    check(sql(`select status from internal_tickets where id = '${apr}'`) === "pending", "reject without a reason is not possible");
+    await o.fill("[data-testid=iticket-reject-note]", "Next month");
+    await o.click("button:has-text('Reject')");
+    await toast(o, "Rejected");
+    await o.goto(`${B}/admin/internal-tickets/${acc}`);
+    await o.click("button:has-text('Approve')");
+    await toast(o, "Approved");
+    check(sql(`select count(*) from profile_permissions where profile_id = '${sid}' and permission_key = 'payments.view'`) === "1", "access approved → the permission is given at once");
+    check(sql(`select string_agg(action, ',' order by action) from audit_logs where entity_id in ('${acc}', '${apr}') and action like 'internal_ticket_%ed'`)
+      === "internal_ticket_approved,internal_ticket_created,internal_ticket_created,internal_ticket_rejected", "Activity log: opened, approved, rejected");
+
+    // requester now has Payments
+    await s.goto(`${B}/admin/internal-tickets/${apr}`);
+    check((await s.locator("[data-testid=iticket-status]").innerText()) === "Rejected" && (await s.locator("text=Next month").count()) >= 1, "requester sees the rejection and the reason");
+    check((await s.goto(`${B}/admin/payments`)).status() === 200, "requester can now open Payments");
+
+    // couriers cannot open it
+    const c = await (await b.newContext()).newPage();
+    await adminLogin(c, B, courEmail, "ItCourE2E2026x").catch(() => {});
+    check((await c.goto(`${B}/admin/internal-tickets`)).status() !== 200 || !c.url().includes("/admin/internal-tickets"), "couriers cannot open Internal requests");
+  } catch (err) {
+    check(false, `crashed: ${err.message.split("\n")[0]}`);
+  } finally {
+    await b.close();
+    sql(`delete from profile_permissions where profile_id = '${sid}'; update profiles set is_active = false where id in ('${sid}', '${eid}', '${cid}')`);
+  }
+  console.log(results.join("\n"));
+  const failed = results.filter((r) => r.startsWith("FAIL")).length;
+  console.log(`\n${results.length - failed}/${results.length} passed`);
+  process.exit(failed ? 1 : 0);
+})();

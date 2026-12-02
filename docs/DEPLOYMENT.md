@@ -206,6 +206,15 @@ Customers in other cities can collect their order at a **partner shop**. The cou
 - 5 wrong hand-over PINs lock the hand-over (re-assign the same courier on the order to unlock); 5 wrong customer PINs lock the pickup (call the office).
 - **Admin → Partner shops** (Super Admin): shops (on the way / at the shop / collected / to pay), **Shop staff**, **Add shop**, **Excel** (orders collected at partner shops). Shop page: details, open orders, unpaid → **Mark as paid**, payments. The shop sees its earnings and payments in the app. Every step is in the Activity log and the orders & payments Telegram group.
 
+### Internal requests (migration 0082)
+
+Admin → **Internal requests**. Every staff member (not couriers / partner shops) can send:
+- **Engineering ticket** — something broken, a new idea, a device or account problem. Worked by people with the new **Engineering** permission set (Staff → person → permission set) and the Super Admin: In progress (takes it), Waiting for requester, Resolved, Closed, with notes and messages. When the requester answers, the ticket goes back to Open.
+- **Access request** — ask for a permission (shown in plain words). The **Super Admin** approves → the person gets that permission straight away (visible / removable under Staff → person → extra permissions), or rejects with a reason.
+- **Approval request** — purchase, discount, refund, leave, expense, other: the Super Admin approves or rejects (reason required).
+
+The menu entry turns yellow when someone answered your request, when the engineering queue has open tickets, or (Super Admin) when approvals are waiting. New requests and decisions go to the **security & admin** Telegram group and the Activity log. Text only — no attachments.
+
 ### Refunds and bonus / deduction (migration 0081)
 
 - **Delivery PIN:** made as soon as the payment is verified. The customer sees it on the order page, in My orders and in the confirmation email (and when it is on its way). The courier asks for it at the door.

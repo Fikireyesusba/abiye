@@ -1,0 +1,128 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
+import { ActionForm } from "@/components/admin/action-form";
+import { PageHeader, Panel, fieldClass } from "@/components/admin/ui";
+import { Badge } from "@/components/ui/badge";
+import { decideInternalTicket, replyInternalTicket, updateInternalTicket } from "@/lib/admin/internal-ticket-actions";
+import {
+  CATEGORY_LABEL, ENGINEERING_STATUSES, KIND_LABEL, PERMISSION_LABEL, PRIORITY_LABEL, PRIORITY_VARIANT, STATUS_LABEL, STATUS_VARIANT, type TicketKind,
+} from "@/lib/admin/internal-tickets";
+import { requirePermission } from "@/lib/auth/guards";
+import { formatDateTime } from "@/lib/datetime";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { cn } from "@/lib/utils";
+
+export const metadata: Metadata = { title: "Internal request" };
+const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export default async function InternalTicketPage({ params }: PageProps<"/admin/internal-tickets/[id]">) {
+  const ctx = await requirePermission("internal_tickets.create", "internal_tickets.engineering");
+  const { id } = await params;
+  if (!GUID.test(id)) notFound();
+  const supabase = await createSupabaseServerClient();
+  const { data: t } = await supabase.from("internal_tickets").select("*").eq("id", id).maybeSingle(); // RLS: requester, engineering, Super Admin
+  if (!t) notFound();
+  const mine = t.requester_id === ctx.userId;
+  if (mine) await supabase.rpc("staff_ticket_seen", { p_ticket: id }); // clears the "new answer" marker
+  const [{ data: messages }, { data: people }] = await Promise.all([
+    supabase.from("internal_ticket_messages").select("id, author_id, body, is_system, created_at").eq("ticket_id", id).order("id"),
+    supabase.rpc("internal_ticket_people"),
+  ]);
+  const name = new Map((people ?? []).map((p) => [p.id, p.full_name || `User ${p.user_id ?? ""}`]));
+  const userId = new Map((people ?? []).map((p) => [p.id, p.user_id]));
+  const engineers = (people ?? []).filter((p) => p.engineer);
+  const engineering = t.kind === "engineering";
+  const canWork = engineering && ctx.permissions.has("internal_tickets.engineering");
+  const canDecide = !engineering && ctx.role === "super_admin" && t.status === "pending";
+  const open = !["closed", "approved", "rejected"].includes(t.status);
+  const canReply = open && ctx.permissions.has("internal_tickets.create") && (mine || canWork || ctx.role === "super_admin");
+  return (
+    <>
+      <Link href="/admin/internal-tickets" className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" aria-hidden /> Internal requests</Link>
+      <PageHeader title={`${t.number} · ${t.title}`}
+        description={`${KIND_LABEL[t.kind as TicketKind] ?? t.kind} · ${CATEGORY_LABEL[t.category] ?? t.category} · opened ${formatDateTime(t.created_at, "en")}`}
+        actions={<div className="flex gap-1">
+          {t.priority !== "normal" && <Badge variant={PRIORITY_VARIANT[t.priority] ?? "secondary"}>{PRIORITY_LABEL[t.priority]}</Badge>}
+          <Badge variant={STATUS_VARIANT[t.status] ?? "secondary"} data-testid="iticket-status">{STATUS_LABEL[t.status] ?? t.status}</Badge>
+        </div>} />
+      <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
+        <div className="space-y-4">
+          <Panel title="Request">
+            {t.requested_permission && (
+              <p className="mb-2 text-sm">Access asked for: <strong data-testid="iticket-permission">{PERMISSION_LABEL[t.requested_permission] ?? t.requested_permission}</strong>
+                <span className="ml-1 font-mono text-xs text-muted-foreground">({t.requested_permission})</span></p>
+            )}
+            <p className="text-sm whitespace-pre-wrap">{t.body}</p>
+          </Panel>
+          <Panel title="Conversation">
+            <ol className="space-y-3" data-testid="iticket-messages">
+              {(messages ?? []).length === 0 && <li className="text-sm text-muted-foreground">No messages yet.</li>}
+              {(messages ?? []).map((m) => (
+                <li key={m.id} className={cn("rounded-lg border p-3 text-sm", m.is_system ? "border-dashed bg-muted/40" : m.author_id === t.requester_id ? "bg-card" : "bg-primary/5")}>
+                  <p className="mb-1 text-xs text-muted-foreground">
+                    {m.author_id ? name.get(m.author_id) ?? "Staff" : "System"}{m.author_id === t.requester_id ? " (requester)" : ""} · {formatDateTime(m.created_at, "en")}
+                  </p>
+                  <p className={cn("whitespace-pre-wrap", m.is_system && "font-medium")}>{m.body}</p>
+                </li>
+              ))}
+            </ol>
+            {canReply && (
+              <ActionForm action={replyInternalTicket} hidden={{ ticketId: t.id }} submitLabel="Send" resetOnSuccess className="mt-4 space-y-3">
+                <label className="block text-sm">Message
+                  <textarea name="body" required maxLength={4000} rows={3} className={`${fieldClass} mt-1 h-auto py-2`} data-testid="iticket-reply"
+                    placeholder={mine ? "Add details or answer a question…" : "Ask a question or explain the fix…"} />
+                </label>
+              </ActionForm>
+            )}
+            {!open && <p className="mt-3 text-sm text-muted-foreground">This request is finished. Open a new one if you need more.</p>}
+          </Panel>
+        </div>
+        <div className="space-y-4">
+          <Panel title="Details">
+            <dl className="space-y-1 text-sm">
+              <div>From: <strong>{name.get(t.requester_id) ?? "—"}</strong>{userId.get(t.requester_id) && <span className="ml-1 font-mono text-xs text-muted-foreground">#{userId.get(t.requester_id)}</span>}</div>
+              {engineering && <div>Handled by: {t.assignee_id ? name.get(t.assignee_id) ?? "Engineering" : "not taken yet"}</div>}
+              {t.decided_at && <div>Decided: {formatDateTime(t.decided_at, "en")} by {t.decided_by ? name.get(t.decided_by) ?? "Super Admin" : "Super Admin"}</div>}
+              {t.decision_note && <div className="text-muted-foreground">“{t.decision_note}”</div>}
+              {!engineering && t.status === "pending" && <div className="text-muted-foreground">Waiting for the Super Admin.</div>}
+            </dl>
+          </Panel>
+          {canWork && (
+            <Panel title="Engineering">
+              <ActionForm action={updateInternalTicket} hidden={{ ticketId: t.id }} submitLabel="Update" resetOnSuccess className="space-y-3">
+                <label className="block text-sm">Status
+                  <select name="status" defaultValue={t.status === "open" ? "in_progress" : t.status} className={`${fieldClass} mt-1 block`} data-testid="iticket-set-status">
+                    {ENGINEERING_STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
+                  </select>
+                </label>
+                <label className="block text-sm">Handled by
+                  <select name="assignee" defaultValue="" className={`${fieldClass} mt-1 block`}>
+                    <option value="">{t.assignee_id ? `Keep: ${name.get(t.assignee_id) ?? "engineer"}` : "Me (when In progress)"}</option>
+                    {engineers.map((p) => <option key={p.id} value={p.id}>{p.full_name || p.user_id}</option>)}
+                  </select>
+                </label>
+                <label className="block text-sm">Note (optional, shown in the conversation)
+                  <input name="note" maxLength={1000} className={`${fieldClass} mt-1 block`} />
+                </label>
+              </ActionForm>
+            </Panel>
+          )}
+          {canDecide && (
+            <Panel title="Decision (Super Admin)">
+              {t.kind === "access" && <p className="mb-3 text-xs text-muted-foreground">Approving gives this person the access at once (you can remove it later in Staff).</p>}
+              <ActionForm action={decideInternalTicket} hidden={{ ticketId: t.id, decision: "approve" }} submitLabel="Approve" className="space-y-2">
+                <input name="note" maxLength={1000} placeholder="Note (optional)" className={fieldClass} />
+              </ActionForm>
+              <hr className="my-4" />
+              <ActionForm action={decideInternalTicket} hidden={{ ticketId: t.id, decision: "reject" }} submitLabel="Reject" variant="destructive" className="space-y-2">
+                <input name="note" required maxLength={1000} placeholder="Reason (required)" className={fieldClass} data-testid="iticket-reject-note" />
+              </ActionForm>
+            </Panel>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}

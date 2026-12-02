@@ -119,6 +119,9 @@ export function suggestedAction(row: OutboxRow): string | null {
       return p.method === "wallet" ? "Nothing to do — the money is already on the customer's balance." : "Send the money back (bank transfer / cash) if not done yet, and keep the reference.";
     case "document_expiry":
       return "Renew it and upload the new copy under Documents & vehicles (set the new expiry date).";
+    case "internal_ticket":
+      if (p.step === "created") return p.kind === "engineering" ? "Engineering: take it under Internal requests → Engineering queue." : "Super Admin: approve or reject it under Internal requests → Approvals.";
+      return "Nothing to do — the requester sees it on their request.";
     case "delivery_alert":
       if (p.kind === "not_dispatched") return "Assign a courier under Couriers & delivery → Dispatch (check who is on duty for that city).";
       if (p.kind === "not_picked_up") return "Call the courier; if they cannot take it, assign another courier.";
@@ -206,6 +209,7 @@ export function describe(row: OutboxRow): [string, string] {
     case "delivery_update": return ["Deliveries", DELIVERY_STEP[String(p.step)] ?? titleCase(String(p.step ?? ""))];
     case "order_refunded": return ["Payments", "Refund (money back)"];
     case "document_expiry": return ["Documents & vehicles", p.expired ? "Expired" : "Expires soon"];
+    case "internal_ticket": return ["Internal requests", `${ITICKET_KIND[String(p.kind)] ?? "Request"}: ${ITICKET_STEP[String(p.step)] ?? titleCase(String(p.step ?? ""))}`];
     case "delivery_alert": return ["Delivery monitor", MONITOR_KIND[String(p.kind)] ?? titleCase(String(p.kind ?? "alert"))];
     case "delivery_pin_alert": return [p.app === "business" ? "Abiye Business app" : "Courier app", `Wrong PINs: ${PIN_KIND[String(p.pin)] ?? String(p.pin ?? "")}`];
     case "printing_test": return ["Printing group", "Test message"];
@@ -242,6 +246,8 @@ const short = (v: unknown, n = 300) => {
   return s.length > n ? `${s.slice(0, n - 1)}…` : s;
 };
 
+const ITICKET_KIND: Record<string, string> = { engineering: "Engineering ticket", access: "Access request", approval: "Approval request" };
+const ITICKET_STEP: Record<string, string> = { created: "New", resolved: "Resolved", closed: "Closed", approved: "Approved", rejected: "Rejected" };
 const MONITOR_KIND: Record<string, string> = {
   not_dispatched: "Paid order still without a courier", not_picked_up: "Courier has not picked up the order",
   delivery_late: "Delivery taking too long", not_collected: "Order not collected at the partner shop",
@@ -497,6 +503,21 @@ function buildBody(row: OutboxRow, appUrl: string): BuiltMessage {
           line("Refunded so far", `${etb(p.refunded_total_etb)} of ${etb(p.total_etb)}`),
           line("When", addisTime(p.at)),
         ].join("\n") + orderLink,
+      };
+    case "internal_ticket":
+      return {
+        attachment: null,
+        text: [
+          `🎫 <b>${esc((ITICKET_KIND[String(p.kind)] ?? "Internal request").toUpperCase())}: ${esc((ITICKET_STEP[String(p.step)] ?? String(p.step ?? "")).toUpperCase())}</b>`,
+          "",
+          line("Request", `${p.number ?? ""} — ${p.title ?? ""}`),
+          ...(p.permission ? [line("Access asked for", p.permission)] : []),
+          ...(p.priority && p.priority !== "normal" ? [line("Priority", titleCase(String(p.priority)))] : []),
+          line("From User ID", p.requester_user_id),
+          ...(p.step !== "created" && p.by_user_id ? [line("By User ID", p.by_user_id)] : []),
+          ...(p.note ? [line("Note", p.note)] : []),
+          line("When", addisTime(p.at)),
+        ].join("\n") + admin(`/admin/internal-tickets/${String(p.ticket_id ?? "")}`),
       };
     case "document_expiry":
       return {

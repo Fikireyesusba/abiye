@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Store, ToggleRight, LifeBuoy, UserCheck, Truck, Building2, Activity, FileText, Star, LineChart, DatabaseBackup, MonitorSmartphone, FileSpreadsheet, Target,
+  Store, ToggleRight, Ticket, LifeBuoy, UserCheck, Truck, Building2, Activity, FileText, Star, LineChart, DatabaseBackup, MonitorSmartphone, FileSpreadsheet, Target,
   BarChart3, Bell, Boxes, ShieldAlert, Wallet, Clock, History, Megaphone, CreditCard, FolderTree, LayoutDashboard, Menu, Package, Printer, Settings, ShoppingCart, UserCog, Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -31,6 +31,7 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   "/admin/activity": History,
   "/admin/security": ShieldAlert,
   "/admin/support": LifeBuoy,
+  "/admin/internal-tickets": Ticket,
   "/admin/users": MonitorSmartphone,
   "/admin/exports": FileSpreadsheet,
   "/admin/performance": Target,
@@ -64,6 +65,7 @@ const BADGE_LABEL: Record<string, string> = {
   "/admin/delivery-monitor": "late or locked deliveries",
   "/admin/documents": "documents / licences / insurance expiring",
   "/admin/partners": "shop staff not linked to a shop",
+  "/admin/internal-tickets": "internal requests needing you (new answers, engineering queue, approvals)",
 };
 export { BADGE_LABEL };
 

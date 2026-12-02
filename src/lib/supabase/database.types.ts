@@ -343,6 +343,76 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"internal_ticket_messages": {
+                  Row: {
+                    "author_id": string | null,"body": string,"created_at": string,"id": number,"is_system": boolean,"ticket_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author_id"?: string | null,"body": string,"created_at"?: string,"id"?: never,"is_system"?: boolean,"ticket_id": string
+                  }
+                  Update: {
+                    "author_id"?: string | null,"body"?: string,"created_at"?: string,"id"?: never,"is_system"?: boolean,"ticket_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "internal_ticket_messages_author_id_fkey"
+      columns: ["author_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "internal_ticket_messages_ticket_id_fkey"
+      columns: ["ticket_id"]
+isOneToOne: false
+      referencedRelation: "internal_tickets"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"internal_tickets": {
+                  Row: {
+                    "assignee_id": string | null,"body": string,"category": string,"created_at": string,"decided_at": string | null,"decided_by": string | null,"decision_note": string | null,"id": string,"kind": string,"last_activity_at": string,"last_activity_by": string | null,"number": string,"priority": string,"requested_permission": string | null,"requester_id": string,"requester_seen_at": string,"status": string,"title": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "assignee_id"?: string | null,"body": string,"category": string,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"decision_note"?: string | null,"id"?: string,"kind": string,"last_activity_at"?: string,"last_activity_by"?: string | null,"number"?: string,"priority"?: string,"requested_permission"?: string | null,"requester_id": string,"requester_seen_at"?: string,"status": string,"title": string
+                  }
+                  Update: {
+                    "assignee_id"?: string | null,"body"?: string,"category"?: string,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"decision_note"?: string | null,"id"?: string,"kind"?: string,"last_activity_at"?: string,"last_activity_by"?: string | null,"number"?: string,"priority"?: string,"requested_permission"?: string | null,"requester_id"?: string,"requester_seen_at"?: string,"status"?: string,"title"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "internal_tickets_assignee_id_fkey"
+      columns: ["assignee_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "internal_tickets_decided_by_fkey"
+      columns: ["decided_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "internal_tickets_last_activity_by_fkey"
+      columns: ["last_activity_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "internal_tickets_requested_permission_fkey"
+      columns: ["requested_permission"]
+isOneToOne: false
+      referencedRelation: "admin_permissions"
+      referencedColumns: ["key"]
+    },{
+      foreignKeyName: "internal_tickets_requester_id_fkey"
+      columns: ["requester_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"inventory_movements": {
                   Row: {
                     "actor_id": string | null,"change": number,"created_at": string,"id": number,"note": string | null,"order_id": string | null,"product_id": string,"quantity_after": number,"reason": Database["public"]['Enums']["inventory_reason"]
@@ -1300,6 +1370,9 @@ isOneToOne: false
 "admin_data_export_areas":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
                            },
+"admin_decide_ticket":
+{ Args: { "p_approve": boolean,"p_note"?: string,"p_ticket": string }; Returns: undefined
+                           },
 "admin_delete_document":
 { Args: { "p_id": string }; Returns: string
                            },
@@ -1582,6 +1655,9 @@ isOneToOne: false
 "admin_telegram_feed":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"admin_ticket_update":
+{ Args: { "p_assignee"?: string,"p_note"?: string,"p_status": string,"p_ticket": string }; Returns: undefined
+                           },
 "admin_topups_export":
 { Args: { "p_from": string,"p_status"?: string,"p_to": string }; Returns: {
               "account_number": string,"amount_etb": number,"bank_name": string,"created_at": string,"customer_email": string,"customer_name": string,"id": string,"review_note": string,"reviewed_at": string,"reviewed_by_name": string,"status": string,"topup_number": string,"transaction_reference": string
@@ -1818,6 +1894,14 @@ isOneToOne: false
 "expire_unpaid_orders":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"internal_ticket_counts":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"internal_ticket_people":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "engineer": boolean,"full_name": string,"id": string,"user_id": string
+            }[]
+                           },
 "is_email_blocked":
 { Args: { "p_email": string }; Returns: boolean
                            },
@@ -1916,6 +2000,15 @@ isOneToOne: false
                            },
 "signup_email_allowed":
 { Args: { "p_email": string }; Returns: boolean
+                           },
+"staff_create_ticket":
+{ Args: { "p": Json }; Returns: string
+                           },
+"staff_ticket_reply":
+{ Args: { "p_body": string,"p_ticket": string }; Returns: undefined
+                           },
+"staff_ticket_seen":
+{ Args: { "p_ticket": string }; Returns: undefined
                            },
 "storage_orphans":
 { Args: { "p_limit"?: number,"p_min_age"?: string }; Returns: {

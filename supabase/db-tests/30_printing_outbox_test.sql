@@ -1,5 +1,7 @@
 -- Printing jobs, notification outbox worker, rate limiting, storage policies
 \ir _helpers.sql
+-- Start from an empty queue: setup-time "System changed a setting" alerts grow with every migration and the worker takes at most 50 per batch.
+delete from public.notifications_outbox;
 -- These tests check the order-progress Telegram messages: switch them on (default is off).
 insert into public.website_settings (key, value, is_public) values ('telegram_feed', '{"order_progress": true, "notifications": true}', false)
   on conflict (key) do update set value = public.website_settings.value || excluded.value;
