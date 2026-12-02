@@ -71,10 +71,13 @@ export function BarChart({ data, title, height = 180 }: { data: BarDatum[]; titl
           <span key={d.full} className="flex-1 truncate text-center">{i % 2 === n % 2 || n <= 8 ? d.label : ""}</span>
         ))}
       </div>
-      <table className="sr-only">
-        <caption>{title}</caption>
-        <tbody>{data.map((d) => <tr key={d.full}><th scope="row">{d.full}</th><td>{d.display}</td></tr>)}</tbody>
-      </table>
+      {/* Wrapped: a table grows to fit its caption, so sr-only on the table alone can widen the page on phones. */}
+      <div className="sr-only">
+        <table>
+          <caption>{title}</caption>
+          <tbody>{data.map((d) => <tr key={d.full}><th scope="row">{d.full}</th><td>{d.display}</td></tr>)}</tbody>
+        </table>
+      </div>
     </figure>
   );
 }
