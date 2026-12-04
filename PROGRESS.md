@@ -8,7 +8,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 ## Delivery-monitor clock no longer logged (reported 2026-12-04)
 
 - The monitor writes `delivery_monitor.last_scan_at` into website_settings every 5 min; the audit trigger logged it as "Changed — Website settings" by whoever had the admin open, and Grafana counted it as a sensitive admin change. Migration **0088** `20261204000088_quiet_monitor_tick.sql`: `private.audit_row_change` skips updates that change nothing (besides updated_at / updated_by) or only `last_scan_at` in website_settings. Old entries stay (the log is append-only; clear them with Export & clear if wanted). Test db `99zzzs_quiet_monitor_tick_test.sql` (4).
-- ⏳ Owner: run 0088.
+- ✅ 0088 applied in production (owner confirmed 2026-12-04).
 
 ## One account per email and per phone; +251 phones (requested 2026-12-02)
 
