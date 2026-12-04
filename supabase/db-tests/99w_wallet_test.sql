@@ -1,5 +1,7 @@
 -- Wallet (shop credit): top-ups, limit, paying orders, refunds, permissions
 \ir _helpers.sql
+-- These checks are about the content of customer messages; the 0089 email cut-off (no order / payment emails) is tested in 99zzzt.
+alter table public.notifications_outbox disable trigger notifications_outbox_customer_email_filter;
 -- These tests check the order-progress Telegram messages: switch them on (default is off).
 insert into public.website_settings (key, value, is_public) values ('telegram_feed', '{"order_progress": true, "notifications": true}', false)
   on conflict (key) do update set value = public.website_settings.value || excluded.value;

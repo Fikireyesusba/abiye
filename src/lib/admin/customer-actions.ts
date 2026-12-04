@@ -61,6 +61,35 @@ export async function sendCustomerPasswordReset(_prev: ActionResult | null, fd: 
   return ok(`Password reset email sent to ${account.email}.`);
 }
 
+/**
+ * Temporary password (mainly for phone accounts, which have no email): shown once to the staff member, who tells the
+ * customer by phone; the customer must choose a new one at the next sign-in. Checked and recorded by the database first.
+ */
+export async function setTemporaryPassword(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  const { limited } = await guard("temp-password");
+  if (limited) return fail("Too many requests. Try again later.");
+  const parsed = userIdSchema.safeParse(formObject(fd));
+  if (!parsed.success) return fail("Invalid request.");
+  const { supabase, account } = await loadAccount(parsed.data.userId);
+  if (!account) return fail("Customer not found.");
+  if (account.is_staff) return fail("Staff accounts are managed under Staff.");
+  if (account.deactivated_at) return fail("Reactivate the account first.");
+  const { error: logError } = await supabase.rpc("admin_temporary_password", { p_user_id: account.id });
+  if (logError) return dbError(logError);
+  // Easy to read out by phone: 3 groups of letters / digits, e.g. "kq7m-4tzp-9rd2" (letters and digits, 12 characters).
+  const abc = "abcdefghjkmnpqrstuvwxyz23456789";
+  const bytes = crypto.getRandomValues(new Uint8Array(12));
+  const raw = Array.from(bytes, (b) => abc[b % abc.length]).join("");
+  const temp = `${raw.slice(0, 4)}-${raw.slice(4, 8)}-${raw.slice(8, 12)}`.replace(/^([a-z]{4})/, (m) => m.slice(0, 3) + "7");
+  const { error } = await getSupabaseAdmin().auth.admin.updateUserById(account.id, { password: temp, user_metadata: { must_change_password: true } });
+  if (error) {
+    console.warn(`[admin-customers] temporary password failed: ${error.code ?? error.status ?? "unknown"}`);
+    return fail("Could not set the password. Try again.");
+  }
+  revalidatePath(`/admin/customers/${account.id}`);
+  return ok(`Temporary password (tell the customer by phone — shown only now):\n${temp}\n\nThey sign in with their phone number and this password, then choose their own.`);
+}
+
 const inviteSchema = z.object({
   email: z.email().max(254),
   fullName: z.string().trim().max(120).optional().transform((v) => v || undefined),

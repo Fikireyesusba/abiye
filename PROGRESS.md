@@ -5,6 +5,14 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Phone accounts (SMS later) + no order / payment emails (requested 2026-12-04)
+
+- Owner's choices: stop order & payment emails for everyone; phone sign-up now with approval required; phone users who forget the password get a temporary password from staff; email sign-ups stay Gmail-only.
+- Migration **0089** `20261204000089_phone_accounts_no_order_emails.sql`: phone accounts sign in with a hidden address `<digits>@phone.abiye.invalid` (never emailed) created only by the website server with a one-time pass (`private.phone_signup_passes`, `allow_phone_signup` service role) — `refuse_other_email_domains` refuses it otherwise; `handle_new_user` stores the sign-up phone only when the login is confirmed (phone accounts) — email sign-ups claim it when the email is confirmed (`claim_signup_phone` trigger), so nobody can block a number with an unconfirmed sign-up; `login_email_for_phone` (service role) lets any customer sign in with their phone; `customer_email_filter` (outbox before-insert) drops customer_order_* / customer_printing_* / customer_topup_* emails and every email to phone accounts (push unaffected); `admin_temporary_password` (customers.manage, audit `temporary_password_set`).
+- App: sign-up "Sign up with Email / Phone number" (`signUpWithPhone`: checks, rate limit, then secret key: pass + `auth.admin.createUser` + sign in → /account "Under verification"); sign-in field "Email or phone number"; forgot password with a phone → "contact us" message; temporary password → `/account/reset-password?temporary=1` until changed (`user_metadata.must_change_password`); `loginLabel` shows the phone instead of the hidden address (account pages, checkout, header, order / printing pages, admin customer + approvals); admin Customers → Manage → "Give a temporary password" (shown once). Messages en/am. docs/SMS.md (what is left for SMS).
+- Tests: db `99zzzt_phone_accounts_test.sql` (16), 99zzzr updated; content tests of customer messages disable the new email filter (8 files); test stub `auth.users.raw_app_meta_data`; e2e `phone-accounts.smoke.cjs` (12).
+- ⏳ Owner: run 0089.
+
 ## Delivery-monitor clock no longer logged (reported 2026-12-04)
 
 - The monitor writes `delivery_monitor.last_scan_at` into website_settings every 5 min; the audit trigger logged it as "Changed — Website settings" by whoever had the admin open, and Grafana counted it as a sensitive admin change. Migration **0088** `20261204000088_quiet_monitor_tick.sql`: `private.audit_row_change` skips updates that change nothing (besides updated_at / updated_by) or only `last_scan_at` in website_settings. Old entries stay (the log is append-only; clear them with Export & clear if wanted). Test db `99zzzs_quiet_monitor_tick_test.sql` (4).

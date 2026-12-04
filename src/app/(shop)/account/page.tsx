@@ -10,6 +10,7 @@ import { getCustomerAccount, requireCustomer } from "@/lib/account/session";
 import { formatETB, toSantim } from "@/lib/money";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { Locale } from "@/i18n/config";
+import { loginLabel } from "@/lib/account/phone-login";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("account");
@@ -33,7 +34,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t("account.title")}</h1>
-          <p className="text-sm text-muted-foreground">{user.email}</p>
+          <p className="text-sm text-muted-foreground">{loginLabel(user.email)}</p>
           {account?.member_id && (
             <p className="mt-1 text-sm">
               <span className="text-muted-foreground">{t("account.memberId")}: </span>
@@ -63,7 +64,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
         <ul className="divide-y overflow-hidden rounded-xl border bg-card" data-testid="account-menu">
           {[
             { href: "/account/profile", icon: Settings, label: t("profile.title"), hint: t("account.profileHint") },
-            { href: "/account/details", icon: UserRound, label: t("account.personalDetails"), hint: account?.full_name || user.email },
+            { href: "/account/details", icon: UserRound, label: t("account.personalDetails"), hint: account?.full_name || loginLabel(user.email) },
             { href: "/account/orders", icon: Package, label: t("account.myOrders"), hint: t("account.ordersCount", { count: orderCount ?? 0 }) },
             ...(vapid ? [{ href: "/account/notifications", icon: Bell, label: t("push.title"), hint: t("account.notificationsHint") }] : []),
             ...(offers?.length ? [{ href: "/account/offers", icon: Tag, label: t("account.offers"), hint: t("account.offersCount", { count: offers.length }), highlight: true }] : []),

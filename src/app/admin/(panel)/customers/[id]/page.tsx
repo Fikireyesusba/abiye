@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PhoneInput } from "@/components/ui/phone-input";
+import { isPhoneLogin, loginLabel } from "@/lib/account/phone-login";
 import { SignInPanel } from "@/components/admin/sign-in-panel";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -9,7 +10,7 @@ import { Frame, PageHeader, Panel, SubTabs, Table, Td, fieldClass, pickTab } fro
 import { StatusBadge } from "@/components/status/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { actionLabel, describeChanges } from "@/lib/admin/activity";
-import { deleteCustomer, resendCustomerInvite, sendCustomerPasswordReset, setCustomerActive, updateCustomerDetails } from "@/lib/admin/customer-actions";
+import { deleteCustomer, resendCustomerInvite, sendCustomerPasswordReset, setCustomerActive, setTemporaryPassword, updateCustomerDetails } from "@/lib/admin/customer-actions";
 import { assignPromotion, createPersonalCode, unassignPromotion } from "@/lib/admin/promotion-actions";
 import { adjustWallet } from "@/lib/admin/wallet-actions";
 import { requirePermission } from "@/lib/auth/guards";
@@ -74,7 +75,7 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
   return (
     <>
       <Link href="/admin/customers" className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> Customers</Link>
-      <PageHeader title={`User ID ${c.member_id ?? "—"}`} description={`${c.full_name || "No name"} · ${c.email} · joined ${formatDateTime(c.created_at, "en")}`}
+      <PageHeader title={`User ID ${c.member_id ?? "—"}`} description={`${c.full_name || "No name"} · ${loginLabel(c.email)} · joined ${formatDateTime(c.created_at, "en")}`}
         actions={
           <div className="flex flex-wrap gap-2">
             {c.deactivated_at && <Badge variant="destructive">Deactivated</Badge>}
@@ -95,7 +96,9 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
           <Panel title="Personal details">
             <dl className="mb-4 grid gap-2 text-sm sm:grid-cols-2">
               <div><dt className="text-muted-foreground">Name</dt><dd className="font-medium">{c.full_name || "—"}</dd></div>
-              <div><dt className="text-muted-foreground">Email (sign-in)</dt><dd className="break-all"><a href={`mailto:${c.email}`} className="text-primary">{c.email}</a></dd></div>
+              <div><dt className="text-muted-foreground">{isPhoneLogin(c.email) ? "Sign-in" : "Email (sign-in)"}</dt><dd className="break-all">{isPhoneLogin(c.email)
+                ? <span data-testid="phone-account">Phone account — signs in with {loginLabel(c.email)} (no email)</span>
+                : <a href={`mailto:${c.email}`} className="text-primary">{c.email}</a>}</dd></div>
               <div><dt className="text-muted-foreground">Phone</dt><dd>{c.phone ? <a href={`tel:${c.phone}`} className="text-primary">{formatEthiopianPhone(c.phone)}</a> : "—"}</dd></div>
               <div><dt className="text-muted-foreground">Date of birth</dt><dd>{person?.date_of_birth ? `${person.date_of_birth} (${ageFrom(person.date_of_birth)} years)` : "—"}</dd></div>
               <div><dt className="text-muted-foreground">Sex</dt><dd>{person?.sex === "female" ? "Female" : person?.sex === "male" ? "Male" : "—"}</dd></div>
@@ -275,7 +278,13 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
                 <p className="text-sm text-muted-foreground">This is a staff account. Manage it under <Link href="/admin/staff" className="text-primary underline">Staff</Link>.</p>
               ) : (
                 <div className="space-y-5">
-                  {!c.deactivated_at && (c.email_confirmed_at ? (
+                  {!c.deactivated_at && (
+                    <ActionForm action={setTemporaryPassword} hidden={hidden} submitLabel="Give a temporary password" variant="outline" size="sm" keepSuccess
+                      confirm="Give this customer a temporary password? Their current password stops working.">
+                      <p className="text-xs text-muted-foreground">{isPhoneLogin(c.email) ? "Phone account (no email): " : ""}For a customer who cannot reset by email. You see the password once — tell it to the customer by phone; they must choose their own at the next sign-in.</p>
+                    </ActionForm>
+                  )}
+                  {!c.deactivated_at && !isPhoneLogin(c.email) && (c.email_confirmed_at ? (
                     <ActionForm action={sendCustomerPasswordReset} hidden={hidden} submitLabel="Send password reset email" variant="outline" size="sm">
                       <p className="text-xs text-muted-foreground">The customer gets an email with a link to choose a new password. You never see their password.</p>
                     </ActionForm>

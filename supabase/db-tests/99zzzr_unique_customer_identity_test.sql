@@ -19,9 +19,9 @@ select pg_temp.ok(not public.my_phone_available('+251911000111') and public.my_p
 reset role;
 select pg_temp.throws(format($$update public.customer_accounts set phone = '0911000999' where id = %L$$, :customer2), '%customer_accounts_phone_check%', 'phones must be +251 9… / 7…');
 -- sign-up keeps the phone from the form (only when valid and free)
-insert into auth.users (id, email, raw_user_meta_data) values
-  ('99999999-0000-0000-0000-000000000001', 'phone-new@gmail.com', '{"full_name":"New Person","phone":"+251944000444"}'),
-  ('99999999-0000-0000-0000-000000000002', 'phone-dup@gmail.com', '{"full_name":"Dup Person","phone":"+251911000111"}');
+insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at) values
+  ('99999999-0000-0000-0000-000000000001', 'phone-new@gmail.com', '{"full_name":"New Person","phone":"+251944000444"}', now()),
+  ('99999999-0000-0000-0000-000000000002', 'phone-dup@gmail.com', '{"full_name":"Dup Person","phone":"+251911000111"}', now());
 select pg_temp.ok((select phone from public.customer_accounts where id = '99999999-0000-0000-0000-000000000001') = '+251944000444'
                   and (select phone from public.customer_accounts where id = '99999999-0000-0000-0000-000000000002') is null,
   'new account gets its +251 phone; a duplicate is never stored');

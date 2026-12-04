@@ -27,6 +27,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // ---------------------------------------------------------------- mock Resend API
 const received = [];
 let mode = "ok"; // ok | fail500 | reject422
+let filterOff = false;
 const mock = http.createServer((req, res) => {
   const chunks = [];
   req.on("data", (c) => chunks.push(c));
@@ -113,10 +114,16 @@ const asManager = (q) => {
     await a.fill("textarea[aria-label='Rejection reason']", "Amount not in our bank statement");
     await a.click("button:has-text('Reject')");
     await a.waitForSelector("[data-sonner-toast]");
-    check(await waitFor(() => mails(email, "Payment not verified").length === 1), "payment rejected: email sent (order cancelled)");
-    check(mails(email, "Payment not verified")[0]?.html.includes("Amount not in our bank statement"), "rejection email includes the reason");
+    // 0089: no order / payment emails any more — the customer sees it on the order page and as a phone notification.
+    await cron();
     await sleep(1500);
-    check(mails(email, "was cancelled").length === 0 && sql(`select status from orders where id = '${orderId}'`) === "cancelled", "order cancelled automatically, no second email");
+    check(mails(email, "Payment not verified").length === 0 && sql(`select count(*) from notifications_outbox where channel = 'email' and event_type like 'customer_order_%' and payload->>'order_id' = '${orderId}'`) === "0",
+      "payment rejected: no email (shown on the order page instead)");
+    await sleep(1500);
+    check(mails(email, "was cancelled").length === 0 && sql(`select status from orders where id = '${orderId}'`) === "cancelled", "order cancelled automatically, no email");
+    // The rest checks how emails are delivered (retries, idempotency…): use order emails with the 0089 cut-off off.
+    sql("alter table notifications_outbox disable trigger notifications_outbox_customer_email_filter");
+    filterOff = true;
     // A new order for the rest of the steps.
     await fresh.evaluate(() => {
       localStorage.setItem("cart:v1", JSON.stringify([{ type: "product", productId: "20000000-0000-0000-0000-000000000007", quantity: 1 }]));
@@ -167,6 +174,7 @@ const asManager = (q) => {
     check(false, `crashed: ${e.message}`);
     console.log(logs.slice(-20).join(""));
   } finally {
+    if (filterOff) sql("alter table notifications_outbox enable trigger notifications_outbox_customer_email_filter");
     await b.close();
     try { process.kill(-app.pid, "SIGTERM"); } catch { app.kill("SIGTERM"); }
     mock.close();

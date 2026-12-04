@@ -6,6 +6,7 @@ import { getSiteSettings } from "@/lib/catalog/settings";
 import { formatEthiopianPhone } from "@/lib/validation/phone";
 import type { Locale } from "@/i18n/config";
 import { ServiceNotice } from "@/components/shop/service-notice";
+import { loginLabel } from "@/lib/account/phone-login";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("checkout");
@@ -23,7 +24,7 @@ export default async function CheckoutPage() {
       <ServiceNotice service="printing" className="mb-4" />
       <CheckoutForm
         shopAddress={s.contact.address[locale] || s.contact.address.en}
-        email={user.email}
+        email={loginLabel(user.email)}
         defaults={{
           fullName: account?.full_name ?? "", phone: account?.phone ? formatEthiopianPhone(account.phone) : "",
           address: account?.default_address ?? "", zoneId: account?.default_zone_id ?? null,

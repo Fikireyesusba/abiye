@@ -8,6 +8,7 @@ import { getCustomerAccount, requireCustomer } from "@/lib/account/session";
 import { getDeliveryZones } from "@/lib/catalog/queries";
 import { formatEthiopianPhone } from "@/lib/validation/phone";
 import { localized, type Locale } from "@/i18n/config";
+import { loginLabel } from "@/lib/account/phone-login";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations();
@@ -26,7 +27,7 @@ export default async function PersonalDetailsPage() {
             <ProfileForm
             zones={zones.map((z) => ({ id: z.id, name: localized(z, "name", locale) }))}
             details={{
-              fullName: account?.full_name ?? "", email: user.email,
+              fullName: account?.full_name ?? "", email: loginLabel(user.email),
               phone: account?.phone ? formatEthiopianPhone(account.phone) : "",
               dateOfBirth: account?.date_of_birth ?? "", sex: account?.sex ?? "",
               zoneId: account?.default_zone_id ?? null, address: account?.default_address ?? "",

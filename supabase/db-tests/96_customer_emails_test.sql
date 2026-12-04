@@ -1,5 +1,7 @@
 -- Customer email notifications (outbox channel 'email')
 \ir _helpers.sql
+-- These checks are about the content of customer messages; the 0089 email cut-off (no order / payment emails) is tested in 99zzzt.
+alter table public.notifications_outbox disable trigger notifications_outbox_customer_email_filter;
 
 set role service_role;
 create temp table t_o as select (public.create_order_for_user(:customer,

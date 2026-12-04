@@ -21,6 +21,7 @@ import { OtherAccountNotice } from "@/components/account/other-account";
 import { authorizeCustomerOrder, getOrderForCustomer, isAccessToken, isGuid, readOrderAccess } from "@/lib/orders/access";
 import { formatEthiopianPhone } from "@/lib/validation/phone";
 import { localized, type Locale } from "@/i18n/config";
+import { loginLabel } from "@/lib/account/phone-login";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
@@ -43,7 +44,7 @@ export default async function OrderSuccessPage({ params, searchParams }: PagePro
   let signedInAs: string | null = null;
   if (!order) {
     const user = await getCustomerUser();
-    signedInAs = user?.email ?? null;
+    signedInAs = user?.email ? loginLabel(user.email) : null;
     // Links in our emails open in a browser that may not be signed in (e.g. Gmail's
     // in-app browser): ask to sign in, then come straight back to this order.
     if (!user && isGuid(orderId)) redirect(`/account/login?next=${encodeURIComponent(`/order-success/${orderId}`)}`);

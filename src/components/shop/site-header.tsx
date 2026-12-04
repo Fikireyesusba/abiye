@@ -7,6 +7,7 @@ import { getSiteSettings } from "@/lib/catalog/settings";
 import { publicImageUrl } from "@/lib/storage";
 import type { Locale } from "@/i18n/config";
 import { AccountMenu, CartButton, MainNav } from "./header-client";
+import { loginLabel } from "@/lib/account/phone-login";
 
 export async function SearchForm({ defaultValue, className }: { defaultValue?: string; className?: string }) {
   const t = await getTranslations();
@@ -46,7 +47,7 @@ export async function SiteHeader() {
   // The side menu shows who is signed in (customer only; a staff session is not a customer).
   const user = await getCustomerUser();
   const account = user ? await getCustomerAccount(user.id) : null;
-  const viewer = user ? { name: account?.full_name ?? "", email: user.email, memberId: account?.member_id ?? null } : null;
+  const viewer = user ? { name: account?.full_name ?? "", email: loginLabel(user.email), memberId: account?.member_id ?? null } : null;
 
   return (
     <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/75">

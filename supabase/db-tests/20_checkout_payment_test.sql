@@ -1,5 +1,7 @@
 -- Checkout, payment verification, inventory and order state-machine tests
 \ir _helpers.sql
+-- These checks are about the content of customer messages; the 0089 email cut-off (no order / payment emails) is tested in 99zzzt.
+alter table public.notifications_outbox disable trigger notifications_outbox_customer_email_filter;
 -- Message contents of order steps / copies are still built; the 0045 filter (payments only) is lifted for this file.
 alter table public.notifications_outbox disable trigger notifications_outbox_telegram_filter;
 -- These tests check the order-progress Telegram messages: switch them on (default is off).

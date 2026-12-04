@@ -11,8 +11,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** Reached from the emailed reset link: /auth/confirm has already signed the user in for this. */
-export default async function ResetPasswordPage() {
+export default async function ResetPasswordPage({ searchParams }: PageProps<"/account/reset-password">) {
   if (!(await getSignedInUserId())) redirect("/account/login?error=link");
   const t = await getTranslations("account");
-  return <AuthCard title={t("resetTitle")}><ResetPasswordForm /></AuthCard>;
+  const temporary = (await searchParams).temporary === "1";
+  return <AuthCard title={t("resetTitle")}><ResetPasswordForm temporary={temporary} /></AuthCard>;
 }

@@ -12,13 +12,15 @@ import { sha256Hex } from "@/lib/security/tokens";
 import { endOtherSessions } from "@/lib/security/single-session";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
+import { normalizeEthiopianPhone } from "@/lib/validation/phone";
+import { phoneLoginEmail } from "./phone-login";
 import { ethiopianPhoneSchema } from "@/lib/validation/checkout";
 import { getCustomerUser, getSignedInUserId, safeNext } from "./session";
 import { maxBirthDate } from "@/lib/age";
 import { getSiteSettings } from "@/lib/catalog/settings";
 
 /** Error codes are translation keys under "account.errors". */
-export type AccountState = { error?: string; ok?: string; email?: string; name?: string; phone?: string };
+export type AccountState = { error?: string; ok?: string; email?: string; name?: string; phone?: string; method?: string };
 
 const email = z.email().max(254);
 /** Date of birth: a real date, at least 10 years ago, not before 1900. */
@@ -26,6 +28,7 @@ const validBirthDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.i
 const password = z.string().min(8).max(72).regex(/[A-Za-z]/).regex(/\d/);
 
 export async function signUpCustomer(_prev: AccountState, fd: FormData): Promise<AccountState> {
+  if (fd.get("method") === "phone") return signUpWithPhone(fd);
   const values = {
     name: String(fd.get("fullName") ?? "").trim().slice(0, 120),
     email: String(fd.get("email") ?? "").trim().toLowerCase().slice(0, 254),
@@ -88,17 +91,73 @@ export async function signUpCustomer(_prev: AccountState, fd: FormData): Promise
   return { ok: "checkEmail", email: values.email };
 }
 
-export async function signInCustomer(_prev: AccountState, fd: FormData): Promise<AccountState> {
-  const addr = String(fd.get("email") ?? "").trim().toLowerCase().slice(0, 254);
-  const pw = String(fd.get("password") ?? "");
-  if (!email.safeParse(addr).success || !pw) return { email: addr, error: "invalidLogin" };
+/**
+ * Sign up with phone + password (no email). Until an SMS company is connected the phone is not verified by code:
+ * the account waits for staff approval ("Under verification"). Created with the secret key only after every check.
+ */
+async function signUpWithPhone(fd: FormData): Promise<AccountState> {
+  const values = { name: String(fd.get("fullName") ?? "").trim().slice(0, 120), phone: String(fd.get("phone") ?? "").trim().slice(0, 20), method: "phone" };
+  if (values.name.length < 2) return { ...values, error: "name" };
+  if (!values.phone) return { ...values, error: "phoneRequired" };
+  const phone = ethiopianPhoneSchema.safeParse(values.phone);
+  if (!phone.success) return { ...values, error: "phone" };
+  if (!password.safeParse(fd.get("password")).success) return { ...values, error: "weakPassword" };
+  if (fd.get("password") !== fd.get("confirm")) return { ...values, error: "passwordMismatch" };
+  if (fd.get("acceptTerms") !== "on") return { ...values, error: "terms" };
+  const dob = String(fd.get("dateOfBirth") ?? "");
+  if (dob && !validBirthDate(dob)) return { ...values, error: "dateOfBirth" };
+  const sex = ["female", "male"].includes(String(fd.get("sex"))) ? String(fd.get("sex")) : null;
   const ip = await clientIpKey();
-  if (!(await rateLimitAll([[`login:ip:${ip}`, 20, 900], [`login:email:${sha256Hex(addr).slice(0, 32)}`, 5, 900]]))) {
-    await recordSecurityEvent("rate_limited", { email: addr, metadata: { where: "customer_login" } });
-    return { email: addr, error: "rateLimited" };
+  if (!(await rateLimitAll([[`signup:ip:${ip}`, 5, 3600], [`signup:phone:${sha256Hex(phone.data).slice(0, 32)}`, 3, 3600]]))) {
+    await recordSecurityEvent("rate_limited", { metadata: { where: "signup_phone" } });
+    return { ...values, error: "rateLimited" };
+  }
+  if (!(await getSiteSettings()).services.signup) return { ...values, error: "signupPaused" };
+  const login = phoneLoginEmail(phone.data);
+  const admin = getSupabaseAdmin(); // secret key: only after validation and the rate limit above
+  const { data: taken, error: checkError } = await admin.rpc("signup_identity_check", { p_email: login, p_phone: phone.data });
+  if (checkError) {
+    console.error("[account] phone sign-up check failed:", checkError.code);
+    return { ...values, error: "generic" };
+  }
+  if (taken !== "ok") return { ...values, error: "phoneTaken" };
+  const pw = String(fd.get("password"));
+  await admin.rpc("allow_phone_signup", { p_email: login }); // one-time pass (the database refuses phone logins without it)
+  const { error } = await admin.auth.admin.createUser({
+    email: login, password: pw, email_confirm: true,
+    app_metadata: { signup_method: "phone" },
+    user_metadata: { full_name: values.name, accepted_terms: "true", phone: phone.data, ...(dob ? { date_of_birth: dob } : {}), ...(sex ? { sex } : {}) },
+  });
+  if (error) {
+    if (/already|registered|exists/i.test(error.message)) return { ...values, error: "phoneTaken" };
+    console.error("[account] phone sign-up failed:", error.code ?? error.status);
+    return { ...values, error: "generic" };
+  }
+  // Signed in straight away; the account page shows "Under verification" until staff approve it.
+  const supabase = await createSupabaseServerClient();
+  await supabase.auth.signInWithPassword({ email: login, password: pw });
+  redirect("/account");
+}
+
+export async function signInCustomer(_prev: AccountState, fd: FormData): Promise<AccountState> {
+  const typed = String(fd.get("email") ?? "").trim().toLowerCase().slice(0, 254);
+  const pw = String(fd.get("password") ?? "");
+  // Email, or a +251 phone number (phone accounts, and email accounts that have a phone).
+  const asPhone = typed.includes("@") ? null : normalizeEthiopianPhone(typed);
+  if ((!asPhone && !email.safeParse(typed).success) || !pw) return { email: typed, error: "invalidLogin" };
+  const ip = await clientIpKey();
+  if (!(await rateLimitAll([[`login:ip:${ip}`, 20, 900], [`login:email:${sha256Hex(asPhone ?? typed).slice(0, 32)}`, 5, 900]]))) {
+    await recordSecurityEvent("rate_limited", { email: asPhone ? undefined : typed, metadata: { where: "customer_login" } });
+    return { email: typed, error: "rateLimited" };
+  }
+  let addr = typed;
+  if (asPhone) {
+    // Secret key only after the rate limit; an unknown phone gets the same "incorrect" answer as a wrong password.
+    const { data } = await getSupabaseAdmin().rpc("login_email_for_phone", { p_phone: asPhone });
+    addr = typeof data === "string" && data ? data : phoneLoginEmail(asPhone);
   }
   // Blocked email: refused quietly (no alert, no event — it is already handled).
-  if (await isEmailBlocked(addr)) return { email: addr, error: "blocked" };
+  if (await isEmailBlocked(addr)) return { email: typed, error: "blocked" };
   const supabase = await createSupabaseServerClient();
   const { data: signedIn, error } = await supabase.auth.signInWithPassword({ email: addr, password: pw });
   if (!error && signedIn.user) {
@@ -106,22 +165,24 @@ export async function signInCustomer(_prev: AccountState, fd: FormData): Promise
     const { data: account } = await supabase.from("customer_accounts").select("deactivated_at").eq("id", signedIn.user.id).maybeSingle();
     if (account?.deactivated_at) {
       await supabase.auth.signOut({ scope: "local" });
-      return { email: addr, error: "deactivated" };
+      return { email: typed, error: "deactivated" };
     }
     // Admin/staff logins are for the dashboard only (also refused by the database when ordering).
     if (await isStaffAccount(supabase)) {
       await recordSecurityEvent("staff_customer_login", { email: addr, userId: signedIn.user.id });
       await supabase.auth.signOut({ scope: "local" });
-      return { email: addr, error: "staffAccount" };
+      return { email: typed, error: "staffAccount" };
     }
   }
   if (error) {
     console.warn(`[customer-login] failed: ${error.code ?? "unknown"} (status ${error.status ?? "?"})`);
     await recordSecurityEvent("customer_login_failed", { email: addr, metadata: { code: error.code ?? "unknown" } });
-    if (error.code === "user_banned") return { email: addr, error: "deactivated" };
-    return { email: addr, error: /not confirmed/i.test(error.message) ? "notConfirmed" : "invalidLogin" };
+    if (error.code === "user_banned") return { email: typed, error: "deactivated" };
+    return { email: typed, error: /not confirmed/i.test(error.message) ? "notConfirmed" : "invalidLogin" };
   }
   await endOtherSessions(supabase, { customer: true });
+  // A temporary password from staff must be changed first.
+  if (signedIn.user?.user_metadata?.must_change_password) redirect("/account/reset-password?temporary=1");
   redirect(safeNext(fd.get("next")));
 }
 
@@ -140,6 +201,8 @@ export async function resendConfirmation(_prev: AccountState, fd: FormData): Pro
 
 export async function requestPasswordReset(_prev: AccountState, fd: FormData): Promise<AccountState> {
   const addr = String(fd.get("email") ?? "").trim().toLowerCase();
+  // Phone accounts: no email to send to (SMS codes come later) — staff set a temporary password.
+  if (!addr.includes("@") && normalizeEthiopianPhone(addr)) return { ok: "phoneReset", email: addr };
   if (!email.safeParse(addr).success) return { error: "email" };
   const ip = await clientIpKey();
   if (!(await rateLimitAll([[`reset:ip:${ip}`, 5, 3600], [`reset:email:${sha256Hex(addr).slice(0, 32)}`, 3, 3600]]))) {
@@ -158,7 +221,7 @@ export async function setNewPassword(_prev: AccountState, fd: FormData): Promise
   // Staff use the same reset link: any signed-in account (from the email link) may set its password.
   if (!(await getSignedInUserId())) return { error: "linkExpired" };
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.auth.updateUser({ password: String(fd.get("password")) });
+  const { error } = await supabase.auth.updateUser({ password: String(fd.get("password")), data: { must_change_password: null } });
   if (error) {
     // Accounts with two-step login (staff) must enter their authenticator code first.
     if (error.code === "insufficient_aal" || /aal2/i.test(error.message)) {

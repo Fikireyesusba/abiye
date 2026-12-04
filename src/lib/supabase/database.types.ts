@@ -1655,6 +1655,9 @@ isOneToOne: false
 "admin_telegram_feed":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"admin_temporary_password":
+{ Args: { "p_user_id": string }; Returns: string
+                           },
 "admin_ticket_update":
 { Args: { "p_assignee"?: string,"p_note"?: string,"p_status": string,"p_ticket": string }; Returns: undefined
                            },
@@ -1694,6 +1697,9 @@ isOneToOne: false
 { Args: { "p_limit"?: number,"p_search"?: string }; Returns: {
               "balance_etb": number,"email": string,"full_name": string,"last_activity": string,"user_id": string
             }[]
+                           },
+"allow_phone_signup":
+{ Args: { "p_email": string }; Returns: undefined
                            },
 "approve_invited_customer":
 { Args: { "p_user_id": string }; Returns: undefined
@@ -1904,6 +1910,9 @@ isOneToOne: false
                            },
 "is_email_blocked":
 { Args: { "p_email": string }; Returns: boolean
+                           },
+"login_email_for_phone":
+{ Args: { "p_phone": string }; Returns: string
                            },
 "mark_printing_files_deleted":
 { Args: { "p_file_ids": (string)[] }; Returns: number

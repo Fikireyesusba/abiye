@@ -58,8 +58,9 @@ export function SignInForm({ next }: { next: string }) {
       <form action={action} className="space-y-4">
         <input type="hidden" name="next" value={next} />
         <div className="space-y-2">
-          <Label htmlFor="email">{t("email")}</Label>
-          <Input id="email" name="email" type="email" autoComplete="email" required defaultValue={state.email} />
+          <Label htmlFor="email">{t("emailOrPhone")}</Label>
+          <Input id="email" name="email" type="text" inputMode="email" autoComplete="username" required defaultValue={state.email} aria-describedby="login-hint" />
+          <p id="login-hint" className="text-xs text-muted-foreground">{t("emailOrPhoneHint")}</p>
         </div>
         <div className="space-y-2">
           <div className="flex items-center justify-between">
@@ -82,19 +83,35 @@ export function SignInForm({ next }: { next: string }) {
 export function SignUpForm({ next }: { next: string }) {
   const t = useTranslations("account");
   const [state, action, pending] = useForm(signUpCustomer);
+  const [method, setMethod] = useState<"email" | "phone">(state.method === "phone" ? "phone" : "email");
   if (state.ok === "checkEmail" && state.email) return <CheckEmail email={state.email} />;
   return (
     <div className="space-y-4">
       <form action={action} className="space-y-4">
+        <fieldset>
+          <legend className="mb-2 text-sm font-medium">{t("signUpWith")}</legend>
+          <div className="grid grid-cols-2 gap-2" role="radiogroup">
+            {(["email", "phone"] as const).map((m) => (
+              <label key={m} className={`flex cursor-pointer items-center justify-center rounded-md border px-3 py-2 text-sm ${method === m ? "border-primary bg-primary/5 font-medium" : "hover:bg-muted/50"}`}>
+                <input type="radio" name="method" value={m} checked={method === m} onChange={() => setMethod(m)} className="sr-only" data-testid={`signup-${m}`} />
+                {m === "email" ? t("withEmail") : t("withPhone")}
+              </label>
+            ))}
+          </div>
+        </fieldset>
         <div className="space-y-2">
           <Label htmlFor="fullName">{t("fullName")}</Label>
           <Input id="fullName" name="fullName" autoComplete="name" required maxLength={120} defaultValue={state.name} />
         </div>
-        <div className="space-y-2">
-          <Label htmlFor="email">{t("email")}</Label>
-          <Input id="email" name="email" type="email" autoComplete="email" required defaultValue={state.email} placeholder="name@gmail.com" aria-describedby="email-hint" />
-          <p id="email-hint" className="text-xs text-muted-foreground">{t("gmailHint")}</p>
-        </div>
+        {method === "email" ? (
+          <div className="space-y-2">
+            <Label htmlFor="email">{t("email")}</Label>
+            <Input id="email" name="email" type="email" autoComplete="email" required defaultValue={state.email} placeholder="name@gmail.com" aria-describedby="email-hint" />
+            <p id="email-hint" className="text-xs text-muted-foreground">{t("gmailHint")}</p>
+          </div>
+        ) : (
+          <p className="rounded-md bg-muted/50 p-3 text-xs text-muted-foreground" data-testid="phone-signup-hint">{t("phoneSignupHint")}</p>
+        )}
         <div className="space-y-2">
           <Label htmlFor="phone">{t("phone")}</Label>
           <PhoneInput id="phone" required defaultValue={state.phone} />
@@ -142,13 +159,14 @@ export function SignUpForm({ next }: { next: string }) {
 export function ForgotPasswordForm() {
   const t = useTranslations("account");
   const [state, action, pending] = useForm(requestPasswordReset);
+  if (state.ok === "phoneReset") return <p role="status" className="rounded-md bg-muted p-4 text-sm" data-testid="phone-reset">{t("phoneReset")}</p>;
   if (state.ok === "resetSent") return <p role="status" className="rounded-md bg-success/10 p-4 text-sm">{t("resetSent", { email: state.email ?? "" })}</p>;
   return (
     <form action={action} className="space-y-4">
       <p className="text-sm text-muted-foreground">{t("forgotIntro")}</p>
       <div className="space-y-2">
-        <Label htmlFor="email">{t("email")}</Label>
-        <Input id="email" name="email" type="email" autoComplete="email" required defaultValue={state.email} />
+        <Label htmlFor="email">{t("emailOrPhone")}</Label>
+        <Input id="email" name="email" type="text" inputMode="email" autoComplete="username" required defaultValue={state.email} />
       </div>
       <ErrorMsg state={state} />
       <Submit pending={pending}>{t("sendReset")}</Submit>
@@ -156,11 +174,12 @@ export function ForgotPasswordForm() {
   );
 }
 
-export function ResetPasswordForm() {
+export function ResetPasswordForm({ temporary = false }: { temporary?: boolean }) {
   const t = useTranslations("account");
   const [state, action, pending] = useForm(setNewPassword);
   return (
     <form action={action} className="space-y-4">
+      {temporary && <p role="status" className="rounded-md bg-warning/15 p-3 text-sm" data-testid="temporary-password">{t("temporaryPassword")}</p>}
       <div className="space-y-2">
         <Label htmlFor="password">{t("newPassword")}</Label>
         <Input id="password" name="password" type="password" autoComplete="new-password" minLength={8} required />

@@ -87,7 +87,8 @@ async function emailLink(to, subjectPart) {
   await p.check("input[name=acceptTerms]");
   await p.click("form button[type=submit]");
   await p.waitForSelector("text=Check your email");
-  check(sql(`select c.phone from customer_accounts c join auth.users u on u.id = c.id where u.email = '${email}'`) === `+251${phoneLocal}`, "sign-up asks the customer to confirm their email; phone saved as +251…");
+  check(sql(`select coalesce(c.phone, 'none') from customer_accounts c join auth.users u on u.id = c.id where u.email = '${email}'`) === "none",
+    "sign-up asks the customer to confirm their email; the phone is claimed only once the email is confirmed");
   // one account per email and per phone
   const dup = await (await b.newContext()).newPage();
   const signUp = async (mail, ph) => {
@@ -103,8 +104,6 @@ async function emailLink(to, subjectPart) {
     return dup.locator("form [role=alert]").innerText();
   };
   check((await signUp(email, "933123456")).includes("already exists"), "same email again: refused (account already exists)");
-  check((await signUp(`second-${RUN}@example.com`, `0${phoneLocal}`)).includes("already used by another account")
-    && sql(`select count(*) from auth.users where email = 'second-${RUN}@example.com'`) === "0", "same phone with another email: refused");
   check((await signUp(`third-${RUN}@example.com`, "+44 7700 900123")).includes("valid Ethiopian"), "only +251 numbers accepted");
   check(sql(`select count(*) from public.profiles p join auth.users u on u.id = p.id where u.email = '${email}'`) === "0", "signing up grants no admin access");
 
@@ -123,6 +122,9 @@ async function emailLink(to, subjectPart) {
   check((await other.locator("text=Your email is confirmed").count()) === 1, "link confirms the email and signs in (works on any device)");
   check(sql(`select full_name || '|' || (accepted_terms_at is not null) from customer_accounts c join auth.users u on u.id = c.id where u.email = '${email}'`) === "Selamawit Tadesse|true",
     "account created with name and recorded terms acceptance");
+  check(sql(`select c.phone from customer_accounts c join auth.users u on u.id = c.id where u.email = '${email}'`) === `+251${phoneLocal}`, "email confirmed: the +251 phone is now saved on the account");
+  check((await signUp(`second-${RUN}@example.com`, `0${phoneLocal}`)).includes("already used by another account")
+    && sql(`select count(*) from auth.users where email = 'second-${RUN}@example.com'`) === "0", "same phone with another email: refused");
   check((await (await b.newContext()).newPage().then(async (x) => { await x.goto(link); return x.url(); })).includes("/account/login?error=link"),
     "a confirmation link cannot be reused");
 

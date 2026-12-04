@@ -1,5 +1,7 @@
 -- 0081: delivery PIN as soon as the payment is verified; refunds (Super Admin); courier / shop bonus & deduction.
 \ir _helpers.sql
+-- These checks are about the content of customer messages; the 0089 email cut-off (no order / payment emails) is tested in 99zzzt.
+alter table public.notifications_outbox disable trigger notifications_outbox_customer_email_filter;
 update public.profiles set role_id = (select id from public.admin_roles where key = 'courier') where id = :staff2;
 set role service_role;
 create temp table t_o as select public.create_order_for_user(:customer, pg_temp.order_payload(gen_random_uuid(),

@@ -7,6 +7,7 @@ import { requirePermission } from "@/lib/auth/guards";
 import { formatDateTime } from "@/lib/datetime";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatEthiopianPhone } from "@/lib/validation/phone";
+import { isPhoneLogin, loginLabel } from "@/lib/account/phone-login";
 
 export const metadata: Metadata = { title: "Account approvals" };
 
@@ -25,12 +26,12 @@ export default async function ApprovalsPage() {
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono text-lg font-semibold">{c.member_id ?? "—"}</span>
               <Badge variant="warning">Under verification</Badge>
-              {!c.email_confirmed && <Badge variant="secondary">email not confirmed yet</Badge>}
+              {!c.email_confirmed && !isPhoneLogin(c.email) && <Badge variant="secondary">email not confirmed yet</Badge>}
               <span className="ml-auto text-xs text-muted-foreground">Signed up {formatDateTime(c.created_at, "en")}</span>
             </div>
             <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
               <div><dt className="inline text-muted-foreground">Name: </dt><dd className="inline font-medium">{c.full_name || "—"}</dd></div>
-              <div><dt className="inline text-muted-foreground">Email: </dt><dd className="inline break-all">{c.email}</dd></div>
+              <div><dt className="inline text-muted-foreground">{isPhoneLogin(c.email) ? "Signed up with: " : "Email: "}</dt><dd className="inline break-all">{isPhoneLogin(c.email) ? `phone ${loginLabel(c.email)} (not verified by SMS yet — call to check)` : c.email}</dd></div>
               <div><dt className="inline text-muted-foreground">Phone: </dt><dd className="inline">{c.phone ? formatEthiopianPhone(c.phone) : "—"}</dd></div>
               <div><dt className="inline text-muted-foreground">Date of birth: </dt><dd className="inline">{c.date_of_birth ?? "—"}</dd></div>
               <div><dt className="inline text-muted-foreground">Sex: </dt><dd className="inline capitalize">{c.sex ?? "—"}</dd></div>

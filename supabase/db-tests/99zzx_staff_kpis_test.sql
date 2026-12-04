@@ -1,5 +1,7 @@
 -- 0056: staff KPIs + targets; customer messages only for paid orders
 \ir _helpers.sql
+-- These checks are about the content of customer messages; the 0089 email cut-off (no order / payment emails) is tested in 99zzzt.
+alter table public.notifications_outbox disable trigger notifications_outbox_customer_email_filter;
 -- a paid order: placed (no message), receipt, approved by the manager, completed by the manager
 set role service_role;
 create temp table t_o as select (public.create_order_for_user(:customer, pg_temp.order_payload('d5600000-0000-0000-0000-000000000001',

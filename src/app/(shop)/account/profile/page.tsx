@@ -8,6 +8,7 @@ import { signOutCustomer } from "@/lib/account/actions";
 import { getCustomerAccount, requireCustomer } from "@/lib/account/session";
 import { THEME_COOKIE, themeFromCookie } from "@/lib/theme";
 import pkg from "../../../../../package.json";
+import { loginLabel } from "@/lib/account/phone-login";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("profile");
@@ -33,7 +34,7 @@ function Row({ href, icon: Icon, label, hint }: { href: string; icon: typeof Bel
 export default async function ProfilePage() {
   const user = await requireCustomer("/account/profile");
   const [t, account, jar] = await Promise.all([getTranslations("profile"), getCustomerAccount(user.id), cookies()]);
-  const name = account?.full_name || user.email;
+  const name = account?.full_name || loginLabel(user.email);
   const initials = name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   return (
     <div className="mx-auto w-full max-w-xl px-4 py-6 sm:py-10">
@@ -46,7 +47,7 @@ export default async function ProfilePage() {
           {initials || <UserRound className="size-10" />}
         </span>
         <p className="text-lg font-semibold">{name}</p>
-        <p className="text-sm text-muted-foreground">{user.email}</p>
+        <p className="text-sm text-muted-foreground">{loginLabel(user.email)}</p>
         {account?.member_id && <p className="font-mono text-sm text-muted-foreground" data-testid="profile-user-id">{t("userId", { id: account.member_id })}</p>}
       </div>
 

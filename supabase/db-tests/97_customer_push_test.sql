@@ -1,5 +1,7 @@
 -- Customer phone notifications (Web Push)
 \ir _helpers.sql
+-- These checks are about the content of customer messages; the 0089 email cut-off (no order / payment emails) is tested in 99zzzt.
+alter table public.notifications_outbox disable trigger notifications_outbox_customer_email_filter;
 
 select pg_temp.login(:customer);
 insert into public.push_subscriptions (endpoint, p256dh, auth, locale)

@@ -17,6 +17,7 @@ import { getJobForCustomer, readJobAccess } from "@/lib/printing/access";
 import { formatEthiopianPhone } from "@/lib/validation/phone";
 import type { Locale } from "@/i18n/config";
 import { ServiceNotice, serviceOn } from "@/components/shop/service-notice";
+import { loginLabel } from "@/lib/account/phone-login";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
@@ -36,7 +37,7 @@ export default async function PrintJobPage({ params, searchParams }: PageProps<"
   if (!job) {
     // The signed-in owner can open their job from any device.
     const user = await getCustomerUser();
-    signedInAs = user?.email ?? null;
+    signedInAs = user?.email ? loginLabel(user.email) : null;
     // Email links may open in a signed-out browser: sign in, then come back here.
     if (!user && isGuid(jobId)) redirect(`/account/login?next=${encodeURIComponent(`/printing/jobs/${jobId}`)}`);
     job = user ? await getJobForCustomer(jobId, null, user.id) : null;

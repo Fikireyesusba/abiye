@@ -61,7 +61,7 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     // ---- rejected email cannot sign up / sign in again
     const x = await (await b.newContext()).newPage();
     await x.goto(`${B}/account/login`);
-    await x.fill("input[type=email]", badEmail);
+    await x.fill("#email", badEmail);
     await x.fill("input[type=password]", "ShadyE2E2026x");
     await x.click("main form button[type=submit]");
     await x.waitForTimeout(1500);
