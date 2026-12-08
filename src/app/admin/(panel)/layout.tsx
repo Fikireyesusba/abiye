@@ -15,6 +15,8 @@ import { getAdminBadges } from "@/lib/admin/badges";
 import { AdminBadgesProvider, PendingPaymentsLink } from "@/components/admin/admin-badges";
 import { IdleSignOut } from "@/components/security/idle-sign-out";
 import { IDLE_MINUTES } from "@/lib/security/idle";
+import { DutyToggle } from "@/components/admin/duty-toggle";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const BASE_METADATA: Metadata = {
   title: { default: "Admin", template: "%s · Abiye Admin" },
@@ -42,6 +44,10 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   const items: NavItem[] = ADMIN_ROUTES.filter((r) => r.anyOf.some((p) => ctx.permissions.has(p)) && (r.href !== "/admin/exports" || ctx.role === "super_admin"))
     .map((r) => ({ href: r.href, label: r.label }));
   const canSearch = ctx.permissions.has("orders.view_all") || ctx.permissions.has("orders.view_assigned");
+  const { data: me } = await (await createSupabaseServerClient()).from("profiles").select("on_duty").eq("id", ctx.userId).maybeSingle();
+  // Managers and Super Admins can switch duty too, but only other staff receive work automatically.
+  const autoAssigned = !["manager", "super_admin"].includes(ctx.role)
+    && (ctx.permissions.has("orders.update_fulfillment") || ctx.permissions.has("support.manage"));
 
   return (
     <AdminBadgesProvider initial={badges}>
@@ -60,6 +66,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
             </form>
           )}
           <div className="ml-auto flex items-center gap-2">
+            <DutyToggle onDuty={me?.on_duty === true} autoAssigned={autoAssigned} />
             <PendingPaymentsLink />
             <Link href="/admin/account" aria-label={`My account: ${ctx.fullName}`} className="flex items-center gap-2 rounded-md px-2 py-1 text-sm hover:bg-secondary">
               <UserCircle className="size-5 text-muted-foreground" aria-hidden />

@@ -6,6 +6,8 @@ import { ACTIVE_COOKIE, SESSION_COOKIE } from "./idle";
 /** Sign out after inactivity (called by the browser timer). */
 export async function idleSignOut(): Promise<void> {
   const supabase = await createSupabaseServerClient();
+  // Staff who are signed out for inactivity are no longer online: off duty (customers: nothing happens).
+  await supabase.rpc("staff_set_duty", { p_on: false }).then(() => undefined, () => undefined);
   await supabase.auth.signOut({ scope: "local" });
   const jar = await cookies();
   jar.delete(ACTIVE_COOKIE);

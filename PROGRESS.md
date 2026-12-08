@@ -5,6 +5,13 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## On / off duty + automatic assignment (requested 2026-12-08)
+
+- Migration **0093** `20261208000093_staff_duty_auto_assign.sql`: `profiles.on_duty / on_duty_since / last_auto_assigned_at`; `private.pick_on_duty_staff(kind)` (on duty, active, not manager / super_admin / courier / partner, has orders.update_fulfillment or support.manage; fewest open items, then longest since last assignment); `auto_assign_order_staff`, `auto_assign_ticket_staff`, `assign_waiting_work` (oldest first); triggers `orders_auto_assign_staff` (payment verified) and `support_tickets_auto_assign_staff` (new ticket); `staff_set_duty(on)` (own; going on duty picks up waiting work; audited); deactivated / deleted → off duty.
+- App: header **On duty / Off duty** switch for every employee (`DutyToggle`, `setMyDuty`); sign-out and idle sign-out end the duty; Staff department cards show "● n on duty", rows an On duty badge; Activity labels.
+- Tests: db `99zzzw_staff_duty_test.sql` (11); e2e `staff-duty.smoke.cjs` (7).
+- ⏳ Owner: run 0093 (after 0090–0092). Staff who should get support tickets need "Answer support tickets" (support.manage).
+
 ## Managers, request templates, delivery Telegram group, courier trip pay (requested 2026-12-08)
 
 - Owner's choices: managers = Manager / Super Admin sets only; access requests only by the person's manager (for a team member; Super Admin decides); delivery steps + Grafana delivery alerts to a new delivery bot; courier pay for several orders in one trip by rules the owner sets, customers' fee unchanged.

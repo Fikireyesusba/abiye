@@ -52,7 +52,7 @@ export default async function StaffPage({ searchParams }: PageProps<"/admin/staf
     </div>
   );
   const [{ data: profiles }, { data: teamRows }] = await Promise.all([
-    supabase.from("profiles").select("id, full_name, phone, date_of_birth, sex, is_active, created_at, removed_at, team_id, manager_id, role:admin_roles(key)").order("created_at"),
+    supabase.from("profiles").select("id, full_name, phone, date_of_birth, sex, is_active, created_at, removed_at, team_id, manager_id, on_duty, role:admin_roles(key)").order("created_at"),
     supabase.from("staff_teams").select("id, key, name, description, is_builtin, sort_order").order("sort_order").order("name"),
   ]);
   const teams = teamRows ?? [];
@@ -98,6 +98,7 @@ export default async function StaffPage({ searchParams }: PageProps<"/admin/staf
             return (
               <tr key={p.id}>
                 <Td><UserIdLink id={memberId.get(p.id)} />{self && <Badge variant="secondary" className="ml-2">you</Badge>}
+                  {p.on_duty && <Badge variant="success" className="ml-2" data-testid="on-duty">On duty</Badge>}
                   <Link href={`/admin/staff/${p.id}`} className="mt-1 block text-xs text-primary underline" data-testid="hr-link">HR details</Link></Td>
                 <Td>
                   {self ? ROLES.find((r) => r.key === roleKey)?.label : (
@@ -164,6 +165,7 @@ export default async function StaffPage({ searchParams }: PageProps<"/admin/staf
                     className="rounded-xl border bg-card p-4 transition-colors hover:border-primary hover:bg-primary/5">
                     <span className="block font-semibold">{g.name}</span>
                     <span className="mt-1 block text-2xl font-semibold tabular-nums">{g.members.length}</span>
+                    {g.members.some((p) => p.on_duty) && <span className="block text-xs text-success">● {g.members.filter((p) => p.on_duty).length} on duty</span>}
                     <span className="block text-xs text-muted-foreground">{g.members.length === 1 ? "member" : "members"}{g.description ? ` · ${g.description}` : ""}</span>
                   </Link>
                 ))}

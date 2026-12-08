@@ -1,0 +1,67 @@
+/**
+ * On / off duty: header switch for every employee; a paid order waits while nobody is on duty, is given to the staff
+ * member as soon as they go on duty, and new paid orders are given automatically; signing out ends the duty.
+ *   NODE_PATH=$(npm root -g):$(pwd)/node_modules node --env-file=.env.local tests/e2e/staff-duty.smoke.cjs
+ */
+const { chromium } = require("playwright");
+const { execSync } = require("child_process");
+const { adminLogin } = require("./_admin.cjs");
+const { ensureCustomer } = require("./_customer.cjs");
+
+const B = process.env.BASE_URL ?? "http://localhost:3100";
+const DB = "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
+const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }).toString().trim().split("\n").pop() ?? "";
+const results = [];
+const check = (ok, msg) => results.push(`${ok ? "ok  " : "FAIL"} - ${msg}`);
+const RUN = Date.now().toString(36);
+const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text("${text}")`, { timeout: 20000 });
+
+function paidOrder(customerId) {
+  const key = sql("select gen_random_uuid()");
+  sql(`set role service_role; select public.create_order_for_user('${customerId}', jsonb_build_object('idempotency_key','${key}',
+    'access_token_hash',encode(sha256('a${key}'::bytea),'hex'),'tracking_code_hash',encode(sha256('b${key}'::bytea),'hex'),
+    'customer',jsonb_build_object('full_name','Duty Buyer','phone','+251911223399'),'fulfillment',jsonb_build_object('method','pickup'),
+    'items',jsonb_build_array(jsonb_build_object('type','product','product_id','20000000-0000-0000-0000-000000000007','quantity',1))))`);
+  const id = sql(`select id from orders where idempotency_key = '${key}'`);
+  sql(`update orders set status = 'confirmed', payment_status = 'verified', payment_verified_at = now() where id = '${id}'`);
+  return id;
+}
+
+(async () => {
+  sql("delete from rate_limits; update profiles set on_duty = false where on_duty");
+  const mail = `duty-${RUN}@example.com`;
+  const uid = await ensureCustomer(mail, "DutyE2E2026x");
+  sql(`insert into profiles (id, full_name, role_id) values ('${uid}', 'Duty Person ${RUN}', (select id from admin_roles where key = 'staff'))`);
+  const buyer = await ensureCustomer(`dutybuyer-${RUN}@example.com`, "DutyBuyer2026x");
+  const b = await chromium.launch();
+  try {
+    const waiting = paidOrder(buyer);
+    check(sql(`select coalesce(assigned_to::text, 'none') from orders where id = '${waiting}'`) === "none", "nobody on duty: the paid order waits");
+    const s = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
+    await adminLogin(s, B, mail, "DutyE2E2026x");
+    const t = s.locator("[data-testid=duty-toggle]");
+    check((await t.innerText()).includes("Off duty"), "header shows the Off duty switch");
+    await t.click();
+    await toast(s, "You are on duty");
+    check(sql(`select on_duty from profiles where id = '${uid}'`) === "t" && sql(`select assigned_to from orders where id = '${waiting}'`) === uid,
+      "going on duty: the waiting order is given to them");
+    const next = paidOrder(buyer);
+    check(sql(`select assigned_to from orders where id = '${next}'`) === uid, "a new paid order is given automatically");
+    await s.reload();
+    check((await s.locator("[data-testid=duty-toggle]").innerText()).includes("On duty"), "the switch stays On after reloading");
+    await s.click("header button[aria-label='Sign out']");
+    await s.waitForURL(/\/admin\/login/);
+    check(sql(`select on_duty from profiles where id = '${uid}'`) === "f", "signing out ends the duty");
+    const later = paidOrder(buyer);
+    check(sql(`select coalesce(assigned_to::text, 'none') from orders where id = '${later}'`) === "none", "off duty: new orders wait again");
+  } catch (err) {
+    check(false, `crashed: ${err.message.split("\n")[0]}`);
+  } finally {
+    await b.close();
+    sql(`update profiles set is_active = false, on_duty = false where id = '${uid}'`);
+  }
+  console.log(results.join("\n"));
+  const failed = results.filter((r) => r.startsWith("FAIL")).length;
+  console.log(`\n${results.length - failed}/${results.length} passed`);
+  process.exit(failed ? 1 : 0);
+})();

@@ -65,6 +65,8 @@ export async function signIn(_prev: LoginState, formData: FormData): Promise<Log
 
 export async function signOut(): Promise<void> {
   const supabase = await createSupabaseServerClient();
+  // Signing out ends your duty: no new orders or tickets are given to you while you are away.
+  await supabase.rpc("staff_set_duty", { p_on: false }).then(() => undefined, () => undefined);
   await supabase.auth.signOut();
   const jar = await cookies();
   jar.delete(ACTIVE_COOKIE);
