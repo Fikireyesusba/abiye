@@ -115,3 +115,21 @@ export async function setAutoAssign(_prev: ActionResult | null, fd: FormData): P
   revalidatePath("/admin/couriers");
   return ok(on ? "Couriers are assigned automatically when the payment is verified." : "Automatic assignment off — assign couriers under Dispatch.");
 }
+
+/** Super Admin: courier pay when several orders go in one trip (customers' delivery fee is never changed). */
+export async function saveTripPay(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  const ctx = await requirePermission("couriers.manage");
+  if (ctx.role !== "super_admin") return fail("Only the Super Admin sets courier pay rules.");
+  const parsed = z.object({
+    enabled: z.boolean(), same_city: z.boolean(),
+    window_minutes: z.coerce.number().int().min(5, "Window: 5–240 minutes.").max(240, "Window: 5–240 minutes."),
+    extra_pct: z.coerce.number().min(0, "Extra order: 0–100 %.").max(100, "Extra order: 0–100 %."),
+    min_extra_etb: z.coerce.number().min(0).max(100000),
+  }).safeParse({ enabled: fd.get("enabled") === "on", same_city: fd.get("same_city") === "on", window_minutes: fd.get("window_minutes"),
+    extra_pct: fd.get("extra_pct"), min_extra_etb: fd.get("min_extra_etb") || 0 });
+  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Check the form.");
+  const { error } = await (await createSupabaseServerClient()).rpc("admin_set_trip_pay", { p: parsed.data });
+  if (error) return dbError(error);
+  revalidatePath("/admin/couriers");
+  return ok(parsed.data.enabled ? "Trip pay saved — applies to deliveries completed from now on." : "Trip pay off — every order pays the full city price.");
+}

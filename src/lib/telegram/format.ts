@@ -140,7 +140,7 @@ export function suggestedAction(row: OutboxRow): string | null {
       return "Answer the customer under Support tickets.";
     case "support_rating":
       return Number(p.rating) <= 2 ? "Low rating — read the ticket and follow up with the customer." : "Nothing to do — thank the team.";
-    case "security_test": case "stock_test": case "receipts_test": case "printing_test": case "support_test": case "test_message":
+    case "security_test": case "stock_test": case "receipts_test": case "printing_test": case "support_test": case "delivery_test": case "test_message":
       return "Nothing to do — this group is connected.";
     default:
       return null;
@@ -214,6 +214,7 @@ export function describe(row: OutboxRow): [string, string] {
     case "delivery_pin_alert": return [p.app === "business" ? "Abiye Business app" : "Courier app", `Wrong PINs: ${PIN_KIND[String(p.pin)] ?? String(p.pin ?? "")}`];
     case "printing_test": return ["Printing group", "Test message"];
     case "support_test": return ["Support group", "Test message"];
+    case "delivery_test": return ["Delivery group", "Test message"];
     case "support_ticket": return ["Support", "New ticket"];
     case "support_reply": return ["Support", "Customer replied"];
     case "support_rating": return ["Support", "Ticket rated"];
@@ -743,6 +744,8 @@ function buildBody(row: OutboxRow, appUrl: string): BuiltMessage {
         ].join("\n") + (p.ticket_id ? admin(`/admin/support/${p.ticket_id}`) : ""),
       };
     }
+    case "delivery_test":
+      return { attachment: null, text: `✅ <b>Test message — delivery group</b>\n\nDelivery steps (picked up, delivered, declined, could not deliver, at the partner shop) will arrive here.\n${line("Requested by", p.requested_by)}` };
     case "support_test":
       return { attachment: null, text: `✅ <b>Test message — support group</b>\n\nNew support tickets and customer replies will arrive here.\n${line("Requested by", p.requested_by)}` };
     case "printing_test":

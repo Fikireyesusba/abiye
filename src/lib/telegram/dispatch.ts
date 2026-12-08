@@ -22,8 +22,8 @@ export function telegramConfig(): TelegramConfig | null {
 }
 
 /** Website Telegram groups (work messages). Monitoring, security and stock alerts come from Grafana (migration 0086). */
-export type TelegramGroup = "orders" | "security" | "receipts" | "printing" | "support";
-export const TELEGRAM_GROUPS = ["orders", "security", "receipts", "printing", "support"] as const;
+export type TelegramGroup = "orders" | "security" | "receipts" | "printing" | "support" | "delivery";
+export const TELEGRAM_GROUPS = ["orders", "security", "receipts", "printing", "support", "delivery"] as const;
 
 function configFrom(token: string | undefined, chatId: string | undefined): TelegramConfig | null {
   if (!token || !chatId) return null;
@@ -39,6 +39,7 @@ export function groupConfig(group: TelegramGroup): TelegramConfig | null {
     case "receipts": return configFrom(env.TELEGRAM_RECEIPTS_BOT_TOKEN, env.TELEGRAM_RECEIPTS_CHAT_ID);
     case "printing": return configFrom(env.TELEGRAM_PRINTING_BOT_TOKEN, env.TELEGRAM_PRINTING_CHAT_ID);
     case "support": return configFrom(env.TELEGRAM_SUPPORT_BOT_TOKEN, env.TELEGRAM_SUPPORT_CHAT_ID);
+    case "delivery": return configFrom(env.TELEGRAM_DELIVERY_BOT_TOKEN, env.TELEGRAM_DELIVERY_CHAT_ID);
   }
 }
 
@@ -133,8 +134,10 @@ export async function dispatchNotifications(limit = 20): Promise<DispatchSummary
  */
 export async function dispatchGroup(group: TelegramGroup | boolean, limit = 20): Promise<DispatchSummary> {
   const g: TelegramGroup = group === true ? "security" : group === false ? "orders" : group;
+  // Delivery steps use the orders bot until a delivery bot is set up.
+  if (g === "delivery" && !groupConfig("delivery")) return { configured: false, sent: 0, failed: 0 };
   const cfg = groupConfig(g);
-  const groups = [g];
+  const groups = g === "orders" && !groupConfig("delivery") ? ["orders", "delivery"] : [g];
   if (!cfg) return { configured: false, sent: 0, failed: 0 };
   const db = getSupabaseAdmin();
   const { data: rows, error } = await db.rpc("claim_telegram_groups", { p_groups: groups, p_limit: limit });

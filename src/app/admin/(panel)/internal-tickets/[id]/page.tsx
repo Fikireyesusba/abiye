@@ -54,6 +54,13 @@ export default async function InternalTicketPage({ params }: PageProps<"/admin/i
               <p className="mb-2 text-sm">Access asked for: <strong data-testid="iticket-permission">{PERMISSION_LABEL[t.requested_permission] ?? t.requested_permission}</strong>
                 <span className="ml-1 font-mono text-xs text-muted-foreground">({t.requested_permission})</span></p>
             )}
+            {t.fields && typeof t.fields === "object" && Object.keys(t.fields).length > 0 && (
+              <dl className="mb-3 grid gap-2 rounded-md bg-muted/40 p-3 text-sm sm:grid-cols-2" data-testid="iticket-fields">
+                {Object.entries(t.fields as Record<string, string>).map(([k, v]) => (
+                  <div key={k}><dt className="text-xs text-muted-foreground">{k}</dt><dd className="break-words">{v}</dd></div>
+                ))}
+              </dl>
+            )}
             <p className="text-sm whitespace-pre-wrap">{t.body}</p>
           </Panel>
           <Panel title="Conversation">
@@ -82,6 +89,7 @@ export default async function InternalTicketPage({ params }: PageProps<"/admin/i
         <div className="space-y-4">
           <Panel title="Details">
             <dl className="space-y-1 text-sm">
+              {t.for_profile_id && t.for_profile_id !== t.requester_id && <div data-testid="iticket-for">For: <strong>{name.get(t.for_profile_id) ?? "—"}</strong></div>}
               <div>From: <strong>{name.get(t.requester_id) ?? "—"}</strong>{userId.get(t.requester_id) && <span className="ml-1 font-mono text-xs text-muted-foreground">#{userId.get(t.requester_id)}</span>}</div>
               {engineering && <div>Handled by: {t.assignee_id ? name.get(t.assignee_id) ?? "Engineering" : "not taken yet"}</div>}
               {t.decided_at && <div>Decided: {formatDateTime(t.decided_at, "en")} by {t.decided_by ? name.get(t.decided_by) ?? "Super Admin" : "Super Admin"}</div>}

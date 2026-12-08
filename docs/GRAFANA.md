@@ -116,12 +116,22 @@ alert names what it is about — **User IDs** (6 digits), order / top-up numbers
 emails) — and has an **Open in admin** link. The yellow "action needed" markers, Delivery monitor, Documents, Security
 and Activity log pages keep working as before.
 
+### 4d. Delivery alerts to the delivery group (optional)
+
+The 5 delivery rules (paid orders without a courier, late deliveries, locked orders, wrong PINs, no courier online) carry
+the label `team = delivery`. To send them to the delivery Telegram group instead of Abiye Monitoring:
+1. **Contact points → + Add contact point** → `Telegram – Delivery` → the delivery bot's token and the delivery group's Chat ID
+   (same message template as above) → **Test** → **Save**.
+2. **Notification policies → Default policy → + Add route** (child policy) → matcher `team` `=` `delivery` → contact point
+   `Telegram – Delivery` → **Save policy**.
+
 ## Which alert goes where
 
 | Telegram group | Sent by | What |
 |---|---|---|
 | **Abiye Monitoring** | Grafana | All 25 alert rules: website down; payment / top-up waiting over an hour; paid orders without a courier for 30 min; late deliveries; locked orders and wrong PINs; no courier online; sold out / low stock; documents expiring / expired; notifications stuck / failing; virus scan; daily jobs; failed customer sign-ins; failed staff sign-ins; many failed staff sign-ins; suspicious email; sensitive admin change; money to give back; accounts waiting for approval; database nearly full. 🚨 when it starts, ✅ Resolved when fixed, repeated every 4 h while unresolved. |
-| **Orders & payments** | Website | Payments to verify (with the receipt; switch: Admin → Notifications), payment verified, wallet top-ups, delivery steps, refunds. |
+| **Orders & payments** | Website | Payments to verify (with the receipt; switch: Admin → Notifications), payment verified, wallet top-ups, refunds. |
+| **Delivery** (new bot) | Website + Grafana | Delivery steps (picked up, delivered, declined, could not deliver, at the partner shop); with the route in 4d also Grafana's delivery alerts. |
 | **Security & admin** | Website | New account waiting for approval, promotions changed / used, internal requests, test messages. |
 | **Printing** | Website | Printing documents once the payment is verified. |
 | **Support** | Website | New support tickets, customer replies, ratings. |

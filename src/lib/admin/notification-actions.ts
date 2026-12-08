@@ -91,11 +91,11 @@ export async function createMetricsToken(_prev: ActionResult | null, fd: FormDat
     : `Your Grafana token (copy it now — it is shown only once):\n${token}\n\nIn Grafana's Metrics Endpoint: Basic authentication, user name grafana, password = this token.`);
 }
 
-/** Test message for the receipts, printing or support group. */
+/** Test message for the receipts, printing, support or delivery group. */
 export async function sendGroupTest(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
   await requirePermission("settings.manage");
   const raw = fd.get("group");
-  const group = raw === "receipts" || raw === "printing" || raw === "support" ? raw : null;
+  const group = raw === "delivery" || raw === "receipts" || raw === "printing" || raw === "support" ? raw : null;
   if (!group) return fail("Invalid request.");
   if (!groupConfig(group)) {
     const v = group.toUpperCase();

@@ -45,7 +45,7 @@ const RUN = Date.now().toString(36);
       "customers: search by User ID finds exactly that customer; only the User ID is listed");
     await o.goto(`${B}/admin/customers/${uid}`);
     check((await o.locator("main").innerText()).includes(`${mid}`), "customer page shows the member ID");
-    await o.goto(`${B}/admin/staff`);
+    await o.goto(`${B}/admin/staff?tab=team&team=${sql(`select coalesce(team_id, 0) from profiles where id = (select id from auth.users where email = 'owner@abiye.local')`)}`);
     const ownerMid = sql("select a.member_id from customer_accounts a join auth.users u on u.id = a.id where u.email = 'owner@abiye.local'");
     check(/^[1-9][0-9]{5}$/.test(ownerMid) && (await o.locator("main").innerText()).includes(`${ownerMid}`), `staff list shows staff member IDs (${ownerMid})`);
   } catch (e) {

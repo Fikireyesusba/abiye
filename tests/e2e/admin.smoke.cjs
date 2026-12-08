@@ -284,8 +284,8 @@ async function toast(page, text) {
   // restore sample bank number for other tests
   sql(`update bank_accounts set account_number = '1000000000000' where account_number = '1000123456789'`);
 
-  // ---- Deactivate staff → immediate loss of access
-  await p.goto(`${B}/admin/staff`);
+  // ---- Deactivate staff → immediate loss of access (Staff → their department)
+  await p.goto(`${B}/admin/staff?tab=team&team=${sql(`select coalesce(team_id, 0) from profiles where id = (select id from auth.users where email = '${staffEmail}')`)}`);
   const srow = p.locator(`tr:has-text("${midOf(staffEmail)}")`);
   await submitIn(p, srow.locator("form:has(button:has-text('Deactivate'))"));
   await toast(p, "Access removed");
@@ -307,7 +307,7 @@ async function toast(page, text) {
   check(sql(`select (removed_at is not null and not is_active)::text from profiles where id = '${staffId}'`) === "true", "deleted: marked removed, no access");
   check(sql(`select banned_until > now() + interval '10 years' from auth.users where id = '${staffId}'`) === "t", "deleted: sign-in blocked");
   check(sql(`select count(*) from orders where assigned_to = '${staffId}' and status not in ('completed','cancelled','expired')`) === "0", "deleted: open orders unassigned");
-  await p.goto(`${B}/admin/staff`);
+  await p.goto(`${B}/admin/staff?tab=team&team=${sql(`select coalesce(team_id, 0) from profiles where id = '${staffId}'`)}`);
   check(await p.locator(`tr:has-text("${midOf(staffEmail)}")`).count() === 0 && await p.locator("nav a:has-text('Deleted staff')").count() === 1, "deleted staff leave the list (kept under Deleted staff)");
   const gone = await (await b.newContext()).newPage();
   await gone.goto(`${B}/admin/login`);

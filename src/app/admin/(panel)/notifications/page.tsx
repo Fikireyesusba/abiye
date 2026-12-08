@@ -60,6 +60,7 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
   const receiptsConfigured = !!groupConfig("receipts");
   const printingConfigured = !!groupConfig("printing");
   const supportConfigured = !!groupConfig("support");
+  const deliveryConfigured = !!groupConfig("delivery");
   const emailOn = emailConfigured();
   const pushOn = pushConfigured();
   const pushProblems = pushSetupProblems();
@@ -215,6 +216,14 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
           </p>
           <p className="mb-3 text-xs text-muted-foreground">Each document of a printing job, as a file ready to print, with the print options and customer — sent only once the payment is approved. Nothing is sent before that; if the payment is rejected the documents are deleted.</p>
           <ActionForm action={sendGroupTest} hidden={{ group: "printing" }} submitLabel="Send test message" variant="outline" size="sm" />
+        </Panel>
+        <Panel title="Delivery group">
+          <p className="mb-2 flex items-center gap-2 text-sm">
+            {deliveryConfigured ? <CheckCircle2 className="size-5 text-success" aria-hidden /> : <XCircle className="size-5 text-destructive" aria-hidden />}
+            {deliveryConfigured ? "Connected (TELEGRAM_DELIVERY_BOT_TOKEN / TELEGRAM_DELIVERY_CHAT_ID)." : "Not connected — create a bot and a group for deliveries, then set TELEGRAM_DELIVERY_BOT_TOKEN and TELEGRAM_DELIVERY_CHAT_ID in Vercel and redeploy. Until then delivery steps go to the orders & payments group."}
+          </p>
+          <p className="mb-3 text-xs text-muted-foreground">Every delivery step: picked up, delivered, declined by the courier, could not deliver, handed over at the partner shop. (Late deliveries, wrong PINs and locked orders come from Grafana — route them here in Grafana, see docs/GRAFANA.md.)</p>
+          <ActionForm action={sendGroupTest} hidden={{ group: "delivery" }} submitLabel="Send test message" variant="outline" size="sm" />
         </Panel>
         <Panel title="Support group">
           <p className="mb-2 flex items-center gap-2 text-sm">

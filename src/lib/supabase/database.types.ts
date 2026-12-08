@@ -131,14 +131,14 @@ isOneToOne: false
                   ]
                 },"courier_earnings": {
                   Row: {
-                    "amount_etb": number,"courier_id": string,"created_by": string | null,"earned_at": string,"id": number,"kind": string,"order_id": string | null,"order_number": string,"payout_id": string | null,"reason": string | null
+                    "amount_etb": number,"courier_id": string,"created_by": string | null,"earned_at": string,"full_amount_etb": number | null,"id": number,"kind": string,"order_id": string | null,"order_number": string,"payout_id": string | null,"reason": string | null,"trip_note": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_etb": number,"courier_id": string,"created_by"?: string | null,"earned_at"?: string,"id"?: never,"kind"?: string,"order_id"?: string | null,"order_number": string,"payout_id"?: string | null,"reason"?: string | null
+                    "amount_etb": number,"courier_id": string,"created_by"?: string | null,"earned_at"?: string,"full_amount_etb"?: number | null,"id"?: never,"kind"?: string,"order_id"?: string | null,"order_number": string,"payout_id"?: string | null,"reason"?: string | null,"trip_note"?: string | null
                   }
                   Update: {
-                    "amount_etb"?: number,"courier_id"?: string,"created_by"?: string | null,"earned_at"?: string,"id"?: never,"kind"?: string,"order_id"?: string | null,"order_number"?: string,"payout_id"?: string | null,"reason"?: string | null
+                    "amount_etb"?: number,"courier_id"?: string,"created_by"?: string | null,"earned_at"?: string,"full_amount_etb"?: number | null,"id"?: never,"kind"?: string,"order_id"?: string | null,"order_number"?: string,"payout_id"?: string | null,"reason"?: string | null,"trip_note"?: string | null
                   }
                   Relationships: [
                     {
@@ -369,16 +369,36 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"internal_tickets": {
+                },"internal_ticket_templates": {
                   Row: {
-                    "assignee_id": string | null,"body": string,"category": string,"created_at": string,"decided_at": string | null,"decided_by": string | null,"decision_note": string | null,"id": string,"kind": string,"last_activity_at": string,"last_activity_by": string | null,"number": string,"priority": string,"requested_permission": string | null,"requester_id": string,"requester_seen_at": string,"status": string,"title": string
+                    "body_hint": string | null,"category": string,"id": number,"is_active": boolean,"kind": string,"labels": NonNullable<Json>,"name": string,"sort_order": number,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "assignee_id"?: string | null,"body": string,"category": string,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"decision_note"?: string | null,"id"?: string,"kind": string,"last_activity_at"?: string,"last_activity_by"?: string | null,"number"?: string,"priority"?: string,"requested_permission"?: string | null,"requester_id": string,"requester_seen_at"?: string,"status": string,"title": string
+                    "body_hint"?: string | null,"category"?: string,"id"?: never,"is_active"?: boolean,"kind": string,"labels"?: NonNullable<Json>,"name": string,"sort_order"?: number,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "assignee_id"?: string | null,"body"?: string,"category"?: string,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"decision_note"?: string | null,"id"?: string,"kind"?: string,"last_activity_at"?: string,"last_activity_by"?: string | null,"number"?: string,"priority"?: string,"requested_permission"?: string | null,"requester_id"?: string,"requester_seen_at"?: string,"status"?: string,"title"?: string
+                    "body_hint"?: string | null,"category"?: string,"id"?: never,"is_active"?: boolean,"kind"?: string,"labels"?: NonNullable<Json>,"name"?: string,"sort_order"?: number,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "internal_ticket_templates_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"internal_tickets": {
+                  Row: {
+                    "assignee_id": string | null,"body": string,"category": string,"created_at": string,"decided_at": string | null,"decided_by": string | null,"decision_note": string | null,"fields": NonNullable<Json>,"for_profile_id": string | null,"id": string,"kind": string,"last_activity_at": string,"last_activity_by": string | null,"number": string,"priority": string,"requested_permission": string | null,"requester_id": string,"requester_seen_at": string,"status": string,"template_id": number | null,"title": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "assignee_id"?: string | null,"body": string,"category": string,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"decision_note"?: string | null,"fields"?: NonNullable<Json>,"for_profile_id"?: string | null,"id"?: string,"kind": string,"last_activity_at"?: string,"last_activity_by"?: string | null,"number"?: string,"priority"?: string,"requested_permission"?: string | null,"requester_id": string,"requester_seen_at"?: string,"status": string,"template_id"?: number | null,"title": string
+                  }
+                  Update: {
+                    "assignee_id"?: string | null,"body"?: string,"category"?: string,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"decision_note"?: string | null,"fields"?: NonNullable<Json>,"for_profile_id"?: string | null,"id"?: string,"kind"?: string,"last_activity_at"?: string,"last_activity_by"?: string | null,"number"?: string,"priority"?: string,"requested_permission"?: string | null,"requester_id"?: string,"requester_seen_at"?: string,"status"?: string,"template_id"?: number | null,"title"?: string
                   }
                   Relationships: [
                     {
@@ -390,6 +410,12 @@ isOneToOne: false
     },{
       foreignKeyName: "internal_tickets_decided_by_fkey"
       columns: ["decided_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "internal_tickets_for_profile_id_fkey"
+      columns: ["for_profile_id"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
@@ -410,6 +436,12 @@ isOneToOne: false
       columns: ["requester_id"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "internal_tickets_template_id_fkey"
+      columns: ["template_id"]
+isOneToOne: false
+      referencedRelation: "internal_ticket_templates"
       referencedColumns: ["id"]
     }
                   ]
@@ -919,17 +951,23 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "created_at": string,"created_by": string | null,"date_of_birth": string | null,"full_name": string,"id": string,"is_active": boolean,"phone": string | null,"removed_at": string | null,"removed_by": string | null,"role_id": number,"sex": string | null,"team_id": number | null,"updated_at": string
+                    "created_at": string,"created_by": string | null,"date_of_birth": string | null,"full_name": string,"id": string,"is_active": boolean,"manager_id": string | null,"phone": string | null,"removed_at": string | null,"removed_by": string | null,"role_id": number,"sex": string | null,"team_id": number | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by"?: string | null,"date_of_birth"?: string | null,"full_name": string,"id": string,"is_active"?: boolean,"phone"?: string | null,"removed_at"?: string | null,"removed_by"?: string | null,"role_id": number,"sex"?: string | null,"team_id"?: number | null,"updated_at"?: string
+                    "created_at"?: string,"created_by"?: string | null,"date_of_birth"?: string | null,"full_name": string,"id": string,"is_active"?: boolean,"manager_id"?: string | null,"phone"?: string | null,"removed_at"?: string | null,"removed_by"?: string | null,"role_id": number,"sex"?: string | null,"team_id"?: number | null,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string | null,"date_of_birth"?: string | null,"full_name"?: string,"id"?: string,"is_active"?: boolean,"phone"?: string | null,"removed_at"?: string | null,"removed_by"?: string | null,"role_id"?: number,"sex"?: string | null,"team_id"?: number | null,"updated_at"?: string
+                    "created_at"?: string,"created_by"?: string | null,"date_of_birth"?: string | null,"full_name"?: string,"id"?: string,"is_active"?: boolean,"manager_id"?: string | null,"phone"?: string | null,"removed_at"?: string | null,"removed_by"?: string | null,"role_id"?: number,"sex"?: string | null,"team_id"?: number | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "profiles_manager_id_fkey"
+      columns: ["manager_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "profiles_role_id_fkey"
       columns: ["role_id"]
 isOneToOne: false
@@ -1587,6 +1625,9 @@ isOneToOne: false
 "admin_save_team":
 { Args: { "p_description"?: string,"p_id": number,"p_name": string }; Returns: number
                            },
+"admin_save_ticket_template":
+{ Args: { "p": Json }; Returns: number
+                           },
 "admin_save_vehicle":
 { Args: { "p": Json,"p_id": string }; Returns: string
                            },
@@ -1633,6 +1674,9 @@ isOneToOne: false
 "admin_set_receipt_archive":
 { Args: { "p_email": string }; Returns: undefined
                            },
+"admin_set_staff_manager":
+{ Args: { "p_manager_id": string,"p_user_id": string }; Returns: undefined
+                           },
 "admin_set_staff_role":
 { Args: { "p_is_active": boolean,"p_role_key": string,"p_user_id": string }; Returns: undefined
                            },
@@ -1641,6 +1685,9 @@ isOneToOne: false
                            },
 "admin_set_telegram_feed":
 { Args: { "p_admin": boolean,"p_notifications": boolean,"p_order_progress"?: boolean,"p_printing_requests"?: boolean,"p_security": boolean }; Returns: undefined
+                           },
+"admin_set_trip_pay":
+{ Args: { "p": Json }; Returns: undefined
                            },
 "admin_sign_out_user":
 { Args: { "p_user_id": string }; Returns: number
@@ -1968,6 +2015,11 @@ isOneToOne: false
                            },
 "my_staff_status":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"my_team_members":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "full_name": string,"id": string,"user_id": string
+            }[]
                            },
 "partner_hand_over":
 { Args: { "p_order_id": string,"p_pin": string }; Returns: boolean

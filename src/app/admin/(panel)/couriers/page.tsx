@@ -6,7 +6,7 @@ import { Field, PageHeader, Panel, SubTabs, Table, Td, fieldClass, pickTab } fro
 import { UserIdLink } from "@/components/admin/user-id";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { setAutoAssign, uploadRingtone } from "@/lib/admin/courier-admin-actions";
+import { saveTripPay, setAutoAssign, uploadRingtone } from "@/lib/admin/courier-admin-actions";
 import { assignCourier } from "@/lib/admin/order-actions";
 import { requirePermission } from "@/lib/auth/guards";
 import { formatDateTime, zoneToday } from "@/lib/datetime";
@@ -39,11 +39,13 @@ export default async function CouriersPage({ searchParams }: PageProps<"/admin/c
     ...(canDispatch ? [{ key: "dispatch", label: "Dispatch", count: (waiting ?? []).length, alert: true }] : []),
     { key: "couriers", label: "Couriers" },
     ...(canManage ? [{ key: "ringtone", label: "Ringtone" }, { key: "excel", label: "Excel" }] : []),
+    ...(ctx.role === "super_admin" ? [{ key: "trips", label: "Trip pay" }] : []),
   ];
   const tab = pickTab(TABS, (await searchParams).tab);
   const ringtone = (setting?.value as { ringtone_path?: string } | null)?.ringtone_path ?? null;
   const autoAssign = (setting?.value as { auto_assign?: boolean } | null)?.auto_assign !== false;
   const ringUrl = ringtone ? publicImageUrl("app-sounds", ringtone) : null;
+  const trip = ((setting?.value as { trip?: Record<string, unknown> } | null)?.trip ?? {}) as { enabled?: boolean; window_minutes?: number; same_city?: boolean; extra_pct?: number; min_extra_etb?: number };
 
   return (
     <>
@@ -124,6 +126,19 @@ export default async function CouriersPage({ searchParams }: PageProps<"/admin/c
         </Table>
       )}
 
+      {tab === "trips" && ctx.role === "super_admin" && (
+        <Panel title="Trip pay (several orders in one trip)" className="max-w-2xl">
+          <p className="mb-3 text-sm text-muted-foreground">When a courier carries several orders in one trip, the first order pays the full city price and each extra order a share of it. Only the courier&apos;s pay changes — customers always pay the normal delivery fee. Each extra order shows the reason in the courier app.</p>
+          <ActionForm action={saveTripPay} submitLabel="Save" className="grid gap-3 sm:grid-cols-2">
+            <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" name="enabled" defaultChecked={trip.enabled === true} className="size-4 accent-[var(--primary)]" data-testid="trip-enabled" /> Use trip pay</label>
+            <label className="block text-sm">Same trip = picked up within (minutes)<input name="window_minutes" type="number" min={5} max={240} required defaultValue={trip.window_minutes ?? 30} className={`${fieldClass} mt-1 block`} /></label>
+            <label className="flex items-center gap-2 self-end pb-2 text-sm"><input type="checkbox" name="same_city" defaultChecked={trip.same_city !== false} className="size-4 accent-[var(--primary)]" /> Only orders to the same city</label>
+            <label className="block text-sm">Each extra order pays (% of the city price)<input name="extra_pct" type="number" min={0} max={100} required defaultValue={trip.extra_pct ?? 50} className={`${fieldClass} mt-1 block`} data-testid="trip-pct" /></label>
+            <label className="block text-sm">But at least (ETB per extra order)<input name="min_extra_etb" type="number" min={0} step="0.01" required defaultValue={trip.min_extra_etb ?? 0} className={`${fieldClass} mt-1 block`} /></label>
+          </ActionForm>
+          <p className="mt-3 text-xs text-muted-foreground">Example: city price 200 ETB, 40 %, at least 60 ETB → 3 orders in one trip pay 200 + 80 + 80 = 360 ETB instead of 600. Applies to deliveries completed after you save.</p>
+        </Panel>
+      )}
       {tab === "ringtone" && canManage && (
         <Panel title="Ringtone for new deliveries" className="max-w-lg">
           <p className="mb-3 text-sm text-muted-foreground">The courier app rings when a delivery is assigned (while the app is open), until the courier taps it. Upload your own sound (MP3, OGG, WAV or M4A, max 2 MB), or keep the built-in ring.</p>

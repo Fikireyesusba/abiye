@@ -31,30 +31,45 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     const o = await (await b.newContext({ viewport: { width: 1280, height: 1000 } })).newPage();
     o.on("dialog", (d) => d.accept());
     await adminLogin(o, B, OWNER.email, OWNER.password);
-    await o.goto(`${B}/admin/staff?tab=team`);
+    await o.goto(`${B}/admin/staff`);
     const mid = midOf(mail);
-    check(await o.locator("[data-team-group]").count() >= 4 && await inTeam(o, "Operations", mid) && !(await inTeam(o, "Courier", mid)) && !(await inTeam(o, "Engineering", mid)),
-      "Team tab: staff listed only under their own team");
-    await o.goto(`${B}/admin/staff?tab=teams`);
+    check(await o.locator("[data-team-card]").count() >= 4 && await o.locator("table").count() === 0, "Staff opens on the departments (cards, no long list)");
+    await o.locator('[data-team-card="Operations"]').click();
+    await o.waitForURL(/team=\d+/);
+    const opsUrl = o.url();
+    check(await inTeam(o, "Operations", mid), "clicking a department lists its members");
+    await o.goto(`${B}/admin/staff`);
+    await o.locator('[data-team-card="Courier"]').click();
+    await o.waitForURL(/team=\d+/);
+    check(!(await inTeam(o, "Courier", mid)), "staff are listed only under their own department");
+    // manager (Edit → choose → Save)
+    await o.goto(opsUrl);
+    const row = o.locator("tbody tr", { hasText: mid });
+    await row.locator("form:has([data-testid=manager-select]) [data-testid=edit-unlock]").click();
+    const ownerId = sql("select id from auth.users where email = 'owner@abiye.local'");
+    await row.locator("[data-testid=manager-select]").selectOption(ownerId);
+    await row.locator("form:has([data-testid=manager-select]) button[type=submit]").click();
+    await toast(o, "Manager saved");
+    check(sql(`select manager_id from profiles where id = '${uid}'`) === ownerId, "manager assigned (Manager / Super Admin only)");
+    // add a department, move the person into it, remove it
+    await o.goto(`${B}/admin/staff`);
     const team = `Customer care ${RUN}`;
     await o.fill("[data-testid=new-team-name]", team);
     await o.click("button:has-text('Add team')");
     await toast(o, "Team added");
     const tid = sql(`select id from staff_teams where name = '${team}'`);
     check(!!tid, "a team is added");
-    // add the person to the new team (from that team's section)
-    await o.goto(`${B}/admin/staff?tab=team`);
-    const sec = o.locator(`[data-team-group="${team}"]`);
-    await sec.locator("[data-testid=add-to-team]").selectOption(uid);
-    await sec.locator("button:has-text('Add to this team')").click();
+    await o.goto(`${B}/admin/staff?tab=team&team=${tid}`);
+    await o.locator("[data-testid=add-to-team]").selectOption(uid);
+    await o.locator("button:has-text('Add to this team')").click();
     await toast(o, "Team updated");
     check(sql(`select team_id from profiles where id = '${uid}'`) === tid, "staff member added to the new team");
-    await o.goto(`${B}/admin/staff?tab=team`);
-    check(await inTeam(o, team, midOf(mail)) && !(await inTeam(o, "Operations", midOf(mail))), "now listed only under the new team");
-    await o.goto(`${B}/admin/staff?tab=teams`);
-    // remove the team
-    await o.locator(`[data-team="${team}"] summary`).click();
-    await o.locator(`[data-team="${team}"] button:has-text('Remove team')`).click();
+    await o.goto(`${B}/admin/staff?tab=team&team=${tid}`);
+    check(await inTeam(o, team, mid), "now listed under the new team");
+    await o.goto(opsUrl);
+    check(!(await inTeam(o, "Operations", mid)), "and no longer under Operations");
+    await o.goto(`${B}/admin/staff?tab=team&team=${tid}`);
+    await o.locator("button:has-text('Remove team')").click();
     await toast(o, "Team removed");
     check(sql(`select coalesce(team_id::text, 'none') || '|' || is_active from profiles where id = '${uid}'`) === "none|true", "team removed: the person keeps access, without a team");
     check(sql(`select count(*) from audit_logs where action in ('team_created', 'staff_team_set', 'team_deleted') and created_at > now() - interval '10 minutes'`) >= "3", "changes in the Activity log");
@@ -62,7 +77,7 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     check(false, `crashed: ${err.message.split("\n")[0]}`);
   } finally {
     await b.close();
-    sql(`update profiles set is_active = false where id = '${uid}'`);
+    sql(`update profiles set is_active = false, manager_id = null where id = '${uid}'`);
   }
   console.log(results.join("\n"));
   const failed = results.filter((r) => r.startsWith("FAIL")).length;

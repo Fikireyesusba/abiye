@@ -32,13 +32,25 @@ export async function createInternalTicket(_prev: ActionResult | null, fd: FormD
   const d = parsed.data;
   if (d.kind === "engineering" && !(ENGINEERING_CATEGORIES as readonly string[]).includes(d.category)) return fail("Choose what it is about.");
   if (d.kind === "approval" && !(APPROVAL_CATEGORIES as readonly string[]).includes(d.category)) return fail("Choose what it is about.");
-  if (d.kind === "access" && !/^[a-z_]+\.[a-z_]+$/.test(d.permission)) return fail("Choose the access you need.");
+  if (d.kind === "access" && !/^[a-z_]+\.[a-z_]+$/.test(d.permission)) return fail("Choose the access they need.");
+  // For whom (a team member) — access requests always for someone else; the template's labels and their answers.
+  const forRaw = String(fd.get("for") ?? "");
+  const forId = /^[0-9a-f-]{36}$/i.test(forRaw) ? forRaw : null;
+  if (d.kind === "access" && !forId) return fail("Choose the team member the access is for.");
+  const tpl = Number(fd.get("templateId") ?? "");
+  const fields: Record<string, string> = {};
+  for (let i = 0; i < 12; i++) {
+    const label = String(fd.get(`label_${i}`) ?? "").trim().slice(0, 60);
+    const value = String(fd.get(`value_${i}`) ?? "").trim().slice(0, 500);
+    if (label && value) fields[label] = value;
+  }
   const supabase = await createSupabaseServerClient();
   const { data: id, error } = await supabase.rpc("staff_create_ticket", {
-    p: { kind: d.kind, category: d.category, priority: d.priority, title: d.title, body: d.body, permission: d.kind === "access" ? d.permission : null },
+    p: { kind: d.kind, category: d.category, priority: d.priority, title: d.title, body: d.body, permission: d.kind === "access" ? d.permission : null,
+         for: forId, template_id: Number.isInteger(tpl) && tpl > 0 ? tpl : null, fields },
   });
   if (error) return error.message === "invalid_request" && d.kind === "access"
-    ? fail("You already have that access (or it does not exist).") : dbError(error);
+    ? fail("They already have that access (or it does not exist).") : dbError(error);
   dispatchSoon(); // Telegram (security & admin group)
   refresh();
   redirect(`/admin/internal-tickets/${id}`);
@@ -89,4 +101,23 @@ export async function decideInternalTicket(_prev: ActionResult | null, fd: FormD
   refresh(d.ticketId);
   revalidatePath("/admin/staff");
   return ok(d.decision === "approve" ? "Approved." : "Rejected.");
+}
+
+/** Engineering: add or change a request template (its labels are the fields people fill in). */
+export async function saveTicketTemplate(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  await requirePermission("internal_tickets.engineering");
+  const labels = String(fd.get("labels") ?? "").split(/\r?\n|,/).map((x) => x.trim()).filter(Boolean).slice(0, 12);
+  const parsed = z.object({
+    id: z.union([z.literal(""), z.coerce.number().int().positive()]),
+    kind: z.enum(TICKET_KINDS), name: z.string().trim().min(2, "Name: 2–80 characters.").max(80), category: z.string().max(20),
+    body_hint: z.string().trim().max(1000), is_active: z.boolean(),
+  }).safeParse({ id: fd.get("id") ?? "", kind: fd.get("kind"), name: fd.get("name") ?? "", category: fd.get("category") ?? "other",
+    body_hint: fd.get("body_hint") ?? "", is_active: fd.get("is_active") === "on" });
+  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Check the form.");
+  if (labels.some((l) => l.length > 60)) return fail("Each label: up to 60 characters.");
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("admin_save_ticket_template", { p: { ...parsed.data, id: parsed.data.id === "" ? null : parsed.data.id, labels } });
+  if (error) return dbError(error);
+  revalidatePath("/admin/internal-tickets");
+  return ok(parsed.data.id === "" ? "Template added." : "Template saved.");
 }

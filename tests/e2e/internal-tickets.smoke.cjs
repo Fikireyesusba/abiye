@@ -21,7 +21,9 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
 async function newRequest(page, kind, title, opts = {}) {
   await page.goto(`${B}/admin/internal-tickets?tab=new`);
   await page.locator(`label:has([data-testid=kind-${kind}])`).click();
+  if (opts.for) await page.selectOption("[data-testid=ticket-for]", opts.for);
   if (opts.permission) await page.selectOption("[data-testid=ticket-permission]", opts.permission);
+  if (opts.label) await page.locator("[data-testid=ticket-labels] input[name^=value_]").first().fill(opts.label);
   if (opts.category) await page.selectOption("[data-testid=ticket-category]", opts.category);
   if (opts.priority) await page.selectOption("select[name=priority]", opts.priority);
   await page.fill("[data-testid=ticket-title]", title);
@@ -37,7 +39,11 @@ async function newRequest(page, kind, title, opts = {}) {
   const sid = await ensureCustomer(staffEmail, "ItStaffE2E2026x");
   const eid = await ensureCustomer(engEmail, "ItEngE2E2026x");
   const cid = await ensureCustomer(courEmail, "ItCourE2E2026x");
+  const mgrEmail = `itmgr-${RUN}@example.com`;
+  const mid = await ensureCustomer(mgrEmail, "ItMgrE2E2026x");
+  sql(`insert into profiles (id, full_name, role_id) select '${mid}', 'Manager ${RUN}', id from admin_roles where key = 'manager'`);
   sql(`insert into profiles (id, full_name, role_id) select '${sid}', 'Ticket Staff ${RUN}', id from admin_roles where key = 'staff'`);
+  sql(`update profiles set manager_id = '${mid}' where id = '${sid}'`);
   sql(`insert into profiles (id, full_name, role_id) select '${eid}', 'Engineer ${RUN}', id from admin_roles where key = 'engineering'`);
   sql(`insert into profiles (id, full_name, role_id) select '${cid}', 'Courier ${RUN}', id from admin_roles where key = 'courier'`);
   const b = await chromium.launch();
@@ -46,17 +52,22 @@ async function newRequest(page, kind, title, opts = {}) {
     const s = await (await b.newContext({ viewport: { width: 1280, height: 1000 } })).newPage();
     await adminLogin(s, B, staffEmail, "ItStaffE2E2026x");
     check(await s.locator('aside a[href="/admin/internal-tickets"]').count() === 1, "staff: “Internal requests” in the menu");
-    const eng = await newRequest(s, "engineering", `Receipt upload spins ${RUN}`, { category: "bug", priority: "high" });
+    const eng = await newRequest(s, "engineering", `Receipt upload spins ${RUN}`, { category: "bug", priority: "high", label: "Payment page" });
+    check(sql(`select fields ->> 'Page or app' from internal_tickets where id = '${eng}'`) === "Payment page" && await s.locator("[data-testid=iticket-fields]").count() === 1,
+      "template: its labels are filled in and shown on the request");
     const num = sql(`select number from internal_tickets where id = '${eng}'`);
     check(/^IT-\d{4,}$/.test(num) && (await s.locator("[data-testid=iticket-status]").innerText()) === "Open", `engineering ticket opened (${num})`);
-    const acc = await newRequest(s, "access", `Need payments ${RUN}`, { permission: "payments.view" });
-    check((await s.locator("[data-testid=iticket-permission]").innerText()) === "See payments", "access request names the permission in plain words");
+    // access: only the manager asks, for a team member
+    await s.goto(`${B}/admin/internal-tickets?tab=new`);
+    check(await s.locator("[data-testid=kind-access]").count() === 0, "a staff member without a team cannot ask for access");
+    const m = await (await b.newContext({ viewport: { width: 1280, height: 1000 } })).newPage();
+    await adminLogin(m, B, mgrEmail, "ItMgrE2E2026x");
+    const acc = await newRequest(m, "access", `Need payments ${RUN}`, { for: sid, permission: "payments.view" });
+    check((await m.locator("[data-testid=iticket-permission]").innerText()) === "See payments" && (await m.locator("[data-testid=iticket-for]").innerText()).includes(`Ticket Staff ${RUN}`),
+      "the manager asks access for their team member (shown: for whom, which access)");
     const apr = await newRequest(s, "approval", `Toner ${RUN}`, { category: "purchase" });
     check(sql(`select count(*) from notifications_outbox where event_type = 'internal_ticket' and payload->>'ticket_id' in ('${eng}', '${acc}', '${apr}')`) === "3",
       "each request announced in the security & admin Telegram group");
-    await s.goto(`${B}/admin/internal-tickets?tab=new`);
-    await s.locator("label:has([data-testid=kind-access])").click();
-    check(await s.locator("[data-testid=ticket-permission] option[value='orders.view_assigned']").count() === 0, "access picker hides what the person already has");
     await s.goto(`${B}/admin/internal-tickets`);
     check(await s.locator(`[data-testid=iticket-${num}]`).count() === 1 && (await s.locator("[data-row]").count()) === 3, "My requests lists all three");
 
@@ -101,7 +112,7 @@ async function newRequest(page, kind, title, opts = {}) {
     await adminLogin(o, B, OWNER.email, OWNER.password);
     await o.goto(`${B}/admin/internal-tickets?tab=approvals`);
     const ap = await o.locator("tbody").innerText();
-    check(ap.includes(`Ticket Staff ${RUN}`) && ap.includes("See payments"), "Super Admin: Approvals lists the requests with who asked and for what");
+    check(ap.includes(`Manager ${RUN}`) && ap.includes("See payments"), "Super Admin: Approvals lists the requests with who asked and for what");
     await o.goto(`${B}/admin/internal-tickets/${apr}`);
     await o.locator("form:has(button:has-text('Reject'))").locator("button[type=submit]").click();
     check(sql(`select status from internal_tickets where id = '${apr}'`) === "pending", "reject without a reason is not possible");
@@ -128,7 +139,7 @@ async function newRequest(page, kind, title, opts = {}) {
     check(false, `crashed: ${err.message.split("\n")[0]}`);
   } finally {
     await b.close();
-    sql(`delete from profile_permissions where profile_id = '${sid}'; update profiles set is_active = false where id in ('${sid}', '${eid}', '${cid}')`);
+    sql(`delete from profile_permissions where profile_id = '${sid}'; update profiles set manager_id = null where id = '${sid}'; update profiles set is_active = false where id in ('${sid}', '${eid}', '${cid}', '${mid}')`);
   }
   console.log(results.join("\n"));
   const failed = results.filter((r) => r.startsWith("FAIL")).length;

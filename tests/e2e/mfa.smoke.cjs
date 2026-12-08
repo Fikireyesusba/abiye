@@ -86,7 +86,7 @@ async function passwordStep(page, email, password) {
     const o = await (await b.newContext({ viewport: { width: 1400, height: 900 } })).newPage();
     o.on("dialog", (d) => d.accept());
     await adminLogin(o, B, OWNER.email, OWNER.password);
-    await o.goto(`${B}/admin/staff`);
+    await o.goto(`${B}/admin/staff?tab=team&team=${sql(`select coalesce(team_id, 0) from profiles where id = '${staffId}'`)}`);
     const row = o.locator("tr", { hasText: `${sql(`select member_id from customer_accounts where id = '${staffId}'`)}` });
     check(await row.locator("text=On").count() >= 1, "Staff page shows two-step login is on");
     await row.locator("button:has-text('Reset')").last().click();

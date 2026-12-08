@@ -40,6 +40,11 @@ export async function inviteStaff(_prev: ActionResult | null, fd: FormData): Pro
     await admin.auth.admin.deleteUser(created.user.id);
     return dbError(error);
   }
+  const managerId = String(fd.get("managerId") ?? "");
+  if (/^[0-9a-f-]{36}$/i.test(managerId)) {
+    const { error: mError } = await supabase.rpc("admin_set_staff_manager", { p_user_id: created.user.id, p_manager_id: managerId });
+    if (mError) console.warn("[staff] manager not set:", mError.message);
+  }
   revalidatePath("/admin/staff");
   return ok(`Account created for ${email}.\nTemporary password (shown once — share it privately): ${password}\nAsk them to change it under “My account” after signing in.`);
 }
@@ -227,4 +232,17 @@ export async function setStaffTeam(_prev: ActionResult | null, fd: FormData): Pr
   if (error) return dbError(error);
   revalidatePath("/admin/staff");
   return ok("Team updated.");
+}
+
+/** Set (or clear) a staff member's manager — someone with the Manager or Super Admin permission set. */
+export async function setStaffManager(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  await requirePermission("staff.manage");
+  const parsed = z.object({ userId: z.guid(), managerId: z.union([z.literal(""), z.guid()]) })
+    .safeParse({ userId: fd.get("userId"), managerId: fd.get("managerId") ?? "" });
+  if (!parsed.success) return fail("Invalid request.");
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("admin_set_staff_manager", { p_user_id: parsed.data.userId, p_manager_id: parsed.data.managerId || null } as never);
+  if (error) return dbError(error);
+  revalidatePath("/admin/staff");
+  return ok("Manager saved.");
 }

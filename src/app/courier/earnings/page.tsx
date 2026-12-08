@@ -13,7 +13,7 @@ export default async function CourierEarningsPage() {
   const supabase = await createSupabaseServerClient();
   const [{ data: me }, { data: earnings }, { data: payouts }] = await Promise.all([
     supabase.rpc("courier_me"),
-    supabase.from("courier_earnings").select("id, order_number, amount_etb, earned_at, payout_id, kind, reason").eq("courier_id", ctx.userId)
+    supabase.from("courier_earnings").select("id, order_number, amount_etb, earned_at, payout_id, kind, reason, trip_note").eq("courier_id", ctx.userId)
       .order("earned_at", { ascending: false }).limit(100),
     supabase.from("courier_payouts").select("id, amount_etb, deliveries, reference, paid_at").eq("courier_id", ctx.userId).order("paid_at", { ascending: false }).limit(24),
   ]);
@@ -45,7 +45,7 @@ export default async function CourierEarningsPage() {
               <li key={e.id} className="flex items-center gap-2 px-4 py-2">
                 {e.kind === "adjustment"
                   ? <span className="text-xs"><span className="font-medium">{Number(e.amount_etb) > 0 ? "Bonus" : "Deduction"}</span> · {e.reason}</span>
-                  : <span className="font-mono">{e.order_number}</span>}
+                  : <span><span className="font-mono">{e.order_number}</span>{e.trip_note && <span className="block text-xs text-muted-foreground" data-testid="trip-note">{e.trip_note}</span>}</span>}
                 <span className="text-xs text-muted-foreground">{formatDateTime(e.earned_at, "en")}</span>
                 <span className="ml-auto tabular-nums">{etb(e.amount_etb)}</span>
                 <span className={`w-12 text-right text-xs ${e.payout_id ? "text-success" : "text-muted-foreground"}`}>{e.payout_id ? "paid" : "unpaid"}</span>

@@ -39,6 +39,8 @@ const ADMIN_MESSAGES: Record<string, string> = {
   courier_required: "Assign a courier before marking the order ready — delivery and partner-shop orders always go with a courier.",
   order_not_ready: "The order is not packed yet.",
   phone_taken: "This phone number is already used by another customer account.",
+  invalid_manager: "Choose a manager with the Manager or Super Admin permission set (not the person themselves).",
+  not_their_manager: "Only the person's manager (or a Super Admin) can ask for access for them.",
   promo_has_customers: "This code is given to customers. Remove it from each customer first.",
 };
 

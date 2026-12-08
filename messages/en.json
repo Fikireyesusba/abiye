@@ -150,6 +150,8 @@
     "invalid_name": "Please enter your full name.",
     "invalid_phone": "Please enter a valid Ethiopian mobile number (09… or 07…).",
     "phone_taken": "This phone number is already used by another account. Use your own number, or contact us.",
+    "invalid_manager": "Choose a manager who has the Manager or Super Admin permission set (and not the person themselves).",
+    "not_their_manager": "Only the person's manager can ask for access for them.",
     "invalid_fulfillment": "Please choose delivery or pickup.",
     "invalid_cart": "Your basket is empty or invalid.",
     "invalid_quantity": "Please choose a valid quantity.",

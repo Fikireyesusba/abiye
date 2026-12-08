@@ -13,7 +13,14 @@ update public.profiles set role_id = (select id from public.admin_roles where ke
 -- staff: engineering ticket + access request
 select pg_temp.login(:staff);
 select public.staff_create_ticket('{"kind":"engineering","category":"bug","title":"Receipt upload fails","body":"Upload button spins forever on Safari","priority":"high"}') as eng \gset
-select public.staff_create_ticket('{"kind":"access","title":"Need payments","body":"I verify receipts on Saturdays","permission":"payments.view"}') as acc \gset
+select pg_temp.throws($$select public.staff_create_ticket('{"kind":"access","title":"Need payments","body":"I verify receipts on Saturdays","permission":"payments.view"}')$$,
+  'not_their_manager', '0092: staff cannot ask for their own access');
+reset role;
+update public.profiles set manager_id = :manager where id = :staff;
+select pg_temp.login(:manager);
+select public.staff_create_ticket(jsonb_build_object('kind','access','title','Need payments','body','Verifies receipts on Saturdays','permission','payments.view','for',:staff)) as acc \gset
+reset role;
+select pg_temp.login(:staff);
 select public.staff_create_ticket('{"kind":"approval","category":"purchase","title":"New printer toner","body":"2 cartridges, 4,000 ETB"}') as apr \gset
 select pg_temp.throws($$select public.staff_create_ticket('{"kind":"access","title":"x","body":"y"}')$$, 'invalid_request', 'access request needs a valid title and permission');
 select pg_temp.ok((select count(*) from public.internal_tickets) = 3, 'staff see their own three tickets');
@@ -61,7 +68,7 @@ select pg_temp.throws(format($$select public.staff_ticket_reply(%L, 'please')$$,
 reset role;
 select pg_temp.login(:staff);
 select pg_temp.ok((select count(*) from public.internal_ticket_people() where id = :staff2) = 1, 'requester sees the engineer who answered');
-select pg_temp.ok((select count(*) from public.internal_ticket_people() where id = :manager) = 0, 'requester does not get unrelated staff names');
+select pg_temp.ok((select count(*) from public.internal_ticket_people() where id = :outsider) = 0, 'requester does not get unrelated names');
 reset role;
 select pg_temp.login(:outsider);
 select pg_temp.throws($$select public.staff_create_ticket('{"kind":"engineering","category":"bug","title":"abc","body":"defg"}')$$, 'forbidden', 'non-staff cannot open tickets');
