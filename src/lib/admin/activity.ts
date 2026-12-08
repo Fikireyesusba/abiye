@@ -58,6 +58,8 @@ const ACTION_LABELS: Record<string, string> = {
   courier_trip_pay_set: "Courier trip pay rules changed",
   staff_duty_on: "Went on duty",
   staff_duty_off: "Went off duty",
+  duty_on_by_manager: "Set someone on duty",
+  duty_off_by_manager: "Set someone off duty",
   order_auto_assigned: "Order given automatically (on duty)",
   ticket_auto_assigned: "Support ticket given automatically (on duty)",
   team_updated: "Team renamed",

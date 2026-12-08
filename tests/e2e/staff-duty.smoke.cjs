@@ -54,6 +54,20 @@ function paidOrder(customerId) {
     check(sql(`select on_duty from profiles where id = '${uid}'`) === "f", "signing out ends the duty");
     const later = paidOrder(buyer);
     check(sql(`select coalesce(assigned_to::text, 'none') from orders where id = '${later}'`) === "none", "off duty: new orders wait again");
+    // Duty board (permission staff.duty_manage): the Super Admin switches the employee on duty
+    const o = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
+    o.on("dialog", (d) => d.accept());
+    await adminLogin(o, B, "owner@abiye.local", process.env.ADMIN_E2E_PASSWORD ?? "LocalDevOwner2026");
+    await o.goto(`${B}/admin/duty`);
+    const mid = sql(`select member_id from customer_accounts where id = '${uid}'`);
+    const row = o.locator(`[data-testid="duty-${mid}"]`);
+    check((await row.innerText()).includes("Off duty"), "Duty board lists the employee as off duty");
+    await row.locator("button:has-text('Set on duty')").click();
+    await toast(o, "Now on duty");
+    check(sql(`select on_duty from profiles where id = '${uid}'`) === "t" && sql(`select assigned_to from orders where id = '${later}'`) === uid,
+      "set on duty from the board: the waiting order is given to them");
+    await o.goto(`${B}/admin/duty?tab=couriers`);
+    check(await o.locator("h1:has-text('Duty board')").count() === 1, "couriers tab opens");
   } catch (err) {
     check(false, `crashed: ${err.message.split("\n")[0]}`);
   } finally {

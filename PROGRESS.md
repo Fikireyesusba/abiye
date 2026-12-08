@@ -5,6 +5,13 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Duty board, courier phone alerts, 48 h agent sign-out (requested 2026-12-08)
+
+- Migration **0094** `20261209000094_duty_board_courier_push.sql`: permission `staff.duty_manage` (Super Admin by default; give it by hand to managers / engineers in Permission sets or per person); `admin_duty_board()` (employees + couriers, on duty since, open work, cities; partner-shop staff excluded); `admin_set_duty(user, on)` (couriers via `courier_profiles`, staff via `profiles` + picks up waiting work; audited `duty_on_by_manager` / `duty_off_by_manager`); `claim_push_device` also accepts couriers / partner staff; trigger `courier_notifications_push` → outbox push `courier_alert` for every new delivery / ready-for-pickup notification.
+- App: `/admin/duty` Duty board (Employees / Couriers tabs, Set on / off duty); courier app "Phone alerts" card (`CourierPhoneAlerts`, `saveCourierPush`) — Web Push with high urgency, `requireInteraction` + long vibration in `sw.js` v3, so it rings on the phone's main screen while the app is closed (needs internet; on iPhone the app must be installed to the home screen first). Courier + Business apps: idle sign-out after 48 h (`IDLE_MINUTES.courier`).
+- Tests: db `99zzzx_duty_board_push_test.sql`; e2e `staff-duty.smoke.cjs` (Duty board section).
+- ⏳ Owner: run 0094 (after 0093). Couriers open the courier app and tap "Turn on phone alerts".
+
 ## On / off duty + automatic assignment (requested 2026-12-08)
 
 - Migration **0093** `20261208000093_staff_duty_auto_assign.sql`: `profiles.on_duty / on_duty_since / last_auto_assigned_at`; `private.pick_on_duty_staff(kind)` (on duty, active, not manager / super_admin / courier / partner, has orders.update_fulfillment or support.manage; fewest open items, then longest since last assignment); `auto_assign_order_staff`, `auto_assign_ticket_staff`, `assign_waiting_work` (oldest first); triggers `orders_auto_assign_staff` (payment verified) and `support_tickets_auto_assign_staff` (new ticket); `staff_set_duty(on)` (own; going on duty picks up waiting work; audited); deactivated / deleted → off duty.

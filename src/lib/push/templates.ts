@@ -21,6 +21,9 @@ export function buildPush(event: string, p: Record<string, unknown>, locale: Loc
     url ? { title: am ? amh[0] : en[0], body: am ? amh[1] : en[1], url, tag: `${event}:${n}` } : null;
 
   switch (event) {
+    // Courier app: new delivery / ready for pickup (title and body come from the courier notification).
+    case "courier_alert":
+      return { title: String(p.title ?? "New delivery"), body: String(p.body ?? ""), url: "/courier", tag: `courier:${String(p.notification_id ?? "")}` };
     case "customer_order_placed":
       return m([`Order ${n} placed`, `Please pay ${total} by bank transfer and upload your receipt.`],
         [`ትዕዛዝ ${n} ገብቷል`, `እባክዎ ${total} በባንክ ያስተላልፉ እና ደረሰኝ ይጫኑ።`], order);

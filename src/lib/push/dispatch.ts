@@ -66,11 +66,12 @@ export async function dispatchCustomerPush(limit = 20): Promise<PushSummary> {
       try {
         await webpush.sendNotification(
           { endpoint: endpointFor(d.endpoint), keys: { p256dh: d.p256dh, auth: d.auth } },
-          JSON.stringify({ ...msg, icon: "/app-icon/192" }),
+          JSON.stringify({ ...msg, icon: "/app-icon/192", ...(row.event_type === "courier_alert" ? { kind: "courier" } : {}) }),
           {
             vapidDetails: { subject: env.VAPID_SUBJECT!, publicKey: env.VAPID_PUBLIC_KEY!, privateKey: env.VAPID_PRIVATE_KEY! },
-            TTL: 24 * 3600,
-            urgency: "normal",
+            // Courier alerts: delivered at once (wakes the phone) and dropped after an hour if the phone stays offline.
+            TTL: row.event_type === "courier_alert" ? 3600 : 24 * 3600,
+            urgency: row.event_type === "courier_alert" ? "high" : "normal",
             timeout: 10000,
           },
         );

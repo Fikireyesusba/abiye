@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Store, ToggleRight, Ticket, LifeBuoy, UserCheck, Truck, Building2, Activity, FileText, Star, LineChart, DatabaseBackup, MonitorSmartphone, FileSpreadsheet, Target,
+  Store, ToggleRight, Ticket, Power, LifeBuoy, UserCheck, Truck, Building2, Activity, FileText, Star, LineChart, DatabaseBackup, MonitorSmartphone, FileSpreadsheet, Target,
   BarChart3, Bell, Boxes, ShieldAlert, Wallet, Clock, History, Megaphone, CreditCard, FolderTree, LayoutDashboard, Menu, Package, Printer, Settings, ShoppingCart, UserCog, Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -32,6 +32,7 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   "/admin/security": ShieldAlert,
   "/admin/support": LifeBuoy,
   "/admin/internal-tickets": Ticket,
+  "/admin/duty": Power,
   "/admin/users": MonitorSmartphone,
   "/admin/exports": FileSpreadsheet,
   "/admin/performance": Target,

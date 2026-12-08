@@ -46,6 +46,7 @@ export const PERMISSIONS = [
   "refunds.manage",
   "internal_tickets.create",
   "internal_tickets.engineering",
+  "staff.duty_manage",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -113,6 +114,7 @@ export const ADMIN_ROUTES: ReadonlyArray<{ href: string; label: string; anyOf: r
   { href: "/admin/reports", label: "Sales reports", anyOf: ["analytics.view"] },
   { href: "/admin/performance", label: "Staff performance", anyOf: ["kpi.view"] },
   { href: "/admin/staff", label: "Staff", anyOf: ["staff.manage"] },
+  { href: "/admin/duty", label: "Duty board", anyOf: ["staff.duty_manage"] },
   { href: "/admin/notifications", label: "Notifications", anyOf: ["settings.manage"] },
   { href: "/admin/services", label: "Manage services", anyOf: ["settings.manage"] },
   { href: "/admin/settings", label: "Settings", anyOf: ["settings.manage", "bank_accounts.manage"] },

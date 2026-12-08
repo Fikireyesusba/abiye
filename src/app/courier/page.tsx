@@ -10,6 +10,8 @@ import { formatETB, toSantim } from "@/lib/money";
 import { formatDateTime } from "@/lib/datetime";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatEthiopianPhone } from "@/lib/validation/phone";
+import { getServerEnv } from "@/lib/env";
+import { CourierPhoneAlerts } from "@/components/courier/phone-alerts";
 
 export const metadata: Metadata = { title: "My deliveries" };
 
@@ -23,9 +25,12 @@ export default async function CourierPage() {
   const cancelled = rows.filter((r) => r.status === "cancelled");
   const done = rows.filter((r) => !r.active && r.status !== "cancelled");
   const available = avail ?? [];
+  const env = getServerEnv();
+  const vapid = env.VAPID_PRIVATE_KEY && env.VAPID_SUBJECT ? (env.VAPID_PUBLIC_KEY ?? null) : null;
   return (
     <div className="space-y-4">
       <CourierInstallCard />
+      <CourierPhoneAlerts vapidPublicKey={vapid} />
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold">My deliveries <span className="text-muted-foreground">({open.length})</span></h1>
         <a href="/courier" className="inline-flex items-center gap-1 rounded-md border px-3 py-1.5 text-sm hover:bg-secondary"><RefreshCw className="size-4" aria-hidden /> Refresh</a>

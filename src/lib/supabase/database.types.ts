@@ -1454,6 +1454,11 @@ isOneToOne: false
               "address_line": string,"city": string,"courier_id": string,"courier_pay_etb": number,"delivery_attempts": number,"delivery_fee_etb": number,"fail_reason": string,"items": number,"order_id": string,"order_number": string,"paid_at": string,"partner_shop": string,"status": string,"total_etb": number,"zone_id": string
             }[]
                            },
+"admin_duty_board":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "cities": string,"full_name": string,"id": string,"is_courier": boolean,"on_duty": boolean,"on_duty_since": string,"open_orders": number,"open_tickets": number,"role_key": string,"role_name": string,"team": string,"user_id": string
+            }[]
+                           },
 "admin_expiring":
 { Args: { "p_days"?: number }; Returns: {
               "expires_on": string,"item": string,"kind": string,"label": string,"ref_id": string,"who": string
@@ -1655,6 +1660,9 @@ isOneToOne: false
                            },
 "admin_set_delivery_monitor":
 { Args: { "p": Json }; Returns: undefined
+                           },
+"admin_set_duty":
+{ Args: { "p_on": boolean,"p_user_id": string }; Returns: Json
                            },
 "admin_set_grafana_alerts":
 { Args: { "p_on": boolean }; Returns: undefined

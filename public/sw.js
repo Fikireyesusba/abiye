@@ -5,7 +5,7 @@
  *  - build assets (/_next/static, immutable) and app icons are cached for speed;
  *  - nothing private (orders, account, admin, receipts) is ever stored.
  */
-const VERSION = "v2";
+const VERSION = "v3";
 const STATIC = `abiye-static-${VERSION}`;
 const PAGES = `abiye-pages-${VERSION}`;
 const OFFLINE_URL = "/offline";
@@ -63,6 +63,8 @@ self.addEventListener("push", (event) => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch { data = { title: "Abiye", body: event.data ? event.data.text() : "" }; }
   const url = typeof data.url === "string" && data.url.startsWith("/") ? data.url : "/account";
+  // Courier alerts: long vibration, stays on screen until tapped (the phone plays its notification sound).
+  const courier = data.kind === "courier";
   event.waitUntil(
     self.registration.showNotification(data.title || "Abiye", {
       body: data.body || "",
@@ -70,6 +72,9 @@ self.addEventListener("push", (event) => {
       badge: "/app-icon/192",
       tag: data.tag,
       renotify: !!data.tag,
+      requireInteraction: courier,
+      silent: false,
+      vibrate: courier ? [600, 250, 600, 250, 600, 250, 1200] : [200, 100, 200],
       data: { url },
     }),
   );
