@@ -919,14 +919,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "created_at": string,"created_by": string | null,"date_of_birth": string | null,"full_name": string,"id": string,"is_active": boolean,"phone": string | null,"removed_at": string | null,"removed_by": string | null,"role_id": number,"sex": string | null,"updated_at": string
+                    "created_at": string,"created_by": string | null,"date_of_birth": string | null,"full_name": string,"id": string,"is_active": boolean,"phone": string | null,"removed_at": string | null,"removed_by": string | null,"role_id": number,"sex": string | null,"team_id": number | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by"?: string | null,"date_of_birth"?: string | null,"full_name": string,"id": string,"is_active"?: boolean,"phone"?: string | null,"removed_at"?: string | null,"removed_by"?: string | null,"role_id": number,"sex"?: string | null,"updated_at"?: string
+                    "created_at"?: string,"created_by"?: string | null,"date_of_birth"?: string | null,"full_name": string,"id": string,"is_active"?: boolean,"phone"?: string | null,"removed_at"?: string | null,"removed_by"?: string | null,"role_id": number,"sex"?: string | null,"team_id"?: number | null,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string | null,"date_of_birth"?: string | null,"full_name"?: string,"id"?: string,"is_active"?: boolean,"phone"?: string | null,"removed_at"?: string | null,"removed_by"?: string | null,"role_id"?: number,"sex"?: string | null,"updated_at"?: string
+                    "created_at"?: string,"created_by"?: string | null,"date_of_birth"?: string | null,"full_name"?: string,"id"?: string,"is_active"?: boolean,"phone"?: string | null,"removed_at"?: string | null,"removed_by"?: string | null,"role_id"?: number,"sex"?: string | null,"team_id"?: number | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -934,6 +934,12 @@ isOneToOne: false
       columns: ["role_id"]
 isOneToOne: false
       referencedRelation: "admin_roles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "profiles_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "staff_teams"
       referencedColumns: ["id"]
     }
                   ]
@@ -1090,6 +1096,20 @@ isOneToOne: true
       referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
+                  ]
+                },"staff_teams": {
+                  Row: {
+                    "created_at": string,"description": string | null,"id": number,"is_builtin": boolean,"key": string | null,"name": string,"sort_order": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"description"?: string | null,"id"?: never,"is_builtin"?: boolean,"key"?: string | null,"name": string,"sort_order"?: number
+                  }
+                  Update: {
+                    "created_at"?: string,"description"?: string | null,"id"?: never,"is_builtin"?: boolean,"key"?: string | null,"name"?: string,"sort_order"?: number
+                  }
+                  Relationships: [
+                    
                   ]
                 },"stock_alerts": {
                   Row: {
@@ -1385,6 +1405,9 @@ isOneToOne: false
 "admin_delete_role":
 { Args: { "p_role_id": number }; Returns: undefined
                            },
+"admin_delete_team":
+{ Args: { "p_id": number }; Returns: undefined
+                           },
 "admin_delivery_monitor":
 { Args: { "p_events"?: number }; Returns: Json
                            },
@@ -1561,6 +1584,9 @@ isOneToOne: false
 "admin_save_staff_hr":
 { Args: { "p": Json,"p_profile": string }; Returns: undefined
                            },
+"admin_save_team":
+{ Args: { "p_description"?: string,"p_id": number,"p_name": string }; Returns: number
+                           },
 "admin_save_vehicle":
 { Args: { "p": Json,"p_id": string }; Returns: string
                            },
@@ -1609,6 +1635,9 @@ isOneToOne: false
                            },
 "admin_set_staff_role":
 { Args: { "p_is_active": boolean,"p_role_key": string,"p_user_id": string }; Returns: undefined
+                           },
+"admin_set_staff_team":
+{ Args: { "p_team_id": number,"p_user_id": string }; Returns: undefined
                            },
 "admin_set_telegram_feed":
 { Args: { "p_admin": boolean,"p_notifications": boolean,"p_order_progress"?: boolean,"p_printing_requests"?: boolean,"p_security": boolean }; Returns: undefined

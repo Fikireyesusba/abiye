@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { UserIdLink } from "@/components/admin/user-id";
 import { memberIds } from "@/lib/admin/member-ids";
 import { Input } from "@/components/ui/input";
-import { deleteRole, inviteStaff, removeStaff, resetStaffMfa, resetStaffPassword, saveRole, setMemberPermissions, updateStaff, updateStaffDetails } from "@/lib/admin/staff-actions";
+import { deleteRole, deleteTeam, inviteStaff, removeStaff, resetStaffMfa, resetStaffPassword, saveRole, saveTeam, setMemberPermissions, setStaffTeam, updateStaff, updateStaffDetails } from "@/lib/admin/staff-actions";
 import { maxBirthDate, personSummary } from "@/lib/age";
 import { requirePermission } from "@/lib/auth/guards";
 import { formatDateTime } from "@/lib/datetime";
@@ -51,7 +51,12 @@ export default async function StaffPage({ searchParams }: PageProps<"/admin/staf
       ))}
     </div>
   );
-  const { data: profiles } = await supabase.from("profiles").select("id, full_name, phone, date_of_birth, sex, is_active, created_at, removed_at, role:admin_roles(key)").order("created_at");
+  const [{ data: profiles }, { data: teamRows }] = await Promise.all([
+    supabase.from("profiles").select("id, full_name, phone, date_of_birth, sex, is_active, created_at, removed_at, team_id, role:admin_roles(key)").order("created_at"),
+    supabase.from("staff_teams").select("id, key, name, description, is_builtin, sort_order").order("sort_order").order("name"),
+  ]);
+  const teams = teamRows ?? [];
+  const teamName = new Map(teams.map((t) => [t.id, t.name]));
   const current = (profiles ?? []).filter((p) => !p.removed_at);
   const removed = (profiles ?? []).filter((p) => p.removed_at);
   // Emails live in auth.users; read them server-side only, after the permission check above.
@@ -70,6 +75,7 @@ export default async function StaffPage({ searchParams }: PageProps<"/admin/staf
 
   const TABS = [
     { key: "team", label: "Team", count: current.length },
+    { key: "teams", label: "Teams", count: teams.length },
     { key: "details", label: "Personal details" },
     { key: "add", label: "Add staff member" },
     { key: "roles", label: "Permission sets", count: ROLES.length },
@@ -83,7 +89,7 @@ export default async function StaffPage({ searchParams }: PageProps<"/admin/staf
       <PageHeader title="Staff" description="Who can sign in to this dashboard and what they can do." />
       <SubTabs base="/admin/staff" tabs={TABS} active={tab} />
       {tab === "team" && (
-        <Table scroll head={["User ID", "Role", "Access", "Password", "Two-step login", "Delete"]}>
+        <Table scroll head={["User ID", "Team", "Role", "Access", "Password", "Two-step login", "Delete"]}>
           {current.map((p) => {
             const self = p.id === ctx.userId;
             const roleKey = (p.role as unknown as { key: string } | null)?.key ?? "staff";
@@ -91,6 +97,14 @@ export default async function StaffPage({ searchParams }: PageProps<"/admin/staf
               <tr key={p.id}>
                 <Td><UserIdLink id={memberId.get(p.id)} />{self && <Badge variant="secondary" className="ml-2">you</Badge>}
                   <Link href={`/admin/staff/${p.id}`} className="mt-1 block text-xs text-primary underline" data-testid="hr-link">HR details</Link></Td>
+                <Td>
+                  <ActionForm action={setStaffTeam} hidden={{ userId: p.id }} submitLabel="Save" size="sm" variant="outline" className="flex flex-wrap gap-2 space-y-0">
+                    <select name="teamId" defaultValue={p.team_id ?? ""} className={`${fieldClass} h-8 w-auto`} aria-label={`Team for ${p.full_name}`} data-testid="team-select">
+                      <option value="">No team</option>
+                      {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                    </select>
+                  </ActionForm>
+                </Td>
                 <Td>
                   {self ? ROLES.find((r) => r.key === roleKey)?.label : (
                     <ActionForm action={updateStaff} hidden={{ userId: p.id, active: String(p.is_active) }} submitLabel="Save" size="sm" variant="outline" className="flex flex-wrap gap-2 space-y-0">
@@ -133,6 +147,57 @@ export default async function StaffPage({ searchParams }: PageProps<"/admin/staf
             );
           })}
         </Table>
+      )}
+      {tab === "teams" && (
+        <div className="space-y-4" data-testid="teams">
+          <p className="text-sm text-muted-foreground">Teams organise people (who works where). What someone can do still comes from their permission set. New staff join a team by their permission set (courier → Courier, shop staff → Shops, Engineering → Engineering, others → Operations); move them under Team.</p>
+          <div className="grid gap-4 lg:grid-cols-2">
+            {[...teams.map((t) => ({ ...t, members: current.filter((p) => p.team_id === t.id) })),
+              ...(current.some((p) => !p.team_id || !teamName.has(p.team_id)) ? [{ id: 0, key: null, name: "No team", description: "Staff not in a team yet.", is_builtin: true, sort_order: 999,
+                members: current.filter((p) => !p.team_id || !teamName.has(p.team_id)) }] : [])].map((t) => (
+              <Panel key={t.id} title={`${t.name} · ${t.members.length}`} className="min-w-0">
+                <div data-team={t.name}>
+                  {t.description && <p className="mb-3 text-xs text-muted-foreground">{t.description}</p>}
+                  <ul className="mb-3 max-h-72 divide-y overflow-y-auto rounded-md border" data-testid="team-members">
+                    {t.members.length === 0 && <li className="p-3 text-sm text-muted-foreground">Nobody yet.</li>}
+                    {t.members.map((p) => {
+                      const roleKey = (p.role as unknown as { key: string } | null)?.key ?? "staff";
+                      return (
+                        <li key={p.id} className="flex flex-wrap items-center gap-2 p-2 text-sm">
+                          <span className="min-w-0 flex-1 truncate font-medium">{p.full_name}</span>
+                          <UserIdLink id={memberId.get(p.id)} />
+                          <Badge variant="outline">{ROLES.find((r) => r.key === roleKey)?.label ?? roleKey}</Badge>
+                          {!p.is_active && <Badge variant="secondary">Deactivated</Badge>}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  {t.id !== 0 && (
+                    <details className="text-sm">
+                      <summary className="cursor-pointer text-primary">Rename / describe{t.is_builtin ? "" : " / remove"}</summary>
+                      <div className="mt-2 space-y-3">
+                        <ActionForm action={saveTeam} hidden={{ id: String(t.id) }} submitLabel="Save team" size="sm" className="space-y-2">
+                          <input name="name" required minLength={2} maxLength={60} defaultValue={t.name} className={fieldClass} aria-label="Team name" />
+                          <input name="description" maxLength={300} defaultValue={t.description ?? ""} placeholder="What this team does (optional)" className={fieldClass} aria-label="Description" />
+                        </ActionForm>
+                        {!t.is_builtin && (
+                          <ActionForm action={deleteTeam} hidden={{ id: String(t.id) }} submitLabel="Remove team" size="sm" variant="destructive"
+                            confirm={`Remove the team “${t.name}”? Its ${t.members.length} member(s) keep their access and are listed under “No team”.`} />
+                        )}
+                      </div>
+                    </details>
+                  )}
+                </div>
+              </Panel>
+            ))}
+          </div>
+          <Panel title="Add a team" className="max-w-xl">
+            <ActionForm action={saveTeam} hidden={{ id: "" }} submitLabel="Add team" resetOnSuccess className="space-y-2">
+              <input name="name" required minLength={2} maxLength={60} placeholder="e.g. Customer service" className={fieldClass} aria-label="New team name" data-testid="new-team-name" />
+              <input name="description" maxLength={300} placeholder="What this team does (optional)" className={fieldClass} aria-label="New team description" />
+            </ActionForm>
+          </Panel>
+        </div>
       )}
       {tab === "details" && (
         <Frame search="Search staff…" className="space-y-3 bg-transparent p-0">

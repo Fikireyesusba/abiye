@@ -185,3 +185,46 @@ export async function setMemberPermissions(_prev: ActionResult | null, fd: FormD
   revalidatePath("/admin/staff");
   return ok("Personal permissions saved — they apply on the person's next page.");
 }
+
+/** Teams (departments): add or rename. */
+export async function saveTeam(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  await requirePermission("staff.manage");
+  const parsed = z.object({
+    id: z.union([z.literal(""), z.coerce.number().int().positive()]),
+    name: z.string().trim().min(2, "Team name: 2–60 characters.").max(60),
+    description: z.string().trim().max(300),
+  }).safeParse({ id: fd.get("id") ?? "", name: fd.get("name") ?? "", description: fd.get("description") ?? "" });
+  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Check the form.");
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("admin_save_team", {
+    p_id: parsed.data.id === "" ? null : parsed.data.id, p_name: parsed.data.name, p_description: parsed.data.description || null,
+  } as never);
+  if (error) return /name taken/.test(error.details ?? error.message) ? fail("Another team already has that name.") : dbError(error);
+  revalidatePath("/admin/staff");
+  return ok(parsed.data.id === "" ? "Team added." : "Team saved.");
+}
+
+/** Remove a team you added (its people keep their access, without a team). */
+export async function deleteTeam(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  await requirePermission("staff.manage");
+  const id = z.coerce.number().int().positive().safeParse(fd.get("id"));
+  if (!id.success) return fail("Invalid request.");
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("admin_delete_team", { p_id: id.data });
+  if (error) return /built-in/.test(error.details ?? error.message) ? fail("Built-in teams can be renamed but not removed.") : dbError(error);
+  revalidatePath("/admin/staff");
+  return ok("Team removed.");
+}
+
+/** Move a staff member to another team. */
+export async function setStaffTeam(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  await requirePermission("staff.manage");
+  const parsed = z.object({ userId: z.guid(), teamId: z.union([z.literal(""), z.coerce.number().int().positive()]) })
+    .safeParse({ userId: fd.get("userId"), teamId: fd.get("teamId") ?? "" });
+  if (!parsed.success) return fail("Invalid request.");
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("admin_set_staff_team", { p_user_id: parsed.data.userId, p_team_id: parsed.data.teamId === "" ? null : parsed.data.teamId } as never);
+  if (error) return dbError(error);
+  revalidatePath("/admin/staff");
+  return ok("Team updated.");
+}

@@ -5,6 +5,13 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Staff teams / departments (requested 2026-12-08)
+
+- Migration **0090** `20261208000090_staff_teams.sql`: table `staff_teams` (built-in Engineering, Operations, Courier, Shops; RLS read for admins, writes via functions), `profiles.team_id`; existing staff filed by permission set (courier → Courier, partner → Shops, engineering → Engineering, others → Operations), same default for new staff (trigger `profiles_default_team`); `admin_save_team`, `admin_delete_team` (not built-in; members keep access, no team), `admin_set_staff_team` (staff.manage, audited).
+- App: Staff → **Teams** tab (each team with its people, permission set and status; rename / describe / remove; add a team) and a **Team** column in the Team list (Edit → Save). Actions `saveTeam`, `deleteTeam`, `setStaffTeam`; Activity labels.
+- Tests: db `99zzzu_staff_teams_test.sql` (11); e2e `staff-teams.smoke.cjs` (7); staff-related suites re-run.
+- ⏳ Owner: run 0090.
+
 ## Phone accounts (SMS later) + no order / payment emails (requested 2026-12-04)
 
 - Owner's choices: stop order & payment emails for everyone; phone sign-up now with approval required; phone users who forget the password get a temporary password from staff; email sign-ups stay Gmail-only.
