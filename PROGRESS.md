@@ -5,6 +5,13 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Screen lock with PIN, 3 h admin sign-out, idle → off duty (requested 2026-12-09)
+
+- Migration **0095** `20261209000095_screen_lock_idle_duty.sql`: `profiles.last_active_at`, `profiles.screen_locked_session` (lock belongs to the current sign-in); `private.staff_lock_pins` (bcrypt PIN, failed attempts; RLS on, no API access); `private.screen_locked()`; `private.require_permission` refuses everything while locked (`screen_locked`); `my_admin_context` adds `locked`, `has_lock_pin`; `staff_set_lock_pin` (4–6 digits, not 1111 / 1234-style → `weak_pin`), `staff_lock_screen` (`pin_not_set`), `staff_unlock_screen` (5 wrong → off duty + app signs out); `staff_heartbeat` (portal activity, every ~4 min) + `private.expire_idle_duty()` (on duty, no activity 3 h → off duty, audited `duty_off_idle`); `pick_on_duty_staff` skips idle staff.
+- App: `IDLE_MINUTES.admin` = 180 (3 h); header lock button (`lockScreen`); `/admin/locked` (PIN, passive idle timer, sign out); `requireAdmin` redirects to it while locked; My account → Screen lock PIN; login message for `reason=locked`; Duty board runs the idle check first; Activity labels.
+- Tests: db `99zzzy_screen_lock_idle_duty_test.sql` (21); e2e `screen-lock.smoke.cjs` (13); `idle-signout` updated to 3 h.
+- ⏳ Owner: run 0095 (after 0094). Each employee sets a PIN in My account.
+
 ## Duty board, courier phone alerts, 48 h agent sign-out (requested 2026-12-08)
 
 - Migration **0094** `20261209000094_duty_board_courier_push.sql`: permission `staff.duty_manage` (Super Admin by default; give it by hand to managers / engineers in Permission sets or per person); `admin_duty_board()` (employees + couriers, on duty since, open work, cities; partner-shop staff excluded); `admin_set_duty(user, on)` (couriers via `courier_profiles`, staff via `profiles` + picks up waiting work; audited `duty_on_by_manager` / `duty_off_by_manager`); `claim_push_device` also accepts couriers / partner staff; trigger `courier_notifications_push` → outbox push `courier_alert` for every new delivery / ready-for-pickup notification.

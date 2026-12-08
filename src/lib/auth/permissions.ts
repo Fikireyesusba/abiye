@@ -60,6 +60,10 @@ export interface AdminContext {
   /** Display name of the person's permission set (e.g. "Manager", "Cashier"). */
   roleName: string;
   permissions: ReadonlySet<Permission>;
+  /** This sign-in's screen is locked (unlock with the PIN at /admin/locked). */
+  locked: boolean;
+  /** A screen-lock PIN is set (My account). */
+  hasLockPin: boolean;
 }
 
 export function hasPermission(ctx: AdminContext | null, permission: Permission): boolean {
@@ -85,6 +89,8 @@ export function parseAdminContext(raw: unknown): AdminContext | null {
     role: r.role,
     roleName: typeof r.role_name === "string" && r.role_name ? r.role_name : r.role.replaceAll("_", " "),
     permissions: new Set(perms),
+    locked: r.locked === true,
+    hasLockPin: r.has_lock_pin === true,
   };
 }
 

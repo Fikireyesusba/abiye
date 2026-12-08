@@ -21,6 +21,9 @@ export function dbError(error: { code?: string; message?: string; details?: stri
 
 const ADMIN_MESSAGES: Record<string, string> = {
   forbidden: "You do not have permission to do that.",
+  weak_pin: "Use 4–6 digits that are not all the same or in a row (like 1234).",
+  pin_not_set: "Set a screen-lock PIN in My account first.",
+  screen_locked: "Your screen is locked. Unlock it with your PIN first.",
   not_found: "Not found (or not visible to your role).",
   invalid_transition: "That status change is not allowed from the current status.",
   note_required: "Please enter a reason.",

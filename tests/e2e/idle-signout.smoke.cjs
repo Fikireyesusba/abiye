@@ -1,5 +1,5 @@
 /**
- * Inactivity sign-out: admin after 8 minutes, customers after 20 (server check + browser timer).
+ * Inactivity sign-out: admin after 3 hours, customers after 20 (server check + browser timer).
  * Time is simulated by back-dating the last-activity cookie.
  *   NODE_PATH=$(npm root -g):$(pwd)/node_modules node --env-file=.env.local tests/e2e/idle-signout.smoke.cjs
  */
@@ -26,19 +26,19 @@ const backdate = async (page, minutes) => {
   execSync(`psql -q "${DB}" -c "delete from rate_limits"`);
   const b = await chromium.launch();
   try {
-    // ---- admin: 7 minutes idle → still signed in; 9 minutes → signed out
+    // ---- admin: 2 h 50 min idle → still signed in; 3 h 1 min → signed out
     const actx = await b.newContext();
     const a = await actx.newPage();
     await adminLogin(a, B, OWNER.email, OWNER.password);
     const active = (await actx.cookies()).find((c) => c.name === "abiye_active");
     check(!!active && !active.httpOnly && (await actx.cookies()).some((c) => c.name === "abiye_sid" && c.httpOnly), "activity is tracked for the signed-in admin");
-    await backdate(a, 7);
+    await backdate(a, 170);
     await a.goto(`${B}/admin/orders`);
-    check(new URL(a.url()).pathname === "/admin/orders", "7 minutes idle: still signed in");
-    await backdate(a, 9);
+    check(new URL(a.url()).pathname === "/admin/orders", "2 h 50 min idle: still signed in");
+    await backdate(a, 181);
     await a.goto(`${B}/admin/orders`);
-    check(new URL(a.url()).pathname === "/admin/login" && new URL(a.url()).searchParams.get("reason") === "idle", "9 minutes idle: signed out (server)");
-    check((await a.locator("main").innerText()).includes("signed out after 8 minutes of inactivity"), "admin sees why");
+    check(new URL(a.url()).pathname === "/admin/login" && new URL(a.url()).searchParams.get("reason") === "idle", "3 h 1 min idle: signed out (server)");
+    check((await a.locator("main").innerText()).includes("signed out after 3 hours of inactivity"), "admin sees why");
     await a.goto(`${B}/admin`);
     check(new URL(a.url()).pathname === "/admin/login", "the old session no longer works");
 
@@ -46,13 +46,13 @@ const backdate = async (page, minutes) => {
     const t = await (await b.newContext()).newPage();
     await adminLogin(t, B, OWNER.email, OWNER.password);
     await t.goto(`${B}/admin/orders`);
-    await backdate(t, 8.1);
+    await backdate(t, 180.1);
     await t.waitForURL(/\/admin\/login\?reason=idle/, { timeout: 20000 });
-    check(true, "open admin tab signs itself out after 8 minutes without activity");
+    check(true, "open admin tab signs itself out after 3 hours without activity");
 
     // ---- a new sign-in is not affected by an old activity time
     const n = await (await b.newContext()).newPage();
-    await n.context().addCookies([{ name: "abiye_active", value: String(Date.now() - 60 * 60_000), url: B }, { name: "abiye_sid", value: "old-session", url: B }]);
+    await n.context().addCookies([{ name: "abiye_active", value: String(Date.now() - 6 * 60 * 60_000), url: B }, { name: "abiye_sid", value: "old-session", url: B }]);
     await adminLogin(n, B, OWNER.email, OWNER.password);
     await n.goto(`${B}/admin/orders`);
     check(new URL(n.url()).pathname === "/admin/orders", "fresh sign-in starts a new inactivity count");
@@ -89,7 +89,7 @@ const backdate = async (page, minutes) => {
     const w = await (await b.newContext()).newPage();
     await adminLogin(w, B, OWNER.email, OWNER.password);
     await w.goto(`${B}/admin/orders`);
-    await backdate(w, 7.2);
+    await backdate(w, 179.2);
     await w.waitForSelector("[data-sonner-toast]:has-text('signed out in 1 minute')", { timeout: 20000 });
     await w.click("[data-sonner-toast] button:has-text('Stay signed in')");
     await w.waitForTimeout(6000);

@@ -51,6 +51,8 @@ export async function requireAdmin(): Promise<AdminContext> {
     const { data } = await supabase.auth.getClaims();
     redirect(data?.claims?.sub ? "/admin/mfa" : "/admin/login");
   }
+  // Screen locked (stepped away): nothing is shown or done until the PIN is entered.
+  if (ctx.locked) redirect("/admin/locked");
   return ctx;
 }
 

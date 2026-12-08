@@ -14,6 +14,7 @@ export const metadata: Metadata = { title: "Duty board" };
 export default async function DutyBoardPage({ searchParams }: PageProps<"/admin/duty">) {
   await requirePermission("staff.duty_manage");
   const supabase = await createSupabaseServerClient();
+  await supabase.rpc("staff_heartbeat"); // also sets idle staff (3 hours without activity) off duty first
   const { data, error } = await supabase.rpc("admin_duty_board");
   if (isMissingDbFunction(error)) return <DatabaseUpdateNeeded title="Duty board" migration="20261209000094_duty_board_courier_push.sql" />;
   const rows = data ?? [];

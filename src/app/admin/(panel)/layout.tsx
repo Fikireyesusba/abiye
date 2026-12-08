@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { staffAppMetadata } from "@/lib/security/app-meta";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { LogOut, Search, UserCircle } from "lucide-react";
+import { Lock, LogOut, Search, UserCircle } from "lucide-react";
 import { AdminMobileNav, AdminSidebar, type NavItem } from "@/components/admin/admin-nav";
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
@@ -15,6 +15,7 @@ import { getAdminBadges } from "@/lib/admin/badges";
 import { AdminBadgesProvider, PendingPaymentsLink } from "@/components/admin/admin-badges";
 import { IdleSignOut } from "@/components/security/idle-sign-out";
 import { IDLE_MINUTES } from "@/lib/security/idle";
+import { lockScreen } from "@/lib/admin/screen-lock-actions";
 import { DutyToggle } from "@/components/admin/duty-toggle";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -75,6 +76,11 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
                 <span className="block text-xs text-muted-foreground">{ctx.roleName}</span>
               </span>
             </Link>
+            <form action={lockScreen}>
+              <Button type="submit" variant="ghost" size="icon" aria-label="Lock screen" title="Lock screen (your duty status stays the same)" data-testid="lock-screen">
+                <Lock className="size-4" />
+              </Button>
+            </form>
             <form action={signOut}>
               <Button type="submit" variant="ghost" size="icon" aria-label="Sign out">
                 <LogOut className="size-4" />
@@ -85,7 +91,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
         <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 print:max-w-none print:p-0">{children}</main>
       </div>
       <Toaster />
-      <IdleSignOut minutes={IDLE_MINUTES.admin} kind="admin" warning={{ text: "You will be signed out in 1 minute because of inactivity.", stay: "Stay signed in" }} />
+      <IdleSignOut minutes={IDLE_MINUTES.admin} kind="admin" heartbeat warning={{ text: "You will be signed out in 1 minute because of inactivity.", stay: "Stay signed in" }} />
     </div>
     </AdminBadgesProvider>
   );

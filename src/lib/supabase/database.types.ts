@@ -951,14 +951,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "created_at": string,"created_by": string | null,"date_of_birth": string | null,"full_name": string,"id": string,"is_active": boolean,"last_auto_assigned_at": string | null,"manager_id": string | null,"on_duty": boolean,"on_duty_since": string | null,"phone": string | null,"removed_at": string | null,"removed_by": string | null,"role_id": number,"sex": string | null,"team_id": number | null,"updated_at": string
+                    "created_at": string,"created_by": string | null,"date_of_birth": string | null,"full_name": string,"id": string,"is_active": boolean,"last_active_at": string | null,"last_auto_assigned_at": string | null,"manager_id": string | null,"on_duty": boolean,"on_duty_since": string | null,"phone": string | null,"removed_at": string | null,"removed_by": string | null,"role_id": number,"screen_locked_session": string | null,"sex": string | null,"team_id": number | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by"?: string | null,"date_of_birth"?: string | null,"full_name": string,"id": string,"is_active"?: boolean,"last_auto_assigned_at"?: string | null,"manager_id"?: string | null,"on_duty"?: boolean,"on_duty_since"?: string | null,"phone"?: string | null,"removed_at"?: string | null,"removed_by"?: string | null,"role_id": number,"sex"?: string | null,"team_id"?: number | null,"updated_at"?: string
+                    "created_at"?: string,"created_by"?: string | null,"date_of_birth"?: string | null,"full_name": string,"id": string,"is_active"?: boolean,"last_active_at"?: string | null,"last_auto_assigned_at"?: string | null,"manager_id"?: string | null,"on_duty"?: boolean,"on_duty_since"?: string | null,"phone"?: string | null,"removed_at"?: string | null,"removed_by"?: string | null,"role_id": number,"screen_locked_session"?: string | null,"sex"?: string | null,"team_id"?: number | null,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string | null,"date_of_birth"?: string | null,"full_name"?: string,"id"?: string,"is_active"?: boolean,"last_auto_assigned_at"?: string | null,"manager_id"?: string | null,"on_duty"?: boolean,"on_duty_since"?: string | null,"phone"?: string | null,"removed_at"?: string | null,"removed_by"?: string | null,"role_id"?: number,"sex"?: string | null,"team_id"?: number | null,"updated_at"?: string
+                    "created_at"?: string,"created_by"?: string | null,"date_of_birth"?: string | null,"full_name"?: string,"id"?: string,"is_active"?: boolean,"last_active_at"?: string | null,"last_auto_assigned_at"?: string | null,"manager_id"?: string | null,"on_duty"?: boolean,"on_duty_since"?: string | null,"phone"?: string | null,"removed_at"?: string | null,"removed_by"?: string | null,"role_id"?: number,"screen_locked_session"?: string | null,"sex"?: string | null,"team_id"?: number | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -2108,14 +2108,26 @@ isOneToOne: false
 "staff_create_ticket":
 { Args: { "p": Json }; Returns: string
                            },
+"staff_heartbeat":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"staff_lock_screen":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "staff_set_duty":
 { Args: { "p_on": boolean }; Returns: Json
+                           },
+"staff_set_lock_pin":
+{ Args: { "p_pin": string }; Returns: undefined
                            },
 "staff_ticket_reply":
 { Args: { "p_body": string,"p_ticket": string }; Returns: undefined
                            },
 "staff_ticket_seen":
 { Args: { "p_ticket": string }; Returns: undefined
+                           },
+"staff_unlock_screen":
+{ Args: { "p_pin": string }; Returns: Json
                            },
 "storage_orphans":
 { Args: { "p_limit"?: number,"p_min_age"?: string }; Returns: {

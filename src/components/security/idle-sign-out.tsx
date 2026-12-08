@@ -1,7 +1,7 @@
 "use client";
 import { useEffect } from "react";
 import { toast } from "sonner";
-import { idleSignOut } from "@/lib/security/idle-actions";
+import { idleSignOut, staffHeartbeat } from "@/lib/security/idle-actions";
 import { ACTIVE_COOKIE } from "@/lib/security/idle";
 
 const readActive = () => {
@@ -16,14 +16,19 @@ const writeActive = (t: number) => {
  * Signs the user out after `minutes` without activity (clicks, taps, typing, scrolling), across all tabs
  * (the last-activity time lives in a cookie). Warns one minute before. Runs only while signed in
  * (the server sets the activity cookie for signed-in sessions).
+ * `heartbeat`: also tell the server about activity every few minutes (staff on duty stay on duty).
+ * `passive`: only count down, input here is NOT activity (the locked screen).
  */
-export function IdleSignOut({ minutes, kind, warning }: { minutes: number; kind: "admin" | "customer"; warning: { text: string; stay: string } }) {
+export function IdleSignOut({ minutes, kind, warning, heartbeat = false, passive = false }: {
+  minutes: number; kind: "admin" | "customer"; warning: { text: string; stay: string }; heartbeat?: boolean; passive?: boolean;
+}) {
   useEffect(() => {
     if (readActive() === null) return; // not signed in
     const limit = minutes * 60_000;
     let lastWrite = 0;
     let warned = false;
     let leaving = false;
+    let lastBeat = 0;
     const signOutNow = async () => {
       if (leaving) return;
       leaving = true;
@@ -44,12 +49,13 @@ export function IdleSignOut({ minutes, kind, warning }: { minutes: number; kind:
       if (expired()) { void signOutNow(); return; }
       const now = Date.now();
       if (now - lastWrite > 15_000) { writeActive(now); lastWrite = now; }
+      if (heartbeat && now - lastBeat > 4 * 60_000) { lastBeat = now; void staffHeartbeat().catch(() => {}); }
       if (warned) { warned = false; toast.dismiss("idle-warning"); }
     };
     if (expired()) { void signOutNow(); return; }
-    touch();
+    if (!passive) touch();
     // Only real input counts (a programmatic "scroll" event must not keep a session alive).
-    const events = ["pointerdown", "keydown", "touchstart", "mousemove", "wheel"] as const;
+    const events = passive ? ([] as const) : (["pointerdown", "keydown", "touchstart", "mousemove", "wheel"] as const);
     events.forEach((e) => window.addEventListener(e, touch, { passive: true }));
     // Phones pause timers in the background: check as soon as the app is shown again.
     const onShow = () => { if (document.visibilityState === "visible" && expired()) void signOutNow(); };
@@ -64,7 +70,7 @@ export function IdleSignOut({ minutes, kind, warning }: { minutes: number; kind:
         void signOutNow();
       } else if (idle >= limit - 60_000 && !warned) {
         warned = true;
-        toast.warning(warning.text, { id: "idle-warning", duration: 60_000, action: { label: warning.stay, onClick: () => { lastWrite = 0; touch(); } } });
+        toast.warning(warning.text, { id: "idle-warning", duration: 60_000, action: passive ? undefined : { label: warning.stay, onClick: () => { lastWrite = 0; touch(); } } });
       }
     }, 5_000);
     return () => {
@@ -74,6 +80,6 @@ export function IdleSignOut({ minutes, kind, warning }: { minutes: number; kind:
       window.removeEventListener("focus", onShow);
       window.clearInterval(tick);
     };
-  }, [minutes, kind, warning.text, warning.stay]);
+  }, [minutes, kind, warning.text, warning.stay, heartbeat, passive]);
   return null;
 }

@@ -13,3 +13,11 @@ export async function idleSignOut(): Promise<void> {
   jar.delete(ACTIVE_COOKIE);
   jar.delete(SESSION_COOKIE);
 }
+
+/** Admin portal activity (sent at most every few minutes while someone is working): keeps them on duty. */
+export async function staffHeartbeat(): Promise<void> {
+  const { requireAdmin } = await import("@/lib/auth/guards");
+  await requireAdmin();
+  const supabase = await createSupabaseServerClient();
+  await supabase.rpc("staff_heartbeat").then(() => undefined, () => undefined);
+}

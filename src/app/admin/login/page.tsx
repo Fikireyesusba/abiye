@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { staffAppMetadata } from "@/lib/security/app-meta";
 import { redirect } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
-import { IDLE_MINUTES } from "@/lib/security/idle";
+import { IDLE_MINUTES, idleLabel } from "@/lib/security/idle";
 import { getAdminContext } from "@/lib/auth/guards";
 import { safeAdminRedirect } from "@/lib/auth/safe-redirect";
 import { LoginForm } from "./login-form";
@@ -27,7 +27,8 @@ export default async function AdminLoginPage({ searchParams }: PageProps<"/admin
         </div>
         {sp.reason === "elsewhere" && <p className="mb-4 rounded-md bg-muted p-3 text-sm" role="status">You were signed out because this account signed in on another device or browser. Only one device can be signed in at a time.</p>}
         {sp.reason === "address" && <p className="mb-4 rounded-md bg-muted p-3 text-sm" role="status">This account signs in at a different address. Please use the sign-in address you were given.</p>}
-        {sp.reason === "idle" && <p className="mb-4 rounded-md bg-muted p-3 text-sm" role="status">For security you were signed out after {IDLE_MINUTES.admin} minutes of inactivity. Please sign in again.</p>}
+        {sp.reason === "idle" && <p className="mb-4 rounded-md bg-muted p-3 text-sm" role="status">For security you were signed out after {idleLabel(IDLE_MINUTES.admin)} of inactivity. Please sign in again.</p>}
+        {sp.reason === "locked" && <p className="mb-4 rounded-md bg-muted p-3 text-sm" role="status">You were signed out after 5 wrong PINs on the locked screen and set off duty. Please sign in again.</p>}
         <LoginForm next={next} />
         <p className="mt-4 text-center text-sm"><a href="/admin/password" className="text-primary underline underline-offset-2">Change password</a></p>
       </div>
