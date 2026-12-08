@@ -2,6 +2,8 @@
 \ir _helpers.sql
 select pg_temp.ok((select string_agg(name, ',' order by sort_order) from public.staff_teams where is_builtin) = 'Engineering,Operations,Courier,Shops', 'four built-in teams');
 select pg_temp.ok(not exists (select 1 from public.profiles where team_id is null), 'every staff member is in a team');
+select pg_temp.ok((select t.key from public.profiles p join public.staff_teams t on t.id = p.team_id where p.id = :super) = 'engineering',
+  '0091: Super Admins are in Engineering');
 update public.profiles set role_id = (select id from public.admin_roles where key = 'courier') where id = :staff2;
 insert into auth.users (id, email, email_confirmed_at) values ('77777777-0000-0000-0000-000000000001', 'newcourier@gmail.com', now());
 insert into public.profiles (id, full_name, role_id) values ('77777777-0000-0000-0000-000000000001', 'New Courier', (select id from public.admin_roles where key = 'courier'));

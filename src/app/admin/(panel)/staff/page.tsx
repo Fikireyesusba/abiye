@@ -150,7 +150,7 @@ export default async function StaffPage({ searchParams }: PageProps<"/admin/staf
       )}
       {tab === "teams" && (
         <div className="space-y-4" data-testid="teams">
-          <p className="text-sm text-muted-foreground">Teams organise people (who works where). What someone can do still comes from their permission set. New staff join a team by their permission set (courier → Courier, shop staff → Shops, Engineering → Engineering, others → Operations); move them under Team.</p>
+          <p className="text-sm text-muted-foreground">Teams organise people (who works where). What someone can do still comes from their permission set. New staff join a team by their permission set (courier → Courier, shop staff → Shops, Engineering and Super Admins → Engineering, others → Operations); move them under Team.</p>
           <div className="grid gap-4 lg:grid-cols-2">
             {[...teams.map((t) => ({ ...t, members: current.filter((p) => p.team_id === t.id) })),
               ...(current.some((p) => !p.team_id || !teamName.has(p.team_id)) ? [{ id: 0, key: null, name: "No team", description: "Staff not in a team yet.", is_builtin: true, sort_order: 999,

@@ -10,7 +10,8 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Migration **0090** `20261208000090_staff_teams.sql`: table `staff_teams` (built-in Engineering, Operations, Courier, Shops; RLS read for admins, writes via functions), `profiles.team_id`; existing staff filed by permission set (courier → Courier, partner → Shops, engineering → Engineering, others → Operations), same default for new staff (trigger `profiles_default_team`); `admin_save_team`, `admin_delete_team` (not built-in; members keep access, no team), `admin_set_staff_team` (staff.manage, audited).
 - App: Staff → **Teams** tab (each team with its people, permission set and status; rename / describe / remove; add a team) and a **Team** column in the Team list (Edit → Save). Actions `saveTeam`, `deleteTeam`, `setStaffTeam`; Activity labels.
 - Tests: db `99zzzu_staff_teams_test.sql` (11); e2e `staff-teams.smoke.cjs` (7); staff-related suites re-run.
-- ⏳ Owner: run 0090.
+- Migration **0091** `20261208000091_super_admin_engineering.sql` (owner's request): Super Admins default to Engineering; existing Super Admins still in Operations moved there.
+- ⏳ Owner: run 0090 and 0091.
 
 ## Phone accounts (SMS later) + no order / payment emails (requested 2026-12-04)
 
