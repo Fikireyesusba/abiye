@@ -51,4 +51,8 @@ update public.profiles set on_duty = true, on_duty_since = now() - interval '5 h
 select private.expire_idle_duty();
 select pg_temp.ok((select on_duty from public.profiles where id = :staff), 'active in the last 3 hours → stays on duty');
 select pg_temp.ok((select count(*) from public.audit_logs where action in ('screen_pin_set', 'screen_locked', 'screen_unlocked', 'screen_unlock_failed')) = 5, 'lock events in the Activity log');
+select pg_temp.login(:staff);
+select pg_temp.throws($$select * from public.staff_account_emails()$$, '%permission denied%', 'staff emails: server only');
+reset role;
+select pg_temp.ok((select count(*) from public.staff_account_emails() where id = :staff) = 1, 'staff emails for the Staff page');
 rollback;

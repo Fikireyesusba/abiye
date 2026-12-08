@@ -241,3 +241,17 @@ end;
 $$;
 revoke all on function public.staff_unlock_screen(text) from public, anon;
 grant execute on function public.staff_unlock_screen(text) to authenticated;
+
+-- Staff page: sign-in emails of staff accounts only (server, after the permission check).
+-- (Listing every sign-in account missed staff once there were more than 1000 accounts.)
+create or replace function public.staff_account_emails()
+returns table (id uuid, email text)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select p.id, u.email::text from public.profiles p join auth.users u on u.id = p.id
+$$;
+revoke all on function public.staff_account_emails() from public, anon, authenticated;
+grant execute on function public.staff_account_emails() to service_role;

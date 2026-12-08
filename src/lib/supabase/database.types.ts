@@ -2105,6 +2105,11 @@ isOneToOne: false
 "signup_identity_check":
 { Args: { "p_email": string,"p_phone": string }; Returns: string
                            },
+"staff_account_emails":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "email": string,"id": string
+            }[]
+                           },
 "staff_create_ticket":
 { Args: { "p": Json }; Returns: string
                            },

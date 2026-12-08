@@ -51,8 +51,19 @@ export default async function StaffPage({ searchParams }: PageProps<"/admin/staf
       ))}
     </div>
   );
-  const [{ data: profiles }, { data: teamRows }] = await Promise.all([
-    supabase.from("profiles").select("id, full_name, phone, date_of_birth, sex, is_active, created_at, removed_at, team_id, manager_id, on_duty, role:admin_roles(key)").order("created_at"),
+  // All staff, 1000 per request (the API returns at most 1000 rows at a time).
+  const loadProfiles = async () => {
+    const all = [];
+    for (let from = 0; ; from += 1000) {
+      const { data } = await supabase.from("profiles")
+        .select("id, full_name, phone, date_of_birth, sex, is_active, created_at, removed_at, team_id, manager_id, on_duty, role:admin_roles(key)")
+        .order("created_at").order("id").range(from, from + 999);
+      all.push(...(data ?? []));
+      if ((data ?? []).length < 1000) return all;
+    }
+  };
+  const [profiles, { data: teamRows }] = await Promise.all([
+    loadProfiles(),
     supabase.from("staff_teams").select("id, key, name, description, is_builtin, sort_order").order("sort_order").order("name"),
   ]);
   const teams = teamRows ?? [];
@@ -60,8 +71,9 @@ export default async function StaffPage({ searchParams }: PageProps<"/admin/staf
   const current = (profiles ?? []).filter((p) => !p.removed_at);
   const removed = (profiles ?? []).filter((p) => p.removed_at);
   // Emails live in auth.users; read them server-side only, after the permission check above.
-  const { data: users } = await getSupabaseAdmin().auth.admin.listUsers({ perPage: 1000 });
-  const email = new Map((users?.users ?? []).map((u) => [u.id, u.email ?? ""]));
+  // Only staff accounts are looked up (listing every account would miss staff once there are many customers).
+  const { data: emails } = await getSupabaseAdmin().rpc("staff_account_emails");
+  const email = new Map((emails ?? []).map((u) => [u.id, u.email ?? ""]));
   const memberId = await memberIds((profiles ?? []).map((p) => p.id));
   // Two-step login status per staff member (few accounts: one lookup each).
   // A few at a time: many parallel calls to the sign-in service fail (and would wrongly show "Not set up").
