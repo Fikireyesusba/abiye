@@ -15,6 +15,9 @@ const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }
 const results = [];
 const check = (ok, msg) => results.push(`${ok ? "ok  " : "FAIL"} - ${msg}`);
 const RUN = Date.now().toString(36);
+const midOf = (email) => sql(`select member_id from customer_accounts c join auth.users u on u.id = c.id where u.email = '${email}'`) || sql(`select coalesce(c.member_id::text, '') from auth.users u left join customer_accounts c on c.id = u.id where u.email = '${email}'`);
+/** Is this person a row of that team's table (not just an option in its "Add to this team" list)? */
+const inTeam = async (page, team, mid) => (await page.locator(`[data-team-group="${team}"] tbody tr`, { hasText: mid }).count()) > 0;
 const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text("${text}")`, { timeout: 20000 });
 
 (async () => {
@@ -28,25 +31,27 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     const o = await (await b.newContext({ viewport: { width: 1280, height: 1000 } })).newPage();
     o.on("dialog", (d) => d.accept());
     await adminLogin(o, B, OWNER.email, OWNER.password);
+    await o.goto(`${B}/admin/staff?tab=team`);
+    const mid = midOf(mail);
+    check(await o.locator("[data-team-group]").count() >= 4 && await inTeam(o, "Operations", mid) && !(await inTeam(o, "Courier", mid)) && !(await inTeam(o, "Engineering", mid)),
+      "Team tab: staff listed only under their own team");
     await o.goto(`${B}/admin/staff?tab=teams`);
-    const txt = await o.locator("[data-testid=teams]").innerText();
-    check(["Engineering", "Operations", "Courier", "Shops"].every((t) => txt.includes(t)) && txt.includes(`Team Person ${RUN}`), "Teams tab: the four teams with their people");
     const team = `Customer care ${RUN}`;
     await o.fill("[data-testid=new-team-name]", team);
     await o.click("button:has-text('Add team')");
     await toast(o, "Team added");
     const tid = sql(`select id from staff_teams where name = '${team}'`);
     check(!!tid, "a team is added");
-    // move the person (Team column; saved information is locked until Edit)
+    // add the person to the new team (from that team's section)
     await o.goto(`${B}/admin/staff?tab=team`);
-    const row = o.locator("tr", { has: o.locator(`[aria-label="Team for Team Person ${RUN}"]`) });
-    await row.locator("form:has([data-testid=team-select]) [data-testid=edit-unlock]").click();
-    await row.locator("[data-testid=team-select]").selectOption(tid);
-    await row.locator("form:has([data-testid=team-select]) button[type=submit]").click();
+    const sec = o.locator(`[data-team-group="${team}"]`);
+    await sec.locator("[data-testid=add-to-team]").selectOption(uid);
+    await sec.locator("button:has-text('Add to this team')").click();
     await toast(o, "Team updated");
-    check(sql(`select team_id from profiles where id = '${uid}'`) === tid, "staff member moved to the new team");
+    check(sql(`select team_id from profiles where id = '${uid}'`) === tid, "staff member added to the new team");
+    await o.goto(`${B}/admin/staff?tab=team`);
+    check(await inTeam(o, team, midOf(mail)) && !(await inTeam(o, "Operations", midOf(mail))), "now listed only under the new team");
     await o.goto(`${B}/admin/staff?tab=teams`);
-    check((await o.locator(`[data-team="${team}"]`).innerText()).includes(`Team Person ${RUN}`), "listed under the new team");
     // remove the team
     await o.locator(`[data-team="${team}"] summary`).click();
     await o.locator(`[data-team="${team}"] button:has-text('Remove team')`).click();

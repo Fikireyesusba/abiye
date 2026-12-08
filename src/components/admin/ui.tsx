@@ -81,11 +81,11 @@ export function Frame({ children, className, search }: { children: React.ReactNo
 }
 
 /** `scroll`: long lists stay in a box of fixed height that scrolls on its own, with the column titles kept visible. */
-export function Table({ head, children, empty, scroll, search = true }: { head: React.ReactNode[]; children: React.ReactNode; empty?: string; scroll?: boolean; search?: boolean }) {
+export function Table({ head, children, empty, scroll, search = true, height }: { head: React.ReactNode[]; children: React.ReactNode; empty?: string; scroll?: boolean; search?: boolean; /** Scroll box height (default 65vh). */ height?: string }) {
   const rows = Array.isArray(children) ? children.filter(Boolean) : children ? [children] : [];
   const table = (
     // Focusable so keyboard users can scroll wide tables on small screens.
-    <div className={cn("overflow-x-auto rounded-xl border bg-card focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none", scroll && "max-h-[65vh] overflow-y-auto overscroll-contain")} tabIndex={0}>
+    <div className={cn("overflow-x-auto rounded-xl border bg-card focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none", scroll && "overflow-y-auto overscroll-contain", scroll && (height ?? "max-h-[65vh]"))} tabIndex={0}>
       <table className="w-full min-w-[640px] text-sm">
         <thead className={cn("text-left text-xs tracking-wide text-muted-foreground uppercase", scroll ? "sticky top-0 z-10 bg-muted shadow-[0_1px_0_var(--border)]" : "bg-muted/60")}>
           <tr>{head.map((h, i) => <th key={i} scope="col" className="px-4 py-2.5 font-medium">{h}</th>)}</tr>

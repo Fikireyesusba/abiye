@@ -88,23 +88,14 @@ export default async function StaffPage({ searchParams }: PageProps<"/admin/staf
     <>
       <PageHeader title="Staff" description="Who can sign in to this dashboard and what they can do." />
       <SubTabs base="/admin/staff" tabs={TABS} active={tab} />
-      {tab === "team" && (
-        <Table scroll head={["User ID", "Team", "Role", "Access", "Password", "Two-step login", "Delete"]}>
-          {current.map((p) => {
+      {tab === "team" && (() => {
+        const staffRow = (p: (typeof current)[number]) => {
             const self = p.id === ctx.userId;
             const roleKey = (p.role as unknown as { key: string } | null)?.key ?? "staff";
             return (
               <tr key={p.id}>
                 <Td><UserIdLink id={memberId.get(p.id)} />{self && <Badge variant="secondary" className="ml-2">you</Badge>}
                   <Link href={`/admin/staff/${p.id}`} className="mt-1 block text-xs text-primary underline" data-testid="hr-link">HR details</Link></Td>
-                <Td>
-                  <ActionForm action={setStaffTeam} hidden={{ userId: p.id }} submitLabel="Save" size="sm" variant="outline" className="flex flex-wrap gap-2 space-y-0">
-                    <select name="teamId" defaultValue={p.team_id ?? ""} className={`${fieldClass} h-8 w-auto`} aria-label={`Team for ${p.full_name}`} data-testid="team-select">
-                      <option value="">No team</option>
-                      {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-                    </select>
-                  </ActionForm>
-                </Td>
                 <Td>
                   {self ? ROLES.find((r) => r.key === roleKey)?.label : (
                     <ActionForm action={updateStaff} hidden={{ userId: p.id, active: String(p.is_active) }} submitLabel="Save" size="sm" variant="outline" className="flex flex-wrap gap-2 space-y-0">
@@ -145,12 +136,39 @@ export default async function StaffPage({ searchParams }: PageProps<"/admin/staf
                 </Td>
               </tr>
             );
-          })}
-        </Table>
-      )}
+          };
+        const groups = [
+          ...teams.map((t) => ({ id: t.id, name: t.name, members: current.filter((p) => p.team_id === t.id) })),
+          { id: 0, name: "No team", members: current.filter((p) => !p.team_id || !teamName.has(p.team_id)) },
+        ].filter((g) => g.id !== 0 || g.members.length > 0);
+        return (
+          <div className="space-y-6" data-testid="team-groups">
+            <p className="text-sm text-muted-foreground">Staff are listed under their team. To move someone, use <strong>Add to this team</strong> under the team they should join. Name, describe or add teams under <Link href="/admin/staff?tab=teams" className="text-primary underline">Teams</Link>.</p>
+            {groups.map((g) => {
+              const others = current.filter((p) => p.team_id !== g.id && !(g.id === 0 && !p.team_id));
+              return (
+                <section key={g.id} data-team-group={g.name} className="space-y-2">
+                  <h2 className="flex items-center gap-2 text-base font-semibold">{g.name} <Badge variant="secondary">{g.members.length}</Badge></h2>
+                  <Table scroll height="max-h-[24rem]" head={["User ID", "Role", "Access", "Password", "Two-step login", "Delete"]} empty="Nobody in this team yet.">
+                    {g.members.map((p) => staffRow(p))}
+                  </Table>
+                  {g.id !== 0 && others.length > 0 && (
+                    <ActionForm action={setStaffTeam} hidden={{ teamId: String(g.id) }} submitLabel="Add to this team" size="sm" variant="outline" className="flex flex-wrap items-center gap-2 space-y-0">
+                      <select name="userId" required defaultValue="" className={`${fieldClass} h-8 w-auto max-w-xs`} aria-label={`Add someone to ${g.name}`} data-testid="add-to-team">
+                        <option value="" disabled>Add a staff member…</option>
+                        {others.map((p) => <option key={p.id} value={p.id}>{p.full_name} · {memberId.get(p.id) ?? ""} ({p.team_id ? teamName.get(p.team_id) ?? "no team" : "no team"})</option>)}
+                      </select>
+                    </ActionForm>
+                  )}
+                </section>
+              );
+            })}
+          </div>
+        );
+      })()}
       {tab === "teams" && (
         <div className="space-y-4" data-testid="teams">
-          <p className="text-sm text-muted-foreground">Teams organise people (who works where). What someone can do still comes from their permission set. New staff join a team by their permission set (courier → Courier, shop staff → Shops, Engineering and Super Admins → Engineering, others → Operations); move them under Team.</p>
+          <p className="text-sm text-muted-foreground">Teams organise people (who works where); the people are listed under <Link href="/admin/staff?tab=team" className="text-primary underline">Team</Link>. What someone can do still comes from their permission set. New staff join a team by their permission set (courier → Courier, shop staff → Shops, Engineering and Super Admins → Engineering, others → Operations).</p>
           <div className="grid gap-4 lg:grid-cols-2">
             {[...teams.map((t) => ({ ...t, members: current.filter((p) => p.team_id === t.id) })),
               ...(current.some((p) => !p.team_id || !teamName.has(p.team_id)) ? [{ id: 0, key: null, name: "No team", description: "Staff not in a team yet.", is_builtin: true, sort_order: 999,
@@ -158,20 +176,7 @@ export default async function StaffPage({ searchParams }: PageProps<"/admin/staf
               <Panel key={t.id} title={`${t.name} · ${t.members.length}`} className="min-w-0">
                 <div data-team={t.name}>
                   {t.description && <p className="mb-3 text-xs text-muted-foreground">{t.description}</p>}
-                  <ul className="mb-3 max-h-72 divide-y overflow-y-auto rounded-md border" data-testid="team-members">
-                    {t.members.length === 0 && <li className="p-3 text-sm text-muted-foreground">Nobody yet.</li>}
-                    {t.members.map((p) => {
-                      const roleKey = (p.role as unknown as { key: string } | null)?.key ?? "staff";
-                      return (
-                        <li key={p.id} className="flex flex-wrap items-center gap-2 p-2 text-sm">
-                          <span className="min-w-0 flex-1 truncate font-medium">{p.full_name}</span>
-                          <UserIdLink id={memberId.get(p.id)} />
-                          <Badge variant="outline">{ROLES.find((r) => r.key === roleKey)?.label ?? roleKey}</Badge>
-                          {!p.is_active && <Badge variant="secondary">Deactivated</Badge>}
-                        </li>
-                      );
-                    })}
-                  </ul>
+                  <p className="mb-3 text-sm"><Link href="/admin/staff?tab=team" className="text-primary underline">{t.members.length} staff member{t.members.length === 1 ? "" : "s"}</Link> — listed under Team.</p>
                   {t.id !== 0 && (
                     <details className="text-sm">
                       <summary className="cursor-pointer text-primary">Rename / describe{t.is_builtin ? "" : " / remove"}</summary>
