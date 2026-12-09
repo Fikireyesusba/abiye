@@ -283,7 +283,7 @@ Plan limits: the free plan has a monthly scan limit and scans files up to **3.5 
 
 ## 6d. Grafana monitoring (optional, migration 0077)
 
-Private metrics link `/api/metrics` for Grafana Cloud (totals and IDs only, protected by the token created in Admin → Notifications). Grafana sends all monitoring and security alerts (docs/GRAFANA.md).
+Private metrics link `/api/metrics` for Grafana Cloud (totals, IDs and alert details — time, User IDs, role, reason; never names or emails — protected by the token created in Admin → Notifications). Grafana sends all monitoring and security alerts (docs/GRAFANA.md).
 Step-by-step: **docs/GRAFANA.md**; dashboard to import: **docs/grafana/abiye-dashboard.json**.
 
 ## 7. Security headers

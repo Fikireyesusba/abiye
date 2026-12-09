@@ -5,6 +5,15 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Monitoring alerts with details (requested 2026-12-09)
+
+- Migration **0099** `20261209000099_alert_details.sql`: `private.alert_details()` — for each Grafana alert the latest 5 items with exact time, what happened, item (order / top-up / ticket number, SKU, plate, sign-in network fingerprint), the user it is about (User ID), who triggered it (User ID + role name) and the reason (sign-in failure reason from kind + metadata via `private.signin_reason`, admin change reason / note or "changed: fields", late-delivery kind, wrong PIN count + app, cancel reason, stock vs limit, expiry date …). `metrics_snapshot_for()` adds it as `alert_details`. Helpers `private.role_name`, `person_role`, `alert_item`, `audit_subject`. Never names, emails or phones.
+- Also in 0099: `private.audit_row_change` skips profile updates that only move `last_active_at` (the 0095 heartbeat was logged as "Staff member changed" and counted as a sensitive admin change by Grafana).
+- App: `/api/metrics` → `abiye_alert{…, details="09 Dec 14:03 · ET-10012 · … · user 459631 · by 361237 (Operations) · reason\n… and N more"}` (Warsaw time, ≤ 5 lines, ≤ 1000 chars, no markup / quotes). Empty until 0099 is run (IDs keep working).
+- Grafana: the 16 `abiye_alert` rules get a `details` annotation; new Telegram message template (start / fixed time in Warsaw time + Details block); docs/GRAFANA.md example lines per alert.
+- Tests: db `99zzzzb_alert_details_test.sql` (10), unit prometheus (+2), e2e metrics (13).
+- ⏳ Owner: run 0099; re-import `docs/grafana/abiye-alert-rules.yaml`; replace the Telegram contact point message with the new template (docs/GRAFANA.md 4a) and press Test.
+
 ## App users + Permissions sections (requested 2026-12-09)
 
 - New permission **`app_users.manage`** (migration **0098**): Super Admin only by default; give it to others (e.g. Engineering) under Permissions → Per person. It works ONLY on app users: `private.require_user_permission(target, permission)` lets a holder through when the target is a customer (no staff profile), a courier or a shop user — never internal staff. 0098 patches the existing one-person admin functions (customer details / access / temp password / delete prep / wallet adjust, staff details / HR / remove / two-step log, courier vehicle, shop link, sign-out, duty) from their installed definition to use that scoped check (fails loudly if a check moved); `admin_create_staff_profile` lets holders create couriers / shop users only.

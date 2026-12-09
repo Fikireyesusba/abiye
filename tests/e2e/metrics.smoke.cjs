@@ -42,8 +42,11 @@ const U = `${B}/api/metrics`;
     check(lines.filter((l) => !l.startsWith("abiye_alert{")).every((l) => /^abiye_[a-z0-9_]+(\{[a-z_]+="[A-Za-z0-9_-]+"\})? -?\d+(\.\d+)?$/.test(l)), "totals: numbers only");
     const alerts = lines.filter((l) => l.startsWith("abiye_alert{"));
     const soldOut = sql("select coalesce(string_agg(sku, ', ' order by sku), '') from (select sku from products where status = 'active' and track_inventory and stock_quantity <= 0 order by sku limit 10) x");
-    check(alerts.length >= 15 && alerts.every((l) => /ids="[A-Za-z0-9 ,_.+-]*",link="http[^"]+\/admin\/[^"]*"/.test(l)) && !text.includes("@"),
-      "each alert carries IDs and an Open-in-admin link; no email anywhere");
+    check(alerts.length >= 15 && alerts.every((l) => /ids="[A-Za-z0-9 ,_.+-]*",details="[^"<>&]*",link="http[^"]+\/admin\/[^"]*"/.test(l)) && !text.includes("@"),
+      "each alert carries IDs, details and an Open-in-admin link; no email anywhere");
+    const soldOutLine = alerts.find((l) => l.includes('alert="sold_out"')) ?? "";
+    check(!soldOut || /details="\d{2} [A-Z][a-z]{2} \d{2}:\d{2} · [^"]*sold out · [^"]*stock 0/.test(soldOutLine),
+      `details: Warsaw time, SKU, what and reason (${soldOutLine.slice(0, 160)})`);
     check(!soldOut || alerts.some((l) => l.includes('alert="sold_out"') && l.includes(soldOut.split(", ")[0])), "sold-out alert names the SKU");
     o.on("dialog", (d) => d.accept());
     await o.reload();

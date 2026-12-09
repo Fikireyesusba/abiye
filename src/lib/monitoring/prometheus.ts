@@ -3,6 +3,8 @@
  * metrics_snapshot(): totals, plus for each alert the User IDs / order, ticket and top-up numbers / SKUs / plates it is
  * about and a link to the admin page — never names, phones, emails or order contents.
  */
+import { actionLabel, entityLabel } from "@/lib/admin/activity";
+
 type Snap = Record<string, unknown>;
 type Metric = { name: string; help: string; type?: "gauge" | "counter"; values: [Record<string, string> | null, number][] };
 
@@ -43,6 +45,48 @@ export function idLabel(ids: string[]): string {
   const safe = ids.map((x) => x.replace(/[^A-Za-z0-9 _.-]/g, "").slice(0, 40));
   return safe.length > MAX_IDS ? `${safe.slice(0, MAX_IDS).join(", ")} +${safe.length - MAX_IDS} more` : safe.join(", ");
 }
+
+/** One item of an alert (from private.alert_details()): when, what, which item, which user, who did it, why. */
+export type AlertItem = { at?: string; what?: string; ref?: string; user?: string; by?: string; role?: string; reason?: string };
+const MAX_DETAIL_LINES = 5;
+const MAX_DETAILS = 1000;
+const warsaw = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Warsaw", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+/** "09 Dec 14:03" in Warsaw time. */
+export function alertTime(at: string | undefined): string {
+  const d = at ? new Date(at) : null;
+  return d && !Number.isNaN(d.getTime()) ? warsaw.format(d).replace(",", "") : "";
+}
+// Safe for a Prometheus label and a Telegram HTML message: no markup, quotes or line breaks inside a value.
+const clean = (v: unknown, max = 120) => String(v ?? "").replace(/[<>&"\\\r\n\t]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+/** "admin_changes" items say "action:table" — shown as the activity log does ("Changed — Staff member"). */
+function what(alert: string, w: string | undefined): string {
+  if (alert === "admin_changes" && w?.includes(":")) {
+    const [action, entity] = w.split(":");
+    return `${actionLabel(action)} — ${entityLabel(entity)}`;
+  }
+  return w ?? "";
+}
+/**
+ * One line per item, newest first:
+ * "09 Dec 14:03 · ET-10012 · paid, Addis Ababa · user 123456 · by 654321 (Operations) · no courier 30 min+".
+ * Only fixed values (times, numbers), so the text changes only when something new happens.
+ */
+export function detailLabel(alert: string, items: AlertItem[], total: number): string {
+  if (!items.length) return ""; // database not updated yet: the IDs are still there
+  const lines = items.slice(0, MAX_DETAIL_LINES).map((i) => [
+    alertTime(i.at),
+    clean(i.ref, 40),
+    clean(what(alert, i.what)),
+    i.user ? `user ${clean(i.user, 20)}` : "",
+    i.by ? `by ${clean(i.by, 20)}${i.role ? ` (${clean(i.role, 40)})` : ""}` : i.role ? `(${clean(i.role, 40)})` : "",
+    i.reason ? clean(i.reason) : "",
+  ].filter(Boolean).join(" · "));
+  const more = Math.max(total, items.length) - lines.length;
+  let out = lines.join("\n");
+  if (more > 0) out += `\n… and ${more} more`;
+  return out.length > MAX_DETAILS ? `${out.slice(0, MAX_DETAILS - 1)}…` : out;
+}
+const itemList = (v: unknown): AlertItem[] => (Array.isArray(v) ? v.filter((x) => x && typeof x === "object") as AlertItem[] : []);
 
 const ORDER_STATUSES = ["awaiting_payment", "pending_verification", "payment_rejected", "confirmed", "processing", "ready_for_pickup", "out_for_delivery", "completed", "cancelled", "expired"];
 
@@ -97,11 +141,13 @@ export function toPrometheus(s: Snap, adminBase: string | null = null): string {
   ];
   // One series per alert: value = how many, labels = which ones (IDs only) and where to look.
   const ids = map(s.alert_ids);
+  const details = map(s.alert_details);
   const base = (adminBase ?? "").replace(/\/$/, "");
-  metrics.push({ name: "abiye_alert", help: "Items each alert is about: count, IDs (User IDs, order / ticket / top-up numbers, SKUs, plates) and the admin link",
+  metrics.push({ name: "abiye_alert", help: "Items each alert is about: count, IDs (User IDs, order / ticket / top-up numbers, SKUs, plates), details of the latest ones (time, user, who, reason) and the admin link",
     values: Object.keys(ALERT_PAGES).map((k) => {
       const list = idList(ids[k]);
-      return [{ alert: k, ids: idLabel(list), link: base ? `${base}${ALERT_PAGES[k]}` : ALERT_PAGES[k] }, list.length];
+      return [{ alert: k, ids: idLabel(list), details: list.length ? detailLabel(k, itemList(details[k]), list.length) : "",
+                link: base ? `${base}${ALERT_PAGES[k]}` : ALERT_PAGES[k] }, list.length];
     }) });
   const out: string[] = [];
   for (const m of metrics) {

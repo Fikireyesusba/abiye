@@ -58,12 +58,42 @@ Use one of your existing bots and groups (or make a new "Abiye Monitoring" group
 
 ```
 {{ range .Alerts }}{{ if eq .Status "firing" }}🚨 <b>{{ .Labels.alertname }}</b>{{ else }}✅ <b>Resolved: {{ .Labels.alertname }}</b>{{ end }}
-{{ .Annotations.summary }}
+🕒 {{ if eq .Status "firing" }}Since {{ .StartsAt | tz "Europe/Warsaw" | date "02 Jan 15:04" }}{{ else }}Fixed {{ .EndsAt | tz "Europe/Warsaw" | date "02 Jan 15:04" }}{{ end }} (Warsaw time)
+{{ .Annotations.summary }}{{ if .Annotations.details }}
+<b>Details</b> (newest first):
+{{ .Annotations.details }}{{ end }}
 👉 {{ .Annotations.action }}{{ if .Annotations.link }}
 🔗 <a href="{{ .Annotations.link }}">Open in admin</a>{{ end }}
 Severity: {{ .Labels.severity }}
 {{ end }}
 ```
+
+(If **Test** reports a template error on the 🕒 line, your Grafana is older: replace that line with
+`🕒 Since {{ .StartsAt.Format "02 Jan 15:04 MST" }}` — the time is then in UTC; the times in **Details** stay in Warsaw time.)
+
+**What the Details lines say** (migration 0099; up to 5 newest items, then "… and N more"):
+
+`time (Warsaw) · item · what happened · user <User ID it is about> · by <User ID who did it> (<role>) · reason`
+
+| Alert | Example line |
+|---|---|
+| Payment waiting too long | `09 Dec 13:02 · ET-10012 · receipt sent, 2400 ETB · user 459631 · by 459631 (customer) · not verified for 1 h+` |
+| Paid orders without a courier | `09 Dec 12:40 · ET-10013 · paid, Addis Ababa · user 459631 · by 361237 (Operations) · no courier 30 min+ after payment` (by = who verified the payment) |
+| Late deliveries | `09 Dec 11:10 · ET-10013 · Adama · user 459631 · by 700800 (courier) · courier has not picked it up` |
+| Orders locked by wrong PINs | `09 Dec 14:01 · ET-10014 · order locked · user 459631 · by 700800 (Courier) · 5 wrong PINs (courier app)` |
+| Staff sign-in failed | `09 Dec 14:03 · network ab12cd · failed staff sign-in · user 361237 · (Operations) · wrong two-step code` |
+| Customer sign-in failed | `09 Dec 14:03 · network ab12cd · failed sign-in · user 459631 · wrong email / phone or password` |
+| Suspicious email | `09 Dec 14:05 · 7 security event(s) in 24 h · user no account · risk score 8 · customer login failed, rate limited` |
+| Sensitive admin change | `09 Dec 14:05 · Changed — Bank account · user bank account · by 100200 (Super Admin) · changed: account_number` |
+| Money to give back | `08 Dec 10:00 · ET-10015 · 2400 ETB to give back · user 459631 · by 361237 (Operations) · cancelled: customer asked` |
+| Stock / documents / approvals / top-ups | SKU + stock and limit, document + expiry date, waiting account / top-up with its time |
+
+"network ab12cd" is a short fingerprint of the sign-in address (never the address itself): the same code means the same
+network, so you can see when many attempts come from one place. Still never names, emails or phone numbers — open the admin
+link for the full record (Admin → Security, Activity log, the order).
+
+An alert's text changes only when something new happens (a new item, a new attempt), so Telegram gets a fresh message with
+the new line — and a ✅ for the previous version.
 
 5. **Test** (a test message arrives in the group) → **Save contact point**.
 6. **Alerting → Notification policies** → Default policy → **Edit** → Default contact point `Telegram – Abiye`
@@ -72,7 +102,7 @@ Severity: {{ .Labels.severity }}
 
 ### 4b. Alert rules (25)
 
-**Already imported the rules before?** Import the file again (it replaces the `abiye` group) to add the new rules.
+**Already imported the rules before?** Import the file again (it replaces the `abiye` group) to add the new rules and the **details** annotation (0099).
 
 **Fastest:** Grafana → **Alerting → Alert rules** → **More → Import** (“Import to Grafana-managed rules”) → *YAML file* →
 upload **docs/grafana/abiye-alert-rules.yaml** (download it from GitHub → "Download raw file") → choose the Prometheus data source
