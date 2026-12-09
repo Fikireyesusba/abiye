@@ -12,6 +12,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - One sign-in per account: already ended other sessions at sign-in (0044); now open tabs ask `/api/session` every 15 s and on focus, and go to the sign-in page ("signed in on another device") within seconds instead of at the next click (admin, courier, Business, shop).
 - Tests: db 99zzzy (+6); e2e `screen-lock.smoke.cjs` (20: PIN/password change flow, sign-in elsewhere). Test stub: `auth.users.encrypted_password`.
 - ⏳ Owner: run 0096 (after 0095).
+- Courier app: "Go on duty" now closes the city screen and opens My deliveries with "✓ You are on duty"; when already on duty the screen is "My cities" → "Save my cities".
 
 ## Screen lock with PIN, 3 h admin sign-out, idle → off duty (requested 2026-12-09)
 

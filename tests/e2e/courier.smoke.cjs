@@ -109,7 +109,8 @@ async function tryLogin(page, base, email, password) {
     check((await c.locator("main form [role=alert]").innerText()).includes("at least one city"), "going on duty needs at least one city");
     await c.check(`input[name=zone][value="${zone}"]`);
     await c.click("main button:has-text('Go on duty')");
-    await toast(c, "You are on duty");
+    await c.waitForURL(/\/courier\?duty=on$/);
+    check((await c.locator("[data-testid=on-duty-done]").innerText()).includes("You are on duty"), "after Go on duty the city screen closes and the deliveries open");
     check((await c.locator("[data-testid=duty-status]").innerText()).includes(`On duty · ${cityName}`), `courier: on duty for ${cityName}`);
     check(sql(`select count(*) from notifications_outbox where event_type = 'admin_action' and payload->>'action' = 'courier_on_duty' and created_at > now() - interval '5 minutes'`) === "0",
       "going on duty is not a Telegram alert");

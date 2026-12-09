@@ -222,7 +222,7 @@ const ZONE = "40000000-0000-0000-0000-000000000001";
     await c.goto(`${U("courier")}/courier/duty`);
     await c.check(`input[name=zone][value="${ZONE}"]`);
     await c.click("main button:has-text('Go on duty')");
-    await toast(c, "You are on duty");
+    await c.waitForURL(/\/courier\?duty=on$/);
     sql(`update profiles set is_active = false where id <> '${courier.id}' and role_id = (select id from admin_roles where key = 'courier')`);
     const custId = sql(`select id from auth.users where email = '${custEmail}'`);
     const o2 = JSON.parse(sql(`set role service_role; select public.create_order_for_user('${custId}', jsonb_build_object('idempotency_key', gen_random_uuid(),

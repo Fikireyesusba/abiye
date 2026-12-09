@@ -16,7 +16,7 @@ import { CourierPhoneAlerts } from "@/components/courier/phone-alerts";
 export const metadata: Metadata = { title: "My deliveries" };
 
 /** The courier's deliveries: only those assigned to them (customer details only while the delivery is open). */
-export default async function CourierPage() {
+export default async function CourierPage({ searchParams }: PageProps<"/courier">) {
   await requirePermission("deliveries.own");
   const supabase = await createSupabaseServerClient();
   const [{ data }, { data: avail }] = await Promise.all([supabase.rpc("courier_deliveries"), supabase.rpc("courier_available")]);
@@ -26,9 +26,11 @@ export default async function CourierPage() {
   const done = rows.filter((r) => !r.active && r.status !== "cancelled");
   const available = avail ?? [];
   const env = getServerEnv();
+  const justOnDuty = (await searchParams).duty === "on";
   const vapid = env.VAPID_PRIVATE_KEY && env.VAPID_SUBJECT ? (env.VAPID_PUBLIC_KEY ?? null) : null;
   return (
     <div className="space-y-4">
+      {justOnDuty && <p role="status" className="rounded-xl bg-success/10 p-3 text-sm text-success" data-testid="on-duty-done">✓ You are on duty — the office can give you deliveries for your cities.</p>}
       <CourierInstallCard />
       <CourierPhoneAlerts vapidPublicKey={vapid} />
       <div className="flex items-center justify-between">

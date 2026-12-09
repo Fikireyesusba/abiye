@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requirePermission } from "@/lib/auth/guards";
 import { dbError, fail, formObject, ok, type ActionResult } from "@/lib/admin/result";
@@ -87,7 +88,9 @@ export async function setDuty(_prev: ActionResult | null, fd: FormData): Promise
   const { error } = await (await createSupabaseServerClient()).rpc("courier_set_duty", { p_on: on, p_zone_ids: zones });
   if (error) return dbError(error);
   revalidatePath("/courier", "layout");
-  return ok(on ? "You are on duty — the office can give you deliveries for your cities." : "You are off duty.");
+  // Going on duty: the city screen closes and the deliveries open.
+  if (on) redirect("/courier?duty=on");
+  return ok("You are off duty.");
 }
 
 /** The courier keeps their phone up to date (vehicle and documents are set by the office). */

@@ -11,12 +11,14 @@ export default async function DutyPage() {
   await requirePermission("deliveries.own");
   const supabase = await createSupabaseServerClient();
   const [{ data: cities }, { data: me }] = await Promise.all([supabase.rpc("courier_cities"), supabase.rpc("courier_me")]);
-  const chosen = new Set(((me as { cities?: { id: string }[] } | null)?.cities ?? []).map((c) => c.id));
+  const meRow = (me ?? {}) as { on_duty?: boolean; cities?: { id: string }[] };
+  const chosen = new Set((meRow.cities ?? []).map((c) => c.id));
+  const already = !!meRow.on_duty;
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-semibold">Go on duty</h1>
+      <h1 className="text-xl font-semibold">{already ? "My cities" : "Go on duty"}</h1>
       <p className="text-sm text-muted-foreground">Tick the cities you can deliver to now. The office gives you deliveries for these cities.</p>
-      <ActionForm action={setDuty} hidden={{ on: "true" }} submitLabel="Go on duty" className="space-y-3 [&_button]:w-full">
+      <ActionForm action={setDuty} hidden={{ on: "true" }} submitLabel={already ? "Save my cities" : "Go on duty"} className="space-y-3 [&_button]:w-full">
         <ul className="grid max-h-[55vh] grid-cols-2 gap-2 overflow-y-auto rounded-xl border bg-card p-3" data-testid="duty-cities">
           {(cities ?? []).map((c) => (
             <li key={c.id}>
