@@ -57,8 +57,31 @@ export function IdleSignOut({ minutes, kind, warning, heartbeat = false, passive
     // Only real input counts (a programmatic "scroll" event must not keep a session alive).
     const events = passive ? ([] as const) : (["pointerdown", "keydown", "touchstart", "mousemove", "wheel"] as const);
     events.forEach((e) => window.addEventListener(e, touch, { passive: true }));
+    // One sign-in per account: signed in on another device / browser → this tab leaves at once
+    // (a full page load: the server signs it out and shows "signed in on another device").
+    let checking = false;
+    const checkSession = async () => {
+      if (checking || leaving || document.visibilityState !== "visible") return;
+      checking = true;
+      try {
+        const res = await fetch("/api/session", { cache: "no-store", credentials: "same-origin" });
+        const body = res.ok ? ((await res.json()) as { current?: boolean }) : null;
+        if (body?.current === false) {
+          leaving = true;
+          const login = kind === "admin" ? "/admin/login" : "/account/login";
+          const next = kind === "customer" ? `&next=${encodeURIComponent(location.pathname)}` : "";
+          // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+          location.href = `${login}?reason=elsewhere${next}`;
+        }
+      } catch { /* offline: try again later */ } finally { checking = false; }
+    };
+    const sessionTick = window.setInterval(() => void checkSession(), 15_000);
     // Phones pause timers in the background: check as soon as the app is shown again.
-    const onShow = () => { if (document.visibilityState === "visible" && expired()) void signOutNow(); };
+    const onShow = () => {
+      if (document.visibilityState !== "visible") return;
+      if (expired()) void signOutNow();
+      else void checkSession();
+    };
     document.addEventListener("visibilitychange", onShow);
     window.addEventListener("pageshow", onShow);
     window.addEventListener("focus", onShow);
@@ -79,6 +102,7 @@ export function IdleSignOut({ minutes, kind, warning, heartbeat = false, passive
       window.removeEventListener("pageshow", onShow);
       window.removeEventListener("focus", onShow);
       window.clearInterval(tick);
+      window.clearInterval(sessionTick);
     };
   }, [minutes, kind, warning.text, warning.stay, heartbeat, passive]);
   return null;

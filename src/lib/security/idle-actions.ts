@@ -21,3 +21,4 @@ export async function staffHeartbeat(): Promise<void> {
   const supabase = await createSupabaseServerClient();
   await supabase.rpc("staff_heartbeat").then(() => undefined, () => undefined);
 }
+

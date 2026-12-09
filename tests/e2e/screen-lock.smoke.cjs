@@ -33,17 +33,53 @@ const path = (page) => new URL(page.url()).pathname;
     await s.click("[data-testid=lock-screen]");
     await s.waitForURL(/\/admin\/account\?pin=required/);
     check((await s.locator("[data-testid=screen-lock-pin]").innerText()).includes("Set a PIN first"), "no PIN: asked to set one first");
-    const form = s.locator("[data-testid=screen-lock-pin] form");
+    const form = s.locator("[data-testid=pin-open]");
     await form.locator("input[name=pin]").fill("1234");
     await form.locator("input[name=confirm]").fill("1234");
-    await form.locator("button[type=submit]").click();
-    await toast(s, "not all the same or in a row");
+    await form.locator("button:has-text('Save PIN')").click();
+    await s.waitForSelector("[data-testid=pin-open] >> text=not all the same or in a row");
     check(true, "1234 refused");
     await form.locator("input[name=pin]").fill("4826");
     await form.locator("input[name=confirm]").fill("4826");
-    await form.locator("button[type=submit]").click();
-    await toast(s, "PIN saved");
-    check(true, "PIN saved");
+    await form.locator("button:has-text('Save PIN')").click();
+    await s.waitForSelector("[data-testid=pin-closed] >> text=PIN saved", { timeout: 30000 });
+    check(await s.locator("[data-testid=pin-open]").count() === 0, "PIN saved, the form locks again");
+    // changing the PIN: closed until "Change PIN", needs the current PIN
+    check(await s.locator("[data-testid=password-closed]").count() === 1 && await s.locator("input[name=current]").count() === 0, "password and PIN are locked until you click change");
+    await s.click("[data-testid=pin-closed] button:has-text('Change PIN')");
+    await form.locator("input[name=current]").fill("1111");
+    await form.locator("input[name=pin]").fill("5937");
+    await form.locator("input[name=confirm]").fill("5937");
+    await form.locator("button:has-text('Save PIN')").click();
+    await s.waitForSelector("[data-testid=pin-open] >> text=current PIN is not correct");
+    check(true, "wrong current PIN refused");
+    await form.locator("input[name=current]").fill("4826");
+    await form.locator("input[name=pin]").fill("5937");
+    await form.locator("input[name=confirm]").fill("5937");
+    await form.locator("button:has-text('Save PIN')").click();
+    await s.waitForSelector("[data-testid=pin-closed] >> text=PIN changed");
+    await s.click("[data-testid=pin-closed] button:has-text('Change PIN')");
+    await form.locator("input[name=current]").fill("5937");
+    await form.locator("input[name=pin]").fill("4826");
+    await form.locator("input[name=confirm]").fill("4826");
+    await form.locator("button:has-text('Save PIN')").click();
+    await s.waitForSelector("[data-testid=pin-closed] >> text=PIN changed");
+    check(true, "right current PIN: changed");
+    // password: current password needed
+    await s.click("[data-testid=password-closed] button:has-text('Change password')");
+    const pw = s.locator("[data-testid=password-open]");
+    await pw.locator("input[name=current]").fill("WrongPassword1x");
+    await pw.locator("input[name=password]").fill("LockE2E2026yNew");
+    await pw.locator("input[name=confirm]").fill("LockE2E2026yNew");
+    await pw.locator("button:has-text('Save password')").click();
+    await s.waitForSelector("[data-testid=password-open] >> text=current password is not correct");
+    check(true, "wrong current password refused");
+    await pw.locator("input[name=current]").fill("LockE2E2026x");
+    await pw.locator("input[name=password]").fill("LockE2E2026yNew");
+    await pw.locator("input[name=confirm]").fill("LockE2E2026yNew");
+    await pw.locator("button:has-text('Save password')").click();
+    await s.waitForSelector("[data-testid=password-closed] >> text=Password changed");
+    check(await s.locator("[data-testid=password-open]").count() === 0, "password changed, the form locks again");
     sql(`update profiles set on_duty = true, on_duty_since = now() where id = '${uid}'`);
     // lock
     await s.click("[data-testid=lock-screen]");
@@ -72,8 +108,16 @@ const path = (page) => new URL(page.url()).pathname;
     await s.waitForURL(/\/admin\/login\?reason=locked/);
     check((await s.locator("main").innerText()).includes("5 wrong PINs"), "5 wrong PINs: signed out, told why");
     check(sql(`select on_duty from profiles where id = '${uid}'`) === "f", "… and off duty");
-    check(sql(`select count(*) from audit_logs where action in ('screen_pin_set','screen_locked','screen_unlocked','screen_unlock_failed') and entity_id = '${uid}'`) === "5",
+    check(sql(`select count(*) from audit_logs where action in ('screen_pin_set','screen_locked','screen_unlocked','screen_unlock_failed') and entity_id = '${uid}'`) === "7",
       "lock events in the Activity log");
+    // one sign-in per account: signing in elsewhere ends the open tab here
+    const s2 = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
+    await adminLogin(s2, B, mail, "LockE2E2026yNew");
+    const s3 = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
+    await adminLogin(s3, B, mail, "LockE2E2026yNew");
+    await s2.waitForURL(/\/admin\/login\?reason=elsewhere/, { timeout: 30000 });
+    check(true, "an open tab is signed out within seconds when the account signs in on another browser");
+    check(path(s3) !== "/admin/login", "the newest sign-in stays");
   } catch (err) {
     check(false, `crashed: ${err.message.split("\n")[0]}`);
   } finally {

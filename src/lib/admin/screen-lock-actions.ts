@@ -9,16 +9,24 @@ import { dbError, fail, ok, type ActionResult } from "./result";
 
 const PIN = /^[0-9]{4,6}$/;
 
-/** My account: set or change the screen-lock PIN. */
+/** My account: set or change the screen-lock PIN (changing needs the current PIN). */
 export async function saveLockPin(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
   const ctx = await requireAdmin();
+  const current = String(fd.get("current") ?? "");
   const pin = String(fd.get("pin") ?? "");
+  if (ctx.hasLockPin && !PIN.test(current)) return fail("Enter your current PIN.");
   if (!PIN.test(pin)) return fail("Use 4 to 6 digits.");
-  if (pin !== String(fd.get("confirm") ?? "")) return fail("The two PINs do not match.");
+  if (pin !== String(fd.get("confirm") ?? "")) return fail("The two new PINs do not match.");
+  if (ctx.hasLockPin && pin === current) return fail("Choose a new PIN that is different from the current one.");
   if (!(await rateLimit(`lockpin:set:${ctx.userId}`, 10, 900))) return fail("Too many tries. Please wait 15 minutes.");
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.rpc("staff_set_lock_pin", { p_pin: pin });
+  const { data, error } = await supabase.rpc("staff_set_lock_pin", { p_pin: pin, p_current_pin: ctx.hasLockPin ? current : undefined });
   if (error) return dbError(error);
+  const r = (data ?? {}) as { ok?: boolean; wrong_current?: boolean; attempts_left?: number };
+  if (r.wrong_current) {
+    const left = Number(r.attempts_left ?? 0);
+    return fail(left > 0 ? `Your current PIN is not correct (${left} ${left === 1 ? "try" : "tries"} left).` : "Your current PIN is not correct. Try again in 15 minutes.");
+  }
   return ok(ctx.hasLockPin ? "PIN changed." : "PIN saved — you can now lock your screen with the lock button at the top.");
 }
 

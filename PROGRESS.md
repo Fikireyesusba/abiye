@@ -5,6 +5,14 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Current password / PIN to change them; open tabs leave when signed in elsewhere (requested 2026-12-09)
+
+- Migration **0096** `20261209000096_confirm_current_password_pin.sql`: `public.verify_password(user, password)` (service role only; bcrypt check against `auth.users`, no new sign-in so the session keeps aal2); `staff_set_lock_pin(new, current)` returns jsonb — current PIN required once one is set, wrong ones counted (5 → refused 15 min, audited `screen_pin_wrong_current`).
+- App: My account → Password and Screen lock PIN are closed until **Change password / Change PIN** (current + new twice → **Save** → closed again with a confirmation). `changePassword` checks the current password (rate limited, security event on a wrong one).
+- One sign-in per account: already ended other sessions at sign-in (0044); now open tabs ask `/api/session` every 15 s and on focus, and go to the sign-in page ("signed in on another device") within seconds instead of at the next click (admin, courier, Business, shop).
+- Tests: db 99zzzy (+6); e2e `screen-lock.smoke.cjs` (20: PIN/password change flow, sign-in elsewhere). Test stub: `auth.users.encrypted_password`.
+- ⏳ Owner: run 0096 (after 0095).
+
 ## Screen lock with PIN, 3 h admin sign-out, idle → off duty (requested 2026-12-09)
 
 - Migration **0095** `20261209000095_screen_lock_idle_duty.sql`: `profiles.last_active_at`, `profiles.screen_locked_session` (lock belongs to the current sign-in); `private.staff_lock_pins` (bcrypt PIN, failed attempts; RLS on, no API access); `private.screen_locked()`; `private.require_permission` refuses everything while locked (`screen_locked`); `my_admin_context` adds `locked`, `has_lock_pin`; `staff_set_lock_pin` (4–6 digits, not 1111 / 1234-style → `weak_pin`), `staff_lock_screen` (`pin_not_set`), `staff_unlock_screen` (5 wrong → off duty + app signs out); `staff_heartbeat` (portal activity, every ~4 min) + `private.expire_idle_duty()` (on duty, no activity 3 h → off duty, audited `duty_off_idle`); `pick_on_duty_staff` skips idle staff.

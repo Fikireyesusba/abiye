@@ -74,20 +74,34 @@ export async function signOut(): Promise<void> {
   redirect("/admin/login");
 }
 
-export type PasswordState = { error?: string; ok?: boolean };
+export type PasswordState = { error?: string; ok?: boolean; at?: number };
 
-/** Signed-in staff change their own password (e.g. after receiving a temporary one). */
+/** Signed-in staff change their own password: current password + new password (twice). */
 export async function changePassword(_prev: PasswordState, formData: FormData): Promise<PasswordState> {
+  const current = String(formData.get("current") ?? "");
   const password = String(formData.get("password") ?? "");
   const confirm = String(formData.get("confirm") ?? "");
-  if (password.length < 12 || !/[a-z]/.test(password) || !/[A-Z]/.test(password) || !/\d/.test(password)) {
+  if (!current || current.length > 200) return { error: "Enter your current password." };
+  if (password.length < 12 || password.length > 200 || !/[a-z]/.test(password) || !/[A-Z]/.test(password) || !/\d/.test(password)) {
     return { error: "Use at least 12 characters with upper-case, lower-case letters and a number." };
   }
-  if (password !== confirm) return { error: "The passwords do not match." };
+  if (password !== confirm) return { error: "The new passwords do not match." };
+  if (password === current) return { error: "Choose a new password that is different from the current one." };
   const supabase = await createSupabaseServerClient();
   const { data: claims } = await supabase.auth.getClaims();
-  if (!claims?.claims?.sub) redirect("/admin/login");
+  const userId = claims?.claims?.sub;
+  if (!userId) redirect("/admin/login");
+  const { requireAdmin } = await import("./guards");
+  await requireAdmin();
+  if (!(await rateLimitAll([[`pwchange:me:${userId}`, 5, 900]]))) return { error: "Too many attempts. Please wait 15 minutes and try again." };
+  // The current password is checked in the database (no new sign-in: this session keeps its two-step login).
+  const { getSupabaseAdmin } = await import("@/lib/supabase/admin");
+  const { data: right } = await getSupabaseAdmin().rpc("verify_password", { p_user_id: userId, p_password: current });
+  if (right !== true) {
+    await recordSecurityEvent("admin_login_failed", { userId, metadata: { where: "account_password_change" } });
+    return { error: "Your current password is not correct." };
+  }
   const { error } = await supabase.auth.updateUser({ password });
-  if (error) return { error: "Could not change password. Please sign in again and retry." };
-  return { ok: true };
+  if (error) return { error: error.code === "weak_password" ? "That password is too weak or too common. Choose another one." : "Could not change password. Please sign in again and retry." };
+  return { ok: true, at: Date.now() };
 }

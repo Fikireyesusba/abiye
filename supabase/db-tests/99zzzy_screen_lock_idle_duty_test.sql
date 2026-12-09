@@ -19,6 +19,11 @@ select pg_temp.throws($$select public.staff_set_lock_pin('7777')$$, 'weak_pin', 
 select pg_temp.throws($$select public.staff_set_lock_pin('12a4')$$, 'weak_pin', 'letters are refused');
 select public.staff_set_lock_pin('2580');
 select public.staff_set_duty(true);
+-- 0096: changing the PIN needs the current one
+select pg_temp.ok((public.staff_set_lock_pin('3691') ->> 'wrong_current')::boolean, 'changing without the current PIN is refused');
+select pg_temp.ok((public.staff_set_lock_pin('3691', '1111') ->> 'attempts_left')::int = 3, 'wrong current PIN: counted');
+select pg_temp.ok((public.staff_set_lock_pin('3691', '2580') ->> 'ok')::boolean, 'right current PIN: changed');
+select pg_temp.ok((public.staff_set_lock_pin('2580', '3691') ->> 'ok')::boolean, 'changed back');
 select pg_temp.ok((public.my_admin_context() ->> 'has_lock_pin')::boolean and not (public.my_admin_context() ->> 'locked')::boolean, 'PIN set, not locked');
 select public.staff_lock_screen();
 select pg_temp.ok((public.my_admin_context() ->> 'locked')::boolean, 'locked');
@@ -50,9 +55,15 @@ select pg_temp.ok((select count(*) from public.audit_logs where action = 'duty_o
 update public.profiles set on_duty = true, on_duty_since = now() - interval '5 hours', last_active_at = now() - interval '2 hours' where id = :staff;
 select private.expire_idle_duty();
 select pg_temp.ok((select on_duty from public.profiles where id = :staff), 'active in the last 3 hours → stays on duty');
-select pg_temp.ok((select count(*) from public.audit_logs where action in ('screen_pin_set', 'screen_locked', 'screen_unlocked', 'screen_unlock_failed')) = 5, 'lock events in the Activity log');
+select pg_temp.ok((select count(*) from public.audit_logs where action in ('screen_pin_set', 'screen_locked', 'screen_unlocked', 'screen_unlock_failed')) = 7, 'lock events in the Activity log');
 select pg_temp.login(:staff);
 select pg_temp.throws($$select * from public.staff_account_emails()$$, '%permission denied%', 'staff emails: server only');
 reset role;
 select pg_temp.ok((select count(*) from public.staff_account_emails() where id = :staff) = 1, 'staff emails for the Staff page');
+-- 0096: current password check (server only)
+update auth.users set encrypted_password = extensions.crypt('Right-Password-1', extensions.gen_salt('bf', 4)) where id = :staff;
+select pg_temp.ok(public.verify_password(:staff, 'Right-Password-1') and not public.verify_password(:staff, 'wrong'), 'current password is checked');
+select pg_temp.login(:staff);
+select pg_temp.throws($$select public.verify_password(auth.uid(), 'x')$$, '%permission denied%', 'password check: server only');
+reset role;
 rollback;

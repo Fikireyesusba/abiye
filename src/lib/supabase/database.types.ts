@@ -2123,7 +2123,7 @@ isOneToOne: false
 { Args: { "p_on": boolean }; Returns: Json
                            },
 "staff_set_lock_pin":
-{ Args: { "p_pin": string }; Returns: undefined
+{ Args: { "p_current_pin"?: string,"p_pin": string }; Returns: Json
                            },
 "staff_ticket_reply":
 { Args: { "p_body": string,"p_ticket": string }; Returns: undefined
@@ -2147,6 +2147,9 @@ isOneToOne: false
                            },
 "submit_wallet_topup":
 { Args: { "p_input": Json,"p_user_id": string }; Returns: Json
+                           },
+"verify_password":
+{ Args: { "p_password": string,"p_user_id": string }; Returns: boolean
                            }
           }
           Enums: {

@@ -13,7 +13,7 @@ create schema auth;
 create table auth.users (id uuid primary key default gen_random_uuid(), email text unique,
   email_confirmed_at timestamptz, raw_user_meta_data jsonb not null default '{}'::jsonb, raw_app_meta_data jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now(), last_sign_in_at timestamptz, banned_until timestamptz,
-  email_change text default '');
+  email_change text default '', encrypted_password text);
 create table auth.sessions (id uuid primary key default gen_random_uuid(), user_id uuid references auth.users(id) on delete cascade,
   created_at timestamptz default now(), updated_at timestamptz, aal text, not_after timestamptz, refreshed_at timestamp,
   user_agent text, ip inet);
