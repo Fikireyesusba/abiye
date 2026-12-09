@@ -12,7 +12,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/admin/ac
   const needPin = (await searchParams).pin === "required" && !ctx.hasLockPin;
   return (
     <>
-      <PageHeader title="My account" description={`${ctx.fullName} · ${ctx.roleName}`} />
+      <PageHeader title="My account" description={ctx.permissions.has("staff.manage") ? `${ctx.fullName} · ${ctx.roleName}` : ctx.fullName} />
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Password" className="max-w-lg">
           <PasswordForm />

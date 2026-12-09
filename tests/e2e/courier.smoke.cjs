@@ -205,8 +205,10 @@ async function tryLogin(page, base, email, password) {
     await toast(c, "Details saved");
     check(sql(`select phone from courier_profiles where profile_id = '${courierId}'`) === "+251911556677", "courier: phone saved");
 
-    // ---- Super Admin: vehicle & documents, HR details
+    // ---- Super Admin: vehicle & documents, HR details (App users → courier)
     await o.goto(`${U("ops")}/admin/couriers/${courierId}`);
+    check(await o.locator("[data-testid=courier-app-user-link]").count() === 1, "courier page links to App users for the account");
+    await o.goto(`${U("ops")}/admin/app-users/${courierId}?tab=vehicle`);
     await edit(o, "[data-testid=vehicle-select]");
     await o.selectOption("[data-testid=vehicle-select]", "motorcycle");
     await o.click("button:has-text('Save')");
@@ -224,6 +226,9 @@ async function tryLogin(page, base, email, password) {
     await toast(o, "Courier saved");
     check(sql(`select vehicle || ' ' || plate_number || ' ' || licence_number from courier_profiles where profile_id = '${courierId}'`) === "motorcycle AA-4521 DL-5544", "Super Admin: motorcycle with documents saved");
     await o.goto(`${U("ops")}/admin/staff/${courierId}`);
+    await o.waitForURL(/\/admin\/app-users\//);
+    check(true, "a courier's old Staff HR link opens App users");
+    await o.goto(`${U("ops")}/admin/app-users/${courierId}?tab=hr`);
     await edit(o, "input[name=fayda_number]");
     await o.fill("input[name=fayda_number]", "123456789012");
     await o.fill("input[name=passport_number]", "ep1234567");

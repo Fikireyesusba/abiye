@@ -104,15 +104,15 @@ export default async function CouriersPage({ searchParams }: PageProps<"/admin/c
               })}
             </ul>
           )}
-          {active.length === 0 && <p className="mt-2 text-xs text-muted-foreground">No couriers yet: Staff → Add staff member → permission set “Courier”.</p>}
+          {active.length === 0 && <p className="mt-2 text-xs text-muted-foreground">No couriers yet: App users → Add app user → Courier app.</p>}
         </Panel>
       )}
 
       {tab === "couriers" && (
-        <Table scroll head={["User ID", "Name", "Status", "Cities", "Vehicle", "Now", "This month", ...(canManage ? ["To pay"] : []), "Last delivery"]} empty="No couriers yet (Staff → permission set Courier).">
+        <Table scroll head={["User ID", "Name", "Status", "Cities", "Vehicle", "Now", "This month", ...(canManage ? ["To pay"] : []), "Last delivery"]} empty="No couriers yet (App users → Add app user).">
           {list.map((c) => (
             <tr key={c.id} data-testid="courier-row">
-              <Td><UserIdLink id={c.member_id} /></Td>
+              <Td><UserIdLink id={c.member_id} />{ctx.permissions.has("app_users.manage") && <Link href={`/admin/app-users/${c.id}`} className="block text-xs text-primary underline">Account</Link>}</Td>
               <Td>{canManage ? <Link href={`/admin/couriers/${c.id}`} className="text-primary hover:underline">{c.full_name}</Link> : c.full_name}</Td>
               <Td>{!c.is_active ? <Badge variant="secondary">deactivated</Badge> : c.on_duty ? <Badge variant="success">online</Badge> : <Badge variant="outline">offline</Badge>}</Td>
               <Td className="max-w-[14rem] text-xs">{c.on_duty ? c.cities || "—" : "—"}</Td>

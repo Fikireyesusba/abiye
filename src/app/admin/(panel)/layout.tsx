@@ -74,7 +74,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
               <UserCircle className="size-5 text-muted-foreground" aria-hidden />
               <span className="hidden text-right leading-tight sm:block">
                 <span className="block font-medium">{ctx.fullName}</span>
-                <span className="block text-xs text-muted-foreground">{ctx.roleName}</span>
+                {ctx.permissions.has("staff.manage") && <span className="block text-xs text-muted-foreground">{ctx.roleName}</span>}
               </span>
             </Link>
             <form action={lockScreen}>

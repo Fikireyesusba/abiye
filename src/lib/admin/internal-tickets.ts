@@ -50,6 +50,7 @@ export const PERMISSION_LABEL: Record<string, string> = {
   "couriers.manage": "Couriers & delivery", "partners.manage": "Partner shops", "documents.manage": "Documents & vehicles", "refunds.manage": "Refunds & earning adjustments",
   "internal_tickets.engineering": "Engineering queue",
   "staff.duty_manage": "See and change staff / courier duty",
+  "app_users.manage": "App users (customers, couriers, shop users)",
 };
 /** Permissions nobody asks for through a request (couriers' / partner shops' own apps, or opening tickets itself). */
 export const NOT_REQUESTABLE = new Set(["deliveries.own", "partner.own", "internal_tickets.create"]);

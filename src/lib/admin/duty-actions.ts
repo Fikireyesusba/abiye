@@ -17,7 +17,8 @@ export async function setMyDuty(on: boolean): Promise<ActionResult> {
 
 /** Duty board (permission staff.duty_manage): switch an employee or a courier on / off duty. */
 export async function setPersonDuty(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("staff.duty_manage");
+  // App users holders: couriers only (the database refuses internal staff).
+  await requirePermission("staff.duty_manage", "app_users.manage");
   const userId = String(fd.get("userId") ?? "");
   if (!/^[0-9a-f-]{36}$/i.test(userId)) return fail("Invalid request.");
   const on = fd.get("on") === "true";

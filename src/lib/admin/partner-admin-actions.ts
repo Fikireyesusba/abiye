@@ -42,13 +42,15 @@ export async function savePartnerShop(_prev: ActionResult | null, fd: FormData):
 
 /** Link a "Partner shop" staff member to a shop (or unlink with an empty shop). */
 export async function setPartnerStaff(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("partners.manage");
+  // App users → Shop users: link a shop user to their shop.
+  await requirePermission("partners.manage", "app_users.manage");
   const v = z.object({ profileId: z.guid(), shopId: z.union([z.literal(""), z.guid()]) }).safeParse(formObject(fd));
   if (!v.success) return fail("Choose a staff member.");
   const { error } = await (await createSupabaseServerClient()).rpc("admin_set_partner_staff", {
     p_profile: v.data.profileId, p_shop: v.data.shopId || (null as unknown as string),
   });
   if (error) return error.message === "invalid_assignee" ? fail("Only staff with the permission set “Partner shop” can be linked to a shop.") : dbError(error);
+  revalidatePath("/admin/app-users", "layout");
   revalidatePath("/admin/partners", "layout");
   return ok(v.data.shopId ? "Staff member linked — they can sign in to the Abiye Business app." : "Staff member removed from the shop.");
 }

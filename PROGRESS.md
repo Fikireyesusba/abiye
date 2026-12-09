@@ -5,12 +5,21 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## App users + Permissions sections (requested 2026-12-09)
+
+- New permission **`app_users.manage`** (migration **0098**): Super Admin only by default; give it to others (e.g. Engineering) under Permissions → Per person. It works ONLY on app users: `private.require_user_permission(target, permission)` lets a holder through when the target is a customer (no staff profile), a courier or a shop user — never internal staff. 0098 patches the existing one-person admin functions (customer details / access / temp password / delete prep / wallet adjust, staff details / HR / remove / two-step log, courier vehicle, shop link, sign-out, duty) from their installed definition to use that scoped check (fails loudly if a check moved); `admin_create_staff_profile` lets holders create couriers / shop users only.
+- **App users** (`/admin/app-users`): tabs Customers / Couriers / Shop users (search by name, User ID, email, phone; 100 per page) + Add app user (courier / shop user with a temporary password; invite a customer). Per person (`/admin/app-users/[id]`, data from `admin_app_user()` jsonb): read-only mirror of their app — profile, orders, wallet + top-ups, offers, duty & cities, deliveries, earnings + payouts, notifications, vehicle & documents, shop + shop orders, HR, support tickets, sign-in & phone-alert devices, activity — and Manage account: temporary password / reset email / invite again, two-step reset (couriers, shop users), sign out everywhere, remove devices, deactivate (reason) / reactivate, delete (only without orders / deliveries). Money: customer wallet correction; courier / shop-user bonus or deduction with a reason (needs two-step login). All recorded under the staff member's name.
+- Moved out of other pages: Customers (details edit, Manage account, wallet correction, invite → links to App users), Couriers (vehicle & HR → App users; payouts and the Super Admin bonus / deduction stay), Partner shops (Shop staff tab → App users → Shop users; menu badge for unlinked shop users moved to App users), Staff `[id]` HR for couriers / shop users redirects to App users, User ID links open App users for holders.
+- **Staff** = internal staff only (Courier / Shops teams and their people hidden; no permission columns). **Permissions** (`/admin/permissions`, staff.manage): Per person (set + personal extras), Permission sets, Who has what (`admin_permission_holders()`). Staff no longer see their own permission set (header, My account) unless they are admins.
+- Tests: `99zzzz_app_users_test.sql` (scoping: never internal staff, two-step for money, reasons, audit), e2e `test:smoke:app-users` (14 checks); updated customers, wallet, phone-accounts, courier, partner, search-permissions, staff-teams.
+- ⏳ Owner: run 0098.
+
 ## Speed (requested 2026-12-09)
 
 - `vercel.json` `regions: ["dub1"]`: website functions run in Dublin, next to the Supabase database (Ireland, eu-west-1) — before, every database call crossed the Atlantic (Vercel default: Washington DC).
 - Admin badges no longer hold up pages: the layout passes `getAdminBadges()` as a promise; `AdminBadgesProvider` streams it in (`use()` under Suspense) and keeps the 1-minute refresh. Tests wait for `html[data-badges=ready]` (`badgesReady` in `_admin.cjs`).
 - Migration **0097** `staff_two_step_users()` (service role): Staff page reads two-step login status in one query instead of one sign-in-service call per staff member. Test stub: `auth.mfa_factors`. Falls back to the old per-person lookup until 0097 is run.
-- ⏳ Owner: run 0097.
+- ✅ Owner ran 0097.
 
 ## Current password / PIN to change them; open tabs leave when signed in elsewhere (requested 2026-12-09)
 

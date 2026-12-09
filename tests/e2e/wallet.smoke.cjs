@@ -227,9 +227,9 @@ async function requestTopup(page, amount, seed) {
       "Security → File scans lists the customer's scans with results and findings");
 
     // ---- super admin correction + reject flow
-    await o.goto(`${B}/admin/customers/${uid}?tab=wallet`);
-    await o.fill("#adj-amount", "-1000");
-    await o.fill("#adj-reason", "Test correction");
+    await o.goto(`${B}/admin/app-users/${uid}?tab=wallet`);
+    await o.fill("input[name=amount]", "-1000");
+    await o.fill("input[name=reason]", "Test correction");
     await o.click("button:has-text('Correct balance')");
     await toast(o, "Balance corrected");
     check(sql(`select wallet_balance_etb from customer_accounts where id = '${uid}'`) === "2000.00", "super admin corrected the balance (−1,000)");

@@ -93,8 +93,10 @@ async function waitFor(fn, tries = 30) {
     await op.goto(`${B}/admin/follow-up?hours=6&tab=baskets`);
     check(await op.locator("tr", { hasText: midOf(aEmail) }).count() === 0, "threshold filter works");
 
-    // reset email
-    await op.goto(`${B}/admin/customers/${A}?tab=manage`);
+    // reset email (account management lives in App users)
+    await op.goto(`${B}/admin/customers/${A}`);
+    check(await op.locator("[data-testid=manage-in-app-users]").count() === 1 && await op.locator("text=Manage account").count() === 0, "Customers links to App users for account management");
+    await op.goto(`${B}/admin/app-users/${A}?tab=manage`);
     const before = await mailCount(aEmail, "");
     await op.click("button:has-text('Send password reset email')");
     await toast(op, "Password reset email sent");
@@ -102,13 +104,13 @@ async function waitFor(fn, tries = 30) {
 
     // deactivate
     op.once("dialog", (d) => d.accept());
-    await op.fill("#reason", "Repeated fake receipts");
+    await op.fill("textarea[name=reason]", "Repeated fake receipts");
     await op.click("button:has-text('Deactivate account')");
     await toast(op, "Account deactivated");
     check(sql(`select deactivation_reason from customer_accounts where id = '${A}'`) === "Repeated fake receipts", "deactivation stored with reason");
     check(sql(`select banned_until > now() from auth.users where id = '${A}'`) === "t", "Supabase sign-in ban applied");
     await op.reload();
-    check(await op.locator("text=This customer cannot sign in or place orders").count() === 1, "deactivated banner shown");
+    check(await op.locator("text=Reason: Repeated fake receipts").count() === 1, "deactivated banner shown");
 
     // existing session stops working; new sign-in refused
     await cp.goto(`${B}/account`);
@@ -122,7 +124,7 @@ async function waitFor(fn, tries = 30) {
     check((await cp.locator("form [role=alert]").innerText()).includes("deactivated"), "deactivated customer cannot sign in");
 
     // reactivate
-    await op.goto(`${B}/admin/customers/${A}?tab=manage`);
+    await op.goto(`${B}/admin/app-users/${A}?tab=manage`);
     await op.click("button:has-text('Reactivate account')");
     await toast(op, "Account reactivated");
     check(sql(`select coalesce(banned_until > now(), false) from auth.users where id = '${A}'`) === "f", "ban lifted");
@@ -143,8 +145,7 @@ async function waitFor(fn, tries = 30) {
     check(log.includes("Account deactivated") && log.includes(`${sql(`select member_id from customer_accounts a join auth.users u on u.id = a.id where u.email = '${aEmail}'`)}`), "activity log lists the change with the account");
 
     // invite, resend, delete
-    await op.goto(`${B}/admin/customers`);
-    await op.click("summary:has-text('Invite a customer')");
+    await op.goto(`${B}/admin/app-users?tab=add`);
     await op.fill("#invite-email", invitee);
     await op.fill("#invite-name", "Invited Person");
     await op.click("button:has-text('Send invitation')");
@@ -152,21 +153,21 @@ async function waitFor(fn, tries = 30) {
     check(await waitMail(invitee, ""), "invitation email delivered");
     const invId = sql(`select id from auth.users where email = '${invitee}'`);
     check(sql(`select full_name from customer_accounts where id = '${invId}'`) === "Invited Person", "invited account created with the name");
-    await op.goto(`${B}/admin/customers/${invId}?tab=manage`);
+    await op.goto(`${B}/admin/app-users/${invId}?tab=manage`);
     await op.click("button:has-text('Send invitation again')");
     await toast(op, "Invitation sent");
     check(await waitMail(invitee, "", 2), "invitation can be sent again before confirming");
     op.once("dialog", (d) => d.accept());
     await op.click("button:has-text('Delete account')");
-    await op.waitForURL(/\/admin\/customers\?deleted=1/);
+    await op.waitForURL(/\/admin\/app-users\?tab=customers&deleted=1/);
     check(sql(`select count(*) from auth.users where id = '${invId}'`) === "0", "account deleted");
     await op.goto(`${B}/admin/activity?q=customer_deleted`);
     check((await op.locator("table").innerText()).includes(invitee), "deletion is kept in the activity log with the email");
 
     // guards
-    await op.goto(`${B}/admin/customers/${Bid}?tab=manage`);
+    await op.goto(`${B}/admin/app-users/${Bid}?tab=manage`);
     check(await op.locator("button:has-text('Delete account')").count() === 0
-      && await op.locator("text=Accounts with orders cannot be deleted").count() === 1, "accounts with orders cannot be deleted");
+      && await op.locator("[data-testid=no-delete]").count() === 1, "accounts with orders cannot be deleted");
     await op.goto(`${B}/admin/customers/${M}`);
     check(new URL(op.url()).pathname === "/admin/staff", "a staff account's customer link opens Staff instead");
     await op.goto(`${B}/admin/customers`);

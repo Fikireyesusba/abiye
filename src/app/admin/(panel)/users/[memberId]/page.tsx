@@ -19,13 +19,20 @@ export const metadata: Metadata = { title: "User" };
  * a staff member is shown here (details, sign-in, devices).
  */
 export default async function UserPage({ params }: PageProps<"/admin/users/[memberId]">) {
-  const ctx = await requirePermission("customers.view", "staff.manage", "security.manage", "support.view");
+  const ctx = await requirePermission("customers.view", "staff.manage", "security.manage", "support.view", "app_users.manage");
   const { memberId } = await params;
   if (!/^[1-9][0-9]{5}$/.test(memberId)) notFound();
   const supabase = await createSupabaseServerClient();
   const { data: found } = await supabase.rpc("admin_find_user", { p_member_id: memberId });
   const who = found?.[0];
   if (!who) notFound();
+  // App users (customers, couriers, shop users) open in App users for those who manage them.
+  if (ctx.permissions.has("app_users.manage") && who.user_id !== ctx.userId) {
+    const appRole = who.is_staff
+      ? ((await getSupabaseAdmin().from("profiles").select("role:admin_roles(key)").eq("id", who.user_id).maybeSingle()).data?.role as { key?: string } | null)?.key
+      : "customer";
+    if (appRole && ["customer", "courier", "partner"].includes(appRole)) redirect(`/admin/app-users/${who.user_id}`);
+  }
   if (!who.is_staff && ctx.permissions.has("customers.view")) redirect(`/admin/customers/${who.user_id}`);
   const canDetails = who.is_staff ? ctx.permissions.has("staff.manage") || ctx.permissions.has("security.manage") : ctx.permissions.has("security.manage");
 

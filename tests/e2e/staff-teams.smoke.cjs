@@ -33,15 +33,16 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     await adminLogin(o, B, OWNER.email, OWNER.password);
     await o.goto(`${B}/admin/staff`);
     const mid = midOf(mail);
-    check(await o.locator("[data-team-card]").count() >= 4 && await o.locator("table").count() === 0, "Staff opens on the departments (cards, no long list)");
+    check(await o.locator("[data-team-card]").count() >= 2 && await o.locator("table").count() === 0, "Staff opens on the departments (cards, no long list)");
+    check(await o.locator('[data-team-card="Courier"]').count() === 0 && await o.locator('[data-team-card="Shops"]').count() === 0, "couriers and shop users are not staff (App users)");
     await o.locator('[data-team-card="Operations"]').click();
     await o.waitForURL(/team=\d+/);
     const opsUrl = o.url();
     check(await inTeam(o, "Operations", mid), "clicking a department lists its members");
     await o.goto(`${B}/admin/staff`);
-    await o.locator('[data-team-card="Courier"]').click();
+    await o.locator('[data-team-card="Engineering"]').click();
     await o.waitForURL(/team=\d+/);
-    check(!(await inTeam(o, "Courier", mid)), "staff are listed only under their own department");
+    check(!(await inTeam(o, "Engineering", mid)), "staff are listed only under their own department");
     // manager (Edit → choose → Save)
     await o.goto(opsUrl);
     const row = o.locator("tbody tr", { hasText: mid });

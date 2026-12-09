@@ -22,7 +22,8 @@ export async function reviewTopup(_prev: ActionResult | null, fd: FormData): Pro
 
 /** Super Admin: manual correction with a reason (positive = credit, negative = debit). */
 export async function adjustWallet(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("wallet.adjust");
+  // App users holders: customers' wallets (App users → customer → Wallet).
+  await requirePermission("wallet.adjust", "app_users.manage");
   const parsed = z.object({ userId: z.guid(), amount: z.coerce.number().refine((n) => n !== 0 && Math.abs(n) <= 10000 && Math.round(n * 100) === n * 100), reason: z.string().trim().min(3).max(500) })
     .safeParse(formObject(fd));
   if (!parsed.success) return fail("Enter an amount (e.g. 200 or -200) and a reason.");
@@ -35,5 +36,6 @@ export async function adjustWallet(_prev: ActionResult | null, fd: FormData): Pr
   }
   revalidatePath(`/admin/customers/${parsed.data.userId}`);
   revalidatePath("/admin/wallet");
+  revalidatePath("/admin/app-users", "layout");
   return ok(`Balance corrected. New balance: ${Number((data as { balance_etb: number }).balance_etb).toFixed(2)} ETB.`);
 }

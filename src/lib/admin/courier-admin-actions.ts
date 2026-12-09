@@ -11,7 +11,8 @@ const day = z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]);
 
 /** Courier vehicle and documents (Super Admin). Motorcycle / car: make, model, plate, insurance and driving licence required. */
 export async function saveCourier(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("couriers.manage");
+  // App users holders: the courier's vehicle & documents (App users → courier).
+  await requirePermission("couriers.manage", "app_users.manage");
   const v = z.object({
     courierId: z.guid(),
     phone: z.string().trim().regex(/^((\+251|0)?[79]\d{8})?$/, "Phone: an Ethiopian mobile number (e.g. 0911223344)."),
@@ -32,6 +33,7 @@ export async function saveCourier(_prev: ActionResult | null, fd: FormData): Pro
     return dbError(error);
   }
   revalidatePath(`/admin/couriers/${d.courierId}`);
+  revalidatePath("/admin/app-users", "layout");
   revalidatePath("/admin/couriers");
   return ok("Courier saved.");
 }

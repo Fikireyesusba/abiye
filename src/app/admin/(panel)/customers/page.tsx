@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ActionForm } from "@/components/admin/action-form";
-import { Field, PageHeader, Table, Td, fieldClass } from "@/components/admin/ui";
+import { PageHeader, Table, Td, fieldClass } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { inviteCustomer } from "@/lib/admin/customer-actions";
 import { requirePermission } from "@/lib/auth/guards";
 import { first } from "@/lib/catalog/search";
 import { formatDateTime } from "@/lib/datetime";
@@ -24,17 +22,10 @@ export default async function CustomersPage({ searchParams }: PageProps<"/admin/
 
   return (
     <>
-      <PageHeader title="Customers" description={`${accounts?.length ?? 0} registered account(s)${unconfirmed ? ` · ${unconfirmed} not yet confirmed` : ""}${deactivated ? ` · ${deactivated} deactivated` : ""}. Newest first. Staff accounts are managed under Staff.`} />
+      <PageHeader title="Customers" description={`${accounts?.length ?? 0} registered account(s)${unconfirmed ? ` · ${unconfirmed} not yet confirmed` : ""}${deactivated ? ` · ${deactivated} deactivated` : ""}. Newest first. Couriers, shop users and staff are not listed here.`} />
       {first(sp.deleted) && <p role="status" className="mb-4 rounded-md bg-success/10 p-3 text-sm text-success">The account was deleted. The deletion is recorded in the activity log.</p>}
-      {ctx.permissions.has("customers.manage") && (
-        <details className="mb-4 rounded-lg border bg-card p-4">
-          <summary className="cursor-pointer text-sm font-medium">Invite a customer</summary>
-          <ActionForm action={inviteCustomer} submitLabel="Send invitation" resetOnSuccess className="mt-3 grid gap-3 sm:max-w-md">
-            <Field label="Email" htmlFor="invite-email"><input id="invite-email" name="email" type="email" required maxLength={254} autoComplete="off" className={fieldClass} /></Field>
-            <Field label="Name (optional)" htmlFor="invite-name"><input id="invite-name" name="fullName" maxLength={120} autoComplete="off" className={fieldClass} /></Field>
-            <p className="text-xs text-muted-foreground">They receive an email with a link to set their password. Then they can sign in and order.</p>
-          </ActionForm>
-        </details>
+      {ctx.permissions.has("app_users.manage") && (
+        <p className="mb-4 text-sm text-muted-foreground">Invite a customer or manage an account (details, password, access, delete): <Link href="/admin/app-users?tab=customers" className="text-primary underline">App users</Link>.</p>
       )}
       <form method="get" className="mb-4 flex gap-2">
         <input name="q" defaultValue={q} placeholder="Email, name, phone or User ID" maxLength={60} className={`${fieldClass} max-w-xs`} aria-label="Search customers" />

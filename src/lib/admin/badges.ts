@@ -5,7 +5,7 @@ import { isCustomerAlert, isEmailAlert } from "./security-alerts";
 
 /** Things waiting for an admin's action, per menu entry (only what this role may see; RLS applies). */
 export type AdminBadges = Partial<Record<"/admin/payments" | "/admin/wallet" | "/admin/orders" | "/admin/printing" | "/admin/notifications" | "/admin/security" | "/admin/inventory" | "/admin/reviews" | "/admin/support"
-  | "/admin/approvals" | "/admin/couriers" | "/admin/delivery-monitor" | "/admin/documents" | "/admin/partners" | "/admin/internal-tickets", number>>;
+  | "/admin/approvals" | "/admin/couriers" | "/admin/delivery-monitor" | "/admin/documents" | "/admin/app-users" | "/admin/internal-tickets", number>>;
 
 export async function getAdminBadges(ctx: AdminContext): Promise<AdminBadges> {
   const supabase = await createSupabaseServerClient();
@@ -54,8 +54,8 @@ export async function getAdminBadges(ctx: AdminContext): Promise<AdminBadges> {
       : 0,
     // Documents, vehicle insurance / Bolo, couriers' licences expired or expiring within 30 days.
     has("documents.manage") ? rpcLen(supabase.rpc("admin_expiring", { p_days: 30 })) : 0,
-    // "Partner shop" staff not linked to a shop yet (they cannot use the Business app).
-    has("partners.manage") ? rpcLen(supabase.rpc("admin_partner_staff"), (p) => !p.shop_id && p.is_active === true) : 0,
+    // Shop users not linked to a shop yet (they cannot use the Business app): App users → Shop users.
+    has("app_users.manage") ? Promise.resolve(supabase.rpc("admin_app_user_counts")).then((r) => Number((r.data as { shop_unlinked?: number } | null)?.shop_unlinked ?? 0), () => 0) : 0,
     // Internal requests: my tickets with a new answer + open engineering tickets + approvals waiting for the Super Admin.
     has("internal_tickets.create") || has("internal_tickets.engineering")
       ? Promise.resolve(supabase.rpc("internal_ticket_counts")).then((r) => {
@@ -65,5 +65,5 @@ export async function getAdminBadges(ctx: AdminContext): Promise<AdminBadges> {
       : 0,
   ]);
   return { "/admin/payments": payments, "/admin/wallet": wallet, "/admin/orders": orders, "/admin/printing": printing, "/admin/notifications": notifications, "/admin/security": security, "/admin/inventory": lowStock, "/admin/reviews": reviews, "/admin/support": support,
-    "/admin/approvals": approvals, "/admin/couriers": dispatch, "/admin/delivery-monitor": late, "/admin/documents": expiring, "/admin/partners": unlinked, "/admin/internal-tickets": internal };
+    "/admin/approvals": approvals, "/admin/couriers": dispatch, "/admin/delivery-monitor": late, "/admin/documents": expiring, "/admin/app-users": unlinked, "/admin/internal-tickets": internal };
 }

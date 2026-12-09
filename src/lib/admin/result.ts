@@ -45,6 +45,8 @@ const ADMIN_MESSAGES: Record<string, string> = {
   phone_taken: "This phone number is already used by another customer account.",
   invalid_manager: "Choose a manager with the Manager or Super Admin permission set (not the person themselves).",
   not_their_manager: "Only the person's manager (or a Super Admin) can ask for access for them.",
+  has_orders: "This account has orders or deliveries, so it cannot be deleted (the history must be kept). Deactivate it instead.",
+  user_not_found: "Account not found.",
   promo_has_customers: "This code is given to customers. Remove it from each customer first.",
 };
 

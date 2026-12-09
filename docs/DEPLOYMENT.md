@@ -173,7 +173,7 @@ To switch the split off again, delete the four variables and redeploy.
 
 ## 6b. Couriers
 
-- Admin → **Staff → Add staff member**, permission set **Courier**. Couriers sign in (password + two-step code, like all staff) at the courier address and see only the deliveries assigned to them.
+- Admin → **App users → Add app user → Courier app**. Couriers sign in (password + two-step code, like all staff) at the courier address and see only the deliveries assigned to them.
 - On a paid **delivery** order: Admin → order → **Courier** → choose → **Assign courier**. The customer gets a **4-digit delivery code** (order page and the "on its way" email).
 - Courier: **Picked up — on my way** (customer told it is on its way) → at the door, enter the customer's code → **Delivered** (order completed). Or **Couldn't deliver** with a reason (order back to preparing; the office decides). 5 wrong codes lock the delivery — re-assign the courier to unlock it.
 - The courier sees the customer's name, phone (call button) and address (map link) only while the delivery is assigned and open.
@@ -196,7 +196,7 @@ Customers in other cities can collect their order at a **partner shop**. The cou
 1. **Address for the app (recommended):** Vercel → Settings → Domains → add `business.abiye.site` (+ the DNS record Vercel shows); Supabase → Authentication → URL Configuration → Redirect URLs: add `https://business.abiye.site/**`; Vercel → Environment Variables (Production): `BUSINESS_HOST=business.abiye.site` → Redeploy. Until `BUSINESS_HOST` is set, shop staff sign in at the courier address (`courier.abiye.site`).
 2. **The shop's city** must be switched on with its delivery price (Settings → Delivery cities & fees).
 3. **Admin → Partner shops → Add shop** (Super Admin): name, city, full address, landmark, phone, opening hours, map link, handling fee per order.
-4. **Shop staff:** Staff → Add staff member with the permission set **Partner shop**, then Partner shops → **Shop staff** → choose their shop. They sign in at `https://business.abiye.site` (email, password, authenticator code) and can install it as **Abiye Business**.
+4. **Shop staff:** App users → **Add app user → Abiye Business app**, then App users → Shop users → open them → **Shop** → choose their shop. They sign in at `https://business.abiye.site` (email, password, authenticator code) and can install it as **Abiye Business**.
 
 **How an order goes:**
 - **Checkout:** "Pick up at a partner shop (other cities)" → choose the shop; its full address, landmark, phone, hours and map link are shown. The customer pays the **delivery price of the shop's city** (same bigger-purchase discount). The order keeps a copy of the shop's details.
@@ -250,7 +250,7 @@ The office cannot move a delivery forward by hand; while it waits for pickup the
 
 ## 6b-3. Documents & vehicles (migration 0076)
 
-- **Admin → Documents & vehicles** (permission "Employee and vehicle documents" — Super Admin; can be given to an HR person under Staff → Permission sets):
+- **Admin → Documents & vehicles** (permission "Employee and vehicle documents" — Super Admin; can be given to an HR person under Permissions):
   - **Employees:** every staff member (staff, managers, couriers, partner shop staff); open one to upload Fayda, passport, contract, driving licence, CV, certificates, guarantee letter, medical, photo… with issue / expiry dates.
   - **Vehicles:** the register of cars, motorcycles, bicycles and three-wheelers (shop-owned or the courier's own): plate, make, model, year, colour, chassis / engine / libre numbers, insurance (company, policy, expiry), annual inspection (Bolo) expiry, rider, status (in use / in repair / retired) — and their documents (libre, insurance, Bolo, photos, purchase papers).
   - **Expiring:** everything that expired or expires within 60 days (documents, vehicle insurance / Bolo, couriers' driving licences and own-vehicle insurance).

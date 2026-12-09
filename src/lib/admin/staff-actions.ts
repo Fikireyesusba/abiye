@@ -62,6 +62,7 @@ export async function updateStaff(_prev: ActionResult | null, fd: FormData): Pro
   if (error) return dbError(error);
   // No session revocation needed: every page/action and every RLS policy checks
   // profiles.is_active on each request, so access ends immediately.
+  revalidatePath("/admin/permissions");
   revalidatePath("/admin/staff");
   return ok(parsed.data.active === "true" ? "Staff member updated." : "Access removed.");
 }
@@ -127,7 +128,8 @@ export async function removeStaff(_prev: ActionResult | null, fd: FormData): Pro
 
 /** Super Admin: a staff member's personal details (name, phone, date of birth, sex). */
 export async function updateStaffDetails(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("staff.manage");
+  // App users holders: couriers / shop users only (the database refuses internal staff).
+  await requirePermission("staff.manage", "app_users.manage");
   const parsed = z.object({
     userId: z.guid(),
     fullName: z.string().trim().min(1).max(120),
@@ -147,6 +149,7 @@ export async function updateStaffDetails(_prev: ActionResult | null, fd: FormDat
   });
   if (error) return dbError(error);
   revalidatePath("/admin/staff");
+  revalidatePath("/admin/app-users", "layout");
   return ok("Personal details saved.");
 }
 
@@ -175,6 +178,8 @@ export async function deleteRole(_prev: ActionResult | null, fd: FormData): Prom
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.rpc("admin_delete_role", { p_role_id: id.data });
   if (error) return error.message === "invalid_request" ? fail("Only an unused, custom permission set can be deleted (move its members to another set first).") : dbError(error);
+  revalidatePath("/admin/permissions");
+  revalidatePath("/admin/permissions");
   revalidatePath("/admin/staff");
   return ok("Permission set deleted.");
 }
@@ -187,6 +192,7 @@ export async function setMemberPermissions(_prev: ActionResult | null, fd: FormD
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.rpc("admin_set_member_permissions", { p_user_id: userId.data, p_permissions: permList(fd) });
   if (error) return dbError(error);
+  revalidatePath("/admin/permissions");
   revalidatePath("/admin/staff");
   return ok("Personal permissions saved — they apply on the person's next page.");
 }

@@ -76,7 +76,7 @@ const check = (ok, msg) => results.push(`${ok ? "ok  " : "FAIL"} - ${msg}`);
     await adminLogin(o, B, OWNER.email, OWNER.password);
     await o.goto(`${B}/admin/customers/${uid}`);
     check(await o.locator("[data-testid=phone-account]").count() === 1, "admin: shown as a phone account (no email)");
-    await o.goto(`${B}/admin/customers/${uid}?tab=manage`);
+    await o.goto(`${B}/admin/app-users/${uid}?tab=manage`);
     await o.click("button:has-text('Give a temporary password')");
     await o.waitForSelector("[role=status]:has-text('Temporary password')");
     const temp = (await o.locator("[role=status]:has-text('Temporary password')").innerText()).match(/\n([a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4})\n/)?.[1];

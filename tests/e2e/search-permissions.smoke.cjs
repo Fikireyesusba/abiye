@@ -43,7 +43,7 @@ const toast = (p, t) => p.waitForSelector(`[data-sonner-toast]:has-text("${t}")`
     check(await o.locator("main tbody tr:has-text('No activity found')").count() === 1, "activity log: date range filter");
 
     // ---- permission sets
-    await o.goto(`${B}/admin/staff?tab=roles`);
+    await o.goto(`${B}/admin/permissions?tab=sets`);
     const form = o.locator("form:has(button:has-text('Create permission set'))");
     await form.locator("input[name=name]").fill(`Cashier ${RUN}`);
     await form.locator("input[value='orders.manage']").check();
@@ -60,17 +60,19 @@ const toast = (p, t) => p.waitForSelector(`[data-sonner-toast]:has-text("${t}")`
     const uid = await ensureCustomer(mail, "PermE2E2026x");
     sql(`insert into profiles (id, full_name, role_id) values ('${uid}', 'Perm Person', (select id from admin_roles where key = 'staff'))`);
     await o.goto(`${B}/admin/staff?tab=team&team=${sql(`select coalesce(team_id, 0) from profiles where id = '${uid}'`)}`);
-    const row = o.locator(`tr:has-text("${midOf(mail)}")`);
-    await row.locator("form:has(select[name=role]) [data-testid=edit-unlock]").click();
-    await row.locator("select[name=role]").selectOption(roleKey);
-    await row.locator("form:has(select[name=role]) button[type=submit]").click();
+    check(await o.locator(`tr:has-text("${midOf(mail)}") select[name=role]`).count() === 0, "Staff no longer shows permission sets (Permissions section)");
+    await o.goto(`${B}/admin/permissions?tab=people`);
+    const item = o.locator(`details[data-person="${uid}"]`);
+    await item.locator("summary").click();
+    await item.locator("form:has([data-testid=person-set]) [data-testid=edit-unlock]").click();
+    await item.locator("[data-testid=person-set]").selectOption(roleKey);
+    await item.locator("form:has([data-testid=person-set]) button[type=submit]").click();
     await toast(o, "updated");
-    check(sql(`select r.key from profiles p join admin_roles r on r.id = p.role_id where p.id = '${uid}'`) === roleKey, "set assigned under Team");
-    await o.goto(`${B}/admin/staff?tab=personal`);
-    const item = o.locator(`details[data-member="${mail}"]`);
+    check(sql(`select r.key from profiles p join admin_roles r on r.id = p.role_id where p.id = '${uid}'`) === roleKey, "set assigned under Permissions → Per person");
+    await o.reload();
     await item.locator("summary").click();
     check(await item.locator("input[value='orders.manage']:disabled:checked").count() === 1, "permissions from the set shown ticked and locked");
-    await item.locator("[data-testid=edit-unlock]").click();
+    await item.locator("form:has(input[name=perm]) [data-testid=edit-unlock]").click();
     await item.locator("input[value='customers.view']").check();
     await item.locator("button:has-text('Save personal permissions')").click();
     await toast(o, "Personal permissions saved");
@@ -78,6 +80,15 @@ const toast = (p, t) => p.waitForSelector(`[data-sonner-toast]:has-text("${t}")`
     check(sql(`set role authenticated; select set_config('request.jwt.claims', '{"sub":"${uid}","role":"authenticated","aal":"aal2"}', false);
                select (public.my_admin_context() -> 'permissions') ? 'customers.view' and (public.my_admin_context() ->> 'role_name') = 'Cashier ${RUN}'`) === "t",
       "the person gets set + personal permissions");
+    await o.goto(`${B}/admin/permissions?tab=who`);
+    const who = o.locator("details[data-permission='customers.view']");
+    await who.locator("summary").click();
+    check((await who.innerText()).includes("Perm Person") && (await who.innerText()).includes("personal"), "Who has what: lists the person with a personal permission");
+    // staff do not see their own permission set
+    const sp = await (await b.newContext()).newPage();
+    await adminLogin(sp, B, mail, "PermE2E2026x");
+    check(!(await sp.locator("header").innerText()).includes(`Cashier ${RUN}`), "staff do not see their own permission set in the header");
+    check((await sp.goto(`${B}/admin/permissions`)).status() === 404, "staff cannot open Permissions");
     // clean up
     sql(`delete from profile_permissions where profile_id = '${uid}'; delete from profiles where id = '${uid}'; delete from admin_roles where key = '${roleKey}'`);
   } catch (e) {

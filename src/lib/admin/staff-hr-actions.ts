@@ -20,7 +20,8 @@ const schema = z.object({
 
 /** HR details of a staff member (staff.manage; saved through the database function, logged without the values). */
 export async function saveStaffHr(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("staff.manage");
+  // App users holders: couriers / shop users only (the database refuses internal staff).
+  await requirePermission("staff.manage", "app_users.manage");
   const v = schema.safeParse(formObject(fd));
   if (!v.success) return fail(v.error.issues[0]?.message ?? "Check the details.");
   const { profileId, ...d } = v.data;
@@ -30,5 +31,6 @@ export async function saveStaffHr(_prev: ActionResult | null, fd: FormData): Pro
   });
   if (error) return dbError(error);
   revalidatePath(`/admin/staff/${profileId}`);
+  revalidatePath(`/admin/app-users/${profileId}`);
   return ok("HR details saved.");
 }

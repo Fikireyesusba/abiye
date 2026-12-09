@@ -20,7 +20,8 @@ const BAN_DURATION = "876000h";
  * (4) is recorded in the audit log.
  */
 async function guard(kind: string) {
-  const ctx = await requirePermission("customers.manage");
+  // App users → Customers (the database limits app_users.manage to customer accounts).
+  const ctx = await requirePermission("customers.manage", "app_users.manage");
   if (!(await rateLimit(`admin:customers:${kind}:${ctx.userId}`, 30, 3600))) return { ctx, limited: true as const };
   return { ctx, limited: false as const };
 }
@@ -58,6 +59,7 @@ export async function sendCustomerPasswordReset(_prev: ActionResult | null, fd: 
   }
   await supabase.rpc("admin_log_customer_action", { p_user_id: account.id, p_action: "password_reset_sent", p_metadata: {} });
   revalidatePath(`/admin/customers/${account.id}`);
+  revalidatePath("/admin/app-users", "layout");
   return ok(`Password reset email sent to ${account.email}.`);
 }
 
@@ -87,6 +89,7 @@ export async function setTemporaryPassword(_prev: ActionResult | null, fd: FormD
     return fail("Could not set the password. Try again.");
   }
   revalidatePath(`/admin/customers/${account.id}`);
+  revalidatePath("/admin/app-users", "layout");
   return ok(`Temporary password (tell the customer by phone — shown only now):\n${temp}\n\nThey sign in with their phone number and this password, then choose their own.`);
 }
 
@@ -138,6 +141,7 @@ async function sendInvite(email: string, fullName: string | undefined): Promise<
   if (logError?.message === "cannot_manage_staff") return fail("That email belongs to a staff account.");
   revalidatePath("/admin/customers");
   revalidatePath(`/admin/customers/${data.user.id}`);
+  revalidatePath("/admin/app-users", "layout");
   return ok(`Invitation sent to ${email}. They set their password from the email link.`);
 }
 
@@ -170,6 +174,7 @@ export async function setCustomerActive(_prev: ActionResult | null, fd: FormData
     ban_duration: active ? "none" : BAN_DURATION,
   });
   revalidatePath(`/admin/customers/${parsed.data.userId}`);
+  revalidatePath("/admin/app-users", "layout");
   revalidatePath("/admin/customers");
   if (banError) {
     console.error(`[admin-customers] ban update failed: ${banError.code ?? banError.status ?? "unknown"}`);
@@ -198,7 +203,8 @@ export async function deleteCustomer(_prev: ActionResult | null, fd: FormData): 
   const meta = snapshot && typeof snapshot === "object" && !Array.isArray(snapshot) ? snapshot : {};
   await supabase.rpc("admin_log_customer_action", { p_user_id: parsed.data.userId, p_action: "customer_deleted", p_metadata: meta });
   revalidatePath("/admin/customers");
-  redirect("/admin/customers?deleted=1");
+  revalidatePath("/admin/app-users", "layout");
+  redirect("/admin/app-users?tab=customers&deleted=1");
 }
 
 /**
@@ -235,5 +241,6 @@ export async function updateCustomerDetails(_prev: ActionResult | null, fd: Form
   });
   if (error) return dbError(error);
   revalidatePath(`/admin/customers/${account.id}`);
+  revalidatePath(`/admin/app-users/${account.id}`);
   return ok(oldEmail ? "Details saved. The customer now signs in with the new email." : "Details saved.");
 }

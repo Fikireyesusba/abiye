@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { PhoneInput } from "@/components/ui/phone-input";
 import { isPhoneLogin, loginLabel } from "@/lib/account/phone-login";
 import { SignInPanel } from "@/components/admin/sign-in-panel";
 import Link from "next/link";
@@ -10,16 +9,14 @@ import { Frame, PageHeader, Panel, SubTabs, Table, Td, fieldClass, pickTab } fro
 import { StatusBadge } from "@/components/status/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { actionLabel, describeChanges } from "@/lib/admin/activity";
-import { deleteCustomer, resendCustomerInvite, sendCustomerPasswordReset, setCustomerActive, setTemporaryPassword, updateCustomerDetails } from "@/lib/admin/customer-actions";
 import { assignPromotion, createPersonalCode, unassignPromotion } from "@/lib/admin/promotion-actions";
-import { adjustWallet } from "@/lib/admin/wallet-actions";
 import { requirePermission } from "@/lib/auth/guards";
 import { formatDateTime } from "@/lib/datetime";
 import { formatETB, toSantim } from "@/lib/money";
 import { isGuid } from "@/lib/orders/access";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatEthiopianPhone } from "@/lib/validation/phone";
-import { ageFrom, maxBirthDate } from "@/lib/age";
+import { ageFrom } from "@/lib/age";
 
 export const metadata: Metadata = { title: "Customer" };
 
@@ -42,7 +39,8 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
     notFound();
   }
   const verified = (orders ?? []).filter((o) => o.payment_status === "verified").reduce((s, o) => s + Number(o.total_etb), 0);
-  const canManage = ctx.permissions.has("customers.manage");
+  // Account management (details, password, access, wallet corrections, delete) lives in App users.
+  const canManage = ctx.permissions.has("app_users.manage");
   const { data: person } = await supabase.from("customer_accounts").select("date_of_birth, sex").eq("id", id).maybeSingle();
   const canPromo = ctx.permissions.has("promotions.manage") && !c.deactivated_at;
   const [{ data: codes }, { data: personal }] = canPromo
@@ -59,8 +57,7 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
       ])
     : [{ data: null }, { data: null }];
   const giveable = (personal ?? []).filter((p) => !(codes ?? []).some((x) => x.promotion_id === p.id));
-  const hidden = { userId: c.id };
-  const addresses = [...new Set((orders ?? []).filter((o) => o.address_line).map((o) => `${o.city} — ${o.address_line}`))];
+    const addresses = [...new Set((orders ?? []).filter((o) => o.address_line).map((o) => `${o.city} — ${o.address_line}`))];
 
   const TABS = [
     { key: "details", label: "Details" },
@@ -68,7 +65,6 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
     { key: "activity", label: "Activity", count: (activity ?? []).length },
     ...(canWallet ? [{ key: "wallet", label: "Wallet" }] : []),
     ...(canPromo ? [{ key: "promos", label: "Promo codes", count: (codes ?? []).length }] : []),
-    ...(canManage ? [{ key: "manage", label: "Manage account" }] : []),
   ];
   const tab = pickTab(TABS, (await searchParams).tab);
 
@@ -105,24 +101,7 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
               <div><dt className="text-muted-foreground">Last sign-in</dt><dd>{c.last_sign_in_at ? formatDateTime(c.last_sign_in_at, "en") : "never"}</dd></div>
             </dl>
             {canManage && !c.is_staff && (
-              <details className="rounded-md border p-3">
-                <summary className="cursor-pointer text-sm font-medium">Change personal details</summary>
-                <p className="mt-2 text-xs text-muted-foreground">Customers cannot change their name, phone or email themselves once set — they ask you. Changes are recorded in the activity log.</p>
-                <ActionForm action={updateCustomerDetails} hidden={hidden} submitLabel="Save details" size="sm" keepSuccess className="mt-3 space-y-3"
-                  confirm="Change this customer's personal details? A new email becomes their sign-in.">
-                  <label className="block text-sm">Full name<input name="fullName" required minLength={2} maxLength={120} defaultValue={c.full_name ?? ""} className={`${fieldClass} mt-1`} /></label>
-                  <label className="block text-sm">Phone<PhoneInput defaultValue={c.phone} className="mt-1" /></label>
-                  <label className="block text-sm">Email (sign-in)<input name="email" type="email" required maxLength={254} defaultValue={c.email} className={`${fieldClass} mt-1`} /></label>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <label className="block text-sm">Date of birth<input name="dateOfBirth" type="date" min="1900-01-01" max={maxBirthDate(10)} defaultValue={person?.date_of_birth ?? ""} className={`${fieldClass} mt-1`} /></label>
-                    <label className="block text-sm">Sex
-                      <select name="sex" defaultValue={person?.sex ?? ""} className={`${fieldClass} mt-1`}>
-                        <option value="">—</option><option value="female">Female</option><option value="male">Male</option>
-                      </select>
-                    </label>
-                  </div>
-                </ActionForm>
-              </details>
+              <p className="text-sm"><Link href={`/admin/app-users/${c.id}`} className="text-primary underline" data-testid="manage-in-app-users">Manage this account in App users</Link> <span className="text-muted-foreground">(details, password, access, wallet corrections, delete).</span></p>
             )}
           </Panel>
           <div className="space-y-6">
@@ -201,15 +180,7 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
                   ))}
                 </ul>
               )}
-              {ctx.permissions.has("wallet.adjust") && (
-                <ActionForm action={adjustWallet} hidden={{ userId: c.id }} submitLabel="Correct balance" variant="outline" size="sm" className="mt-4"
-                  confirm="Change this customer's balance? This is recorded in the activity log.">
-                  <label htmlFor="adj-amount" className="text-sm font-medium">Amount (ETB, use − to subtract)</label>
-                  <input id="adj-amount" name="amount" inputMode="decimal" required placeholder="200 or -200" className={fieldClass} />
-                  <label htmlFor="adj-reason" className="text-sm font-medium">Reason</label>
-                  <input id="adj-reason" name="reason" required minLength={3} maxLength={500} className={fieldClass} />
-                </ActionForm>
-              )}
+              {canManage && <p className="mt-3 text-xs"><Link href={`/admin/app-users/${c.id}?tab=wallet`} className="text-primary underline">Correct the balance in App users</Link></p>}
         </Panel>
       )}
 
@@ -272,50 +243,6 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
         </Panel>
       )}
 
-      {tab === "manage" && canManage && (
-        <Panel title="Manage account" className="max-w-2xl">
-              {c.is_staff ? (
-                <p className="text-sm text-muted-foreground">This is a staff account. Manage it under <Link href="/admin/staff" className="text-primary underline">Staff</Link>.</p>
-              ) : (
-                <div className="space-y-5">
-                  {!c.deactivated_at && (
-                    <ActionForm action={setTemporaryPassword} hidden={hidden} submitLabel="Give a temporary password" variant="outline" size="sm" keepSuccess
-                      confirm="Give this customer a temporary password? Their current password stops working.">
-                      <p className="text-xs text-muted-foreground">{isPhoneLogin(c.email) ? "Phone account (no email): " : ""}For a customer who cannot reset by email. You see the password once — tell it to the customer by phone; they must choose their own at the next sign-in.</p>
-                    </ActionForm>
-                  )}
-                  {!c.deactivated_at && !isPhoneLogin(c.email) && (c.email_confirmed_at ? (
-                    <ActionForm action={sendCustomerPasswordReset} hidden={hidden} submitLabel="Send password reset email" variant="outline" size="sm">
-                      <p className="text-xs text-muted-foreground">The customer gets an email with a link to choose a new password. You never see their password.</p>
-                    </ActionForm>
-                  ) : (
-                    <ActionForm action={resendCustomerInvite} hidden={hidden} submitLabel="Send invitation again" variant="outline" size="sm">
-                      <p className="text-xs text-muted-foreground">Not confirmed yet. Sends an invitation email with a link to set a password.</p>
-                    </ActionForm>
-                  ))}
-                  {c.deactivated_at ? (
-                    <ActionForm action={setCustomerActive} hidden={{ ...hidden, active: "true" }} submitLabel="Reactivate account" size="sm">
-                      <p className="text-xs text-muted-foreground">Allows signing in and ordering again.</p>
-                    </ActionForm>
-                  ) : (
-                    <ActionForm action={setCustomerActive} hidden={{ ...hidden, active: "false" }} submitLabel="Deactivate account" variant="destructive" size="sm"
-                      confirm="Deactivate this account? The customer will not be able to sign in or place orders.">
-                      <label htmlFor="reason" className="text-sm font-medium">Reason (kept in the activity log)</label>
-                      <textarea id="reason" name="reason" required maxLength={500} rows={2} className={fieldClass} />
-                    </ActionForm>
-                  )}
-                  {c.order_count === 0 ? (
-                    <ActionForm action={deleteCustomer} hidden={hidden} submitLabel="Delete account" variant="destructive" size="sm"
-                      confirm={`Permanently delete ${c.email}? This cannot be undone.`}>
-                      <p className="text-xs text-muted-foreground">Removes the account and its saved details. Only possible for accounts without orders or printing jobs.</p>
-                    </ActionForm>
-                  ) : (
-                    <p className="text-xs text-muted-foreground">Accounts with orders cannot be deleted (order history must be kept). Deactivate instead.</p>
-                  )}
-                </div>
-              )}
-        </Panel>
-      )}
     </>
   );
 }

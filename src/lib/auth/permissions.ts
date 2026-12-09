@@ -47,10 +47,11 @@ export const PERMISSIONS = [
   "internal_tickets.create",
   "internal_tickets.engineering",
   "staff.duty_manage",
+  "app_users.manage",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
-/** Built-in sets are super_admin, manager, staff; a Super Admin can create more (Staff → Permission sets). */
+/** Built-in sets are super_admin, manager, staff; a Super Admin can create more (Permissions → Permission sets). */
 export type RoleKey = string;
 
 export interface AdminContext {
@@ -105,6 +106,7 @@ export const ADMIN_ROUTES: ReadonlyArray<{ href: string; label: string; anyOf: r
   { href: "/admin/products", label: "Products", anyOf: ["products.view"] },
   { href: "/admin/categories", label: "Categories", anyOf: ["categories.manage"] },
   { href: "/admin/inventory", label: "Inventory", anyOf: ["inventory.manage"] },
+  { href: "/admin/app-users", label: "App users", anyOf: ["app_users.manage"] },
   { href: "/admin/customers", label: "Customers", anyOf: ["customers.view"] },
   { href: "/admin/approvals", label: "Account approvals", anyOf: ["customers.approve"] },
   { href: "/admin/couriers", label: "Couriers & delivery", anyOf: ["couriers.manage", "orders.manage"] },
@@ -120,6 +122,7 @@ export const ADMIN_ROUTES: ReadonlyArray<{ href: string; label: string; anyOf: r
   { href: "/admin/reports", label: "Sales reports", anyOf: ["analytics.view"] },
   { href: "/admin/performance", label: "Staff performance", anyOf: ["kpi.view"] },
   { href: "/admin/staff", label: "Staff", anyOf: ["staff.manage"] },
+  { href: "/admin/permissions", label: "Permissions", anyOf: ["staff.manage"] },
   { href: "/admin/duty", label: "Duty board", anyOf: ["staff.duty_manage"] },
   { href: "/admin/notifications", label: "Notifications", anyOf: ["settings.manage"] },
   { href: "/admin/services", label: "Manage services", anyOf: ["settings.manage"] },

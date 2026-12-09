@@ -1349,6 +1349,38 @@ isOneToOne: false
               "device_id": string,"email": string,"first_seen": string,"full_name": string,"is_staff": boolean,"last_seen": string,"member_id": string,"opens": number,"platform": string,"user_id": string
             }[]
                            },
+"admin_app_user":
+{ Args: { "p_user_id": string }; Returns: Json
+                           },
+"admin_app_user_adjust_earning":
+{ Args: { "p_amount": number,"p_reason": string,"p_user_id": string }; Returns: undefined
+                           },
+"admin_app_user_counts":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_app_user_delete":
+{ Args: { "p_user_id": string }; Returns: string
+                           },
+"admin_app_user_guard":
+{ Args: { "p_action": string,"p_user_id": string }; Returns: string
+                           },
+"admin_app_user_mark_read":
+{ Args: { "p_user_id": string }; Returns: number
+                           },
+"admin_app_user_remove_device":
+{ Args: { "p_device_id"?: string,"p_user_id": string }; Returns: number
+                           },
+"admin_app_user_set_active":
+{ Args: { "p_active": boolean,"p_reason"?: string,"p_user_id": string }; Returns: undefined
+                           },
+"admin_app_user_set_cities":
+{ Args: { "p_user_id": string,"p_zone_ids": (string)[] }; Returns: undefined
+                           },
+"admin_app_users":
+{ Args: { "p_kind": string,"p_limit"?: number,"p_offset"?: number,"p_search"?: string }; Returns: {
+              "created_at": string,"email": string,"full_name": string,"id": string,"info": string,"is_active": boolean,"last_sign_in_at": string,"member_id": string,"phone": string,"total": number
+            }[]
+                           },
 "admin_approve_customer":
 { Args: { "p_user_id": string }; Returns: undefined
                            },
@@ -1545,6 +1577,11 @@ isOneToOne: false
 "admin_pending_customers":
 { Args: Record<PropertyKey, never>; Returns: {
               "created_at": string,"date_of_birth": string,"default_address": string,"email": string,"email_confirmed": boolean,"full_name": string,"id": string,"last_sign_in_at": string,"member_id": string,"phone": string,"sex": string
+            }[]
+                           },
+"admin_permission_holders":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "full_name": string,"member_id": string,"permission_key": string,"profile_id": string,"via": string
             }[]
                            },
 "admin_prepare_customer_delete":
