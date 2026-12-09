@@ -62,7 +62,7 @@ const addisDay = (offsetDays = 0) => new Intl.DateTimeFormat("en-CA", { timeZone
     const o0 = await (await b.newContext()).newPage();
     o0.on("dialog", (d) => d.accept());
     await adminLogin(o0, B, OWNER.email, OWNER.password);
-    await o0.goto(`${B}/admin/customers/${uid}`);
+    await o0.goto(`${B}/admin/app-users/${uid}?tab=profile`);
     await o0.click("summary:has-text('Change personal details')");
     await edit(o0, "input[name=fullName]");
     await o0.fill("input[name=fullName]", "Mekdes Alemu");
