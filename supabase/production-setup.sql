@@ -19310,7 +19310,8 @@ begin
   if p_kind = 'customer' then
     return query
       select u.id, c.member_id, c.full_name, u.email::text, c.phone, c.deactivated_at is null, u.created_at, u.last_sign_in_at,
-             (select count(*) from public.orders o where o.user_id = u.id)::text || ' orders',
+             (select count(*) from public.orders o where o.user_id = u.id)::text || ' orders'
+               || case when u.email_confirmed_at is null then ' · not confirmed' else '' end,
              count(*) over ()
         from auth.users u
         left join public.customer_accounts c on c.id = u.id

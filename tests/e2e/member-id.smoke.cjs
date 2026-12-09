@@ -40,9 +40,10 @@ const RUN = Date.now().toString(36);
     const o = await (await b.newContext({ viewport: { width: 1280, height: 1000 } })).newPage();
     await adminLogin(o, B, OWNER.email, OWNER.password);
     await o.goto(`${B}/admin/customers?q=${mid}`);
-    const rows = o.locator("tbody tr");
-    check(await rows.count() === 1 && !(await rows.first().innerText()).includes(email) && (await rows.first().innerText()).includes(mid),
-      "customers: search by User ID finds exactly that customer; only the User ID is listed");
+    check(new URL(o.url()).pathname === "/admin/app-users", "the old customer list opens App users → Customers");
+    const rows = o.locator("[data-testid=app-user-row]");
+    check(await rows.count() === 1 && (await rows.first().innerText()).includes(mid),
+      "customers: search by User ID finds exactly that customer");
     await o.goto(`${B}/admin/customers/${uid}`);
     check((await o.locator("main").innerText()).includes(`${mid}`), "customer page shows the member ID");
     await o.goto(`${B}/admin/staff?tab=team&team=${sql(`select coalesce(team_id, 0) from profiles where id = (select id from auth.users where email = 'owner@abiye.local')`)}`);

@@ -73,4 +73,13 @@ select pg_temp.login(:super);
 select pg_temp.ok((select count(*) from public.admin_permission_holders() where permission_key = 'app_users.manage' and profile_id = :staff and via = 'personal') = 1,
   'admin sees personal permissions');
 reset role;
+-- Customer list marks accounts whose email is not confirmed yet
+update auth.users set email_confirmed_at = null where id = :customer;
+select pg_temp.login(:super);
+select pg_temp.ok((select info like '% · not confirmed' from public.admin_app_users('customer', null, 500, 0) where id = :customer), 'unconfirmed customers are marked');
+reset role;
+update auth.users set email_confirmed_at = now() where id = :customer;
+select pg_temp.login(:super);
+select pg_temp.ok((select info not like '%not confirmed%' from public.admin_app_users('customer', null, 500, 0) where id = :customer), 'confirmed customers are not marked');
+reset role;
 rollback;

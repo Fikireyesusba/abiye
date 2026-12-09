@@ -106,8 +106,8 @@ export const ADMIN_ROUTES: ReadonlyArray<{ href: string; label: string; anyOf: r
   { href: "/admin/products", label: "Products", anyOf: ["products.view"] },
   { href: "/admin/categories", label: "Categories", anyOf: ["categories.manage"] },
   { href: "/admin/inventory", label: "Inventory", anyOf: ["inventory.manage"] },
-  { href: "/admin/app-users", label: "App users", anyOf: ["app_users.manage"] },
-  { href: "/admin/customers", label: "Customers", anyOf: ["customers.view"] },
+  // Customers live under App users; staff with only customers.view land on the read-only customer list from there.
+  { href: "/admin/app-users", label: "App users", anyOf: ["app_users.manage", "customers.view"] },
   { href: "/admin/approvals", label: "Account approvals", anyOf: ["customers.approve"] },
   { href: "/admin/couriers", label: "Couriers & delivery", anyOf: ["couriers.manage", "orders.manage"] },
   { href: "/admin/partners", label: "Partner shops", anyOf: ["partners.manage"] },

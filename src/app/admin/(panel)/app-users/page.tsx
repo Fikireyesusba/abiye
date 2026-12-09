@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { addAppUser } from "@/lib/admin/app-user-actions";
 import { inviteCustomer } from "@/lib/admin/customer-actions";
 import { isPhoneLogin, loginLabel } from "@/lib/account/phone-login";
+import { redirect } from "next/navigation";
 import { requirePermission } from "@/lib/auth/guards";
 import { first } from "@/lib/catalog/search";
 import { formatDateTime } from "@/lib/datetime";
@@ -23,8 +24,10 @@ const KIND = { customers: "customer", couriers: "courier", shops: "shop" } as co
  * Abiye Business app. Open a person to see what their app shows and to manage their account.
  */
 export default async function AppUsersPage({ searchParams }: PageProps<"/admin/app-users">) {
-  await requirePermission("app_users.manage");
+  const ctx = await requirePermission("app_users.manage", "customers.view");
   const sp = await searchParams;
+  // Customer viewers without App users access keep the read-only customer list.
+  if (!ctx.permissions.has("app_users.manage")) redirect(`/admin/customers${typeof sp.q === "string" && sp.q ? `?q=${encodeURIComponent(sp.q)}` : ""}`);
   const supabase = await createSupabaseServerClient();
   const { data: counts, error: countError } = await supabase.rpc("admin_app_user_counts");
   if (isMissingDbFunction(countError)) return <DatabaseUpdateNeeded title="App users" migration="20261209000098_app_users.sql" />;

@@ -171,7 +171,8 @@ async function waitFor(fn, tries = 30) {
     await op.goto(`${B}/admin/customers/${M}`);
     check(new URL(op.url()).pathname === "/admin/staff", "a staff account's customer link opens Staff instead");
     await op.goto(`${B}/admin/customers`);
-    check(!(await op.locator("main").innerText()).includes("<staff>") && await op.locator(`a[href='/admin/customers/${M}']`).count() === 0, "staff are not listed under Customers");
+    check(new URL(op.url()).pathname === "/admin/app-users" && new URL(op.url()).searchParams.get("tab") === "customers", "Customers opens App users → Customers");
+    check(await op.locator(`a[href='/admin/app-users/${M}']`).count() === 0, "staff are not listed under Customers");
 
     // manager: view only
     const mp = await (await b.newContext()).newPage();

@@ -4,6 +4,7 @@ import { Download } from "lucide-react";
 import { ActionForm } from "@/components/admin/action-form";
 import { Field, PageHeader, Panel, SubTabs, Table, Td, fieldClass, pickTab } from "@/components/admin/ui";
 import { UserIdLink } from "@/components/admin/user-id";
+import { DeliverySettings } from "@/components/admin/delivery-settings";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { saveTripPay, setAutoAssign, uploadRingtone } from "@/lib/admin/courier-admin-actions";
@@ -40,6 +41,7 @@ export default async function CouriersPage({ searchParams }: PageProps<"/admin/c
     { key: "couriers", label: "Couriers" },
     ...(canManage ? [{ key: "ringtone", label: "Ringtone" }, { key: "excel", label: "Excel" }] : []),
     ...(ctx.role === "super_admin" ? [{ key: "trips", label: "Trip pay" }] : []),
+    ...(ctx.permissions.has("settings.manage") ? [{ key: "delivery", label: "Delivery settings" }] : []),
   ];
   const tab = pickTab(TABS, (await searchParams).tab);
   const ringtone = (setting?.value as { ringtone_path?: string } | null)?.ringtone_path ?? null;
@@ -139,6 +141,7 @@ export default async function CouriersPage({ searchParams }: PageProps<"/admin/c
           <p className="mt-3 text-xs text-muted-foreground">Example: city price 200 ETB, 40 %, at least 60 ETB → 3 orders in one trip pay 200 + 80 + 80 = 360 ETB instead of 600. Applies to deliveries completed after you save.</p>
         </Panel>
       )}
+      {tab === "delivery" && ctx.permissions.has("settings.manage") && <DeliverySettings superAdmin={ctx.role === "super_admin"} />}
       {tab === "ringtone" && canManage && (
         <Panel title="Ringtone for new deliveries" className="max-w-lg">
           <p className="mb-3 text-sm text-muted-foreground">The courier app rings when a delivery is assigned (while the app is open), until the courier taps it. Upload your own sound (MP3, OGG, WAV or M4A, max 2 MB), or keep the built-in ring.</p>

@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { ActionForm } from "@/components/admin/action-form";
 import { BrandImage } from "@/components/admin/brand-image";
 import { Field, PageHeader, Panel, SubTabs } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { saveBankAccount, saveDeliveryDiscounts, saveDeliveryZone, saveSettings } from "@/lib/admin/settings-actions";
+import { saveBankAccount, saveSettings } from "@/lib/admin/settings-actions";
 import { requirePermission } from "@/lib/auth/guards";
 import { getSiteSettings } from "@/lib/catalog/settings";
 import { first } from "@/lib/catalog/search";
@@ -29,11 +30,13 @@ export default async function SettingsPage({ searchParams }: PageProps<"/admin/s
   const canBanks = ctx.permissions.has("bank_accounts.manage");
   const tabs = [
     ...(canSettings ? [{ k: "general", l: "Business" }, { k: "contact", l: "Contact & hours" }, { k: "social", l: "Social media" },
-      { k: "homepage", l: "Homepage" }, { k: "about", l: "About us" }, { k: "delivery", l: "Delivery" }] : []),
+      { k: "homepage", l: "Homepage" }, { k: "about", l: "About us" }] : []),
     ...(canBanks ? [{ k: "banks", l: "Bank accounts" }] : []),
     ...(canSettings ? [{ k: "legal", l: "Terms & privacy" }, { k: "printing", l: "Printing" }] : []),
   ];
   const requested = first((await searchParams).tab);
+  // Delivery settings moved to Couriers & delivery.
+  if (requested === "delivery") redirect("/admin/couriers?tab=delivery");
   const tab = tabs.find((t) => t.k === requested)?.k ?? tabs[0].k;
   const s = await getSiteSettings();
   const supabase = await createSupabaseServerClient();
@@ -152,7 +155,6 @@ export default async function SettingsPage({ searchParams }: PageProps<"/admin/s
           </ActionForm>
         </Panel>
       )}
-      {tab === "delivery" && <DeliveryTab s={s} supabase={supabase} superAdmin={ctx.role === "super_admin"} />}
       {tab === "banks" && <BanksTab supabase={supabase} />}
       {tab === "printing" && (
         <Panel title="Printing service" className="max-w-2xl">
@@ -172,20 +174,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/admin/s
 }
 
 type Supa = Awaited<ReturnType<typeof createSupabaseServerClient>>;
-type Zone = Database["public"]["Tables"]["delivery_zones"]["Row"];
 type Bank = Database["public"]["Tables"]["bank_accounts"]["Row"];
-
-function ZoneFields({ z }: { z?: Zone }) {
-  return (
-    <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
-      <Field label="City" className="lg:col-span-2"><Input name="name_en" required defaultValue={z?.name_en} maxLength={80} /></Field>
-      <Field label="Fee (ETB)"><Input name="fee_etb" type="number" min={0} step="0.01" required defaultValue={z?.fee_etb} /></Field>
-      <Field label="Estimate"><Input name="estimated_days" defaultValue={z?.estimated_days ?? ""} placeholder="1–2 days" maxLength={40} /></Field>
-      <Field label="Order"><Input name="sort_order" type="number" min={0} max={100000} defaultValue={z?.sort_order ?? 0} /></Field>
-      <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="is_active" defaultChecked={z?.is_active ?? true} className="size-4 accent-[var(--primary)]" /> Available</label>
-    </div>
-  );
-}
 
 function BankFields({ b }: { b?: Bank }) {
   return (
@@ -207,71 +196,6 @@ function BankFields({ b }: { b?: Bank }) {
   );
 }
 
-
-async function DeliveryTab({ s, supabase, superAdmin }: { s: Awaited<ReturnType<typeof getSiteSettings>>; supabase: Supa; superAdmin: boolean }) {
-  const { data: zones } = await supabase.from("delivery_zones").select("*").order("sort_order");
-  const steps = s.delivery.delivery_discounts ?? [];
-  const on = (zones ?? []).filter((z) => z.is_active);
-  const off = (zones ?? []).filter((z) => !z.is_active);
-  return (
-    <div className="space-y-6">
-      <Panel title="Fulfillment & payment window">
-        <ActionForm action={saveSettings} hidden={{ key: "delivery" }} submitLabel="Save">
-          <div className="flex flex-wrap gap-6 text-sm">
-            <label className="flex items-center gap-2"><input type="checkbox" name="delivery_enabled" defaultChecked={s.delivery.delivery_enabled} className="size-4 accent-[var(--primary)]" /> Home delivery available</label>
-            <label className="flex items-center gap-2"><input type="checkbox" name="pickup_enabled" defaultChecked={s.delivery.pickup_enabled} className="size-4 accent-[var(--primary)]" /> Shop pickup available</label>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Free delivery from (ETB)" hint="Empty = never free"><Input name="free_delivery_threshold_etb" type="number" min={0} step="0.01" defaultValue={s.delivery.free_delivery_threshold_etb ?? ""} /></Field>
-            <Field label="Payment window (minutes)" hint="Unpaid orders are released after this and their stock is free for the next buyer (first to pay gets it)"><Input name="payment_window_minutes" type="number" min={5} max={10080} required defaultValue={s.delivery.payment_window_minutes ?? 30} /></Field>
-          </div>
-        </ActionForm>
-      </Panel>
-      <Panel title="Delivery discount for bigger purchases">
-        <p className="mb-3 text-sm text-muted-foreground">The bigger the purchase (products and printing, before any promo code), the lower the delivery fee the customer pays — e.g. from 5,000 ETB 10 % off, from 10,000 ETB 30 % off (a 1,000 ETB delivery becomes 900, then 700). The courier still earns the city&apos;s full delivery price.</p>
-        {superAdmin ? (
-          <ActionForm action={saveDeliveryDiscounts} submitLabel="Save discounts" className="space-y-2">
-            {[0, 1, 2, 3, 4].map((i) => (
-              <div key={i} className="flex flex-wrap items-center gap-2 text-sm">
-                <span className="w-16 text-muted-foreground">Step {i + 1}</span> purchase from
-                <Input name={`amount_${i}`} type="number" min={1} step="0.01" defaultValue={steps[i]?.min_amount_etb ?? ""} className="w-32" aria-label={`Step ${i + 1}: purchase amount (ETB)`} /> ETB:
-                <Input name={`pct_${i}`} type="number" min={1} max={100} step="0.5" defaultValue={steps[i]?.percent ?? ""} className="w-24" aria-label={`Step ${i + 1}: percent off`} /> % off delivery
-              </div>
-            ))}
-          </ActionForm>
-        ) : (
-          <p className="text-sm">{steps.length ? steps.map((d) => `from ${d.min_amount_etb.toLocaleString("en-US")} ETB: ${d.percent}% off`).join(" · ") : "No discount steps."} <span className="text-muted-foreground">(set by the Super Admin)</span></p>
-        )}
-      </Panel>
-      <Panel title="Delivery cities & fees">
-        <p className="mb-2 text-sm text-muted-foreground">Customers can choose the active cities. The fee is the city&apos;s full delivery price (before the bigger-purchase discount) — it is also what the courier earns.</p>
-        <ul className="divide-y">
-          {on.map((z) => (
-            <li key={z.id} className="py-3">
-              <ActionForm action={saveDeliveryZone} hidden={{ id: z.id }} submitLabel="Save" size="sm" variant="outline"><ZoneFields z={z} /></ActionForm>
-            </li>
-          ))}
-        </ul>
-        {off.length > 0 && (
-          <details className="mt-3 rounded-lg border p-3">
-            <summary className="cursor-pointer text-sm font-medium">Other Ethiopian cities — switched off ({off.length}): set a fee, tick “Available” and press Save to open one</summary>
-            <ul className="mt-2 divide-y">
-              {off.map((z) => (
-                <li key={z.id} className="py-3">
-                  <ActionForm action={saveDeliveryZone} hidden={{ id: z.id }} submitLabel="Save" size="sm" variant="outline"><ZoneFields z={z} /></ActionForm>
-                </li>
-              ))}
-            </ul>
-          </details>
-        )}
-        <div className="mt-4 rounded-lg bg-muted/40 p-3">
-          <p className="mb-2 text-sm font-medium">Add a city</p>
-          <ActionForm action={saveDeliveryZone} hidden={{ id: "" }} submitLabel="Add city" size="sm" resetOnSuccess><ZoneFields /></ActionForm>
-        </div>
-      </Panel>
-    </div>
-  );
-}
 
 async function BanksTab({ supabase }: { supabase: Supa }) {
   const { data: banks } = await supabase.from("bank_accounts").select("*").order("sort_order");

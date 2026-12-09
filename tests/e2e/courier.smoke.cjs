@@ -238,7 +238,7 @@ async function tryLogin(page, base, email, password) {
     check(sql(`select fayda_number || ' ' || passport_number from staff_hr where profile_id = '${courierId}'`) === "123456789012 EP1234567", "HR details (Fayda, passport) saved");
 
     // ---- Super Admin: delivery discount steps by purchase amount
-    await o.goto(`${U("ops")}/admin/settings?tab=delivery`);
+    await o.goto(`${U("ops")}/admin/couriers?tab=delivery`);
     await edit(o, "input[name=amount_0]");
     await o.fill("input[name=amount_0]", "10000");
     await o.fill("input[name=pct_0]", "30");

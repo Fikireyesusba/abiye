@@ -250,12 +250,11 @@ async function emailLink(to, subjectPart) {
   });
   await a.goto(`${B}/admin/customers?q=${encodeURIComponent(pending)}`);
   const midOf = (e) => sql(`select a.member_id from customer_accounts a join auth.users u on u.id = a.id where u.email = '${e}'`);
-  check((await a.locator(`tr:has-text("${midOf(pending)}"):has-text("Not confirmed")`).count()) === 1 && (await a.locator(`text=${pending}`).count()) === 0, "new sign-up without orders appears under Customers as 'Not confirmed'");
+  check((await a.locator(`tr:has-text("${midOf(pending)}"):has-text("not confirmed")`).count()) === 1, "new sign-up without orders appears under App users → Customers as 'not confirmed'");
   await a.goto(`${B}/admin/customers?q=${encodeURIComponent(strangerEmail)}`);
-  check((await a.locator(`tr:has-text("${midOf(strangerEmail)}"):has-text("Confirmed")`).count()) === 1, "confirmed account with no orders is listed");
+  check((await a.locator(`tr:has-text("${midOf(strangerEmail)}")`).count()) === 1 && (await a.locator(`tr:has-text("${midOf(strangerEmail)}"):has-text("not confirmed")`).count()) === 0, "confirmed account with no orders is listed");
   await a.goto(`${B}/admin/customers?q=${encodeURIComponent(email)}`);
-  await a.locator(`tr:has-text("${midOf(email)}") a`).first().click();
-  await a.waitForURL(/\/admin\/customers\/[0-9a-f-]{36}$/);
+  await a.goto(`${B}/admin/customers/${sql(`select id from auth.users where email = '${email}'`)}`);
   const emailShown = (await a.locator(`text=${email}`).count()) >= 1;
   await a.click("nav[aria-label=Sections] a:has-text('Orders')");
   await a.waitForURL(/tab=orders/);

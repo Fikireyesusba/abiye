@@ -3,6 +3,7 @@ import Link from "next/link";
 import { PageHeader, Table, Td, fieldClass } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { redirect } from "next/navigation";
 import { requirePermission } from "@/lib/auth/guards";
 import { first } from "@/lib/catalog/search";
 import { formatDateTime } from "@/lib/datetime";
@@ -14,6 +15,11 @@ export default async function CustomersPage({ searchParams }: PageProps<"/admin/
   const ctx = await requirePermission("customers.view");
   const sp = await searchParams;
   const q = (first(sp.q) ?? "").trim().slice(0, 60);
+  // The customer list now lives under App users; only read-only customer viewers stay here.
+  if (ctx.permissions.has("app_users.manage")) {
+    const qs = new URLSearchParams({ tab: "customers", ...(q ? { q } : {}), ...(first(sp.deleted) ? { deleted: "1" } : {}) });
+    redirect(`/admin/app-users?${qs}`);
+  }
   const supabase = await createSupabaseServerClient();
   const { data: accounts, error } = await supabase.rpc("admin_customer_accounts", { p_search: q || undefined, p_limit: 200 });
   if (error) throw new Error("Could not load customers");
@@ -24,9 +30,6 @@ export default async function CustomersPage({ searchParams }: PageProps<"/admin/
     <>
       <PageHeader title="Customers" description={`${accounts?.length ?? 0} registered account(s)${unconfirmed ? ` · ${unconfirmed} not yet confirmed` : ""}${deactivated ? ` · ${deactivated} deactivated` : ""}. Newest first. Couriers, shop users and staff are not listed here.`} />
       {first(sp.deleted) && <p role="status" className="mb-4 rounded-md bg-success/10 p-3 text-sm text-success">The account was deleted. The deletion is recorded in the activity log.</p>}
-      {ctx.permissions.has("app_users.manage") && (
-        <p className="mb-4 text-sm text-muted-foreground">Invite a customer or manage an account (details, password, access, delete): <Link href="/admin/app-users?tab=customers" className="text-primary underline">App users</Link>.</p>
-      )}
       <form method="get" className="mb-4 flex gap-2">
         <input name="q" defaultValue={q} placeholder="Email, name, phone or User ID" maxLength={60} className={`${fieldClass} max-w-xs`} aria-label="Search customers" />
         <Button type="submit" variant="outline">Search</Button>

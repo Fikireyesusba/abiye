@@ -12,7 +12,7 @@ export function ShopForm({ shop, zones }: { shop?: ShopFormValues; zones: { id: 
   return (
     <ActionForm action={savePartnerShop} hidden={{ shopId: shop?.id ?? "" }} submitLabel={shop?.id ? "Save shop" : "Add shop"} className="grid gap-3 sm:grid-cols-2">
       <Field label="Shop name" htmlFor="ps-name"><input id="ps-name" name="name" required maxLength={120} defaultValue={shop?.name ?? ""} className={fieldClass} /></Field>
-      <Field label="City" htmlFor="ps-zone" hint="Switch the city on (with its delivery price) under Settings → Delivery cities so customers can choose the shop.">
+      <Field label="City" htmlFor="ps-zone" hint="Switch the city on (with its delivery price) under Couriers &amp; delivery → Delivery settings so customers can choose the shop.">
         <select id="ps-zone" name="zone_id" required defaultValue={shop?.zone_id ?? ""} className={fieldClass}>
           <option value="">Choose a city…</option>
           {zones.map((z) => <option key={z.id} value={z.id}>{z.name_en}{z.is_active ? ` — ${z.fee_etb} ETB` : " (switched off)"}</option>)}

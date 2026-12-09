@@ -52,7 +52,7 @@ export default async function ManageServicesPage() {
           </div>
         </ActionForm>
         <p className="mt-4 text-sm text-muted-foreground">
-          Home delivery and pickup have their own switches: <Link href="/admin/settings?tab=delivery" className="text-primary underline">Settings → Delivery</Link>.
+          Home delivery and pickup have their own switches: <Link href="/admin/couriers?tab=delivery" className="text-primary underline">Couriers &amp; delivery → Delivery settings</Link>.
         </p>
       </Panel>
     </>

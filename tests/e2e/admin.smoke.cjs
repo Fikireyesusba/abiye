@@ -251,7 +251,7 @@ async function toast(page, text) {
   await shop.goto(`${B}/contact`);
   check((await shop.locator(`text=${hours}`).count()) > 0, "opening hours change is live on the shop");
 
-  await p.goto(`${B}/admin/settings?tab=delivery`);
+  await p.goto(`${B}/admin/couriers?tab=delivery`);
   const delForm = p.locator("form:has(input[name=payment_window_minutes])");
   await delForm.locator("[data-testid=edit-unlock]").click();
   await delForm.locator("input[name=delivery_enabled]").uncheck();
@@ -326,7 +326,7 @@ async function toast(page, text) {
   const ph = await phone.newPage();
   const wide = [];
   for (const pathname of ["/admin", "/admin/orders", `/admin/orders/${o1b.id}`, "/admin/payments", "/admin/products", `/admin/products/${productId}/edit`,
-    "/admin/categories", "/admin/inventory", "/admin/customers", "/admin/staff", "/admin/settings", "/admin/settings?tab=banks", "/admin/settings?tab=delivery", "/admin/account"]) {
+    "/admin/categories", "/admin/inventory", "/admin/customers", "/admin/staff", "/admin/settings", "/admin/settings?tab=banks", "/admin/couriers?tab=delivery", "/admin/account"]) {
     await ph.goto(B + pathname);
     if (await ph.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)) wide.push(pathname);
   }
