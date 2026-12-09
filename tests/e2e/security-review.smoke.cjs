@@ -4,7 +4,7 @@
  */
 const { chromium } = require("playwright");
 const { execSync } = require("child_process");
-const { adminLogin } = require("./_admin.cjs");
+const { adminLogin, badgesReady } = require("./_admin.cjs");
 
 const B = process.env.BASE_URL ?? "http://localhost:3100";
 const DB = "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
@@ -15,7 +15,7 @@ const check = (ok, msg) => results.push(`${ok ? "ok  " : "FAIL"} - ${msg}`);
 const RUN = Date.now().toString(36);
 const A = `attacker-${RUN}@example.com`;
 const B2 = `typo-${RUN}@example.com`;
-const badge = async (p) => (await p.locator("nav a[href='/admin/security']").first().innerText()).replace(/\D+/g, " ").trim();
+const badge = async (p) => (await badgesReady(p), await p.locator("nav a[href='/admin/security']").first().innerText()).replace(/\D+/g, " ").trim();
 
 (async () => {
   sql("delete from rate_limits");

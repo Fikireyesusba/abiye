@@ -8,7 +8,7 @@ const { execSync } = require("child_process");
 const fs = require("fs");
 const path = require("path");
 const os = require("os");
-const { adminLogin } = require("./_admin.cjs");
+const { adminLogin, badgesReady } = require("./_admin.cjs");
 const { ensureCustomer } = require("./_customer.cjs");
 
 const B = process.env.BASE_URL ?? "http://localhost:3100";
@@ -81,6 +81,7 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     check(exp.includes("Licence") && exp.includes(plate), "Expiring: the licence and the motorcycle insurance");
     // yellow "action needed" markers: menu + dashboard
     await o.goto(`${B}/admin`);
+    await badgesReady(o);
     const nav = o.locator('aside a[href="/admin/documents"]');
     check(await nav.getAttribute("data-action-needed") === "true" && (await nav.locator("[data-badge-tone=yellow]").count()) === 1
       && /expiring — action needed/.test(await nav.getAttribute("title") ?? ""), "menu: Documents & vehicles marked yellow with the count (action needed)");

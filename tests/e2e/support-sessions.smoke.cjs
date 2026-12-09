@@ -4,7 +4,7 @@
  */
 const { chromium } = require("playwright");
 const { execSync } = require("child_process");
-const { adminLogin } = require("./_admin.cjs");
+const { adminLogin, badgesReady } = require("./_admin.cjs");
 const { ensureCustomer, loginCustomer } = require("./_customer.cjs");
 
 const B = process.env.BASE_URL ?? "http://localhost:3100";
@@ -73,6 +73,7 @@ const RUN = Date.now().toString(36);
     await adminLogin(o, B, OWNER.email, OWNER.password);
     await o.goto(`${B}/admin/support?q=${mid}`);
     check((await o.locator("main").innerText()).includes(ticketNumber) && (await o.locator("main").innerText()).includes(`${mid}`) && !(await o.locator("main").innerText()).includes(email), "admin finds the ticket by User ID (only the User ID listed)");
+    await badgesReady(o);
     check(await o.locator('nav a[href="/admin/support"] span[title*="open support"]').count() === 1, "menu shows a red count of open tickets");
     await o.goto(`${B}/admin/support/${ticketId}`);
     await o.fill("textarea[name=message]", "Thanks for the idea — we are looking into it.");

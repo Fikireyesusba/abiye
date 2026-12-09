@@ -8,8 +8,8 @@ Living tracker so work can continue across sessions. **Update this file at the e
 ## Speed (requested 2026-12-09)
 
 - `vercel.json` `regions: ["dub1"]`: website functions run in Dublin, next to the Supabase database (Ireland, eu-west-1) — before, every database call crossed the Atlantic (Vercel default: Washington DC).
-- Admin badges no longer hold up pages: the layout passes `getAdminBadges()` as a promise; `AdminBadgesProvider` streams it in (`use()` under Suspense) and keeps the 1-minute refresh.
-- Migration **0097** `staff_two_step_users()` (service role): Staff page reads two-step login status in one query instead of one sign-in-service call per staff member. Test stub: `auth.mfa_factors`.
+- Admin badges no longer hold up pages: the layout passes `getAdminBadges()` as a promise; `AdminBadgesProvider` streams it in (`use()` under Suspense) and keeps the 1-minute refresh. Tests wait for `html[data-badges=ready]` (`badgesReady` in `_admin.cjs`).
+- Migration **0097** `staff_two_step_users()` (service role): Staff page reads two-step login status in one query instead of one sign-in-service call per staff member. Test stub: `auth.mfa_factors`. Falls back to the old per-person lookup until 0097 is run.
 - ⏳ Owner: run 0097.
 
 ## Current password / PIN to change them; open tabs leave when signed in elsewhere (requested 2026-12-09)

@@ -80,9 +80,18 @@ export default async function StaffPage({ searchParams }: PageProps<"/admin/staf
   }
   const memberId = await memberIds((profiles ?? []).map((p) => p.id));
   // Two-step login status: one database query for everyone (not one sign-in-service call per person).
-  const { data: twoStepRows } = await getSupabaseAdmin().rpc("staff_two_step_users");
+  const { data: twoStepRows, error: twoStepError } = await getSupabaseAdmin().rpc("staff_two_step_users");
   const verified = new Set((twoStepRows ?? []).map((r) => r.id));
   const twoStep = new Map(current.map((p) => [p.id, verified.has(p.id)]));
+  if (twoStepError) {
+    // Database update 0097 not run yet: ask the sign-in service per person (slower), a few at a time.
+    for (let i = 0; i < current.length; i += 8) {
+      await Promise.all(current.slice(i, i + 8).map(async (p) => {
+        const { data } = await getSupabaseAdmin().auth.admin.mfa.listFactors({ userId: p.id });
+        twoStep.set(p.id, (data?.factors ?? []).some((f) => f.status === "verified"));
+      }));
+    }
+  }
 
   const TABS = [
     { key: "team", label: "Teams", count: teams.length },

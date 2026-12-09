@@ -50,7 +50,7 @@ export function AdminBadgesProvider({ feed, children }: { feed: Promise<AdminBad
     <BadgesContext.Provider value={badges}>
       {children}
       <Suspense fallback={null}>
-        <BadgeFeed feed={feed} onCounts={(b) => { last.current = b; setBadges(b); }} />
+        <BadgeFeed feed={feed} onCounts={(b) => { last.current = b; setBadges(b); document.documentElement.dataset.badges = "ready"; }} />
       </Suspense>
     </BadgesContext.Provider>
   );

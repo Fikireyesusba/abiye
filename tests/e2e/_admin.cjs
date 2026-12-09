@@ -83,4 +83,7 @@ async function edit(page, field) {
   await page.locator(`form:has(${field}) [data-testid=edit-unlock]`).first().click();
 }
 
-module.exports = { edit, adminLogin, passMfa, nextCode, resetFactors, totp };
+/** Menu counts load just after the page: wait for them. */
+const badgesReady = (page) => page.waitForSelector("html[data-badges=ready]", { state: "attached", timeout: 20000 });
+
+module.exports = { badgesReady, edit, adminLogin, passMfa, nextCode, resetFactors, totp };

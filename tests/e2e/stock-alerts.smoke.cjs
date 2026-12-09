@@ -5,7 +5,7 @@
  */
 const { chromium } = require("playwright");
 const { execSync } = require("child_process");
-const { adminLogin } = require("./_admin.cjs");
+const { adminLogin, badgesReady } = require("./_admin.cjs");
 const { ensureCustomer, loginCustomer } = require("./_customer.cjs");
 
 const B = process.env.BASE_URL ?? "http://localhost:3100";
@@ -61,6 +61,7 @@ const SKU = `E2E-NTF-${RUN.toUpperCase()}`;
     const o = await (await b.newContext({ viewport: { width: 1280, height: 1000 } })).newPage();
     await adminLogin(o, B, OWNER.email, OWNER.password);
     await o.goto(`${B}/admin/inventory?filter=low`);
+    await badgesReady(o);
     const nav = await o.locator("nav a[href='/admin/inventory']").first().innerText();
     check(/\d/.test(nav), `Inventory has a red badge (${nav.replace(/\s+/g, " ")})`);
     const row = o.locator("tr", { hasText: `Notify Charger ${RUN}` });
