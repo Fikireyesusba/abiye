@@ -6,6 +6,8 @@ import { Field, fieldClass } from "@/components/admin/ui";
 import { requirePermission } from "@/lib/auth/guards";
 import { updateMyDetails } from "@/lib/courier/actions";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getServerEnv } from "@/lib/env";
+import { CourierPhoneAlerts } from "@/components/courier/phone-alerts";
 
 export const metadata: Metadata = { title: "Profile" };
 const VEHICLE: Record<string, string> = { on_foot: "On foot", bicycle: "Bicycle", motorcycle: "Motorcycle", car: "Car" };
@@ -15,6 +17,8 @@ export default async function CourierProfilePage() {
   await requirePermission("deliveries.own");
   const { data } = await (await createSupabaseServerClient()).rpc("courier_me");
   const me = (data ?? {}) as Record<string, string | number | null>;
+  const env = getServerEnv();
+  const vapid = env.VAPID_PRIVATE_KEY && env.VAPID_SUBJECT ? (env.VAPID_PUBLIC_KEY ?? null) : null;
   const local = typeof me.phone === "string" ? `0${me.phone.slice(4)}` : "";
   return (
     <div className="space-y-5">
@@ -29,6 +33,7 @@ export default async function CourierProfilePage() {
         {me.licence_expiry && <div><dt className="inline text-muted-foreground">Driving licence valid until: </dt><dd className="inline">{me.licence_expiry}</dd></div>}
         {me.insurance_expiry && <div><dt className="inline text-muted-foreground">Insurance valid until: </dt><dd className="inline">{me.insurance_expiry}</dd></div>}
       </dl>
+      <CourierPhoneAlerts vapidPublicKey={vapid} />
       <section className="rounded-xl border bg-card p-4">
         <h2 className="mb-3 font-medium">My details</h2>
         <ActionForm action={updateMyDetails} submitLabel="Save" className="space-y-3">

@@ -13,6 +13,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Tests: db 99zzzy (+6); e2e `screen-lock.smoke.cjs` (20: PIN/password change flow, sign-in elsewhere). Test stub: `auth.users.encrypted_password`.
 - ⏳ Owner: run 0096 (after 0095).
 - Courier app: "Go on duty" now closes the city screen and opens My deliveries with "✓ You are on duty"; when already on duty the screen is "My cities" → "Save my cities".
+- Courier app: the Phone alerts card moved from My deliveries to Profile.
 
 ## Screen lock with PIN, 3 h admin sign-out, idle → off duty (requested 2026-12-09)
 
