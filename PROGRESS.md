@@ -14,7 +14,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Tests: `99zzzz_app_users_test.sql` (scoping: never internal staff, two-step for money, reasons, audit), e2e `test:smoke:app-users` (14 checks); updated customers, wallet, phone-accounts, courier, partner, search-permissions, staff-teams.
 - Follow-up: **Customers** removed from the menu — `/admin/customers` opens App users → Customers for `app_users.manage` holders (search kept); staff with only `customers.view` still get the read-only list via the App users menu entry. Customer list marks "· not confirmed" (unconfirmed email). Customer pages (`/admin/customers/[id]`: orders, offers, activity) stay.
 - Follow-up: **Delivery settings** (home delivery / pickup, payment window, delivery discount steps, cities & fees) moved from Settings to **Couriers & delivery → Delivery settings** (settings.manage; shared component `src/components/admin/delivery-settings.tsx`). `/admin/settings?tab=delivery` redirects there.
-- ⏳ Owner: run 0098.
+- ✅ Owner ran 0098.
 
 ## Speed (requested 2026-12-09)
 
