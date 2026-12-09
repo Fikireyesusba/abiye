@@ -72,8 +72,12 @@ export default async function StaffPage({ searchParams }: PageProps<"/admin/staf
   const removed = (profiles ?? []).filter((p) => p.removed_at);
   // Emails live in auth.users; read them server-side only, after the permission check above.
   // Only staff accounts are looked up (listing every account would miss staff once there are many customers).
-  const { data: emails } = await getSupabaseAdmin().rpc("staff_account_emails");
-  const email = new Map((emails ?? []).map((u) => [u.id, u.email ?? ""]));
+  const email = new Map<string, string>();
+  for (let from = 0; ; from += 1000) {
+    const { data: emails } = await getSupabaseAdmin().rpc("staff_account_emails").order("id").range(from, from + 999);
+    for (const u of emails ?? []) email.set(u.id, u.email ?? "");
+    if ((emails ?? []).length < 1000) break;
+  }
   const memberId = await memberIds((profiles ?? []).map((p) => p.id));
   // Two-step login status per staff member (few accounts: one lookup each).
   // A few at a time: many parallel calls to the sign-in service fail (and would wrongly show "Not set up").
