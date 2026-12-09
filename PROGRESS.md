@@ -12,7 +12,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - App: `/api/metrics` → `abiye_alert{…, details="09 Dec 14:03 · ET-10012 · … · user 459631 · by 361237 (Operations) · reason\n… and N more"}` (Warsaw time, ≤ 5 lines, ≤ 1000 chars, no markup / quotes). Empty until 0099 is run (IDs keep working).
 - Grafana: the 16 `abiye_alert` rules get a `details` annotation; new Telegram message template (start / fixed time in Warsaw time + Details block); docs/GRAFANA.md example lines per alert.
 - Tests: db `99zzzzb_alert_details_test.sql` (10), unit prometheus (+2), e2e metrics (13).
-- ⏳ Owner: run 0099; re-import `docs/grafana/abiye-alert-rules.yaml`; replace the Telegram contact point message with the new template (docs/GRAFANA.md 4a) and press Test.
+- ✅ Owner re-imported the alert rules (2026-12-09). ⏳ Confirm: 0099 run (check query true) and the new Telegram template saved + tested.
 
 ## App users + Permissions sections (requested 2026-12-09)
 
