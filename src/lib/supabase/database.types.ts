@@ -2131,6 +2131,11 @@ isOneToOne: false
 "staff_ticket_seen":
 { Args: { "p_ticket": string }; Returns: undefined
                            },
+"staff_two_step_users":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "id": string
+            }[]
+                           },
 "staff_unlock_screen":
 { Args: { "p_pin": string }; Returns: Json
                            },

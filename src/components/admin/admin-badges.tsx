@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createContext, Suspense, use, useContext, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { refreshAdminBadges } from "@/lib/admin/badge-actions";
@@ -10,23 +10,15 @@ const POLL_MS = 60_000;
 const BadgesContext = createContext<AdminBadges>({});
 
 /**
- * Holds the "waiting for action" counts for the admin menu. Starts from the
- * server-rendered values, then refreshes every minute while the tab is
- * visible and whenever the admin comes back to the tab.
+ * Holds the "waiting for action" counts for the admin menu. The server starts
+ * counting while the page is sent and streams the result in (the page never
+ * waits for it); then they refresh every minute while the tab is visible and
+ * whenever the admin comes back to the tab. After an action that refreshes the
+ * page, the new counts arrive the same way.
  */
-export function AdminBadgesProvider({ initial, children }: { initial: AdminBadges; children: React.ReactNode }) {
-  const [badges, setBadges] = useState(initial);
-  // A server action that revalidates the page (e.g. "Verify payment") re-renders
-  // the layout with fresh counts: adopt them immediately.
-  const [seen, setSeen] = useState(initial);
-  if (seen !== initial) {
-    setSeen(initial);
-    setBadges(initial);
-  }
-  const last = useRef(initial);
-  useEffect(() => {
-    last.current = badges;
-  }, [badges]);
+export function AdminBadgesProvider({ feed, children }: { feed: Promise<AdminBadges>; children: React.ReactNode }) {
+  const [badges, setBadges] = useState<AdminBadges>({});
+  const last = useRef<AdminBadges>({});
   useEffect(() => {
     let stopped = false;
     const refresh = () => {
@@ -54,7 +46,23 @@ export function AdminBadgesProvider({ initial, children }: { initial: AdminBadge
       window.removeEventListener("focus", refresh);
     };
   }, []);
-  return <BadgesContext.Provider value={badges}>{children}</BadgesContext.Provider>;
+  return (
+    <BadgesContext.Provider value={badges}>
+      {children}
+      <Suspense fallback={null}>
+        <BadgeFeed feed={feed} onCounts={(b) => { last.current = b; setBadges(b); }} />
+      </Suspense>
+    </BadgesContext.Provider>
+  );
+}
+
+/** Takes the counts the server streams in (first load, and after actions that refresh the page). */
+function BadgeFeed({ feed, onCounts }: { feed: Promise<AdminBadges>; onCounts: (b: AdminBadges) => void }) {
+  const counts = use(feed);
+  const apply = useRef(onCounts);
+  useEffect(() => { apply.current = onCounts; });
+  useEffect(() => { apply.current(counts); }, [counts]);
+  return null;
 }
 
 export const useAdminBadges = () => useContext(BadgesContext);

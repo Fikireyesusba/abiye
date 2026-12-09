@@ -5,6 +5,13 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Speed (requested 2026-12-09)
+
+- `vercel.json` `regions: ["dub1"]`: website functions run in Dublin, next to the Supabase database (Ireland, eu-west-1) — before, every database call crossed the Atlantic (Vercel default: Washington DC).
+- Admin badges no longer hold up pages: the layout passes `getAdminBadges()` as a promise; `AdminBadgesProvider` streams it in (`use()` under Suspense) and keeps the 1-minute refresh.
+- Migration **0097** `staff_two_step_users()` (service role): Staff page reads two-step login status in one query instead of one sign-in-service call per staff member. Test stub: `auth.mfa_factors`.
+- ⏳ Owner: run 0097.
+
 ## Current password / PIN to change them; open tabs leave when signed in elsewhere (requested 2026-12-09)
 
 - Migration **0096** `20261209000096_confirm_current_password_pin.sql`: `public.verify_password(user, password)` (service role only; bcrypt check against `auth.users`, no new sign-in so the session keeps aal2); `staff_set_lock_pin(new, current)` returns jsonb — current PIN required once one is set, wrong ones counted (5 → refused 15 min, audited `screen_pin_wrong_current`).

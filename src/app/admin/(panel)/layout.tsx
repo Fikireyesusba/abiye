@@ -40,7 +40,8 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   // Partner shop staff use the Abiye Business app only.
   if (ctx.role === "partner") redirect("/business");
   await deliveryMonitorSoon(); // late deliveries → Telegram (checked at most every 5 minutes)
-  const badges = await getAdminBadges(ctx);
+  // Red / yellow counts load after the page is shown (they never hold the page up).
+  const badges = getAdminBadges(ctx).catch(() => ({}));
   // Excel exports are for the Super Admin only.
   const items: NavItem[] = ADMIN_ROUTES.filter((r) => r.anyOf.some((p) => ctx.permissions.has(p)) && (r.href !== "/admin/exports" || ctx.role === "super_admin"))
     .map((r) => ({ href: r.href, label: r.label }));
@@ -51,7 +52,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
     && (ctx.permissions.has("orders.update_fulfillment") || ctx.permissions.has("support.manage"));
 
   return (
-    <AdminBadgesProvider initial={badges}>
+    <AdminBadgesProvider feed={badges}>
     <AppOpenPing account={ctx.userId} />
     <div className="flex min-h-screen bg-muted/30 print:bg-white">
       <AdminSidebar items={items} />

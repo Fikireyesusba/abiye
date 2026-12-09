@@ -66,4 +66,10 @@ select pg_temp.ok(public.verify_password(:staff, 'Right-Password-1') and not pub
 select pg_temp.login(:staff);
 select pg_temp.throws($$select public.verify_password(auth.uid(), 'x')$$, '%permission denied%', 'password check: server only');
 reset role;
+-- 0097: two-step status for the Staff page in one query (server only)
+insert into auth.mfa_factors (user_id, status) values (:staff, 'verified'), (:staff2, 'unverified');
+select pg_temp.ok((select count(*) from public.staff_two_step_users() where id in (:staff, :staff2)) = 1, 'two-step status: only finished setups');
+select pg_temp.login(:staff);
+select pg_temp.throws($$select * from public.staff_two_step_users()$$, '%permission denied%', 'two-step status: server only');
+reset role;
 rollback;
