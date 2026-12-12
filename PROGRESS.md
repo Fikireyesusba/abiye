@@ -5,6 +5,12 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Admin menu grouped (requested 2026-12-12)
+
+- `ADMIN_ROUTES` entries carry a `group` (`ADMIN_GROUPS`: Sales & orders, Products, Delivery, Customers & app users, Staff, Support, Reports, Security, System; Dashboard on top without a heading) and are ordered by group. The sidebar / mobile menu shows a small heading per group, only when the person sees something in it. Permissions per section unchanged.
+- Moves: Stalled checkouts → Sales & orders; Promotions, Reviews → Products; Signed-in users → Customers & app users; Staff performance → Staff; Excel exports → Reports; Settings / Manage services / Notifications / Export & reset → System.
+- Test: unit `admin-menu.test.ts` (groups contiguous, people sections next to each other).
+
 ## Monitoring alerts with details (requested 2026-12-09)
 
 - Migration **0099** `20261209000099_alert_details.sql`: `private.alert_details()` — for each Grafana alert the latest 5 items with exact time, what happened, item (order / top-up / ticket number, SKU, plate, sign-in network fingerprint), the user it is about (User ID), who triggered it (User ID + role name) and the reason (sign-in failure reason from kind + metadata via `private.signin_reason`, admin change reason / note or "changed: fields", late-delivery kind, wrong PIN count + app, cancel reason, stock vs limit, expiry date …). `metrics_snapshot_for()` adds it as `alert_details`. Helpers `private.role_name`, `person_role`, `alert_item`, `audit_subject`. Never names, emails or phones.

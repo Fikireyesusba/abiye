@@ -51,6 +51,8 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
 export interface NavItem {
   href: string;
   label: string;
+  /** Menu heading this entry sits under ("" = no heading). */
+  group?: string;
 }
 
 const BADGE_LABEL: Record<string, string> = {
@@ -75,9 +77,20 @@ export { BADGE_LABEL };
 function Links({ items, onNavigate }: { items: NavItem[]; onNavigate?: boolean }) {
   const pathname = usePathname();
   const badges = useAdminBadges();
+  // Consecutive entries of the same group share one heading; a heading only shows when the person sees something in it.
+  const groups: { name: string; items: NavItem[] }[] = [];
+  for (const item of items) {
+    const name = item.group ?? "";
+    if (groups.at(-1)?.name === name) groups.at(-1)!.items.push(item);
+    else groups.push({ name, items: [item] });
+  }
   return (
-    <ul className="space-y-1">
-      {items.map((item) => {
+    <div className="space-y-4">
+      {groups.map((g) => (
+        <div key={g.name || "top"} role="group" aria-label={g.name || undefined} data-nav-group={g.name || undefined}>
+          {g.name && <p className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-sidebar-foreground/50">{g.name}</p>}
+          <ul className="space-y-1">
+      {g.items.map((item) => {
         const Icon = ICONS[item.href] ?? LayoutDashboard;
         const active = item.href === "/admin" ? pathname === "/admin" : pathname.startsWith(item.href);
         const n = badges[item.href as keyof typeof badges] ?? 0;
@@ -101,7 +114,10 @@ function Links({ items, onNavigate }: { items: NavItem[]; onNavigate?: boolean }
         );
         return <li key={item.href}>{onNavigate ? <SheetClose asChild>{link}</SheetClose> : link}</li>;
       })}
-    </ul>
+          </ul>
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -135,7 +151,7 @@ export function AdminMobileNav({ items }: { items: NavItem[] }) {
         <SheetHeader>
           <SheetTitle className="text-white">Abiye Admin</SheetTitle>
         </SheetHeader>
-        <nav className="px-3" aria-label="Admin mobile">
+        <nav className="overflow-y-auto px-3 pb-6" aria-label="Admin mobile">
           <Links items={items} onNavigate />
         </nav>
       </SheetContent>

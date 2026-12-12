@@ -44,7 +44,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   const badges = getAdminBadges(ctx).catch(() => ({}));
   // Excel exports are for the Super Admin only.
   const items: NavItem[] = ADMIN_ROUTES.filter((r) => r.anyOf.some((p) => ctx.permissions.has(p)) && (r.href !== "/admin/exports" || ctx.role === "super_admin"))
-    .map((r) => ({ href: r.href, label: r.label }));
+    .map((r) => ({ href: r.href, label: r.label, group: r.group }));
   const canSearch = ctx.permissions.has("orders.view_all") || ctx.permissions.has("orders.view_assigned");
   const { data: me } = await (await createSupabaseServerClient()).from("profiles").select("on_duty").eq("id", ctx.userId).maybeSingle();
   // Managers and Super Admins can switch duty too, but only other staff receive work automatically.

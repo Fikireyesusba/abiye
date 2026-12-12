@@ -95,41 +95,53 @@ export function parseAdminContext(raw: unknown): AdminContext | null {
   };
 }
 
-/** Admin navigation and the permission each entry needs (used by sidebar + guards). */
-export const ADMIN_ROUTES: ReadonlyArray<{ href: string; label: string; anyOf: readonly Permission[] }> = [
-  { href: "/admin", label: "Dashboard", anyOf: ["dashboard.view"] },
-  { href: "/admin/orders", label: "Orders", anyOf: ["orders.view_all", "orders.view_assigned"] },
-  { href: "/admin/payments", label: "Payments", anyOf: ["payments.view"] },
-  { href: "/admin/in-store", label: "In-store sales", anyOf: ["orders.manage"] },
-  { href: "/admin/wallet", label: "Wallet", anyOf: ["wallet.manage"] },
-  { href: "/admin/printing", label: "Printing", anyOf: ["printing.view"] },
-  { href: "/admin/products", label: "Products", anyOf: ["products.view"] },
-  { href: "/admin/categories", label: "Categories", anyOf: ["categories.manage"] },
-  { href: "/admin/inventory", label: "Inventory", anyOf: ["inventory.manage"] },
-  // Customers live under App users; staff with only customers.view land on the read-only customer list from there.
-  { href: "/admin/app-users", label: "App users", anyOf: ["app_users.manage", "customers.view"] },
-  { href: "/admin/approvals", label: "Account approvals", anyOf: ["customers.approve"] },
-  { href: "/admin/couriers", label: "Couriers & delivery", anyOf: ["couriers.manage", "orders.manage"] },
-  { href: "/admin/partners", label: "Partner shops", anyOf: ["partners.manage"] },
-  { href: "/admin/delivery-monitor", label: "Delivery monitor", anyOf: ["couriers.manage", "orders.manage", "partners.manage"] },
-  { href: "/admin/documents", label: "Documents & vehicles", anyOf: ["documents.manage"] },
-  { href: "/admin/support", label: "Support tickets", anyOf: ["support.view"] },
-  { href: "/admin/internal-tickets", label: "Internal requests", anyOf: ["internal_tickets.create", "internal_tickets.engineering"] },
-  { href: "/admin/follow-up", label: "Stalled checkouts", anyOf: ["customers.view"] },
-  { href: "/admin/promotions", label: "Promotions", anyOf: ["promotions.manage"] },
-  { href: "/admin/reviews", label: "Reviews", anyOf: ["reviews.manage"] },
-  { href: "/admin/analytics", label: "Analytics", anyOf: ["analytics.view", "reports.operational"] },
-  { href: "/admin/reports", label: "Sales reports", anyOf: ["analytics.view"] },
-  { href: "/admin/performance", label: "Staff performance", anyOf: ["kpi.view"] },
-  { href: "/admin/staff", label: "Staff", anyOf: ["staff.manage"] },
-  { href: "/admin/permissions", label: "Permissions", anyOf: ["staff.manage"] },
-  { href: "/admin/duty", label: "Duty board", anyOf: ["staff.duty_manage"] },
-  { href: "/admin/notifications", label: "Notifications", anyOf: ["settings.manage"] },
-  { href: "/admin/services", label: "Manage services", anyOf: ["settings.manage"] },
-  { href: "/admin/settings", label: "Settings", anyOf: ["settings.manage", "bank_accounts.manage"] },
-  { href: "/admin/activity", label: "Activity log", anyOf: ["audit.view"] },
-  { href: "/admin/security", label: "Security", anyOf: ["audit.view"] },
-  { href: "/admin/users", label: "Signed-in users", anyOf: ["security.manage", "customers.view"] },
-  { href: "/admin/exports", label: "Excel exports", anyOf: ["orders.view_all", "payments.view", "customers.view", "products.view", "wallet.manage", "printing.view", "support.view", "audit.view", "settings.manage", "security.manage", "data.manage", "kpi.view"] },
-  { href: "/admin/data", label: "Export & reset", anyOf: ["data.manage"] },
+/** Menu groups, in order. Related sections sit together under one heading. */
+export const ADMIN_GROUPS = ["", "Sales & orders", "Products", "Delivery", "Customers & app users", "Staff", "Support", "Reports", "Security", "System"] as const;
+export type AdminGroup = (typeof ADMIN_GROUPS)[number];
+
+/** Admin navigation and the permission each entry needs (used by sidebar + guards), grouped as shown in the menu. */
+export const ADMIN_ROUTES: ReadonlyArray<{ href: string; label: string; group: AdminGroup; anyOf: readonly Permission[] }> = [
+  { href: "/admin", label: "Dashboard", group: "", anyOf: ["dashboard.view"] },
+  // Sales & orders
+  { href: "/admin/orders", label: "Orders", group: "Sales & orders", anyOf: ["orders.view_all", "orders.view_assigned"] },
+  { href: "/admin/payments", label: "Payments", group: "Sales & orders", anyOf: ["payments.view"] },
+  { href: "/admin/in-store", label: "In-store sales", group: "Sales & orders", anyOf: ["orders.manage"] },
+  { href: "/admin/printing", label: "Printing", group: "Sales & orders", anyOf: ["printing.view"] },
+  { href: "/admin/wallet", label: "Wallet", group: "Sales & orders", anyOf: ["wallet.manage"] },
+  { href: "/admin/follow-up", label: "Stalled checkouts", group: "Sales & orders", anyOf: ["customers.view"] },
+  // Products
+  { href: "/admin/products", label: "Products", group: "Products", anyOf: ["products.view"] },
+  { href: "/admin/categories", label: "Categories", group: "Products", anyOf: ["categories.manage"] },
+  { href: "/admin/inventory", label: "Inventory", group: "Products", anyOf: ["inventory.manage"] },
+  { href: "/admin/promotions", label: "Promotions", group: "Products", anyOf: ["promotions.manage"] },
+  { href: "/admin/reviews", label: "Reviews", group: "Products", anyOf: ["reviews.manage"] },
+  // Delivery
+  { href: "/admin/couriers", label: "Couriers & delivery", group: "Delivery", anyOf: ["couriers.manage", "orders.manage"] },
+  { href: "/admin/delivery-monitor", label: "Delivery monitor", group: "Delivery", anyOf: ["couriers.manage", "orders.manage", "partners.manage"] },
+  { href: "/admin/partners", label: "Partner shops", group: "Delivery", anyOf: ["partners.manage"] },
+  { href: "/admin/documents", label: "Documents & vehicles", group: "Delivery", anyOf: ["documents.manage"] },
+  // Customers & app users (customers live under App users; staff with only customers.view land on the read-only customer list from there)
+  { href: "/admin/app-users", label: "App users", group: "Customers & app users", anyOf: ["app_users.manage", "customers.view"] },
+  { href: "/admin/approvals", label: "Account approvals", group: "Customers & app users", anyOf: ["customers.approve"] },
+  { href: "/admin/users", label: "Signed-in users", group: "Customers & app users", anyOf: ["security.manage", "customers.view"] },
+  // Staff
+  { href: "/admin/staff", label: "Staff", group: "Staff", anyOf: ["staff.manage"] },
+  { href: "/admin/permissions", label: "Permissions", group: "Staff", anyOf: ["staff.manage"] },
+  { href: "/admin/duty", label: "Duty board", group: "Staff", anyOf: ["staff.duty_manage"] },
+  { href: "/admin/performance", label: "Staff performance", group: "Staff", anyOf: ["kpi.view"] },
+  // Support
+  { href: "/admin/support", label: "Support tickets", group: "Support", anyOf: ["support.view"] },
+  { href: "/admin/internal-tickets", label: "Internal requests", group: "Support", anyOf: ["internal_tickets.create", "internal_tickets.engineering"] },
+  // Reports
+  { href: "/admin/analytics", label: "Analytics", group: "Reports", anyOf: ["analytics.view", "reports.operational"] },
+  { href: "/admin/reports", label: "Sales reports", group: "Reports", anyOf: ["analytics.view"] },
+  { href: "/admin/exports", label: "Excel exports", group: "Reports", anyOf: ["orders.view_all", "payments.view", "customers.view", "products.view", "wallet.manage", "printing.view", "support.view", "audit.view", "settings.manage", "security.manage", "data.manage", "kpi.view"] },
+  // Security
+  { href: "/admin/security", label: "Security", group: "Security", anyOf: ["audit.view"] },
+  { href: "/admin/activity", label: "Activity log", group: "Security", anyOf: ["audit.view"] },
+  // System
+  { href: "/admin/settings", label: "Settings", group: "System", anyOf: ["settings.manage", "bank_accounts.manage"] },
+  { href: "/admin/services", label: "Manage services", group: "System", anyOf: ["settings.manage"] },
+  { href: "/admin/notifications", label: "Notifications", group: "System", anyOf: ["settings.manage"] },
+  { href: "/admin/data", label: "Export & reset", group: "System", anyOf: ["data.manage"] },
 ];
