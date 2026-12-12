@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Export & reset" };
 export const maxDuration = 60;
 
 const REMOVED = ["All orders, order items, payment receipts and status history", "All printing jobs and their documents", "All customer accounts (sign-in), customers and addresses",
-  "Wallet top-ups and balance history", "Product reviews and back-in-stock requests", "Saved baskets and phone-notification subscriptions",
+  "Wallet top-ups and balance history", "Product reviews and back-in-stock requests", "Saved carts and phone-notification subscriptions",
   "Queued messages, security events and the activity log (except reset records)"];
 const KEPT = ["Products, photos, categories and current stock levels", "Promotions and homepage banners", "Settings, bank accounts, delivery zones and printing prices",
   "Staff accounts and their two-step login", "Blocked emails"];

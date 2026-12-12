@@ -63,7 +63,7 @@ function PromotionFields({ p, categories, products }: { p?: Promo; categories: O
           <option value="">—</option>{products.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
       </Field>
-      <Field label="Minimum order (ETB)" htmlFor={`pmin-${id}`} hint="Basket subtotal before delivery"><input id={`pmin-${id}`} name="min_order_etb" type="number" min={0} step="0.01" defaultValue={p?.min_order_etb ?? 0} className={fieldClass} /></Field>
+      <Field label="Minimum order (ETB)" htmlFor={`pmin-${id}`} hint="Cart subtotal before delivery"><input id={`pmin-${id}`} name="min_order_etb" type="number" min={0} step="0.01" defaultValue={p?.min_order_etb ?? 0} className={fieldClass} /></Field>
       <Field label="Usage limit (optional)" htmlFor={`pmax-${id}`} hint="Total orders that can use the code"><input id={`pmax-${id}`} name="max_redemptions" type="number" min={1} defaultValue={p?.max_redemptions ?? ""} className={fieldClass} /></Field>
       <Field label="Starts (optional)" htmlFor={`pst-${id}`}><input id={`pst-${id}`} name="starts_at" type="datetime-local" defaultValue={toZoneInput(p?.starts_at)} className={fieldClass} /></Field>
       <Field label="Ends (optional)" htmlFor={`pen-${id}`}><input id={`pen-${id}`} name="ends_at" type="datetime-local" defaultValue={toZoneInput(p?.ends_at)} className={fieldClass} /></Field>

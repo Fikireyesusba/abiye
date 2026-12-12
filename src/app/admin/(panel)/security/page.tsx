@@ -142,7 +142,7 @@ export default async function SecurityPage({ searchParams }: PageProps<"/admin/s
                     <span className="text-xs text-muted-foreground break-all">{c.email}</span>
                     <Badge variant="warning">suspicious customer</Badge>
                   </div>
-                  <ul className="mt-2 list-disc pl-5 text-sm">{c.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
+                  <ul className="mt-2 list-disc pl-5 text-sm">{c.reasons.map((r) => <li key={r}>{cartWording(r)}</li>)}</ul>
                   <Actions type="customer" subject={c.user_id} email={c.email} />
                 </li>
               ))}
@@ -277,7 +277,7 @@ export default async function SecurityPage({ searchParams }: PageProps<"/admin/s
     const { data } = await supabase.rpc("admin_suspicious_customers", { p_days: 30 });
     return (
       <>
-        <p className="mb-3 text-sm text-muted-foreground">Customers whose behaviour in the last 30 days needs a look: unpaid orders that hold stock, rejected receipts, receipts or bank references also used by someone else, many failed sign-ins, baskets left together with unpaid orders. <strong>Mark as reviewed</strong> clears a customer until new behaviour appears.</p>
+        <p className="mb-3 text-sm text-muted-foreground">Customers whose behaviour in the last 30 days needs a look: unpaid orders that hold stock, rejected receipts, receipts or bank references also used by someone else, many failed sign-ins, carts left together with unpaid orders. <strong>Mark as reviewed</strong> clears a customer until new behaviour appears.</p>
         <Table scroll head={["Customer", "Why", "Unpaid (expired / cancelled)", "Rejected receipts", "Reused receipts", "Failed sign-ins", "Action"]} empty="No suspicious customers in the last 30 days.">
           {(data ?? []).map((r) => (
             <tr key={r.user_id} className="align-top">
@@ -286,7 +286,7 @@ export default async function SecurityPage({ searchParams }: PageProps<"/admin/s
                 <span className="block text-xs text-muted-foreground">{r.email}</span>
                 <span className="mt-1 flex gap-1">{r.deactivated && <Badge variant="destructive">deactivated</Badge>}{r.blocked && <Badge variant="outline">blocked</Badge>}</span>
               </Td>
-              <Td className="text-xs"><ul className="list-disc pl-4">{r.reasons.map((x) => <li key={x}>{x}</li>)}</ul></Td>
+              <Td className="text-xs"><ul className="list-disc pl-4">{r.reasons.map((x) => <li key={x}>{cartWording(x)}</li>)}</ul></Td>
               <Td className="tabular-nums">{r.expired_orders} / {r.cancelled_unpaid}</Td>
               <Td className="tabular-nums">{r.rejected_payments + r.rejected_topups}</Td>
               <Td className="tabular-nums">{r.reused_receipts}</Td>
@@ -408,4 +408,9 @@ export default async function SecurityPage({ searchParams }: PageProps<"/admin/s
       </>
     );
   }
+}
+
+/** Older database texts say "basket"; the app says "cart". */
+function cartWording(s: string) {
+  return s.replace(/baskets/g, "carts").replace(/basket/g, "cart");
 }

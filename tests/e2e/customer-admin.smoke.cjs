@@ -86,7 +86,7 @@ async function waitFor(fn, tries = 30) {
     check(await op.locator("a:has-text('Stalled checkouts (2h+)')").count() === 1, "dashboard shows stalled checkouts");
     const midOf = (e) => `${sql(`select a.member_id from customer_accounts a join auth.users u on u.id = a.id where u.email = '${e}'`)}`;
     await op.goto(`${B}/admin/follow-up?tab=baskets`);
-    const basketRow = op.locator("section:has(h2:has-text('Baskets')) tr", { hasText: midOf(aEmail) });
+    const basketRow = op.locator("section:has(h2:has-text('Carts')) tr", { hasText: midOf(aEmail) });
     check(await basketRow.count() === 1 && (await basketRow.innerText()).includes("3 ×"), "follow-up lists the abandoned basket with items");
     await op.goto(`${B}/admin/follow-up?tab=orders`);
     check(await op.locator("section:has(h2:has-text('Orders not paid')) tr", { hasText: midOf(bEmail) }).count() === 1, "follow-up lists the unpaid order");

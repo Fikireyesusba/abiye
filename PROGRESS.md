@@ -8,7 +8,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 ## Cart label on the basket icon (requested 2026-12-12)
 
 - The basket icon in the customer app's top bar now shows the word "Cart" (Amharic "ጋሪ") next to it; the item count badge sits on the icon. Fits at 360 px wide. Test: e2e `services.smoke.cjs` (41).
-- Same day: "Cart" everywhere in the customer app's English text (buttons, toasts, cart page, checkout, errors, Help, printing price email + push). Amharic already said ጋሪ. Admin wording (Follow-up → Baskets) unchanged.
+- Same day: "Cart" everywhere in the customer app's English text (buttons, toasts, cart page, checkout, errors, Help, printing price email + push). Amharic already said ጋሪ. Admin too (Follow-up → "Carts not checked out", dashboard hint, promotions, data reset list, security reasons — the old database text "Leaves baskets…" is reworded on screen, no migration).
 
 ## Super Admin password change needs the authenticator code; service notices; home & menu (requested 2026-12-12)
 

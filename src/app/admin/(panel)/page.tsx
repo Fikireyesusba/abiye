@@ -90,7 +90,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/admin"
         )}
         {s.printing_open !== null && <StatCard label="Open printing jobs" value={s.printing_open} />}
         {stalled && (
-          <StatCard label="Stalled checkouts (2h+)" value={stalled.length} href="/admin/follow-up" hint="Not paid or basket left"
+          <StatCard label="Stalled checkouts (2h+)" value={stalled.length} href="/admin/follow-up" hint="Not paid or cart left"
             tone={stalled.length > 0 ? "warning" : undefined} />
         )}
       </div>

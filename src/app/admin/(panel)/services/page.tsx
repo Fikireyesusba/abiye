@@ -11,7 +11,7 @@ import { SERVICE_KEYS, type ServiceKey } from "@/lib/validation/settings";
 export const metadata: Metadata = { title: "Manage services" };
 
 const INFO: Record<ServiceKey, { label: string; off: string }> = {
-  shop: { label: "Online shop (products)", off: "Products can still be browsed, but nobody can add them to the basket, check out or send a payment receipt for a product order." },
+  shop: { label: "Online shop (products)", off: "Products can still be browsed, but nobody can add them to the cart, check out or send a payment receipt for a product order." },
   printing: { label: "Printing", off: "No new documents can be uploaded and printing orders cannot be paid. The price list stays visible." },
   wallet: { label: "Wallet (shop balance)", off: "No top-ups and no paying with the balance. Existing balances are kept." },
   reviews: { label: "Product reviews", off: "Customers cannot write new reviews. Approved reviews stay visible." },

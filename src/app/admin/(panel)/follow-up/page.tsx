@@ -57,7 +57,7 @@ export default async function FollowUpPage({ searchParams }: PageProps<"/admin/f
 
   const TABS = [
     { key: "orders", label: "Orders not paid", count: orders.length },
-    { key: "baskets", label: "Baskets not checked out", count: baskets.length },
+    { key: "baskets", label: "Carts not checked out", count: baskets.length },
     { key: "printing", label: "Printing jobs not paid", count: printing.length },
   ];
   const tab = pickTab(TABS, sp.tab);
@@ -93,9 +93,9 @@ export default async function FollowUpPage({ searchParams }: PageProps<"/admin/f
       </section>}
 
       {tab === "baskets" && <section className="mb-8 space-y-3">
-        <h2 className="text-base font-semibold">Baskets not checked out ({baskets.length})</h2>
-        <p className="text-sm text-muted-foreground">Signed-in customers with items in their basket who have not placed an order (last 30 days). Values use today’s prices.</p>
-        <Table scroll head={["Customer", "Basket", "Value", "Waiting"]} empty="None.">
+        <h2 className="text-base font-semibold">Carts not checked out ({baskets.length})</h2>
+        <p className="text-sm text-muted-foreground">Signed-in customers with items in their cart who have not placed an order (last 30 days). Values use today’s prices.</p>
+        <Table scroll head={["Customer", "Cart", "Value", "Waiting"]} empty="None.">
           {baskets.map((r) => {
             const items = Array.isArray(r.items) ? (r.items as { name: string; quantity: number }[]) : [];
             return (
