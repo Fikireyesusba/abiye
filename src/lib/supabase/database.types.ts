@@ -707,14 +707,14 @@ isOneToOne: false
                   ]
                 },"partner_shops": {
                   Row: {
-                    "address_line": string,"created_at": string,"handling_fee_etb": number,"id": string,"is_active": boolean,"landmark": string | null,"map_url": string | null,"name": string,"opening_hours": string | null,"phone": string,"updated_at": string,"zone_id": string
+                    "address_line": string,"commission_pct": number | null,"created_at": string,"handling_fee_etb": number,"id": string,"is_active": boolean,"is_pickup": boolean,"landmark": string | null,"map_url": string | null,"name": string,"opening_hours": string | null,"phone": string,"sells": boolean,"updated_at": string,"zone_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address_line": string,"created_at"?: string,"handling_fee_etb"?: number,"id"?: string,"is_active"?: boolean,"landmark"?: string | null,"map_url"?: string | null,"name": string,"opening_hours"?: string | null,"phone": string,"updated_at"?: string,"zone_id": string
+                    "address_line": string,"commission_pct"?: number | null,"created_at"?: string,"handling_fee_etb"?: number,"id"?: string,"is_active"?: boolean,"is_pickup"?: boolean,"landmark"?: string | null,"map_url"?: string | null,"name": string,"opening_hours"?: string | null,"phone": string,"sells"?: boolean,"updated_at"?: string,"zone_id": string
                   }
                   Update: {
-                    "address_line"?: string,"created_at"?: string,"handling_fee_etb"?: number,"id"?: string,"is_active"?: boolean,"landmark"?: string | null,"map_url"?: string | null,"name"?: string,"opening_hours"?: string | null,"phone"?: string,"updated_at"?: string,"zone_id"?: string
+                    "address_line"?: string,"commission_pct"?: number | null,"created_at"?: string,"handling_fee_etb"?: number,"id"?: string,"is_active"?: boolean,"is_pickup"?: boolean,"landmark"?: string | null,"map_url"?: string | null,"name"?: string,"opening_hours"?: string | null,"phone"?: string,"sells"?: boolean,"updated_at"?: string,"zone_id"?: string
                   }
                   Relationships: [
                     {
@@ -857,16 +857,42 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
-                },"product_images": {
+                },"product_change_requests": {
                   Row: {
-                    "alt_am": string | null,"alt_en": string | null,"created_at": string,"id": string,"is_primary": boolean,"product_id": string,"sort_order": number,"storage_path": string
+                    "changes": NonNullable<Json>,"created_at": string,"id": string,"product_id": string,"review_note": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"shop_id": string,"status": string,"submitted_by": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "alt_am"?: string | null,"alt_en"?: string | null,"created_at"?: string,"id"?: string,"is_primary"?: boolean,"product_id": string,"sort_order"?: number,"storage_path": string
+                    "changes"?: NonNullable<Json>,"created_at"?: string,"id"?: string,"product_id": string,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"shop_id": string,"status"?: string,"submitted_by"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "alt_am"?: string | null,"alt_en"?: string | null,"created_at"?: string,"id"?: string,"is_primary"?: boolean,"product_id"?: string,"sort_order"?: number,"storage_path"?: string
+                    "changes"?: NonNullable<Json>,"created_at"?: string,"id"?: string,"product_id"?: string,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"shop_id"?: string,"status"?: string,"submitted_by"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "product_change_requests_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "product_change_requests_shop_id_fkey"
+      columns: ["shop_id"]
+isOneToOne: false
+      referencedRelation: "partner_shops"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"product_images": {
+                  Row: {
+                    "alt_am": string | null,"alt_en": string | null,"approved": boolean,"created_at": string,"id": string,"is_primary": boolean,"product_id": string,"sort_order": number,"storage_path": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "alt_am"?: string | null,"alt_en"?: string | null,"approved"?: boolean,"created_at"?: string,"id"?: string,"is_primary"?: boolean,"product_id": string,"sort_order"?: number,"storage_path": string
+                  }
+                  Update: {
+                    "alt_am"?: string | null,"alt_en"?: string | null,"approved"?: boolean,"created_at"?: string,"id"?: string,"is_primary"?: boolean,"product_id"?: string,"sort_order"?: number,"storage_path"?: string
                   }
                   Relationships: [
                     {
@@ -905,14 +931,14 @@ isOneToOne: false
                   ]
                 },"products": {
                   Row: {
-                    "archived_at": string | null,"audience": string | null,"brand": string | null,"category_id": string,"created_at": string,"created_by": string | null,"description_am": string,"description_en": string,"effective_price_etb": number | null,"id": string,"is_featured": boolean,"low_stock_threshold": number,"name_am": string,"name_en": string,"price_etb": number,"rating_avg": number | null,"rating_count": number,"sale_price_etb": number | null,"sku": string,"slug": string,"status": Database["public"]['Enums']["product_status"],"stock_quantity": number,"track_inventory": boolean,"updated_at": string,"updated_by": string | null
+                    "approved_at": string | null,"archived_at": string | null,"audience": string | null,"brand": string | null,"category_id": string,"created_at": string,"created_by": string | null,"description_am": string,"description_en": string,"effective_price_etb": number | null,"id": string,"is_featured": boolean,"low_stock_threshold": number,"name_am": string,"name_en": string,"price_etb": number,"rating_avg": number | null,"rating_count": number,"review_note": string | null,"review_status": string,"reviewed_by": string | null,"sale_price_etb": number | null,"shop_id": string | null,"sku": string,"slug": string,"status": Database["public"]['Enums']["product_status"],"stock_quantity": number,"submitted_at": string | null,"track_inventory": boolean,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived_at"?: string | null,"audience"?: string | null,"brand"?: string | null,"category_id": string,"created_at"?: string,"created_by"?: string | null,"description_am"?: string,"description_en"?: string,"effective_price_etb"?: never,"id"?: string,"is_featured"?: boolean,"low_stock_threshold"?: number,"name_am": string,"name_en": string,"price_etb": number,"rating_avg"?: number | null,"rating_count"?: number,"sale_price_etb"?: number | null,"sku": string,"slug": string,"status"?: Database["public"]['Enums']["product_status"],"stock_quantity"?: number,"track_inventory"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                    "approved_at"?: string | null,"archived_at"?: string | null,"audience"?: string | null,"brand"?: string | null,"category_id": string,"created_at"?: string,"created_by"?: string | null,"description_am"?: string,"description_en"?: string,"effective_price_etb"?: never,"id"?: string,"is_featured"?: boolean,"low_stock_threshold"?: number,"name_am": string,"name_en": string,"price_etb": number,"rating_avg"?: number | null,"rating_count"?: number,"review_note"?: string | null,"review_status"?: string,"reviewed_by"?: string | null,"sale_price_etb"?: number | null,"shop_id"?: string | null,"sku": string,"slug": string,"status"?: Database["public"]['Enums']["product_status"],"stock_quantity"?: number,"submitted_at"?: string | null,"track_inventory"?: boolean,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "archived_at"?: string | null,"audience"?: string | null,"brand"?: string | null,"category_id"?: string,"created_at"?: string,"created_by"?: string | null,"description_am"?: string,"description_en"?: string,"effective_price_etb"?: never,"id"?: string,"is_featured"?: boolean,"low_stock_threshold"?: number,"name_am"?: string,"name_en"?: string,"price_etb"?: number,"rating_avg"?: number | null,"rating_count"?: number,"sale_price_etb"?: number | null,"sku"?: string,"slug"?: string,"status"?: Database["public"]['Enums']["product_status"],"stock_quantity"?: number,"track_inventory"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                    "approved_at"?: string | null,"archived_at"?: string | null,"audience"?: string | null,"brand"?: string | null,"category_id"?: string,"created_at"?: string,"created_by"?: string | null,"description_am"?: string,"description_en"?: string,"effective_price_etb"?: never,"id"?: string,"is_featured"?: boolean,"low_stock_threshold"?: number,"name_am"?: string,"name_en"?: string,"price_etb"?: number,"rating_avg"?: number | null,"rating_count"?: number,"review_note"?: string | null,"review_status"?: string,"reviewed_by"?: string | null,"sale_price_etb"?: number | null,"shop_id"?: string | null,"sku"?: string,"slug"?: string,"status"?: Database["public"]['Enums']["product_status"],"stock_quantity"?: number,"submitted_at"?: string | null,"track_inventory"?: boolean,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -920,6 +946,12 @@ isOneToOne: false
       columns: ["category_id"]
 isOneToOne: false
       referencedRelation: "categories"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "products_shop_id_fkey"
+      columns: ["shop_id"]
+isOneToOne: false
+      referencedRelation: "partner_shops"
       referencedColumns: ["id"]
     }
                   ]
@@ -1587,6 +1619,12 @@ isOneToOne: false
 "admin_prepare_customer_delete":
 { Args: { "p_user_id": string }; Returns: Json
                            },
+"admin_product_approval_count":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"admin_product_approvals":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "admin_product_reviews":
 { Args: { "p_limit"?: number,"p_status"?: string }; Returns: {
               "body": string,"created_at": string,"customer_email": string,"display_name": string,"id": string,"order_id": string,"order_number": string,"product_id": string,"product_name": string,"product_slug": string,"rating": number,"review_note": string,"reviewed_at": string,"reviewed_by_name": string,"status": string,"updated_at": string
@@ -1640,8 +1678,14 @@ isOneToOne: false
 "admin_retry_notification":
 { Args: { "p_id": number }; Returns: undefined
                            },
+"admin_review_change":
+{ Args: { "p_approve": boolean,"p_id": string,"p_note"?: string }; Returns: (string)[]
+                           },
 "admin_review_payment":
 { Args: { "p_decision": string,"p_note"?: string,"p_submission_id": string }; Returns: undefined
+                           },
+"admin_review_product":
+{ Args: { "p_approve": boolean,"p_id": string,"p_note"?: string }; Returns: undefined
                            },
 "admin_review_topup":
 { Args: { "p_decision": string,"p_note"?: string,"p_topup_id": string }; Returns: Json
@@ -1695,6 +1739,9 @@ isOneToOne: false
 "admin_set_customer_active":
 { Args: { "p_active": boolean,"p_reason"?: string,"p_user_id": string }; Returns: undefined
                            },
+"admin_set_default_commission":
+{ Args: { "p_pct": number }; Returns: undefined
+                           },
 "admin_set_delivery_monitor":
 { Args: { "p": Json }; Returns: undefined
                            },
@@ -1718,6 +1765,9 @@ isOneToOne: false
                            },
 "admin_set_receipt_archive":
 { Args: { "p_email": string }; Returns: undefined
+                           },
+"admin_set_shop_marketplace":
+{ Args: { "p_commission_pct": number,"p_id": string,"p_is_pickup": boolean,"p_sells": boolean }; Returns: undefined
                            },
 "admin_set_staff_manager":
 { Args: { "p_manager_id": string,"p_user_id": string }; Returns: undefined
@@ -2037,6 +2087,27 @@ isOneToOne: false
                            },
 "mark_printing_files_deleted":
 { Args: { "p_file_ids": (string)[] }; Returns: number
+                           },
+"merchant_add_image":
+{ Args: { "p_path": string,"p_product": string }; Returns: string
+                           },
+"merchant_create_product":
+{ Args: { "p": Json,"p_stock": number }; Returns: string
+                           },
+"merchant_products":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"merchant_remove_image":
+{ Args: { "p_image": string }; Returns: string
+                           },
+"merchant_set_product_state":
+{ Args: { "p_id": string,"p_state": string }; Returns: undefined
+                           },
+"merchant_set_stock":
+{ Args: { "p_id": string,"p_quantity": number }; Returns: undefined
+                           },
+"merchant_update_product":
+{ Args: { "p": Json,"p_id": string }; Returns: string
                            },
 "metrics_snapshot":
 { Args: Record<PropertyKey, never>; Returns: Json

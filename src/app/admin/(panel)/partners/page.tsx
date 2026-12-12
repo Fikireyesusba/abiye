@@ -9,6 +9,8 @@ import { formatDateTime, zoneToday } from "@/lib/datetime";
 import { formatETB, toSantim } from "@/lib/money";
 import { surfaceUrl } from "@/lib/security/hosts";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { ActionForm } from "@/components/admin/action-form";
+import { setDefaultCommission } from "@/lib/admin/partner-admin-actions";
 import { ShopForm } from "./shop-form";
 
 export const metadata: Metadata = { title: "Partner shops" };
@@ -18,16 +20,21 @@ const etb = (n: number | string | null | undefined) => formatETB(toSantim(Number
 export default async function PartnersPage({ searchParams }: PageProps<"/admin/partners">) {
   await requirePermission("partners.manage");
   const supabase = await createSupabaseServerClient();
-  const [{ data: shops }, { data: staff }, { data: zones }] = await Promise.all([
+  const [{ data: shops }, { data: staff }, { data: zones }, { data: flags }, { data: market }] = await Promise.all([
     supabase.rpc("admin_partner_shops"),
     supabase.rpc("admin_partner_staff"),
     supabase.from("delivery_zones").select("id, name_en, is_active, fee_etb").order("is_active", { ascending: false }).order("name_en"),
+    supabase.from("partner_shops").select("id, sells, is_pickup"),
+    supabase.from("website_settings").select("value").eq("key", "marketplace").maybeSingle(),
   ]);
+  const flag = new Map((flags ?? []).map((f) => [f.id, f]));
+  const defaultPct = Number((market?.value as { commission_pct?: number } | null)?.commission_pct ?? 0);
   const list = shops ?? [];
   const people = staff ?? [];
   const TABS = [
     { key: "shops", label: "Shops", count: list.length },
     { key: "add", label: "Add shop" },
+    { key: "marketplace", label: "Marketplace" },
     { key: "excel", label: "Excel" },
   ];
   const tab = pickTab(TABS, (await searchParams).tab);
@@ -48,7 +55,13 @@ export default async function PartnersPage({ searchParams }: PageProps<"/admin/p
             <tr key={s.id} data-testid="partner-row">
               <Td><Link href={`/admin/partners/${s.id}`} className="font-medium text-primary hover:underline">{s.name}</Link><span className="block text-xs text-muted-foreground">{s.address_line}</span></Td>
               <Td>{s.city}</Td>
-              <Td>{s.is_active ? <Badge variant="success">open</Badge> : <Badge variant="secondary">closed</Badge>}</Td>
+              <Td>
+                <span className="flex flex-wrap gap-1">
+                  {s.is_active ? <Badge variant="success">open</Badge> : <Badge variant="secondary">closed</Badge>}
+                  {flag.get(s.id)?.sells && <Badge variant="outline">seller</Badge>}
+                  {flag.get(s.id)?.is_pickup === false && <Badge variant="outline">no pickup</Badge>}
+                </span>
+              </Td>
               <Td className="max-w-[12rem] text-xs">{s.staff || <span className="text-destructive">no staff</span>}</Td>
               <Td className="tabular-nums">{s.incoming}</Td>
               <Td className="tabular-nums">{s.at_shop}</Td>
@@ -63,6 +76,19 @@ export default async function PartnersPage({ searchParams }: PageProps<"/admin/p
       {tab === "add" && (
         <Panel title="Add a partner shop" className="max-w-3xl">
           <ShopForm zones={(zones ?? []).map((z) => ({ ...z, fee_etb: Number(z.fee_etb) }))} />
+        </Panel>
+      )}
+
+      {tab === "marketplace" && (
+        <Panel title="Marketplace" className="max-w-xl">
+          <div className="space-y-3 text-sm">
+            <p className="text-muted-foreground">Shops marked <span className="font-medium text-foreground">Sells on Abiye</span> (open a shop → Marketplace) add their own products in the Business app. Every new product, change and photo waits for staff under <Link href="/admin/product-approvals" className="text-primary underline">Product approvals</Link>.</p>
+            <ActionForm action={setDefaultCommission} submitLabel="Save default commission" className="space-y-2">
+              <Field label="Default commission %" htmlFor="default-commission" hint="Abiye's share of each sale for shops without their own commission.">
+                <input id="default-commission" name="commission_pct" type="number" min={0} max={100} step="0.01" required defaultValue={defaultPct} className={fieldClass} />
+              </Field>
+            </ActionForm>
+          </div>
         </Panel>
       )}
 

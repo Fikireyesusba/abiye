@@ -27,7 +27,7 @@ export default async function BusinessLayout({ children }: { children: React.Rea
   await deliveryMonitorSoon();
   if (!ctx.permissions.has("partner.own")) redirect("/admin");
   const { data, error } = await (await createSupabaseServerClient()).rpc("partner_me");
-  const me = (data ?? {}) as { shop?: string; city?: string; incoming?: number; at_shop?: number };
+  const me = (data ?? {}) as { shop?: string; city?: string; incoming?: number; at_shop?: number; sells?: boolean; products_pending?: number };
   return (
     <div className="min-h-screen bg-muted/30 pb-20">
       <AppOpenPing account={ctx.userId} />
@@ -48,7 +48,7 @@ export default async function BusinessLayout({ children }: { children: React.Rea
           </p>
         ) : children}
       </main>
-      <BusinessNav waiting={Number(me.incoming ?? 0) + Number(me.at_shop ?? 0)} />
+      <BusinessNav waiting={Number(me.incoming ?? 0) + Number(me.at_shop ?? 0)} sells={!!me.sells} productsPending={Number(me.products_pending ?? 0)} />
       <Toaster />
       <IdleSignOut minutes={IDLE_MINUTES.courier} kind="admin" warning={{ text: "You will be signed out in 1 minute because of inactivity.", stay: "Stay signed in" }} />
     </div>

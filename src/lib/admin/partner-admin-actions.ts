@@ -67,3 +67,28 @@ export async function payPartner(_prev: ActionResult | null, fd: FormData): Prom
   revalidatePath("/admin/partners", "layout");
   return ok(`Payment of ${r.amount_etb} ETB for ${r.orders} orders recorded — the shop sees it in its app.`);
 }
+
+/** Marketplace: the shop sells its own products, is a pickup point, and its commission (empty = default). */
+export async function setShopMarketplace(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  await requirePermission("partners.manage");
+  const raw = formObject(fd);
+  const v = z.object({ shopId: z.guid(), commission_pct: z.union([z.literal(""), z.coerce.number().min(0).max(100)]).default("") }).safeParse(raw);
+  if (!v.success) return fail("Commission: a percentage from 0 to 100 (or empty for the default).");
+  const { error } = await (await createSupabaseServerClient()).rpc("admin_set_shop_marketplace", {
+    p_id: v.data.shopId, p_sells: raw.sells === "on", p_is_pickup: raw.is_pickup === "on",
+    p_commission_pct: v.data.commission_pct === "" ? (null as unknown as number) : v.data.commission_pct,
+  });
+  if (error) return dbError(error);
+  revalidatePath("/admin/partners", "layout");
+  return ok("Marketplace settings saved.");
+}
+
+export async function setDefaultCommission(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  await requirePermission("partners.manage");
+  const v = z.coerce.number().min(0).max(100).safeParse(formObject(fd).commission_pct);
+  if (!v.success) return fail("Commission: a percentage from 0 to 100.");
+  const { error } = await (await createSupabaseServerClient()).rpc("admin_set_default_commission", { p_pct: v.data });
+  if (error) return dbError(error);
+  revalidatePath("/admin/partners", "layout");
+  return ok("Default commission saved.");
+}

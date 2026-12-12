@@ -1,0 +1,142 @@
+/**
+ * Marketplace phase 1: Super Admin makes a partner shop a seller → shop adds a product + photo in the Business app
+ * → staff reject (shop sees why) → shop fixes it → staff approve → live; a change to a live product waits for approval.
+ *   NODE_PATH=$(npm root -g):$(pwd)/node_modules node --env-file=.env.local tests/e2e/marketplace.smoke.cjs
+ */
+const { chromium } = require("playwright");
+const { execSync } = require("child_process");
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const { adminLogin } = require("./_admin.cjs");
+const { ensureCustomer } = require("./_customer.cjs");
+
+const B = process.env.BASE_URL ?? "http://localhost:3100";
+const DB = "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
+const OWNER = { email: "owner@abiye.local", password: process.env.ADMIN_E2E_PASSWORD ?? "LocalDevOwner2026" };
+const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }).toString().trim().split("\n").pop() ?? "";
+const results = [];
+const check = (ok, msg) => results.push(`${ok ? "ok  " : "FAIL"} - ${msg}`);
+const RUN = Date.now().toString(36);
+const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text("${text}")`, { timeout: 20000 });
+// 1×1 PNG
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+
+(async () => {
+  sql("delete from rate_limits; update website_settings set value = value || '{\"selling\": false}' where key = 'marketplace'");
+  const shopName = `Bole Gadgets ${RUN}`;
+  const shop = sql(`insert into partner_shops (name, zone_id, address_line, phone) values ('${shopName}', '40000000-0000-0000-0000-000000000001', 'Bole road, shop 4', '+251911000111') returning id`);
+  const clerkEmail = `seller-${RUN}@example.com`;
+  const clerk = await ensureCustomer(clerkEmail, "SellerE2E2026x");
+  sql(`insert into profiles (id, full_name, role_id) select '${clerk}', 'Seller ${RUN}', id from admin_roles where key = 'partner'`);
+  sql(`insert into partner_staff (profile_id, shop_id) values ('${clerk}', '${shop}')`);
+  const img = path.join(os.tmpdir(), `mk-${RUN}.png`);
+  fs.writeFileSync(img, PNG);
+  const b = await chromium.launch();
+  try {
+    // ---- not a seller yet: no Products tab
+    const s = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+    await adminLogin(s, B, clerkEmail, "SellerE2E2026x", "/business");
+    await s.goto(`${B}/business`);
+    check(await s.locator("nav[aria-label=Business] a[href='/business/products']").count() === 0, "shop that does not sell: no Products tab");
+
+    // ---- Super Admin: make it a seller (not a pickup point), commission 12%
+    const o = await (await b.newContext({ viewport: { width: 1280, height: 1000 } })).newPage();
+    o.on("dialog", (d) => d.accept());
+    await adminLogin(o, B, OWNER.email, OWNER.password);
+    await o.goto(`${B}/admin/partners/${shop}`);
+    const form = o.locator("form:has(input[name=sells])");
+    if (await form.locator("[data-testid=edit-unlock]").count()) await form.locator("[data-testid=edit-unlock]").click();
+    await form.locator("input[name=sells]").check();
+    await form.locator("input[name=is_pickup]").uncheck();
+    await form.locator("input[name=commission_pct]").fill("12");
+    await form.locator("button:has-text('Save marketplace settings')").click();
+    await toast(o, "Marketplace settings saved");
+    check(sql(`select sells::text || is_pickup::text || commission_pct from partner_shops where id = '${shop}'`) === "truefalse12.00", "Super Admin: shop sells, not a pickup point, 12% commission");
+    await o.goto(`${B}/admin/partners`);
+    check(await o.locator(`tr:has-text("${shopName}") :text-is("seller")`).count() === 1, "partner shops list marks the seller");
+
+    // ---- shop adds a product
+    await s.goto(`${B}/business`);
+    check(await s.locator("nav[aria-label=Business] a[href='/business/products']").count() === 1, "seller: Products tab in the Business app");
+    await s.goto(`${B}/business/products`);
+    check(await s.locator("[data-testid=selling-soon]").count() === 1 && (await s.locator("main").innerText()).includes("12%"), "shows commission and that selling opens soon");
+    await s.click("[data-testid=add-product]");
+    await s.fill("input[name=name_en]", `Leather case ${RUN}`);
+    await s.selectOption("select[name=category_id]", { index: 1 });
+    await s.fill("input[name=price_etb]", "300");
+    await s.fill("input[name=stock_quantity]", "7");
+    await s.fill("textarea[name=description_en]", "Fits most phones.");
+    await s.click("button:has-text('Send for approval')");
+    await s.waitForURL(/\/business\/products\/[0-9a-f-]{36}\?added=1/, { timeout: 20000 });
+    const pid = s.url().match(/products\/([0-9a-f-]{36})/)[1];
+    check((await s.locator("[data-testid=product-state]").innerText()).includes("waiting for approval"), "new product: waiting for approval");
+    await s.setInputFiles("input[aria-label='Upload product photos']", img);
+    await toast(s, "Photo added");
+    await s.waitForSelector("[data-testid=merchant-photos] li");
+    check((await s.locator("[data-testid=merchant-photos]").innerText()).includes("waiting for approval"), "photo uploaded (checked on the server), waiting for approval");
+    check(sql(`select status || review_status || stock_quantity from products where id = '${pid}'`) === "draftpending7", "database: draft, pending, stock 7");
+    check(await s.locator("[data-testid=tab-badge-Products]").count() === 1, "Products tab shows 1 waiting");
+
+    // ---- staff: reject with a reason
+    await o.goto(`${B}/admin/product-approvals`);
+    check(await o.locator("aside a[href='/admin/product-approvals']").count() === 1, "Product approvals in the admin menu");
+    const card = o.locator(`[data-product="${pid}"]`);
+    check(await card.count() === 1 && await card.locator("img").count() === 1 && (await card.innerText()).includes("Fits most phones"), "approval card shows details and the photo");
+    await card.locator("input[name=note]").fill("Please add the phone models it fits");
+    await card.locator("button:has-text('Reject')").click();
+    await toast(o, "Rejected");
+    await s.goto(`${B}/business/products/${pid}`);
+    check((await s.locator("[data-testid=review-note]").innerText()).includes("phone models"), "shop sees why it was not approved");
+    await s.fill("textarea[name=description_en]", "Fits iPhone 13–15 and Samsung S22–S24.");
+    await s.click("button:has-text('Save and send for approval')");
+    await toast(s, "sent for approval");
+    check(sql(`select review_status from products where id = '${pid}'`) === "pending", "fixed and sent again");
+
+    // ---- staff approve → live
+    await o.goto(`${B}/admin/product-approvals`);
+    await o.locator(`[data-product="${pid}"] button:has-text('Approve')`).click();
+    await toast(o, "Approved");
+    check(sql(`select status || review_status from products where id = '${pid}'`) === "activeapproved"
+      && sql(`select bool_and(approved)::text from product_images where product_id = '${pid}'`) === "true", "approved: live with its photo");
+    const slug = sql(`select slug from products where id = '${pid}'`);
+    const anon = await (await b.newContext()).newPage();
+    await anon.goto(`${B}/products/${slug}`);
+    check(!(await anon.locator("body").innerText()).includes(`Leather case ${RUN}`), "store: hidden while marketplace selling is off");
+    sql("update website_settings set value = value || '{\"selling\": true}' where key = 'marketplace'");
+    await anon.goto(`${B}/products/${slug}`);
+    check((await anon.locator("h1").first().innerText()).includes(`Leather case ${RUN}`), "selling on: product page is live");
+
+    // ---- change to a live product waits; stock changes at once
+    await s.goto(`${B}/business/products/${pid}`);
+    check((await s.locator("[data-testid=product-state]").innerText()).includes("live"), "shop sees it live");
+    await s.fill("input[name=price_etb]", "350");
+    await s.click("button:has-text('Send change for approval')");
+    await toast(s, "Change sent for approval");
+    await s.fill("input[name=stock_quantity]", "4");
+    await s.click("button:has-text('Update stock')");
+    await toast(s, "Stock updated");
+    check(sql(`select price_etb || '/' || stock_quantity from products where id = '${pid}'`) === "320.00/4" || sql(`select price_etb || '/' || stock_quantity from products where id = '${pid}'`) === "300.00/4",
+      "price stays until approved, stock changed at once");
+    await o.goto(`${B}/admin/product-approvals?tab=changes`);
+    const ch = o.locator("[data-testid=approvals-changes] [data-change]").first();
+    check((await ch.innerText()).includes("350"), "staff see the price change (now vs new)");
+    await ch.locator("button:has-text('Approve')").click();
+    await toast(o, "Change approved");
+    check(sql(`select price_etb from products where id = '${pid}'`) === "350.00", "approved change applied");
+    check(Number(sql(`select count(*) from audit_logs where entity_id = '${pid}' and action in ('merchant_product_submitted','product_rejected','product_approved','merchant_change_submitted','product_change_approved')`)) >= 5,
+      "every step in the activity log");
+  } catch (e) {
+    check(false, `crashed: ${e.message.split("\n")[0]}`);
+  } finally {
+    sql("update website_settings set value = value || '{\"selling\": false}' where key = 'marketplace'");
+    sql(`update products set status = 'archived' where shop_id = '${shop}'`);
+    sql(`update profiles set is_active = false where id = '${clerk}'`);
+    sql(`update partner_shops set is_active = false where id = '${shop}'`);
+    await b.close();
+  }
+  console.log(results.join("\n"));
+  const failed = results.filter((r) => r.startsWith("FAIL")).length;
+  console.log(`\n${results.length - failed}/${results.length} passed`);
+  process.exit(failed ? 1 : 0);
+})();

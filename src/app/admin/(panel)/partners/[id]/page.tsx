@@ -5,7 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import { ActionForm } from "@/components/admin/action-form";
 import { PageHeader, Panel, Table, Td, fieldClass } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/badge";
-import { payPartner } from "@/lib/admin/partner-admin-actions";
+import { payPartner, setShopMarketplace } from "@/lib/admin/partner-admin-actions";
 import { EarningAdjust } from "@/components/admin/earning-adjust";
 import { requirePermission } from "@/lib/auth/guards";
 import { formatDateTime } from "@/lib/datetime";
@@ -25,13 +25,17 @@ export default async function PartnerShopPage({ params, searchParams }: PageProp
   const { data: all } = await supabase.rpc("admin_partner_shops");
   const s = (all ?? []).find((x) => x.id === id);
   if (!s) notFound();
-  const [{ data: earnings }, { data: payouts }, { data: open }, { data: zones }] = await Promise.all([
+  const [{ data: earnings }, { data: payouts }, { data: open }, { data: zones }, { data: market }, { data: settings }, { count: liveProducts }] = await Promise.all([
     supabase.from("partner_earnings").select("id, order_id, order_number, amount_etb, earned_at, payout_id, kind, reason").eq("shop_id", id).order("earned_at", { ascending: false }).limit(200),
     supabase.from("partner_payouts").select("id, amount_etb, orders, reference, note, paid_at").eq("shop_id", id).order("paid_at", { ascending: false }).limit(50),
     supabase.from("orders").select("id, order_number, status, at_shop_at").eq("partner_shop_id", id).eq("payment_status", "verified")
       .in("status", ["confirmed", "processing", "out_for_delivery", "ready_for_pickup"]).order("created_at"),
     supabase.from("delivery_zones").select("id, name_en, is_active, fee_etb").order("is_active", { ascending: false }).order("name_en"),
+    supabase.from("partner_shops").select("sells, is_pickup, commission_pct").eq("id", id).maybeSingle(),
+    supabase.from("website_settings").select("value").eq("key", "marketplace").maybeSingle(),
+    supabase.from("products").select("id", { count: "exact", head: true }).eq("shop_id", id).eq("status", "active"),
   ]);
+  const defaultPct = Number((settings?.value as { commission_pct?: number } | null)?.commission_pct ?? 0);
   const unpaid = (earnings ?? []).filter((e) => !e.payout_id);
   const STAGE: Record<string, string> = { confirmed: "paid", processing: "being prepared", out_for_delivery: "courier on the way", ready_for_pickup: "at the shop" };
   return (
@@ -91,10 +95,24 @@ export default async function PartnerShopPage({ params, searchParams }: PageProp
             </Table>
           </Panel>
         </div>
+        <div className="space-y-6">
+        <Panel title="Marketplace">
+          <ActionForm action={setShopMarketplace} hidden={{ shopId: id }} submitLabel="Save marketplace settings" className="space-y-3 text-sm">
+            <label className="flex items-start gap-2"><input type="checkbox" name="sells" defaultChecked={!!market?.sells} className="mt-1" />
+              <span><span className="font-medium">Sells on Abiye</span><span className="block text-xs text-muted-foreground">The shop adds its own products in the Business app; staff approve them under Product approvals.</span></span></label>
+            <label className="flex items-start gap-2"><input type="checkbox" name="is_pickup" defaultChecked={market?.is_pickup ?? true} className="mt-1" />
+              <span><span className="font-medium">Pickup point</span><span className="block text-xs text-muted-foreground">Customers can choose to collect orders here at checkout.</span></span></label>
+            <label className="block space-y-1"><span className="font-medium">Commission %</span>
+              <input name="commission_pct" type="number" min={0} max={100} step="0.01" defaultValue={market?.commission_pct ?? ""} placeholder={`Default: ${defaultPct}%`} className={fieldClass} aria-label="Commission percent" />
+              <span className="block text-xs text-muted-foreground">Abiye&apos;s share of each sale. Empty = the default ({defaultPct}%, set on Partner shops).</span></label>
+          </ActionForm>
+          {market?.sells && <p className="mt-3 text-xs text-muted-foreground" data-testid="shop-live-products">{liveProducts ?? 0} products live.</p>}
+        </Panel>
         <Panel title="Shop details">
           <ShopForm shop={{ ...s, handling_fee_etb: s.handling_fee_etb === null ? 0 : Number(s.handling_fee_etb) }}
             zones={(zones ?? []).map((z) => ({ ...z, fee_etb: Number(z.fee_etb) }))} />
         </Panel>
+        </div>
       </div>
     </>
   );
