@@ -93,6 +93,27 @@ export default async function HomePage() {
       )}
 
       <div className={`mx-auto w-full max-w-7xl space-y-14 px-4 ${viewer ? "py-8" : "py-12"}`}>
+        {/* Why shop with us: right under the welcome banner, for visitors who have not signed in yet.
+            Signed-in customers see products only. */}
+        {!viewer && s.homepage.why_us.length > 0 && (
+          <section data-testid="home-why">
+            <SectionHeader title={t("home.whyUs")} />
+            <ul className="grid gap-4 sm:grid-cols-3">
+              {s.homepage.why_us.map((item, i) => {
+                const Icon = WHY_ICONS[i % WHY_ICONS.length];
+                return (
+                  <li key={i} className="flex items-center gap-3 rounded-xl border bg-card p-5">
+                    <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                      <Icon className="size-5" aria-hidden />
+                    </span>
+                    <span className="font-medium">{pick(item)}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
+
         {/* Shop by category: departments, then their sub-categories */}
         {/* Shop switched off: printing has its own call-out below, so no category tiles. */}
         {shopOn && departments.length > 0 && (
@@ -184,25 +205,6 @@ export default async function HomePage() {
             </Link>
           </Button>
         </section>
-        )}
-
-        {s.homepage.why_us.length > 0 && (
-          <section>
-            <SectionHeader title={t("home.whyUs")} />
-            <ul className="grid gap-4 sm:grid-cols-3">
-              {s.homepage.why_us.map((item, i) => {
-                const Icon = WHY_ICONS[i % WHY_ICONS.length];
-                return (
-                  <li key={i} className="flex items-center gap-3 rounded-xl border bg-card p-5">
-                    <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                      <Icon className="size-5" aria-hidden />
-                    </span>
-                    <span className="font-medium">{pick(item)}</span>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
         )}
 
         <section className="rounded-2xl border bg-card p-6 sm:p-8">

@@ -87,6 +87,7 @@ const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }
 
     // home layout: signed-in customers start at the categories, Home is first in the side menu
     check(await c.locator("[data-testid=home-hero]").count() === 0 && await c.locator("main a[href='/shop']").count() >= 1, "signed in: home opens on the categories, no welcome banner");
+    check(await c.locator("[data-testid=home-why]").count() === 0, "signed in: no Why shop with us");
     check(await c.locator("header nav[aria-label=Main] a:text-is('Home')").count() === 0, "no Home button in the top bar");
     await c.click("button[aria-controls=account-menu]");
     check(await c.locator("[role=dialog] nav a").first().getAttribute("href") === "/", "side menu: Home is the first row");
@@ -140,6 +141,10 @@ const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }
     await v.goto(`${B}/`);
     check(await v.locator("a[href='/account/signup']").count() >= 1, "home: Create account for signed-out visitors");
     check(await v.locator("[data-testid=home-hero]").count() === 1, "signed out: home still shows the welcome banner");
+    check(await v.locator("[data-testid=home-why]").count() === 1 && await v.evaluate(() => {
+      const why = document.querySelector("[data-testid=home-why]"), cats = document.getElementById("home-categories");
+      return !cats || !!(why.compareDocumentPosition(cats) & Node.DOCUMENT_POSITION_FOLLOWING);
+    }), "signed out: Why shop with us right under the welcome banner, before the categories");
 
     // ---- security: one failed sign-in is an active alert; blocked emails refused without an alert
     const typo = `typo-${RUN}@example.com`;
