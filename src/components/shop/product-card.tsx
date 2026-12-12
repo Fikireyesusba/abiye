@@ -74,7 +74,7 @@ export async function ProductGrid({ products, priorityCount = 0 }: { products: P
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
       {products.map((p, i) => (
-        <ProductCard key={p.id} product={p} priority={i < priorityCount} rating={ratings.get(p.id)} orderingOff={!settings.services.shop} />
+        <ProductCard key={p.id} product={p} priority={i < priorityCount} rating={settings.services.reviews ? ratings.get(p.id) : undefined} orderingOff={!settings.services.shop} />
       ))}
     </div>
   );

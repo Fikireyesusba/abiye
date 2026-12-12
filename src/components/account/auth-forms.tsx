@@ -50,7 +50,7 @@ function CheckEmail({ email }: { email: string }) {
   );
 }
 
-export function SignInForm({ next }: { next: string }) {
+export function SignInForm({ next, signupOn = true }: { next: string; signupOn?: boolean }) {
   const t = useTranslations("account");
   const [state, action, pending] = useForm(signInCustomer);
   return (
@@ -73,9 +73,12 @@ export function SignInForm({ next }: { next: string }) {
         <Submit pending={pending}>{t("signIn")}</Submit>
       </form>
       {state.error === "notConfirmed" && state.email && <CheckEmail email={state.email} />}
-      <p className="text-center text-sm text-muted-foreground">
-        {t("noAccount")} <Link href={`/account/signup?next=${encodeURIComponent(next)}`} className="font-medium text-primary hover:underline">{t("signUp")}</Link>
-      </p>
+      {/* New accounts switched off (Admin → Manage services): no "Create account" link. */}
+      {signupOn && (
+        <p className="text-center text-sm text-muted-foreground">
+          {t("noAccount")} <Link href={`/account/signup?next=${encodeURIComponent(next)}`} className="font-medium text-primary hover:underline">{t("signUp")}</Link>
+        </p>
+      )}
     </div>
   );
 }

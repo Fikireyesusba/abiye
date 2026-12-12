@@ -45,7 +45,9 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
   const available = product.track_inventory ? product.stock_quantity : null;
   const pct = discountPercent(product.price_etb, product.sale_price_etb);
   const [related, ratings, reviews] = await Promise.all([getRelatedProducts(product), getRatings([product.id]), getProductReviews(product.id)]);
-  const rating = ratings.get(product.id);
+  // Reviews switched off (Admin → Manage services): stars, reviews and the review box are not shown.
+  const reviewsOn = await serviceOn("reviews");
+  const rating = reviewsOn ? ratings.get(product.id) : undefined;
   const dept = product.category.department;
   const images = product.images.map((img) => ({
     url: publicImageUrl("product-images", img.storage_path)!,
@@ -143,6 +145,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
         </div>
       </div>
 
+      {reviewsOn && (
       <section id="reviews" className="mt-12 scroll-mt-24 border-t pt-8">
         <h2 className="mb-1 text-xl font-semibold">{t("reviews.title")}</h2>
         {rating && <p className="mb-5 text-sm text-muted-foreground">{rating.avg.toFixed(1)} / 5 · {t("reviews.count", { count: rating.count })}</p>}
@@ -164,9 +167,10 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
               </ul>
             )}
           </div>
-          {(await serviceOn("reviews")) ? <ReviewBox productId={product.id} /> : <ServiceNotice service="reviews" />}
+          <ReviewBox productId={product.id} />
         </div>
       </section>
+      )}
 
       {related.length > 0 && (
         <section className="mt-16">

@@ -11,6 +11,7 @@ import { formatETB, toSantim } from "@/lib/money";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { Locale } from "@/i18n/config";
 import { loginLabel } from "@/lib/account/phone-login";
+import { getSiteSettings } from "@/lib/catalog/settings";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("account");
@@ -21,7 +22,8 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
   const user = await requireCustomer("/account");
   const vapid = getServerEnv().VAPID_PRIVATE_KEY && getServerEnv().VAPID_SUBJECT ? (getServerEnv().VAPID_PUBLIC_KEY ?? null) : null;
   const sp = await searchParams;
-  const [t, locale, account] = await Promise.all([getTranslations(), getLocale() as Promise<Locale>, getCustomerAccount(user.id)]);
+  const [t, locale, account, settings] = await Promise.all([getTranslations(), getLocale() as Promise<Locale>, getCustomerAccount(user.id), getSiteSettings()]);
+  const walletOn = settings.services.wallet;
   // RLS: a customer can only read their own orders and printing jobs.
   const supabase = await createSupabaseServerClient();
   const [{ count: orderCount }, { data: offers }] = await Promise.all([
@@ -49,7 +51,9 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
       {sp.welcome && <p className="mb-4 rounded-md bg-success/10 p-3 text-sm text-success" role="status">{t("account.welcome")}</p>}
       {sp.passwordChanged && <p className="mb-4 rounded-md bg-success/10 p-3 text-sm text-success" role="status">{t("account.passwordChanged")}</p>}
 
-      {/* Balance first, then one tappable line per section (each opens its own page). */}
+      {/* Balance first, then one tappable line per section (each opens its own page).
+          Wallet switched off: the card goes, unless the customer still has money on it. */}
+      {(walletOn || Number(account?.wallet_balance_etb ?? 0) > 0) && (
       <Card className="mb-4">
         <CardContent className="flex flex-wrap items-center gap-4 pt-6">
           <Wallet className="size-8 text-primary" aria-hidden />
@@ -60,6 +64,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
           <Button asChild variant="outline"><Link href="/account/wallet">{t("wallet.cardLink")}</Link></Button>
         </CardContent>
       </Card>
+      )}
       <nav aria-label={t("account.title")}>
         <ul className="divide-y overflow-hidden rounded-xl border bg-card" data-testid="account-menu">
           {[

@@ -4,10 +4,12 @@
  * {mb} max printing file size, {receiptMb} receipt size limit.
  */
 type L = { en: string; am: string };
+/** A section / line about a customer service is hidden while that service is switched off (Admin → Manage services). */
+export type HelpService = "shop" | "printing" | "wallet" | "reviews" | "signup";
 export type HelpBlock =
   | { kind: "p"; text: L }
   | { kind: "steps"; items: L[] }
-  | { kind: "list"; items: L[] }
+  | { kind: "list"; items: (L & { service?: HelpService })[] }
   | { kind: "tip"; text: L }
   | { kind: "statuses"; items: { status: string; text: L }[] }
   | { kind: "faq"; items: { q: L; a: L }[] };
@@ -17,7 +19,8 @@ export interface HelpSection {
   icon: "store" | "user" | "cart" | "clipboard" | "bank" | "truck" | "search" | "printer" | "tag" | "shield" | "help" | "refresh";
   title: L;
   blocks: HelpBlock[];
-  links?: { href: string; label: L }[];
+  links?: { href: string; label: L; service?: HelpService }[];
+  service?: HelpService;
 }
 
 export const HELP: HelpSection[] = [
@@ -52,17 +55,18 @@ export const HELP: HelpSection[] = [
       { kind: "tip", text: { en: "Forgot your password? On the sign-in page tap “Forgot password?” and we email you a link to choose a new one.",
         am: "የይለፍ ቃልዎን ረሱ? በመግቢያ ገጹ ላይ «የይለፍ ቃል ረሱ?»ን ይንኩ፣ አዲስ ለመምረጥ የሚያስችል ሊንክ በኢሜይል እንልክልዎታለን።" } },
     ],
-    links: [{ href: "/account/signup", label: { en: "Create account", am: "መለያ ይክፈቱ" } }],
+    links: [{ href: "/account/signup", label: { en: "Create account", am: "መለያ ይክፈቱ" }, service: "signup" }],
   },
   {
     id: "shopping",
+    service: "shop",
     icon: "cart",
     title: { en: "2. Find products and fill your basket", am: "2. ምርቶችን ያግኙ፣ ጋሪዎን ይሙሉ" },
     blocks: [
       { kind: "list", items: [
         { en: "Browse by department (Cosmetics, Electronics) or use the search box at the top.", am: "በክፍል (የውበት ምርቶች፣ ኤሌክትሮኒክስ) ያስሱ ወይም ከላይ ያለውን የፍለጋ ሳጥን ይጠቀሙ።" },
         { en: "Filter by category, sort by price, or show only items in stock.", am: "በምድብ ያጣሩ፣ በዋጋ ይደርድሩ ወይም ያሉትን ዕቃዎች ብቻ ያሳዩ።" },
-        { en: "Reviews: after you receive a product, open it (or your completed order → “Write a review”) and give 1–5 stars with an optional comment. Reviews appear after we check them; your name shows as first name and initial.", am: "አስተያየቶች፦ ምርቱን ከተቀበሉ በኋላ ይክፈቱት (ወይም የተጠናቀቀ ትዕዛዝዎ → «አስተያየት ይጻፉ») እና ከ1–5 ኮከብ ከአማራጭ አስተያየት ጋር ይስጡ። አስተያየቶች ከተመረመሩ በኋላ ይታያሉ፤ ስምዎ በመጀመሪያ ስም እና በመነሻ ፊደል ይታያል።" },
+        { service: "reviews", en: "Reviews: after you receive a product, open it (or your completed order → “Write a review”) and give 1–5 stars with an optional comment. Reviews appear after we check them; your name shows as first name and initial.", am: "አስተያየቶች፦ ምርቱን ከተቀበሉ በኋላ ይክፈቱት (ወይም የተጠናቀቀ ትዕዛዝዎ → «አስተያየት ይጻፉ») እና ከ1–5 ኮከብ ከአማራጭ አስተያየት ጋር ይስጡ። አስተያየቶች ከተመረመሩ በኋላ ይታያሉ፤ ስምዎ በመጀመሪያ ስም እና በመነሻ ፊደል ይታያል።" },
         { en: "Sold out? Tap “Notify me when available” on the product page (signed in) and we email you — and send a phone notification if you turned them on — as soon as it is back.", am: "ተሽጧል? በምርቱ ገጽ ላይ «ሲገኝ አሳውቀኝ»ን ይንኩ (ገብተው)፤ እንደገና እንደተገኘ በኢሜይል — የስልክ ማሳወቂያ ካበሩም በስልክ — እናሳውቅዎታለን።" },
         { en: "Open a product to see photos, details and price, then tap “Add to basket”.", am: "ፎቶዎችን፣ ዝርዝሮችን እና ዋጋውን ለማየት ምርቱን ይክፈቱ፣ ከዚያ «ወደ ጋሪ ጨምር»ን ይንኩ።" },
         { en: "Open the basket (bag icon) to change quantities or remove items. Your basket is saved on your account when you are signed in.", am: "ብዛትን ለመቀየር ወይም ዕቃዎችን ለማስወገድ ጋሪውን (የቦርሳ ምልክት) ይክፈቱ። ሲገቡ ጋሪዎ በመለያዎ ላይ ይቀመጣል።" },
@@ -143,6 +147,7 @@ export const HELP: HelpSection[] = [
   },
   {
     id: "printing",
+    service: "printing",
     icon: "printer",
     title: { en: "7. Printing service", am: "7. የህትመት አገልግሎት" },
     blocks: [
@@ -172,6 +177,7 @@ export const HELP: HelpSection[] = [
   },
   {
     id: "wallet",
+    service: "wallet",
     icon: "bank",
     title: { en: "Account balance (shop credit)", am: "የመለያ ቀሪ ሂሳብ (የሱቅ ክሬዲት)" },
     blocks: [

@@ -32,7 +32,11 @@ export interface DrawerViewer { name: string; email: string; memberId: string | 
  * Menu icon (☰, top left) → full-height side menu: a header with the customer's name and "View profile",
  * one row per section, and a printing card at the bottom. Signed-out visitors get Sign in / Create account.
  */
-export function AccountMenu({ viewer, printingOn }: { viewer: DrawerViewer | null; printingOn: boolean }) {
+/** Which customer services are switched on (Admin → Manage services); a switched-off one is not shown. */
+export type DrawerServices = { printing: boolean; wallet: boolean; signup: boolean };
+
+export function AccountMenu({ viewer, services }: { viewer: DrawerViewer | null; services: DrawerServices }) {
+  const printingOn = services.printing;
   const t = useTranslations("drawer");
   const ta = useTranslations("account");
   const [open, setOpen] = useState(false);
@@ -50,7 +54,7 @@ export function AccountMenu({ viewer, printingOn }: { viewer: DrawerViewer | nul
   }, [open]);
   const rows = viewer
     ? [
-        { href: "/account/wallet", label: t("balance"), icon: Wallet },
+        ...(services.wallet ? [{ href: "/account/wallet", label: t("balance"), icon: Wallet }] : []),
         { href: "/account/orders", label: t("orders"), icon: History },
         { href: "/account/offers", label: t("offers"), icon: Megaphone },
         { href: "/account/notifications", label: t("notifications"), icon: Bell },
@@ -95,7 +99,7 @@ export function AccountMenu({ viewer, printingOn }: { viewer: DrawerViewer | nul
                     <p className="text-sm opacity-90">{t("signInPrompt")}</p>
                     <div className="flex gap-2">
                       <Link href="/account/login" onClick={() => setOpen(false)} className="rounded-md bg-white px-3 py-1.5 text-sm font-medium text-primary">{ta("signIn")}</Link>
-                      <Link href="/account/signup" onClick={() => setOpen(false)} className="rounded-md border border-white/70 px-3 py-1.5 text-sm font-medium">{ta("signUp")}</Link>
+                      {services.signup && <Link href="/account/signup" onClick={() => setOpen(false)} className="rounded-md border border-white/70 px-3 py-1.5 text-sm font-medium">{ta("signUp")}</Link>}
                     </div>
                   </div>
                 )}

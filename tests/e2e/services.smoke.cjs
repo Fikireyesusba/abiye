@@ -89,6 +89,29 @@ const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }
     const v = await (await b.newContext()).newPage();
     await v.goto(`${B}/`);
     check(await v.locator("a[href='/account/signup']").count() === 0, "home: no Create account while sign-ups are paused");
+    await v.goto(`${B}/account/login`);
+    check(await v.locator("main a[href^='/account/signup']").count() === 0, "sign-in page: no Create account link while sign-ups are paused");
+    await v.click("button[aria-controls=account-menu]");
+    check(await v.locator("#account-menu a[href='/account/signup'], [role=dialog] a[href='/account/signup']").count() === 0, "side menu: no Create account while sign-ups are paused");
+    await v.goto(`${B}/help`);
+    check(await v.locator("#account a[href='/account/signup']").count() === 0, "help: no Create account link while sign-ups are paused");
+
+    // wallet and reviews paused: gone from the menu, account page, product pages, orders and help
+    sql("update website_settings set value = value || '{\"wallet\": false, \"reviews\": false}' where key = 'services'");
+    sql(`update customer_accounts set wallet_balance_etb = 0 where id = (select id from auth.users where email = '${email}')`);
+    await c.goto(`${B}/account`);
+    check(await c.locator("main a[href='/account/wallet']").count() === 0, "wallet paused: no balance card on My account (balance 0)");
+    await c.click("button[aria-controls=account-menu]");
+    check(await c.locator("[role=dialog] a[href='/account/wallet']").count() === 0, "wallet paused: no My balance in the side menu");
+    await c.goto(`${B}/products/sample-usb-c-fast-charger`);
+    check(await c.locator("#reviews").count() === 0 && await c.locator("a[href='#reviews']").count() === 0, "reviews paused: no stars, reviews or review box on the product page");
+    await c.goto(`${B}/help`);
+    check(await c.locator("#wallet").count() === 0 && !(await c.locator("#shopping").innerText()).includes("Reviews:"), "help: no wallet section and no reviews line");
+    sql("update website_settings set value = value || '{\"wallet\": true, \"reviews\": true}' where key = 'services'");
+    await c.goto(`${B}/account`);
+    check(await c.locator("main a[href='/account/wallet']").count() === 1, "wallet back on: balance card is back");
+    await c.goto(`${B}/products/sample-usb-c-fast-charger`);
+    check(await c.locator("#reviews").count() === 1, "reviews back on: reviews section is back");
     await v.goto(`${B}/account/signup`);
     check(await v.locator("[data-service-off=signup]").count() === 1 && await v.locator("#password").count() === 0, "sign-up page: temporarily unavailable");
     sql("update website_settings set value = value || '{\"signup\": true}' where key = 'services'");

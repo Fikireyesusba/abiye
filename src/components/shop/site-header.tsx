@@ -58,7 +58,7 @@ export async function SiteHeader() {
         {t("header.skipToContent")}
       </a>
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:gap-4">
-        <AccountMenu viewer={viewer} printingOn={settings.services.printing} />
+        <AccountMenu viewer={viewer} services={{ printing: settings.services.printing, wallet: settings.services.wallet, signup: settings.services.signup }} />
         <Link href="/" aria-label={name} className="flex shrink-0 items-center gap-2 font-semibold tracking-tight">
           {logo ? (
             <Image src={logo} alt={name} width={120} height={36} className="h-9 w-auto" priority />

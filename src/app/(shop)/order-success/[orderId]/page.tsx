@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { scanMaxMb } from "@/lib/security/virus-scan";
 import Link from "next/link";
+import { getSiteSettings } from "@/lib/catalog/settings";
 import { deliveryStage } from "@/lib/orders/delivery-stage";
 import { getLocale, getTranslations } from "next-intl/server";
 import { AlertTriangle, Bell, CheckCircle2, Clock, Landmark, XCircle } from "lucide-react";
@@ -80,6 +81,8 @@ export default async function OrderSuccessPage({ params, searchParams }: PagePro
   const appUrl = process.env.APP_URL ?? "";
   const privateLink = accessToken ? `${appUrl}/order-success/${order.id}?t=${accessToken}` : null;
 
+  // Reviews switched off (Admin → Manage services): no "Write a review" links.
+  const reviewsOn = (await getSiteSettings()).services.reviews;
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-8">
       <header className="mb-6 space-y-2">
@@ -222,7 +225,7 @@ export default async function OrderSuccessPage({ params, searchParams }: PagePro
                 <li key={i.id} className="flex justify-between gap-3">
                   <span>
                     {localized(i, "name", locale)} <span className="text-muted-foreground">× {i.quantity}</span>
-                    {order.status === "completed" && i.product?.slug && (
+                    {reviewsOn && order.status === "completed" && i.product?.slug && (
                       <Link href={`/products/${i.product.slug}#reviews`} className="block text-xs text-primary hover:underline">{t("reviews.write")}</Link>
                     )}
                   </span>

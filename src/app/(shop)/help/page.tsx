@@ -7,7 +7,7 @@ import {
 import { InstallAppButton } from "@/components/pwa/pwa";
 import { StatusBadge } from "@/components/status/status-badge";
 import { Button } from "@/components/ui/button";
-import { HELP, type HelpSection } from "@/content/help";
+import { HELP, type HelpSection, type HelpService } from "@/content/help";
 import { getSiteSettings } from "@/lib/catalog/settings";
 import { RECEIPT_MAX_BYTES } from "@/lib/validation/upload";
 import type { Locale } from "@/i18n/config";
@@ -31,8 +31,9 @@ export default async function HelpPage() {
     mb: String(s.printing.max_file_mb),
     receiptMb: String(RECEIPT_MAX_BYTES / 1024 / 1024),
   };
-  // A switched-off service (Admin → Manage services) has its help section hidden too.
-  const sections = HELP.filter((sec) => (sec.id === "printing" ? s.services.printing : sec.id === "shopping" ? s.services.shop : true));
+  // A switched-off service (Admin → Manage services) has its help section, lines and links hidden too.
+  const on = (service?: HelpService) => !service || s.services[service];
+  const sections = HELP.filter((sec) => on(sec.service));
   const tr = (v: { en: string; am: string }) => (v[locale] || v.en).replace(/\{(\w+)\}/g, (_, k: string) => vars[k] ?? `{${k}}`);
 
   return (
@@ -75,7 +76,7 @@ export default async function HelpPage() {
                   case "p":
                     return <p key={i} className="leading-relaxed text-muted-foreground">{tr(b.text)}</p>;
                   case "list":
-                    return <ul key={i} className="list-disc space-y-1.5 pl-5 leading-relaxed">{b.items.map((x, j) => <li key={j}>{tr(x)}</li>)}</ul>;
+                    return <ul key={i} className="list-disc space-y-1.5 pl-5 leading-relaxed">{b.items.filter((x) => on(x.service)).map((x, j) => <li key={j}>{tr(x)}</li>)}</ul>;
                   case "steps":
                     return (
                       <ol key={i} className="space-y-3">
@@ -119,9 +120,9 @@ export default async function HelpPage() {
                     );
                 }
               })}
-              {sec.links && (
+              {sec.links?.some((l) => on(l.service)) && (
                 <div className="flex flex-wrap gap-2">
-                  {sec.links.map((l) => (
+                  {sec.links.filter((l) => on(l.service)).map((l) => (
                     <Button key={l.href} variant="outline" size="sm" asChild><Link href={l.href}>{tr(l.label)} <ArrowRight className="size-4" aria-hidden /></Link></Button>
                   ))}
                 </div>

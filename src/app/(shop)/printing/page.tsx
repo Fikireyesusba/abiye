@@ -92,7 +92,7 @@ export default async function PrintingPage() {
             <p className="flex-1 text-sm">{t("account.signInToPrint")}</p>
             <div className="flex gap-2">
               <Button asChild><Link href="/account/login?next=/printing">{t("account.signIn")}</Link></Button>
-              <Button variant="outline" asChild><Link href="/account/signup?next=/printing">{t("account.signUp")}</Link></Button>
+              {s.services.signup && <Button variant="outline" asChild><Link href="/account/signup?next=/printing">{t("account.signUp")}</Link></Button>}
             </div>
           </div>
         )}
