@@ -25,7 +25,7 @@ export default async function ManageServicesPage() {
   const offCount = SERVICE_KEYS.filter((k) => !services[k]).length;
   return (
     <>
-      <PageHeader title="Manage services" description="Pause a service the shop is not offering right now. Customers see it as temporarily unavailable; the database refuses it, so it cannot be used by mistake. Takes effect immediately." />
+      <PageHeader title="Manage services" description="Pause a service the shop is not offering right now. Customers see it as temporarily unavailable (Printing also disappears from the customer menu, home page, About us, Help and the app shortcut); the database refuses it, so it cannot be used by mistake. Takes effect immediately." />
       <Panel title={offCount ? `${offCount} service${offCount === 1 ? "" : "s"} paused` : "All services are on"} className="max-w-3xl">
         <ActionForm action={saveSettings} hidden={{ key: "services" }} submitLabel="Save" className="space-y-4"
           confirm="Save the service switches? Paused services become unavailable for customers immediately.">

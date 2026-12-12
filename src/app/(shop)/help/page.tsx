@@ -31,6 +31,8 @@ export default async function HelpPage() {
     mb: String(s.printing.max_file_mb),
     receiptMb: String(RECEIPT_MAX_BYTES / 1024 / 1024),
   };
+  // Printing switched off (Admin → Manage services): its help section is hidden too.
+  const sections = HELP.filter((sec) => sec.id !== "printing" || s.services.printing);
   const tr = (v: { en: string; am: string }) => (v[locale] || v.en).replace(/\{(\w+)\}/g, (_, k: string) => vars[k] ?? `{${k}}`);
 
   return (
@@ -53,14 +55,14 @@ export default async function HelpPage() {
       <nav aria-labelledby="help-contents" className="mb-10 rounded-xl border bg-card p-4">
         <h2 id="help-contents" className="mb-3 text-sm font-semibold">{t("contents")}</h2>
         <ol className="grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2">
-          {HELP.map((sec) => (
+          {sections.map((sec) => (
             <li key={sec.id}><a href={`#${sec.id}`} className="text-primary underline-offset-2 hover:underline">{tr(sec.title)}</a></li>
           ))}
         </ol>
       </nav>
 
       <div className="space-y-10">
-        {HELP.map((sec) => {
+        {sections.map((sec) => {
           const Icon = ICONS[sec.icon];
           return (
             <section key={sec.id} id={sec.id} aria-labelledby={`${sec.id}-title`} className="scroll-mt-24 space-y-4">

@@ -43,11 +43,13 @@ export default async function HomePage() {
   const heroImage = publicImageUrl("site-assets", s.homepage.hero_image_path);
   const phone = normalizeEthiopianPhone(s.contact.phone);
 
+  // Printing switched off (Admin → Manage services): it disappears from the home page.
+  const printingOn = s.services.printing;
   const departments = [
     { key: "cosmetics", href: "/cosmetics", icon: Sparkles, text: t("home.cosmeticsText"), tone: "bg-cosmetics/10 text-cosmetics" },
     { key: "electronics", href: "/electronics", icon: Smartphone, text: t("home.electronicsText"), tone: "bg-electronics/10 text-electronics" },
     { key: "printing", href: "/printing", icon: Printer, text: t("home.printingText"), tone: "bg-printing/10 text-printing" },
-  ] as const;
+  ].filter((d) => d.key !== "printing" || printingOn);
 
   return (
     <>
@@ -64,9 +66,11 @@ export default async function HomePage() {
                 {t("home.shopNow")} <ArrowRight />
               </Link>
             </Button>
-            <Button size="lg" variant="outline" className="border-white/30 bg-transparent text-sidebar-foreground hover:bg-white/10 hover:text-sidebar-foreground" asChild>
-              <Link href="/printing">{t("nav.printing")}</Link>
-            </Button>
+            {printingOn && (
+              <Button size="lg" variant="outline" className="border-white/30 bg-transparent text-sidebar-foreground hover:bg-white/10 hover:text-sidebar-foreground" asChild>
+                <Link href="/printing" data-testid="home-printing">{t("nav.printing")}</Link>
+              </Button>
+            )}
             {!viewer && (
               <Button size="lg" variant="outline" className="border-white/30 bg-white/10 text-sidebar-foreground hover:bg-white/20 hover:text-sidebar-foreground" asChild>
                 <Link href="/account/login" data-testid="home-signin"><LogIn /> {t("home.signIn")}</Link>
@@ -85,7 +89,7 @@ export default async function HomePage() {
         {/* Shop by category: departments, then their sub-categories */}
         <section aria-labelledby="home-categories" className="-mt-4 sm:mt-0">
           <h2 id="home-categories" className="mb-4 text-xl font-semibold tracking-tight sm:text-2xl">{t("home.departments")}</h2>
-          <div className="grid grid-cols-3 gap-3 sm:gap-4">
+          <div className={`grid ${departments.length === 3 ? "grid-cols-3" : "grid-cols-2"} gap-3 sm:gap-4`}>
             {departments.map((d) => (
               <Link key={d.key} href={d.href}
                 className="group flex flex-col items-center gap-2 rounded-2xl border bg-card p-3 text-center shadow-xs transition-shadow hover:shadow-md sm:flex-row sm:items-start sm:gap-4 sm:p-5 sm:text-left">
@@ -158,7 +162,8 @@ export default async function HomePage() {
         )}
 
         {/* Printing call-out */}
-        <section className="grid items-center gap-6 overflow-hidden rounded-2xl border bg-printing/8 p-6 sm:grid-cols-[1fr_auto] sm:p-10">
+        {printingOn && (
+        <section className="grid items-center gap-6 overflow-hidden rounded-2xl border bg-printing/8 p-6 sm:grid-cols-[1fr_auto] sm:p-10" data-testid="home-printing-cta">
           <div className="space-y-2">
             <h2 className="text-xl font-semibold sm:text-2xl">{t("home.printingCta")}</h2>
             <p className="max-w-xl text-muted-foreground">{t("home.printingText")}</p>
@@ -169,6 +174,7 @@ export default async function HomePage() {
             </Link>
           </Button>
         </section>
+        )}
 
         {s.homepage.why_us.length > 0 && (
           <section>

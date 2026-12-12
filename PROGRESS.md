@@ -5,6 +5,11 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Printing switched off = gone from the customer app (requested 2026-12-12)
+
+- When Admin → Manage services → Printing is off, printing disappears from the customer app: header menu link, side drawer card (already), home page (department tile — grid becomes 2 columns —, hero button, printing call-out), About us service list, Help section + contents link, the app's "Printing" shortcut and description in the manifest. A direct visit to /printing still shows "temporarily unavailable" (+ message); customers' existing printing jobs stay visible in My orders. No database change.
+- Test: e2e `services.smoke.cjs` (20).
+
 ## Admin menu grouped (requested 2026-12-12)
 
 - `ADMIN_ROUTES` entries carry a `group` (`ADMIN_GROUPS`: Sales & orders, Products, Delivery, Customers & app users, Staff, Support, Reports, Security, System; Dashboard on top without a heading) and are ordered by group. The sidebar / mobile menu shows a small heading per group, only when the person sees something in it. Permissions per section unchanged.

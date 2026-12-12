@@ -17,7 +17,7 @@ export default async function AboutPage() {
   const items = [
     { icon: Sparkles, title: t("nav.cosmetics"), text: t("home.cosmeticsText"), tone: "bg-cosmetics/10 text-cosmetics" },
     { icon: Smartphone, title: t("nav.electronics"), text: t("home.electronicsText"), tone: "bg-electronics/10 text-electronics" },
-    { icon: Printer, title: t("nav.printing"), text: t("home.printingText"), tone: "bg-printing/10 text-printing" },
+    ...(s.services.printing ? [{ icon: Printer, title: t("nav.printing"), text: t("home.printingText"), tone: "bg-printing/10 text-printing" }] : []),
   ];
   return (
     <PageShell title={pick(s.about.title) || t("pages.aboutTitle")}>

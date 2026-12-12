@@ -42,7 +42,8 @@ export async function SiteHeader() {
     { href: "/", label: t("nav.home"), always: true },
     { href: "/cosmetics", label: t("nav.cosmetics") },
     { href: "/electronics", label: t("nav.electronics") },
-    { href: "/printing", label: t("nav.printing") },
+    // Hidden while printing is switched off (Admin → Manage services).
+    ...(settings.services.printing ? [{ href: "/printing", label: t("nav.printing") }] : []),
   ];
   // The side menu shows who is signed in (customer only; a staff session is not a customer).
   const user = await getCustomerUser();

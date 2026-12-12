@@ -40,6 +40,14 @@ const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }
     await c.goto(`${B}/printing`);
     check(await c.locator("[data-service-off=printing]").count() === 1 && (await c.locator("main").innerText()).includes(`Back on Monday ${RUN}`), "printing page: temporarily unavailable, with the message");
     check(await c.locator("#print-files").count() === 0, "no upload form while printing is paused");
+    await c.goto(`${B}/`);
+    check(await c.locator("a[href='/printing']").count() === 0, "printing paused: no printing link anywhere on the home page (menu, department tiles, hero, call-out)");
+    await c.goto(`${B}/about`);
+    check(await c.locator("main li h2:text-is('Printing')").count() === 0, "printing paused: not listed on About us");
+    await c.goto(`${B}/help`);
+    check(await c.locator("#printing").count() === 0 && await c.locator("a[href='#printing']").count() === 0, "printing paused: no printing help section");
+    const man = await (await c.request.get(`${B}/manifest.webmanifest`)).json();
+    check(!(man.shortcuts ?? []).some((x) => x.url === "/printing"), "printing paused: no Printing app shortcut");
     await c.goto(`${B}/shop`);
     check(await c.locator("[data-service-off=shop]").count() === 1 && await c.locator("article button:has-text('Add to basket')").count() === 0, "shop: notice and no Add to basket buttons");
     await c.goto(`${B}/products/sample-usb-c-fast-charger`);
@@ -63,6 +71,8 @@ const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }
     await o.waitForSelector("[data-sonner-toast]:has-text('Settings saved')");
     await c.goto(`${B}/printing`);
     check(await c.locator("[data-service-off]").count() === 0 && await c.locator("#print-files").count() === 1, "back on: printing form is back");
+    await c.goto(`${B}/`);
+    check(await c.locator("a[href='/printing']").count() >= 3, "back on: printing links are back on the home page");
 
     // sign-ups paused
     sql("update website_settings set value = value || '{\"signup\": false}' where key = 'services'");
