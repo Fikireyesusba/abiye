@@ -232,6 +232,7 @@
     "closeMenu": "ማውጫ ዝጋ",
     "searchLabel": "ፈልግ",
     "cartLabel": "ቅርጫት፣ {count} ዕቃዎች",
+    "cartText": "ጋሪ",
     "skipToContent": "ወደ ይዘቱ ይዝለሉ"
   },
   "home": {

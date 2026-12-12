@@ -232,6 +232,7 @@
     "closeMenu": "Close menu",
     "searchLabel": "Search",
     "cartLabel": "Basket, {count} items",
+    "cartText": "Cart",
     "skipToContent": "Skip to content"
   },
   "home": {

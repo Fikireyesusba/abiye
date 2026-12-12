@@ -83,6 +83,7 @@ const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }
     check(await c.locator("a[href='/printing']").count() >= 3, "back on: printing links are back on the home page");
     check(await c.locator("a[href='/shop']").count() >= 1 && await c.locator("a[href='/cart']").count() === 1 && await c.locator("input[name=q]").count() >= 1
       && await c.locator("main article").count() > 0, "back on: Shop now, search, basket and products are back");
+    check((await c.locator("[data-testid=cart-button]").innerText()).trim().startsWith("Cart"), "basket button shows the word Cart next to the icon");
 
     // home layout: signed-in customers start at the categories, Home is first in the side menu
     check(await c.locator("[data-testid=home-hero]").count() === 0 && await c.locator("main a[href='/shop']").count() >= 1, "signed in: home opens on the categories, no welcome banner");

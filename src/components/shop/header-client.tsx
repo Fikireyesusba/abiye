@@ -13,11 +13,12 @@ export function CartButton() {
   const count = useCartCount();
   const t = useTranslations("header");
   return (
-    <Button variant="ghost" size="icon" asChild className="relative">
-      <Link href="/cart" aria-label={t("cartLabel", { count })}>
+    <Button variant="ghost" asChild className="relative h-9 gap-1.5 px-2">
+      <Link href="/cart" aria-label={t("cartLabel", { count })} data-testid="cart-button">
         <ShoppingBag className="size-5" />
+        <span className="text-sm font-medium" aria-hidden="true">{t("cartText")}</span>
         {count > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 flex min-w-5 items-center justify-center rounded-full bg-accent px-1 text-[11px] font-semibold text-accent-foreground tabular-nums">
+          <span className="absolute -top-1 left-5 flex min-w-5 items-center justify-center rounded-full bg-accent px-1 text-[11px] font-semibold text-accent-foreground tabular-nums">
             {count > 99 ? "99+" : count}
           </span>
         )}

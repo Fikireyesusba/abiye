@@ -5,6 +5,10 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Cart label on the basket icon (requested 2026-12-12)
+
+- The basket icon in the customer app's top bar now shows the word "Cart" (Amharic "ጋሪ") next to it; the item count badge sits on the icon. Fits at 360 px wide. Test: e2e `services.smoke.cjs` (41).
+
 ## Super Admin password change needs the authenticator code; service notices; home & menu (requested 2026-12-12)
 
 - My account → Change password: for the Super Admin a 6-digit authenticator code is required as well as the current password (`changePassword` in `src/lib/auth/actions.ts` checks it with Supabase MFA after the current password; a wrong code is logged as `admin_mfa_failed`). Other staff unchanged.
