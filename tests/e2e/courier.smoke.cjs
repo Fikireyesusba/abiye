@@ -302,8 +302,18 @@ async function tryLogin(page, base, email, password) {
       await sp.fill("#pc-code", code);
       await sp.fill("#pc-new", next);
       await sp.fill("#pc-confirm", next);
-      await sp.click("button:has-text('Save changes')");
+      await sp.click("form button[type=submit]:has-text('Save')");
     };
+    // Neutral password reset page: no roles named; Cancel and Save
+    await sp.goto(`${U("ocs")}/admin/login`);
+    await sp.click("a:has-text('Password reset')");
+    await sp.waitForURL(/\/admin\/password$/);
+    const pwText = (await sp.locator("main").innerText()).toLowerCase();
+    check(pwText.includes("password reset") && !/admin|staff|courier|manager/.test(pwText), "password reset page names no roles (admin, staff …)");
+    check(await sp.locator("form button[type=submit]:has-text('Save')").count() === 1 && await sp.locator("[data-testid=password-cancel]").count() === 1, "password reset: Cancel and Save");
+    await sp.click("[data-testid=password-cancel]");
+    await sp.waitForURL(/\/admin\/login/);
+    check(true, "Cancel goes back to the sign-in page");
     await fillPw("000000", "NewManager2026xY");
     await sp.waitForSelector("form [role=alert]");
     check((await sp.locator("form [role=alert]").innerText()).includes("not correct"), "wrong authenticator code: password not changed");

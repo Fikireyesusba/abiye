@@ -5,6 +5,11 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Neutral password reset page with Cancel / Save (requested 2026-12-12)
+
+- `/admin/password` (linked from the team sign-in page, courier profile and Business app): title "Password reset", no mention of staff / admin / courier / Super Admin; buttons **Cancel** (back to where the person came from, else the sign-in page) and **Save**; hint "Forgot your current password? Ask for a temporary password." Sign-in page link renamed "Password reset". My account → Change password / PIN already had Cancel + Save.
+- Test: e2e `courier.smoke.cjs` (66: no role words, Cancel and Save, Cancel goes back).
+
 ## Any switched-off service = gone from the customer app (requested 2026-12-12)
 
 - When Admin → Manage services → Printing is off, printing disappears from the customer app: header menu link, side drawer card (already), home page (department tile — grid becomes 2 columns —, hero button, printing call-out), About us service list, Help section + contents link, the app's "Printing" shortcut and description in the manifest. A direct visit to /printing still shows "temporarily unavailable" (+ message); customers' existing printing jobs stay visible in My orders. No database change.

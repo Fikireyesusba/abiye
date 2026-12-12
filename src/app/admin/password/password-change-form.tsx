@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useActionState } from "react";
-import { CheckCircle2, Loader2, Save } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { CheckCircle2, Loader2, Save, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -9,6 +10,7 @@ import { changeStaffPassword, type PasswordChangeState } from "@/lib/auth/passwo
 
 export function PasswordChangeForm() {
   const [state, action, pending] = useActionState<PasswordChangeState, FormData>(changeStaffPassword, {});
+  const router = useRouter();
   if (state.done) {
     return (
       <div className="space-y-4 text-center" role="status" data-testid="password-changed">
@@ -43,10 +45,17 @@ export function PasswordChangeForm() {
         <Input id="pc-confirm" name="confirm" type="password" autoComplete="new-password" minLength={12} required />
       </div>
       {state.error && <p role="alert" className="rounded-md bg-destructive/5 p-3 text-sm text-destructive">{state.error}</p>}
-      <Button type="submit" className="w-full" size="lg" disabled={pending}>
-        {pending ? <Loader2 className="animate-spin" /> : <Save />} Save changes
-      </Button>
-      <p className="text-center text-xs text-muted-foreground">Forgot your password? Ask the Super Admin to reset it. <Link href="/admin/login" className="text-primary underline">Back to sign in</Link></p>
+      <div className="flex gap-2">
+        {/* Cancel: back to where the person came from (sign-in page, courier or shop profile). */}
+        <Button type="button" variant="outline" size="lg" className="flex-1" disabled={pending} data-testid="password-cancel"
+          onClick={() => (window.history.length > 1 ? router.back() : router.push("/admin/login"))}>
+          <X /> Cancel
+        </Button>
+        <Button type="submit" size="lg" className="flex-1" disabled={pending}>
+          {pending ? <Loader2 className="animate-spin" /> : <Save />} Save
+        </Button>
+      </div>
+      <p className="text-center text-xs text-muted-foreground">Forgot your current password? Ask for a temporary password.</p>
     </form>
   );
 }

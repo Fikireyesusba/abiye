@@ -30,7 +30,7 @@ export default async function AdminLoginPage({ searchParams }: PageProps<"/admin
         {sp.reason === "idle" && <p className="mb-4 rounded-md bg-muted p-3 text-sm" role="status">For security you were signed out after {idleLabel(IDLE_MINUTES.admin)} of inactivity. Please sign in again.</p>}
         {sp.reason === "locked" && <p className="mb-4 rounded-md bg-muted p-3 text-sm" role="status">You were signed out after 5 wrong PINs on the locked screen and set off duty. Please sign in again.</p>}
         <LoginForm next={next} />
-        <p className="mt-4 text-center text-sm"><a href="/admin/password" className="text-primary underline underline-offset-2">Change password</a></p>
+        <p className="mt-4 text-center text-sm"><a href="/admin/password" className="text-primary underline underline-offset-2">Password reset</a></p>
       </div>
     </main>
   );
