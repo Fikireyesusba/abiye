@@ -16,8 +16,17 @@ import { QuantityStepper } from "./add-to-cart";
 import { Price } from "./price";
 import { ProductImage } from "./product-image";
 
-export function CartView() {
+/** "Temporarily unavailable" notices of switched-off services, shown only when the basket holds that kind of item. */
+export type ServiceNotices = { shop?: React.ReactNode; printing?: React.ReactNode };
+export function CartView({ notices = {} }: { notices?: ServiceNotices }) {
   const { items, productItems, details, error, removed } = useCartDetails();
+  // A paused service only matters for the lines of that kind (printing off never blocks products and vice versa).
+  const serviceNotices = (
+    <>
+      {items.some((i) => i.type === "product") && notices.shop}
+      {items.some((i) => i.type === "printing") && notices.printing}
+    </>
+  );
   const locale = useLocale() as Locale;
   const t = useTranslations();
   const lines = useMemo(() => {
@@ -90,6 +99,7 @@ export function CartView() {
 
   return (
     <>
+    {serviceNotices}
     {removedNotice}
     <div className="grid items-start gap-6 lg:grid-cols-[1fr_22rem]">
       <ul className="divide-y rounded-xl border bg-card">

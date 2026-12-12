@@ -14,6 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { cart, readFulfillmentPrefs, saveFulfillmentPrefs, type FulfillmentPrefs } from "@/lib/cart/store";
 import { useCartDetails } from "@/lib/cart/use-cart-details";
+import type { ServiceNotices } from "./cart-view";
 import type { AppErrorCode } from "@/lib/errors";
 import { formatETB, santim, toSantim } from "@/lib/money";
 import { placeOrder, previewPromotion, type PromoPreview } from "@/lib/orders/checkout-action";
@@ -44,6 +45,7 @@ export function CheckoutForm({
   defaults,
   walletBalance = 0,
   walletEnabled = false,
+  notices = {},
 }: {
   shopAddress: string;
   email: string;
@@ -51,6 +53,8 @@ export function CheckoutForm({
   walletBalance?: number;
   /** Show "pay with my balance" (also when the balance is too low, with a Top up link). */
   walletEnabled?: boolean;
+  /** Paused-service notices, shown only for the kinds of lines in the basket. */
+  notices?: ServiceNotices;
 }) {
   const t = useTranslations();
   const locale = useLocale() as Locale;
@@ -229,6 +233,8 @@ export function CheckoutForm({
   return (
     <form onSubmit={submit} noValidate className="grid items-start gap-6 lg:grid-cols-[1fr_24rem]">
       <div className="min-w-0 space-y-6">
+        {items.some((i) => i.type === "product") && notices.shop}
+        {items.some((i) => i.type === "printing") && notices.printing}
         {removed.length > 0 && (
           <p role="status" className="flex items-center gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm" data-testid="soldout-removed">
             <AlertTriangle className="size-4 shrink-0" aria-hidden /> {t("cartPage.soldOutRemoved", { items: removed.filter(Boolean).join(", ") || "—" })}

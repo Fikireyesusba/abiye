@@ -13,8 +13,7 @@ export default async function CartPage() {
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8">
       <h1 className="mb-6 text-2xl font-semibold tracking-tight sm:text-3xl">{t("title")}</h1>
-      <ServiceNotice service="shop" className="mb-4" />
-      <CartView />
+      <CartView notices={{ shop: <ServiceNotice service="shop" className="mb-4" />, printing: <ServiceNotice service="printing" className="mb-4" /> }} />
     </div>
   );
 }

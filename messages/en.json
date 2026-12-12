@@ -813,6 +813,7 @@
     "yourRating": "Your rating: {count} / 5"
   },
   "drawer": {
+    "home": "Home",
     "viewProfile": "View profile",
     "signInPrompt": "Sign in to see your orders and balance",
     "balance": "My balance",

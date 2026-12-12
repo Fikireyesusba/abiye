@@ -86,4 +86,4 @@ async function edit(page, field) {
 /** Menu counts load just after the page: wait for them. */
 const badgesReady = (page) => page.waitForSelector("html[data-badges=ready]", { state: "attached", timeout: 20000 });
 
-module.exports = { badgesReady, edit, adminLogin, passMfa, nextCode, resetFactors, totp };
+module.exports = { load, badgesReady, edit, adminLogin, passMfa, nextCode, resetFactors, totp };

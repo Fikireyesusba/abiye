@@ -15,7 +15,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/admin/ac
       <PageHeader title="My account" description={ctx.permissions.has("staff.manage") ? `${ctx.fullName} · ${ctx.roleName}` : ctx.fullName} />
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Password" className="max-w-lg">
-          <PasswordForm />
+          <PasswordForm needsCode={ctx.role === "super_admin"} />
         </Panel>
         <Panel title="Screen lock PIN" className="max-w-lg">
           <div id="screen-lock" className="space-y-3 text-sm" data-testid="screen-lock-pin">

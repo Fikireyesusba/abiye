@@ -92,7 +92,11 @@ export async function changePassword(_prev: PasswordState, formData: FormData): 
   const userId = claims?.claims?.sub;
   if (!userId) redirect("/admin/login");
   const { requireAdmin } = await import("./guards");
-  await requireAdmin();
+  const ctx = await requireAdmin();
+  // The Super Admin also confirms with a fresh 6-digit authenticator code (an open, unattended session is not enough).
+  const needsCode = ctx.role === "super_admin";
+  const code = String(formData.get("code") ?? "").trim();
+  if (needsCode && !/^\d{6}$/.test(code)) return { error: "Enter the 6-digit code from your authenticator app." };
   if (!(await rateLimitAll([[`pwchange:me:${userId}`, 5, 900]]))) return { error: "Too many attempts. Please wait 15 minutes and try again." };
   // The current password is checked in the database (no new sign-in: this session keeps its two-step login).
   const { getSupabaseAdmin } = await import("@/lib/supabase/admin");
@@ -100,6 +104,15 @@ export async function changePassword(_prev: PasswordState, formData: FormData): 
   if (right !== true) {
     await recordSecurityEvent("admin_login_failed", { userId, metadata: { where: "account_password_change" } });
     return { error: "Your current password is not correct." };
+  }
+  if (needsCode) {
+    const { data: factors } = await supabase.auth.mfa.listFactors();
+    const factorId = factors?.totp.find((f) => f.status === "verified")?.id;
+    const { error: mfaError } = factorId ? await supabase.auth.mfa.challengeAndVerify({ factorId, code }) : { error: new Error("no factor") };
+    if (mfaError) {
+      await recordSecurityEvent("admin_mfa_failed", { userId, metadata: { where: "account_password_change" } });
+      return { error: "The authenticator code is not correct." };
+    }
   }
   const { error } = await supabase.auth.updateUser({ password });
   if (error) return { error: error.code === "weak_password" ? "That password is too weak or too common. Choose another one." : "Could not change password. Please sign in again and retry." };

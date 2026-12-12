@@ -6,8 +6,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { changePassword, type PasswordState } from "@/lib/auth/actions";
 
-/** Locked until "Change password": current password, new password twice, then "Save password" locks it again. */
-export function PasswordForm() {
+/** Locked until "Change password": current password, new password twice (+ authenticator code for the Super Admin), then "Save password" locks it again. */
+export function PasswordForm({ needsCode = false }: { needsCode?: boolean }) {
   const [state, action, pending] = useActionState<PasswordState, FormData>(changePassword, {});
   const [open, setOpen] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -37,6 +37,12 @@ export function PasswordForm() {
         <Label htmlFor="confirm">Confirm new password</Label>
         <Input id="confirm" name="confirm" type="password" autoComplete="new-password" required />
       </div>
+      {needsCode && (
+        <div className="space-y-2">
+          <Label htmlFor="pw-code">6-digit code from your authenticator app</Label>
+          <Input id="pw-code" name="code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="one-time-code" required className="max-w-40 font-mono tracking-widest" />
+        </div>
+      )}
       {state.error && <p role="alert" className="text-sm text-destructive">{state.error}</p>}
       <div className="flex gap-2">
         <Button type="submit" disabled={pending}>{pending && <Loader2 className="animate-spin" />} Save password</Button>

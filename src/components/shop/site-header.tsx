@@ -41,7 +41,7 @@ export async function SiteHeader() {
   // (on phones they are on the home page under "Shop by Category").
   const shopOn = settings.services.shop;
   const links = [
-    { href: "/", label: t("nav.home"), always: true },
+    // Home is in the side menu (above My orders); the logo also opens it.
     // Departments and printing are hidden while that service is switched off (Admin → Manage services).
     ...(settings.services.shop ? [{ href: "/cosmetics", label: t("nav.cosmetics") }, { href: "/electronics", label: t("nav.electronics") }] : []),
     // Hidden while printing is switched off (Admin → Manage services).

@@ -5,6 +5,13 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Super Admin password change needs the authenticator code; service notices; home & menu (requested 2026-12-12)
+
+- My account → Change password: for the Super Admin a 6-digit authenticator code is required as well as the current password (`changePassword` in `src/lib/auth/actions.ts` checks it with Supabase MFA after the current password; a wrong code is logged as `admin_mfa_failed`). Other staff unchanged.
+- Manage services: a paused service only stops itself. Shopping was never blocked by printing being off (verified with the checkout suite); the cart and checkout showed "Printing orders are temporarily unavailable" whatever was in the basket. Now the printing / shop notice appears only when the basket holds that kind of item (`CartView` / `CheckoutForm` `notices` prop).
+- Home: signed-in customers land straight on the categories and Shop now; the welcome banner (title, text, Sign in / Create account) shows only to signed-out visitors. The Home link moved from the top bar to the first row of the side menu (above My orders); the logo still opens home.
+- Tests: e2e `screen-lock.smoke.cjs` (24: staff no code, Super Admin wrong/right code), `services.smoke.cjs` (40: home without banner, Home first in side menu, printing off + products basket → no notice, checkout works), `storefront.smoke.cjs` updated.
+
 ## Neutral password reset page with Cancel / Save (requested 2026-12-12)
 
 - `/admin/password` (linked from the team sign-in page, courier profile and Business app): title "Password reset", no mention of staff / admin / courier / Super Admin; buttons **Cancel** (back to where the person came from, else the sign-in page) and **Save**; hint "Forgot your current password? Ask for a temporary password." Sign-in page link renamed "Password reset". My account → Change password / PIN already had Cancel + Save.

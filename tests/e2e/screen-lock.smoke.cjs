@@ -5,7 +5,7 @@
  */
 const { chromium } = require("playwright");
 const { execSync } = require("child_process");
-const { adminLogin } = require("./_admin.cjs");
+const { adminLogin, load, nextCode } = require("./_admin.cjs");
 const { ensureCustomer } = require("./_customer.cjs");
 
 const B = process.env.BASE_URL ?? "http://localhost:3100";
@@ -117,6 +117,37 @@ const path = (page) => new URL(page.url()).pathname;
     await s2.waitForURL(/\/admin\/login\?reason=elsewhere/, { timeout: 30000 });
     check(true, "an open tab is signed out within seconds when the account signs in on another browser");
     check(path(s3) !== "/admin/login", "the newest sign-in stays");
+    // Super Admin: changing the password also needs the authenticator code
+    const smail = `lock-sa-${RUN}@example.com`;
+    const suid = await ensureCustomer(smail, "LockSaE2E2026x");
+    sql(`insert into profiles (id, full_name, role_id) values ('${suid}', 'Lock Owner ${RUN}', (select id from admin_roles where key = 'super_admin'))`);
+    try {
+      const sa = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
+      await adminLogin(sa, B, smail, "LockSaE2E2026x");
+      await sa.goto(`${B}/admin/account`);
+      await s3.goto(`${B}/admin/account`);
+      await s3.click("[data-testid=password-closed] button:has-text('Change password')");
+      check(await s3.locator("[data-testid=password-open] input[name=current]").count() === 1 && await s3.locator("#pw-code").count() === 0, "staff: no authenticator code on password change");
+      await sa.click("[data-testid=password-closed] button:has-text('Change password')");
+      const spw = sa.locator("[data-testid=password-open]");
+      check(await spw.locator("#pw-code").count() === 1, "Super Admin: password change asks for the 6-digit code");
+      await spw.locator("input[name=current]").fill("LockSaE2E2026x");
+      await spw.locator("input[name=password]").fill("LockSaE2E2026yNew");
+      await spw.locator("input[name=confirm]").fill("LockSaE2E2026yNew");
+      await spw.locator("#pw-code").fill("000000");
+      await spw.locator("button:has-text('Save password')").click();
+      await sa.waitForSelector("[data-testid=password-open] >> text=authenticator code is not correct");
+      check(true, "wrong authenticator code refused");
+      await spw.locator("input[name=current]").fill("LockSaE2E2026x");
+      await spw.locator("input[name=password]").fill("LockSaE2E2026yNew");
+      await spw.locator("input[name=confirm]").fill("LockSaE2E2026yNew");
+      await spw.locator("#pw-code").fill(await nextCode(smail, load()[smail]));
+      await spw.locator("button:has-text('Save password')").click();
+      await sa.waitForSelector("[data-testid=password-closed] >> text=Password changed", { timeout: 30000 });
+      check(true, "right code: password changed");
+    } finally {
+      sql(`update profiles set is_active = false where id = '${suid}'`);
+    }
   } catch (err) {
     check(false, `crashed: ${err.message.split("\n")[0]}`);
   } finally {

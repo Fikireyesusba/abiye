@@ -20,8 +20,6 @@ export default async function CheckoutPage() {
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8">
       <h1 className="mb-6 text-2xl font-semibold tracking-tight sm:text-3xl">{t("title")}</h1>
-      <ServiceNotice service="shop" className="mb-4" />
-      <ServiceNotice service="printing" className="mb-4" />
       <CheckoutForm
         shopAddress={s.contact.address[locale] || s.contact.address.en}
         email={loginLabel(user.email)}
@@ -31,6 +29,7 @@ export default async function CheckoutPage() {
         }}
         walletBalance={s.services.wallet ? Number(account?.wallet_balance_etb ?? 0) : 0}
         walletEnabled={s.services.wallet}
+        notices={{ shop: <ServiceNotice service="shop" />, printing: <ServiceNotice service="printing" /> }}
       />
     </div>
   );

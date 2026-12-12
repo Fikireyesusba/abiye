@@ -55,8 +55,10 @@ export default async function HomePage() {
 
   return (
     <>
-      {/* Hero */}
-      <section className="relative overflow-hidden bg-sidebar text-sidebar-foreground">
+      {/* Hero (headline, message, Shop now, Sign in / Create account): only for visitors who are not signed in.
+          Signed-in customers land straight on the categories and products. */}
+      {viewer ? <h1 className="sr-only">{pick(s.homepage.hero_title)}</h1> : (
+      <section className="relative overflow-hidden bg-sidebar text-sidebar-foreground" data-testid="home-hero">
         {heroImage && <Image src={heroImage} alt="" fill priority sizes="100vw" className="object-cover opacity-35" />}
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,oklch(0.8_0.12_82/0.25),transparent_60%)]" aria-hidden />
         <div className="relative mx-auto flex max-w-7xl flex-col gap-5 px-4 py-10 sm:gap-6 sm:py-24">
@@ -88,8 +90,9 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+      )}
 
-      <div className="mx-auto w-full max-w-7xl space-y-14 px-4 py-12">
+      <div className={`mx-auto w-full max-w-7xl space-y-14 px-4 ${viewer ? "py-8" : "py-12"}`}>
         {/* Shop by category: departments, then their sub-categories */}
         {/* Shop switched off: printing has its own call-out below, so no category tiles. */}
         {shopOn && departments.length > 0 && (

@@ -84,6 +84,27 @@ const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }
     check(await c.locator("a[href='/shop']").count() >= 1 && await c.locator("a[href='/cart']").count() === 1 && await c.locator("input[name=q]").count() >= 1
       && await c.locator("main article").count() > 0, "back on: Shop now, search, basket and products are back");
 
+    // home layout: signed-in customers start at the categories, Home is first in the side menu
+    check(await c.locator("[data-testid=home-hero]").count() === 0 && await c.locator("main a[href='/shop']").count() >= 1, "signed in: home opens on the categories, no welcome banner");
+    check(await c.locator("header nav[aria-label=Main] a:text-is('Home')").count() === 0, "no Home button in the top bar");
+    await c.click("button[aria-controls=account-menu]");
+    check(await c.locator("[role=dialog] nav a").first().getAttribute("href") === "/", "side menu: Home is the first row");
+    await c.locator("[role=dialog] button[aria-label]").last().click().catch(() => {});
+    await c.keyboard.press("Escape").catch(() => {});
+
+    // printing paused only: shopping still works, no printing notice for a products-only basket
+    sql("update website_settings set value = value || '{\"printing\": false}' where key = 'services'");
+    await c.goto(`${B}/products/sample-usb-c-fast-charger`);
+    await c.click("main button:has-text('Add to basket')");
+    await c.waitForTimeout(800);
+    await c.goto(`${B}/cart`);
+    await c.waitForSelector("a[href='/checkout']");
+    check(await c.locator("[data-service-off]").count() === 0, "printing paused: basket with products shows no printing notice");
+    await c.goto(`${B}/checkout`);
+    await c.waitForSelector("main form button[type=submit]");
+    check(await c.locator("[data-service-off]").count() === 0 && await c.locator("form button[type=submit]").count() >= 1, "printing paused: checkout for products works, no printing notice");
+    sql("update website_settings set value = value || '{\"printing\": true}' where key = 'services'");
+
     // sign-ups paused
     sql("update website_settings set value = value || '{\"signup\": false}' where key = 'services'");
     const v = await (await b.newContext()).newPage();
@@ -117,6 +138,7 @@ const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }
     sql("update website_settings set value = value || '{\"signup\": true}' where key = 'services'");
     await v.goto(`${B}/`);
     check(await v.locator("a[href='/account/signup']").count() >= 1, "home: Create account for signed-out visitors");
+    check(await v.locator("[data-testid=home-hero]").count() === 1, "signed out: home still shows the welcome banner");
 
     // ---- security: one failed sign-in is an active alert; blocked emails refused without an alert
     const typo = `typo-${RUN}@example.com`;
