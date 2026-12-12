@@ -15,8 +15,10 @@ export default async function AboutPage() {
   const [t, s, locale] = await Promise.all([getTranslations(), getSiteSettings(), getLocale() as Promise<Locale>]);
   const pick = (v: { en: string; am: string }) => v[locale] || v.en;
   const items = [
-    { icon: Sparkles, title: t("nav.cosmetics"), text: t("home.cosmeticsText"), tone: "bg-cosmetics/10 text-cosmetics" },
-    { icon: Smartphone, title: t("nav.electronics"), text: t("home.electronicsText"), tone: "bg-electronics/10 text-electronics" },
+    ...(s.services.shop ? [
+      { icon: Sparkles, title: t("nav.cosmetics"), text: t("home.cosmeticsText"), tone: "bg-cosmetics/10 text-cosmetics" },
+      { icon: Smartphone, title: t("nav.electronics"), text: t("home.electronicsText"), tone: "bg-electronics/10 text-electronics" },
+    ] : []),
     ...(s.services.printing ? [{ icon: Printer, title: t("nav.printing"), text: t("home.printingText"), tone: "bg-printing/10 text-printing" }] : []),
   ];
   return (

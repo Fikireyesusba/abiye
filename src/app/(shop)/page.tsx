@@ -45,11 +45,13 @@ export default async function HomePage() {
 
   // Printing switched off (Admin → Manage services): it disappears from the home page.
   const printingOn = s.services.printing;
+  // Online shop switched off: departments, product lists, offers, banners, "Shop now" and search disappear too.
+  const shopOn = s.services.shop;
   const departments = [
     { key: "cosmetics", href: "/cosmetics", icon: Sparkles, text: t("home.cosmeticsText"), tone: "bg-cosmetics/10 text-cosmetics" },
     { key: "electronics", href: "/electronics", icon: Smartphone, text: t("home.electronicsText"), tone: "bg-electronics/10 text-electronics" },
     { key: "printing", href: "/printing", icon: Printer, text: t("home.printingText"), tone: "bg-printing/10 text-printing" },
-  ].filter((d) => d.key !== "printing" || printingOn);
+  ].filter((d) => (d.key === "printing" ? printingOn : shopOn));
 
   return (
     <>
@@ -61,11 +63,13 @@ export default async function HomePage() {
           <h1 className="max-w-3xl text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-5xl">{pick(s.homepage.hero_title)}</h1>
           <p className="max-w-2xl text-base opacity-85 sm:text-lg">{pick(s.homepage.hero_subtitle)}</p>
           <div className="flex flex-wrap gap-3">
-            <Button size="lg" variant="accent" asChild>
-              <Link href="/shop">
-                {t("home.shopNow")} <ArrowRight />
-              </Link>
-            </Button>
+            {shopOn && (
+              <Button size="lg" variant="accent" asChild>
+                <Link href="/shop" data-testid="home-shop">
+                  {t("home.shopNow")} <ArrowRight />
+                </Link>
+              </Button>
+            )}
             {printingOn && (
               <Button size="lg" variant="outline" className="border-white/30 bg-transparent text-sidebar-foreground hover:bg-white/10 hover:text-sidebar-foreground" asChild>
                 <Link href="/printing" data-testid="home-printing">{t("nav.printing")}</Link>
@@ -87,6 +91,8 @@ export default async function HomePage() {
 
       <div className="mx-auto w-full max-w-7xl space-y-14 px-4 py-12">
         {/* Shop by category: departments, then their sub-categories */}
+        {/* Shop switched off: printing has its own call-out below, so no category tiles. */}
+        {shopOn && departments.length > 0 && (
         <section aria-labelledby="home-categories" className="-mt-4 sm:mt-0">
           <h2 id="home-categories" className="mb-4 text-xl font-semibold tracking-tight sm:text-2xl">{t("home.departments")}</h2>
           <div className={`grid ${departments.length === 3 ? "grid-cols-3" : "grid-cols-2"} gap-3 sm:gap-4`}>
@@ -104,9 +110,10 @@ export default async function HomePage() {
             ))}
           </div>
         </section>
+        )}
 
         {/* Promotional banners (admin-managed) */}
-        {banners.length > 0 && (
+        {shopOn && banners.length > 0 && (
           <section aria-label={t("home.offers")} className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2">
             {banners.map((b) => {
               const img = publicImageUrl("site-assets", b.image_path);
@@ -131,14 +138,14 @@ export default async function HomePage() {
           </section>
         )}
 
-        {featured.length > 0 && (
+        {shopOn && featured.length > 0 && (
           <section>
             <SectionHeader title={t("home.featured")} href="/shop" linkLabel={t("common.viewAll")} />
             <ProductGrid products={featured} />
           </section>
         )}
 
-        {(onSale.length > 0 || promotions.length > 0) && (
+        {shopOn && (onSale.length > 0 || promotions.length > 0) && (
           <section>
             <SectionHeader title={t("home.offers")} href="/shop?sort=price_asc" linkLabel={t("common.viewAll")} />
             {promotions.length > 0 && (

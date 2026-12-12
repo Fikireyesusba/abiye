@@ -48,6 +48,14 @@ const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }
     check(await c.locator("#printing").count() === 0 && await c.locator("a[href='#printing']").count() === 0, "printing paused: no printing help section");
     const man = await (await c.request.get(`${B}/manifest.webmanifest`)).json();
     check(!(man.shortcuts ?? []).some((x) => x.url === "/printing"), "printing paused: no Printing app shortcut");
+    // shop paused too: departments, products, search, Shop now — and the basket (nothing can go in it)
+    await c.goto(`${B}/`);
+    check(await c.locator("a[href='/shop'], a[href='/cosmetics'], a[href='/electronics']").count() === 0 && await c.locator("input[name=q]").count() === 0
+      && await c.locator("main article").count() === 0, "shop paused: no departments, product lists, Shop now or search on the home page");
+    check(await c.locator("a[href='/cart']").count() === 0, "shop and printing paused: no basket button");
+    check(!(man.shortcuts ?? []).some((x) => x.url === "/shop"), "shop paused: no Shop app shortcut");
+    await c.goto(`${B}/help`);
+    check(await c.locator("#shopping").count() === 0, "shop paused: no shopping help section");
     await c.goto(`${B}/shop`);
     check(await c.locator("[data-service-off=shop]").count() === 1 && await c.locator("article button:has-text('Add to basket')").count() === 0, "shop: notice and no Add to basket buttons");
     await c.goto(`${B}/products/sample-usb-c-fast-charger`);
@@ -73,6 +81,8 @@ const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }
     check(await c.locator("[data-service-off]").count() === 0 && await c.locator("#print-files").count() === 1, "back on: printing form is back");
     await c.goto(`${B}/`);
     check(await c.locator("a[href='/printing']").count() >= 3, "back on: printing links are back on the home page");
+    check(await c.locator("a[href='/shop']").count() >= 1 && await c.locator("a[href='/cart']").count() === 1 && await c.locator("input[name=q]").count() >= 1
+      && await c.locator("main article").count() > 0, "back on: Shop now, search, basket and products are back");
 
     // sign-ups paused
     sql("update website_settings set value = value || '{\"signup\": false}' where key = 'services'");

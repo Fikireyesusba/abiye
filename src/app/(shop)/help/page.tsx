@@ -31,8 +31,8 @@ export default async function HelpPage() {
     mb: String(s.printing.max_file_mb),
     receiptMb: String(RECEIPT_MAX_BYTES / 1024 / 1024),
   };
-  // Printing switched off (Admin → Manage services): its help section is hidden too.
-  const sections = HELP.filter((sec) => sec.id !== "printing" || s.services.printing);
+  // A switched-off service (Admin → Manage services) has its help section hidden too.
+  const sections = HELP.filter((sec) => (sec.id === "printing" ? s.services.printing : sec.id === "shopping" ? s.services.shop : true));
   const tr = (v: { en: string; am: string }) => (v[locale] || v.en).replace(/\{(\w+)\}/g, (_, k: string) => vars[k] ?? `{${k}}`);
 
   return (

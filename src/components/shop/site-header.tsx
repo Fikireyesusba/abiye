@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { cn } from "@/lib/utils";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Search } from "lucide-react";
 import { getCustomerAccount, getCustomerUser } from "@/lib/account/session";
@@ -38,10 +39,11 @@ export async function SiteHeader() {
   const logo = publicImageUrl("site-assets", settings.business.logo_path);
   // Home always shows; the departments join it on wide screens
   // (on phones they are on the home page under "Shop by Category").
+  const shopOn = settings.services.shop;
   const links = [
     { href: "/", label: t("nav.home"), always: true },
-    { href: "/cosmetics", label: t("nav.cosmetics") },
-    { href: "/electronics", label: t("nav.electronics") },
+    // Departments and printing are hidden while that service is switched off (Admin → Manage services).
+    ...(settings.services.shop ? [{ href: "/cosmetics", label: t("nav.cosmetics") }, { href: "/electronics", label: t("nav.electronics") }] : []),
     // Hidden while printing is switched off (Admin → Manage services).
     ...(settings.services.printing ? [{ href: "/printing", label: t("nav.printing") }] : []),
   ];
@@ -68,14 +70,17 @@ export async function SiteHeader() {
           <span className="hidden max-w-[12rem] truncate text-lg xl:inline">{name}</span>
         </Link>
         <MainNav links={links} />
-        <SearchForm className="ml-auto hidden w-full max-w-xs md:block" />
-        <div className="ml-auto flex items-center gap-1 md:ml-0">
-          <CartButton />
+        {shopOn && <SearchForm className="ml-auto hidden w-full max-w-xs md:block" />}
+        {/* The basket also holds printing jobs: it goes only when both services are off. */}
+        <div className={cn("ml-auto flex items-center gap-1", shopOn && "md:ml-0")}>
+          {(shopOn || settings.services.printing) && <CartButton />}
         </div>
       </div>
-      <div className="px-4 pb-3 md:hidden">
-        <SearchForm />
-      </div>
+      {shopOn && (
+        <div className="px-4 pb-3 md:hidden">
+          <SearchForm />
+        </div>
+      )}
     </header>
   );
 }

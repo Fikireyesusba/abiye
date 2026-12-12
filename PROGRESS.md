@@ -5,10 +5,11 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
-## Printing switched off = gone from the customer app (requested 2026-12-12)
+## Printing / Online shop switched off = gone from the customer app (requested 2026-12-12)
 
 - When Admin → Manage services → Printing is off, printing disappears from the customer app: header menu link, side drawer card (already), home page (department tile — grid becomes 2 columns —, hero button, printing call-out), About us service list, Help section + contents link, the app's "Printing" shortcut and description in the manifest. A direct visit to /printing still shows "temporarily unavailable" (+ message); customers' existing printing jobs stay visible in My orders. No database change.
-- Test: e2e `services.smoke.cjs` (20).
+- Online shop off (same day): Cosmetics / Electronics menu links, product search, home "Shop now", category tiles, banners, featured and offers lists, About us cosmetics / electronics, Help "Find products" section, the "Shop" app shortcut. The basket stays while printing is on (printing jobs are paid through it) and goes when both are off. Direct visits to /shop or a product still show "temporarily unavailable".
+- Test: e2e `services.smoke.cjs` (25).
 
 ## Admin menu grouped (requested 2026-12-12)
 
