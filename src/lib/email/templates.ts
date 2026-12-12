@@ -185,7 +185,7 @@ function spec(row: EmailRow, ctx: EmailContext): Spec | null {
     case "customer_printing_quote_ready":
       return {
         subject: `Printing job ${n}: price ready — ${totalEn} / ዋጋ ተዘጋጅቷል`,
-        en: { title: `The price for printing job ${n} is ready: ${totalEn}.`, lines: ["Open the job, add it to your basket and pay to start printing."] },
+        en: { title: `The price for printing job ${n} is ready: ${totalEn}.`, lines: ["Open the job, add it to your cart and pay to start printing."] },
         am: { title: `የህትመት ስራ ${n} ዋጋ ተዘጋጅቷል፦ ${totalAm}።`, lines: ["ህትመቱ እንዲጀመር ስራውን ይክፈቱ፣ ወደ ጋሪ ያስገቡ እና ይክፈሉ።"] },
         button: { href: jobUrl, en: "View the price", am: "ዋጋውን ይመልከቱ" },
       };

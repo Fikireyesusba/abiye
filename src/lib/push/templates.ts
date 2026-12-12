@@ -46,7 +46,7 @@ export function buildPush(event: string, p: Record<string, unknown>, locale: Loc
     case "customer_order_expired":
       return m([`Order ${n} expired`, `We did not receive the payment in time. You can order again.`], [`ትዕዛዝ ${n} ጊዜው አልፏል`, `ክፍያው በጊዜው አልደረሰም። እንደገና ማዘዝ ይችላሉ።`], order);
     case "customer_printing_quote_ready":
-      return m([`Printing price ready`, `Job ${n}: ${total}. Tap to add it to your basket.`], [`የህትመት ዋጋ ተዘጋጅቷል`, `ስራ ${n}፦ ${total}። ወደ ጋሪ ለማስገባት ይንኩ።`], job);
+      return m([`Printing price ready`, `Job ${n}: ${total}. Tap to add it to your cart.`], [`የህትመት ዋጋ ተዘጋጅቷል`, `ስራ ${n}፦ ${total}። ወደ ጋሪ ለማስገባት ይንኩ።`], job);
     case "customer_printing_ready":
       return m([`Printing ready`, `Job ${n} is ready.`], [`ህትመቱ ዝግጁ ነው`, `ስራ ${n} ዝግጁ ነው።`], job);
     case "customer_ticket_update":

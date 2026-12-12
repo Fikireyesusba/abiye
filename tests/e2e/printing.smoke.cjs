@@ -64,7 +64,7 @@ async function fillContact(p, name, phone) {
   check(sql(`select count(*) from notifications_outbox where dedupe_key = 'printing_job:${job1}'`) === "0", "no staff alert yet (only once the payment is submitted)");
   const priv = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/printing-files/${sql(`select storage_path from printing_files where job_id = '${job1}'`)}`);
   check(priv.status >= 400, `customer document not publicly reachable (${priv.status})`);
-  check((await p.locator("text=60 ETB").count()) > 0 && (await p.locator("button:has-text('Add to basket')").count()) === 1, "job page shows price and Add to basket");
+  check((await p.locator("text=60 ETB").count()) > 0 && (await p.locator("button:has-text('Add to cart')").count()) === 1, "job page shows price and Add to cart");
 
   // ---- 2. Forged file (HTML disguised as PDF)
   await p.goto(`${B}/printing`);
@@ -87,15 +87,15 @@ async function fillContact(p, name, phone) {
   await p.waitForURL(/\/printing\/jobs\//, { timeout: 30000 });
   const job2 = p.url().split("/printing/jobs/")[1];
   check(sql(`select status from printing_jobs where id = '${job2}'`) === "awaiting_quote", "Word document goes to Awaiting quote");
-  check((await p.locator("text=We are preparing your quote").count()) === 1 && (await p.locator("button:has-text('Add to basket')").count()) === 0,
+  check((await p.locator("text=We are preparing your quote").count()) === 1 && (await p.locator("button:has-text('Add to cart')").count()) === 0,
     "customer sees quote notice and cannot pay yet");
 
   // ---- 4. Basket + checkout with the priced job and a product
   await p.goto(`${B}/printing/jobs/${job1}`);
-  await p.click("button:has-text('Add to basket')");
-  await p.waitForSelector("text=In your basket");
+  await p.click("button:has-text('Add to cart')");
+  await p.waitForSelector("text=In your cart");
   await p.goto(`${B}/products/sample-usb-c-cable-1m`);
-  await p.click("main button:has-text('Add to basket')");
+  await p.click("main button:has-text('Add to cart')");
   await p.goto(`${B}/cart`);
   await p.waitForSelector(`text=Printing job`);
   check((await p.locator("ul.divide-y > li").count()) === 2, "basket shows printing job + product");
@@ -112,7 +112,7 @@ async function fillContact(p, name, phone) {
   check(sql(`select total_etb from orders where id = '${orderId}'`) === "310.00", "order total includes the printing job (310 ETB)");
   check(sql(`select order_id from printing_jobs where id = '${job1}'`) === orderId, "printing job attached to the order");
   await p.goto(`${B}/printing/jobs/${job1}`);
-  check((await p.locator("text=Included in order").count()) === 1 && (await p.locator("button:has-text('Add to basket')").count()) === 0,
+  check((await p.locator("text=Included in order").count()) === 1 && (await p.locator("button:has-text('Add to cart')").count()) === 0,
     "job page links to its order and can't be added twice");
 
   // ---- 5. Admin: quote the Word job, pay + produce the PDF job
@@ -131,7 +131,7 @@ async function fillContact(p, name, phone) {
   check(sql(`select status || '/' || total_etb || '/' || page_count_source from printing_jobs where id = '${job2}'`) === "awaiting_payment/36.00/admin",
     "staff quote: 12 pages × 1 × 3 ETB = 36 ETB");
   await p.goto(`${B}/printing/jobs/${job2}`);
-  check((await p.locator("text=36 ETB").count()) > 0 && (await p.locator("button:has-text('Add to basket')").count()) === 1, "customer sees the quote and can now pay");
+  check((await p.locator("text=36 ETB").count()) > 0 && (await p.locator("button:has-text('Add to cart')").count()) === 1, "customer sees the quote and can now pay");
 
   // pay the order (customer submits proof via SQL helper), admin verifies in the UI
   const key = sql(`select idempotency_key from orders where id = '${orderId}'`);

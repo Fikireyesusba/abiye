@@ -57,9 +57,9 @@ const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }
     await c.goto(`${B}/help`);
     check(await c.locator("#shopping").count() === 0, "shop paused: no shopping help section");
     await c.goto(`${B}/shop`);
-    check(await c.locator("[data-service-off=shop]").count() === 1 && await c.locator("article button:has-text('Add to basket')").count() === 0, "shop: notice and no Add to basket buttons");
+    check(await c.locator("[data-service-off=shop]").count() === 1 && await c.locator("article button:has-text('Add to cart')").count() === 0, "shop: notice and no Add to cart buttons");
     await c.goto(`${B}/products/sample-usb-c-fast-charger`);
-    check(await c.locator("main button:has-text('Add to basket')").count() === 0 && await c.locator("[data-service-off=shop]").count() === 1, "product page: no Add to basket");
+    check(await c.locator("main button:has-text('Add to cart')").count() === 0 && await c.locator("[data-service-off=shop]").count() === 1, "product page: no Add to cart");
     let refused = false;
     try {
       sql(`set role service_role; select public.create_order_for_user('${sql(`select id from auth.users where email = '${email}'`)}', jsonb_build_object('idempotency_key', gen_random_uuid(),
@@ -96,7 +96,7 @@ const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }
     // printing paused only: shopping still works, no printing notice for a products-only basket
     sql("update website_settings set value = value || '{\"printing\": false}' where key = 'services'");
     await c.goto(`${B}/products/sample-usb-c-fast-charger`);
-    await c.click("main button:has-text('Add to basket')");
+    await c.click("main button:has-text('Add to cart')");
     await c.waitForTimeout(800);
     await c.goto(`${B}/cart`);
     await c.waitForSelector("a[href='/checkout']");

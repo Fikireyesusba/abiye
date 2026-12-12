@@ -69,13 +69,13 @@ function resetSampleStock() {
   check(imgOk, 'product image loads through next/image');
   check(await p.locator('button[aria-label^="Image"]').count() === 3, 'gallery has 3 thumbnails');
   await p.click('button[aria-label="Increase quantity"]');
-  await p.click('main button:has-text("Add to basket")');
+  await p.click('main button:has-text("Add to cart")');
   await p.waitForTimeout(300);
   const badge = await p.locator('header a[href="/cart"]').getAttribute('aria-label');
   check(badge.includes('2'), `cart badge updated (${badge})`);
 
   await p.goto(B + '/products/sample-usb-c-fast-charger');
-  await p.click('main button:has-text("Add to basket")');
+  await p.click('main button:has-text("Add to cart")');
   await p.goto(B + '/products/sample-argan-hair-oil');
   await p.waitForSelector('main a:has-text("Sign in to be notified")');
   check(await p.locator('main button[aria-label="Increase quantity"]').count() === 0, 'sold-out product cannot be added (offers "notify me" instead)');
