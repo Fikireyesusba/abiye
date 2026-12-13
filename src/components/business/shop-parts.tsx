@@ -11,7 +11,7 @@ export type ShopPart = {
   subtotal_etb: number; commission_pct: number; commission_etb: number; payout_etb: number; refunded_etb?: number;
   ready_at: string | null; collected_at: string | null; locked: boolean;
   courier_name: string | null; courier_phone: string | null; cancel_note: string | null;
-  items: { name: string; sku: string | null; quantity: number }[] | null;
+  items: { name: string; sku: string | null; quantity: number; unit_price_etb?: number; line_total_etb?: number }[] | null;
 };
 
 const etb = (n: number) => `${Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ETB`;
@@ -36,6 +36,9 @@ export function ShopParts({ parts }: { parts: ShopPart[] }) {
               <li key={n} className="flex items-center gap-2 px-3 py-1.5">
                 <span className="font-semibold">{i.quantity}×</span><span className="min-w-0 flex-1">{i.name}</span>
                 {i.sku && <span className="font-mono text-xs text-muted-foreground">{i.sku}</span>}
+                {i.line_total_etb !== undefined && (
+                  <span className="text-right text-xs tabular-nums" data-testid="part-item-price">{etb(Number(i.unit_price_etb))} each<br /><span className="font-semibold">{etb(Number(i.line_total_etb))}</span></span>
+                )}
               </li>
             ))}
           </ul>

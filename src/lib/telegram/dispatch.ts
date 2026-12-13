@@ -10,6 +10,7 @@ import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { deleteDuePrintingFilesQuietly } from "@/lib/printing/retention";
 import { sendMedia, sendMessage, type SendResult, type TelegramConfig } from "./client";
 import { buildMessage, CAPTION_LIMIT, esc, MESSAGE_LIMIT, truncate, type OutboxRow } from "./format";
+import { dispatchShops, shopsBotToken } from "./shops";
 
 const ATTACHMENT_BUCKETS = new Set(["payment-receipts", "printing-files"]);
 const FEED_EVENTS = new Set(["notification_copy", "security_test", "receipts_test"]);
@@ -124,7 +125,7 @@ export interface DispatchSummary {
  * "dead" after max attempts; nothing about the order itself is affected.
  */
 export async function dispatchNotifications(limit = 20): Promise<DispatchSummary> {
-  const results = await Promise.all(TELEGRAM_GROUPS.map((g) => dispatchGroup(g, limit)));
+  const results = await Promise.all([...TELEGRAM_GROUPS.map((g) => dispatchGroup(g, limit)), dispatchShops(limit)]);
   return results.reduce((a, r) => ({ configured: a.configured || r.configured, sent: a.sent + r.sent, failed: a.failed + r.failed }), { configured: false, sent: 0, failed: 0 });
 }
 
@@ -165,7 +166,7 @@ export async function dispatchGroup(group: TelegramGroup | boolean, limit = 20):
 
 /** Send queued staff Telegram messages right after the current response (security events, admin actions). */
 export function telegramSoon() {
-  if (!TELEGRAM_GROUPS.some((g) => groupConfig(g))) return;
+  if (!TELEGRAM_GROUPS.some((g) => groupConfig(g)) && !shopsBotToken()) return;
   after(async () => {
     try {
       await dispatchNotifications(20);

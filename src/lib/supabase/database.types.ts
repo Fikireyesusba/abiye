@@ -2202,6 +2202,18 @@ isOneToOne: false
 "merchant_team":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"merchant_telegram_code":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"merchant_telegram_status":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"merchant_telegram_test":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"merchant_telegram_unlink":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "merchant_update_product":
 { Args: { "p": Json,"p_id": string }; Returns: string
                            },
@@ -2314,6 +2326,12 @@ isOneToOne: false
 "session_is_current":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"shop_order_message":
+{ Args: { "p_part": string }; Returns: Json
+                           },
+"shop_telegram_chat":
+{ Args: { "p_shop": string }; Returns: Json
+                           },
 "signup_email_allowed":
 { Args: { "p_email": string }; Returns: boolean
                            },
@@ -2367,6 +2385,9 @@ isOneToOne: false
                            },
 "submit_wallet_topup":
 { Args: { "p_input": Json,"p_user_id": string }; Returns: Json
+                           },
+"telegram_link_shop":
+{ Args: { "p_bot_id": number,"p_chat_id": number,"p_chat_title": string,"p_code": string }; Returns: Json
                            },
 "verify_password":
 { Args: { "p_password": string,"p_user_id": string }; Returns: boolean

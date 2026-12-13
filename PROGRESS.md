@@ -5,6 +5,12 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Shops get paid orders on Telegram + prices in the Business app (requested 2026-12-14)
+- Migration `20261221000110_shop_telegram.sql`: `private.shop_telegram` (one chat per shop, bot id) and `private.shop_telegram_codes` (one-time connect codes, sha256, 30 min). Owner: `merchant_telegram_code`, `merchant_telegram_test`, `merchant_telegram_unlink`; all shop staff: `merchant_telegram_status`. Service role only: `telegram_link_shop` (webhook), `shop_order_message(part)`, `shop_telegram_chat(shop)`. Trigger on `order_shop_parts` waiting→preparing (payment approved) queues `shop_order_paid` (once per part, only for connected shops). `private.telegram_group`: shop events → 'shops'. `merchant_parts` items + unit price / line total.
+- App: `src/lib/telegram/shops.ts` (bot = `TELEGRAM_SHOPS_BOT_TOKEN`, else orders bot; webhook secret = HMAC of the token; getMe username; setWebhook on first connect; `dispatchShops` reads the message fresh and sends to the shop's chat; checks the chat was linked with the same bot), `shop-message.ts` (text: products with SKU, qty, unit price, line total, subtotal, fee, payout, next step, Business app link; no customer details), webhook `src/app/api/telegram/shops/route.ts` (secret header, rate limit per chat, `/start <code>` only). Business app: My shop → Telegram (connect to my chat / a group, test message, disconnect — owner; status for all); order cards show unit price and line total.
+- Docs: DEPLOYMENT.md step 9, `.env.example`.
+- Tests: db `99zzzzh_shop_telegram_test.sql` (23), unit `shop-telegram.test.ts`, e2e `shop-telegram.smoke.cjs` (14, mock Bot API), partner 49, marketplace 42, telegram 37.
+
 ## Shop owners edit the shop's bank account (requested 2026-12-14)
 - Migration `20261220000109_shop_owner_bank.sql`: `merchant_set_bank(bank, holder, number)` (shop owner only via `private.shop_owner_required()`; audited with the last 4 digits); every active owner of the shop gets the email `shop_bank_changed` (last 4 digits only). Finance flags it ("Changed by the shop … confirm before paying" + Checked with them) — the 0108 `by_payee` logic.
 - Business app: Payment history → "Add / Change the shop's bank account" form (number never shown back); action `src/lib/business/bank-actions.ts` (rate limit 5/hour). Payment history text: "Wrong account? Change it before the next pay day".
