@@ -95,8 +95,9 @@ select pg_temp.ok((select amount_etb = 352 from public.partner_earnings where or
 select pg_temp.login(:staff);
 select pg_temp.ok((public.partner_me() ->> 'unpaid_etb')::numeric = 352 and (public.partner_me() ->> 'month_sales_etb')::numeric = 352, 'shop A: 352 to be paid');
 reset role;
+update public.partner_earnings set earned_at = earned_at - interval '40 days';
 select pg_temp.login(:super);
-select pg_temp.ok((public.admin_pay_partner('5a000000-0000-0000-0000-00000000000a', 'TR-1') ->> 'amount_etb')::numeric = 352, 'Super Admin pays shop A its share');
+select pg_temp.ok((public.admin_finance_pay('shop', '5a000000-0000-0000-0000-00000000000a', null, 352, 'TR-1') ->> 'amount_etb')::numeric = 352, 'Super Admin pays shop A its share');
 reset role;
 
 -- shop-only order: no office staff assigned; ready when every shop has packed; cancel → parts cancelled

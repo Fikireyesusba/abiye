@@ -201,12 +201,22 @@ const ZONE = "40000000-0000-0000-0000-000000000001";
     await biz.goto(`${U("business")}/business/earnings`);
     check((await biz.locator("[data-testid=business-earnings-list]").innerText()).includes(orderNo), "Business app: Earnings lists the order (handling fee, unpaid)");
 
-    // ---- Super Admin: pay the shop, Excel
+    // ---- Super Admin: pay the shop from Finance (after the pay period), Excel
     await o.goto(`${U("ops")}/admin/partners/${shopId}`);
     check((await o.locator("[data-testid=partner-unpaid]").innerText()).includes(orderNo), "Super Admin: the shop's unpaid order");
+    check((await biz.locator("[data-testid=payout-schedule]").innerText()).includes("twice a month"), "Business app: payments twice a month, next pay day shown");
+    sql(`update partner_earnings set earned_at = earned_at - interval '40 days' where shop_id = '${shopId}'`);
+    await o.goto(`${U("ops")}/admin/finance`);
+    const fs = o.locator(`[data-testid=finance-shop-${shopId}]`);
+    check((await fs.locator("[data-testid=finance-due]").innerText()).replace(/\s/g, "").includes("40"), "Finance: the shop's net for the last pay period");
+    check((await fs.locator("[data-testid=finance-bank]").innerText()).includes("No bank account"), "Finance: no bank account yet");
     o.on("dialog", (d) => d.accept());
-    await o.fill("input[name=reference]", "BANK-77");
-    await o.click("button:has-text('as paid')");
+    await fs.locator("input[name=amount]").fill("41");
+    await fs.locator("input[name=reference]").fill("BANK-77");
+    await fs.locator("button:has-text('Confirm payment made')").click();
+    await toast(o, "not the amount due");
+    await fs.locator("input[name=amount]").fill("40");
+    await fs.locator("button:has-text('Confirm payment made')").click();
     await toast(o, "Payment of 40 ETB");
     check(sql(`select count(*) || ':' || sum(amount_etb) from partner_payouts where shop_id = '${shopId}'`) === "1:40.00", "shop payment recorded");
     const xl = await o.evaluate(async (u) => { const r = await fetch(u); return `${r.status} ${r.headers.get("content-type")}`; },

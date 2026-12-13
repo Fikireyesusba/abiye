@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { requirePermission } from "@/lib/auth/guards";
 import { formatDateTime } from "@/lib/datetime";
+
+const formatDay = (d: string | undefined) => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : "the next pay day");
 import { formatETB, toSantim } from "@/lib/money";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -12,6 +14,8 @@ export default async function BusinessEarningsPage() {
   await requirePermission("partner.own");
   const supabase = await createSupabaseServerClient();
   // RLS: only this shop's rows.
+  const { data: sched } = await supabase.rpc("payout_schedule");
+  const schedule = formatDay((sched as { current_period_end?: string } | null)?.current_period_end);
   const [{ data: me }, { data: earnings }, { data: payouts }] = await Promise.all([
     supabase.rpc("partner_me"),
     supabase.from("partner_earnings").select("id, order_number, amount_etb, earned_at, payout_id, kind, reason").order("earned_at", { ascending: false }).limit(100),
@@ -37,7 +41,8 @@ export default async function BusinessEarningsPage() {
           </div>
         ))}
       </div>
-      <p className="text-xs text-muted-foreground">For every order a customer collects at your shop with their PIN, your shop earns the handling fee. Abiye pays you and records it here.</p>
+      <p className="text-xs text-muted-foreground">For every order a customer collects at your shop with their PIN, your shop earns the handling fee.</p>
+      <p className="text-xs text-muted-foreground" data-testid="payout-schedule">Payments are made twice a month: after the 15th and after the last day of the month, for what you earned up to that day (refunds for returned or faulty items are taken off first). Next payment covers earnings up to <strong>{schedule}</strong>.</p>
       {sells && <p className="text-xs text-muted-foreground">For your products sold on Abiye you earn the price minus the Abiye fee, added when the customer receives the order.</p>}
       <section className="space-y-2">
         <h2 className="text-sm font-medium">Orders and sales</h2>

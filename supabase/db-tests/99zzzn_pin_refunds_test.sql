@@ -42,7 +42,10 @@ select public.admin_adjust_earning('courier', :staff2, 50, 'Weekend bonus', null
 select public.admin_adjust_earning('courier', :staff2, -20, 'Broken item on order', 'et-10001');
 select pg_temp.throws(format($$select public.admin_adjust_earning('courier', %L, 0, 'zero')$$, :staff2), 'invalid_amount', 'an adjustment cannot be 0');
 select pg_temp.ok((select unpaid_etb = 30 and delivered_total = 0 from public.admin_couriers() where id = :staff2), 'courier: +50 −20 = 30 to pay, no deliveries counted');
-create temp table t_pay as select public.admin_pay_courier(:staff2, 'CASH-ADJ') as r;
+reset role;
+update public.courier_earnings set earned_at = earned_at - interval '40 days';
+select pg_temp.login(:super);
+create temp table t_pay as select public.admin_finance_pay('courier', :staff2, null, 30, 'CASH-ADJ') as r;
 select pg_temp.ok((select (r ->> 'amount_etb')::numeric = 30 from t_pay), 'paid with the next payout');
 reset role;
 select pg_temp.login(:staff2);

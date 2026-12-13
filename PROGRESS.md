@@ -5,6 +5,13 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Finance: twice-a-month net payments to shops and couriers (requested 2026-12-14)
+- Migration `20261215000104_finance_payouts.sql`: new permission `finance.payouts` (Super Admin; can be added to other permission sets); table `payee_banks` (bank accounts of shops/couriers, readable only with finance.payouts; changes audited with the last 4 digits only).
+- Pay periods end on the 15th and the last day of the month (Europe/Warsaw); a period can be paid once it has ended. Net = earnings up to the end of the period (only orders still `completed`) **minus every unpaid refund take-back / deduction recorded so far** (also those made after the period). Earnings of orders returned/cancelled after delivery are **held**. Warning per shop for orders refunded to the customer with nothing taken back from the shop.
+- `admin_finance_overview(period)`, `admin_finance_set_bank`, `admin_finance_pay(party, id, period, amount, reference, note)` (MFA; amount must equal the calculated net, so double payments and stale pages are refused; stores the period and the bank used; courier notified). `payout_schedule()` for the apps.
+- Old `admin_pay_partner` / `admin_pay_courier` ("Mark as paid") removed; shop/courier pages link to **Admin → Finance → Shop & courier payments**. Business and courier Earnings pages explain the schedule and the next pay day.
+- Tests: db `99zzzzg_finance_test.sql` (29) + older payout tests moved to Finance; e2e partner/courier pay through Finance.
+
 ## "Visit or contact us" only before sign-in (requested 2026-12-14)
 
 - Home page: the "Visit or contact us" box (phone, address, hours) shows only to signed-out visitors; signed-in customers see categories and products. Contact stays in the menu and footer. Test: e2e `services.smoke.cjs` (45).

@@ -5,7 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import { ActionForm } from "@/components/admin/action-form";
 import { PageHeader, Panel, Table, Td, fieldClass } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/badge";
-import { payPartner, setPartnerOwner, setShopMarketplace } from "@/lib/admin/partner-admin-actions";
+import { setPartnerOwner, setShopMarketplace } from "@/lib/admin/partner-admin-actions";
 import { EarningAdjust } from "@/components/admin/earning-adjust";
 import { requirePermission } from "@/lib/auth/guards";
 import { formatDateTime } from "@/lib/datetime";
@@ -16,7 +16,7 @@ import { ShopForm } from "../shop-form";
 export const metadata: Metadata = { title: "Partner shop" };
 const etb = (n: number | string | null | undefined) => formatETB(toSantim(Number(n ?? 0)));
 
-/** One partner shop (Super Admin): details, open orders, unpaid handling fees → Mark as paid, payments. */
+/** One partner shop (Super Admin): details, open orders, unpaid earnings (paid twice a month from Admin → Finance), payments. */
 export default async function PartnerShopPage({ params, searchParams }: PageProps<"/admin/partners/[id]">) {
   const ctx = await requirePermission("partners.manage");
   const { id } = await params;
@@ -62,10 +62,8 @@ export default async function PartnerShopPage({ params, searchParams }: PageProp
                     </li>
                   ))}
                 </ul>
-                <ActionForm action={payPartner} hidden={{ shopId: id }} submitLabel={`Mark ${etb(s.unpaid_etb)} as paid`} confirm={`Record that you paid ${s.name} ${etb(s.unpaid_etb)}?`} className="grid gap-2 sm:grid-cols-2">
-                  <input name="reference" maxLength={80} placeholder="Reference (e.g. transfer number) — optional" aria-label="Payment reference" className={fieldClass} />
-                  <input name="note" maxLength={300} placeholder="Note — optional" aria-label="Payment note" className={fieldClass} />
-                </ActionForm>
+                <p className="mt-2 text-xs text-muted-foreground">Paid twice a month (after the 15th and the last day), net of refunds and deductions, from{" "}
+                  {ctx.permissions.has("finance.payouts") ? <Link href="/admin/finance" className="text-primary hover:underline">Finance</Link> : "Finance"}.</p>
               </>
             )}
           </Panel>

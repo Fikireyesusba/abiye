@@ -2,10 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { ActionForm } from "@/components/admin/action-form";
-import { PageHeader, Panel, Table, Td, fieldClass } from "@/components/admin/ui";
+import { PageHeader, Panel, Table, Td } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/badge";
-import { payCourier } from "@/lib/admin/courier-admin-actions";
 import { EarningAdjust } from "@/components/admin/earning-adjust";
 import { requirePermission } from "@/lib/auth/guards";
 import { formatDateTime } from "@/lib/datetime";
@@ -15,7 +13,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 export const metadata: Metadata = { title: "Courier" };
 const etb = (n: number | string | null | undefined) => formatETB(toSantim(Number(n ?? 0)));
 
-/** One courier (Super Admin): details, own fee, unpaid deliveries → Mark as paid, payments, recent deliveries. */
+/** One courier (Super Admin): details, own fee, unpaid deliveries (paid twice a month from Admin → Finance), payments, recent deliveries. */
 export default async function CourierPage({ params }: PageProps<"/admin/couriers/[id]">) {
   const ctx = await requirePermission("couriers.manage");
   const { id } = await params;
@@ -50,10 +48,8 @@ export default async function CourierPage({ params }: PageProps<"/admin/couriers
                     </li>
                   ))}
                 </ul>
-                <ActionForm action={payCourier} hidden={{ courierId: id }} submitLabel={`Mark ${etb(c.unpaid_etb)} as paid`} confirm={`Record that you paid ${c.full_name} ${etb(c.unpaid_etb)}?`} className="grid gap-2 sm:grid-cols-2">
-                  <input name="reference" maxLength={80} placeholder="Reference (e.g. transfer number) — optional" aria-label="Payment reference" className={fieldClass} />
-                  <input name="note" maxLength={300} placeholder="Note — optional" aria-label="Payment note" className={fieldClass} />
-                </ActionForm>
+                <p className="mt-2 text-xs text-muted-foreground">Paid twice a month (after the 15th and the last day), net of deductions, from{" "}
+                  {ctx.permissions.has("finance.payouts") ? <Link href="/admin/finance?tab=couriers" className="text-primary hover:underline">Finance</Link> : "Finance"}.</p>
               </>
             )}
           </Panel>

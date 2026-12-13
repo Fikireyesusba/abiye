@@ -93,10 +93,16 @@ select pg_temp.throws($$select public.partner_orders()$$, 'forbidden', 'couriers
 select pg_temp.ok((select count(*) from public.partner_shops) = 0 and (select count(*) from public.partner_earnings) = 0, 'couriers see no shop data');
 reset role;
 
--- Super Admin: pay the shop, Excel
+-- Super Admin: pay the shop (Finance, after the pay period), Excel
 select pg_temp.login(:super);
 select pg_temp.ok((select unpaid_etb = 50 and collected_month = 1 and staff_count = 1 from public.admin_partner_shops() where id = :'shop'::uuid), 'admin list: unpaid 50, 1 collected, 1 staff');
-create temp table t_pay as select public.admin_pay_partner(:'shop'::uuid, 'BANK-9') as r;
+reset role;
+update public.partner_earnings set earned_at = earned_at - interval '40 days';
+select pg_temp.login(:super);
+create temp table t_pay as select public.admin_finance_pay('shop', :'shop'::uuid, null, 50, 'BANK-9') as r;
+reset role;
+update public.partner_earnings set earned_at = earned_at + interval '40 days';  -- back to today for the Excel checks
+select pg_temp.login(:super);
 select pg_temp.ok((select (r ->> 'amount_etb')::numeric = 50 from t_pay), 'shop paid 50 ETB');
 select pg_temp.ok((select shop_earned_etb = 50 and paid_out_at is not null and at_shop_at is not null from public.admin_partner_orders(now() - interval '1 day', now() + interval '1 day') where order_number = (select order_number from public.orders where id = :'oid'::uuid)),
   'partner orders Excel: shop, earned and paid out');
@@ -105,7 +111,7 @@ select public.admin_log_export('partner_orders', '{"rows":1}');
 select public.admin_save_partner_shop(:'shop'::uuid, '{"name":"Hawassa Corner","zone_id":"40000000-0000-0000-0000-000000000001","address_line":"Piassa, next to the post office","phone":"+251462201122","handling_fee_etb":"50","is_active":false}');
 reset role;
 select pg_temp.login(:manager);
-select pg_temp.throws($$select public.admin_pay_partner('00000000-0000-0000-0000-000000000000')$$, 'forbidden', 'managers cannot pay partner shops');
+select pg_temp.throws($$select public.admin_finance_pay('shop', '00000000-0000-0000-0000-000000000000', null, 1, 'X-1')$$, 'forbidden', 'managers cannot pay partner shops');
 reset role;
 set role service_role;
 select pg_temp.throws(format($$select public.create_order_for_user(%L, %L::jsonb)$$, :customer,

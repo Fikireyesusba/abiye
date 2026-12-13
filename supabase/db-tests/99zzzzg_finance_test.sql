@@ -1,0 +1,110 @@
+-- 0104: Finance — twice-a-month net payments to shops and couriers; bank accounts; returns held; deductions settled first.
+\ir _helpers.sql
+alter table public.notifications_outbox disable trigger notifications_outbox_customer_email_filter;
+update public.website_settings set value = value || '{"selling": true}' where key = 'marketplace';
+update public.website_settings set value = value || '{"delivery_discounts": [], "free_delivery_threshold_etb": null}' where key = 'delivery';
+update public.website_settings set value = value || '{"auto_assign": false}' where key = 'courier';
+
+-- periods: the 15th and the last day of the month
+select pg_temp.ok(private.period_end_for('2026-02-03') = '2026-02-15' and private.period_end_for('2026-02-16') = '2026-02-28'
+                  and private.period_end_for('2028-02-29') = '2028-02-29' and private.period_end_for('2026-12-15') = '2026-12-15', 'pay periods end on the 15th and the last day');
+select pg_temp.ok(private.last_closed_period() < (now() at time zone 'Europe/Warsaw')::date
+                  and private.last_closed_period() = private.period_end_for(private.last_closed_period())
+                  and private.period_end_for(private.last_closed_period() + 1) >= (now() at time zone 'Europe/Warsaw')::date, 'last ended period');
+
+insert into public.partner_shops (id, name, zone_id, address_line, phone, sells, is_pickup, commission_pct) values
+  ('5d000000-0000-0000-0000-00000000000f', 'Finance Shop', '40000000-0000-0000-0000-000000000001', 'Bole 10', '+251911000010', true, false, 10);
+insert into public.products (id, slug, sku, name_en, name_am, category_id, price_etb, stock_quantity, status, shop_id, review_status, approved_at)
+select '5e000000-0000-0000-0000-00000000000f', 'finance-shop-lamp', 'S-FN1', 'Lamp', 'Lamp', category_id, 500, 50, 'active', '5d000000-0000-0000-0000-00000000000f', 'approved', now()
+  from public.products where id = :charger;
+
+-- three shop orders: A (2 lamps → 900), B (1 → 450, returned later), C (1 → 450, this period)
+create function pg_temp.shop_order(p_qty int) returns uuid language plpgsql as $$
+declare v uuid;
+begin
+  set local role service_role;
+  v := (public.create_order_for_user('cccccccc-0000-0000-0000-000000000001', pg_temp.order_payload(gen_random_uuid(), jsonb_build_array(
+    jsonb_build_object('type', 'product', 'product_id', '5e000000-0000-0000-0000-00000000000f', 'quantity', p_qty)))) ->> 'order_id')::uuid;
+  reset role;
+  update public.orders set status = 'confirmed', payment_status = 'verified', payment_verified_at = now() where id = v;
+  update public.order_shop_parts set status = 'collected', collected_at = now() where order_id = v;
+  update public.orders set status = 'completed', delivered_at = now() where id = v;
+  return v;
+end $$;
+select pg_temp.shop_order(2) as oa \gset
+select pg_temp.shop_order(1) as ob \gset
+update public.partner_earnings set earned_at = now() - interval '40 days' where shop_id = '5d000000-0000-0000-0000-00000000000f';
+select pg_temp.shop_order(1) as oc \gset
+select pg_temp.ok((select count(*) from public.partner_earnings where shop_id = '5d000000-0000-0000-0000-00000000000f' and kind = 'sale') = 3, 'three sales earned');
+update public.orders set status = 'cancelled' where id = :'ob'::uuid;          -- returned after completion: held
+update public.orders set refunded_etb = 50 where id = :'oa'::uuid;             -- refunded, nothing taken back from the shop: warning
+
+select pg_temp.login(:super);
+select public.admin_adjust_earning('partner', '5d000000-0000-0000-0000-00000000000f', -100, 'Defective lamp returned', null);   -- today: still deducted
+create temp table t_ov as select e from jsonb_array_elements(public.admin_finance_overview() -> 'shops') e where e ->> 'id' = '5d000000-0000-0000-0000-00000000000f';
+reset role;
+select pg_temp.ok((select (e ->> 'due_etb')::numeric = 800 and (e ->> 'deductions_etb')::numeric = -100 and (e ->> 'later_etb')::numeric = 450
+                          and jsonb_array_length(e -> 'lines') = 2 and e -> 'bank' = 'null'::jsonb from t_ov),
+  'due 900 − 100 (deduction made after the period) = 800; this period''s 450 later; no bank yet');
+select pg_temp.ok((select e -> 'held' ? (select order_number from public.orders where id = :'ob'::uuid) from t_ov), 'returned order: earning held');
+select pg_temp.ok((select e -> 'refund_warnings' ? (select order_number from public.orders where id = :'oa'::uuid) from t_ov), 'warning: refunded but nothing taken back from the shop');
+
+-- bank account
+select pg_temp.login(:super);
+select pg_temp.throws($$select public.admin_finance_set_bank('shop', '5d000000-0000-0000-0000-00000000000f', 'CBE', 'Finance Shop', '12ab')$$, '%invalid_request%', 'bad account number');
+select pg_temp.throws($$select public.admin_finance_set_bank('shop', '00000000-0000-0000-0000-000000000000', 'CBE', 'X Y', '1000123456789')$$, '%not_found%', 'unknown shop');
+select public.admin_finance_set_bank('shop', '5d000000-0000-0000-0000-00000000000f', 'Commercial Bank of Ethiopia', 'Finance Shop PLC', '1000 1234 5678');
+select pg_temp.ok((select count(*) from public.payee_banks) = 1, 'Finance sees bank accounts');
+reset role;
+select pg_temp.ok((select count(*) from public.audit_logs where action = 'payee_bank_set' and metadata ->> 'account_ending' = '5678' and metadata::text not like '%1000 1234%') = 1,
+  'bank change logged with the last 4 digits only');
+select pg_temp.login(:manager);
+select pg_temp.ok((select count(*) from public.payee_banks) = 0, 'others cannot read bank accounts');
+select pg_temp.throws($$select public.admin_finance_overview()$$, 'forbidden', 'managers cannot open Finance');
+select pg_temp.throws($$select public.admin_finance_pay('shop', '5d000000-0000-0000-0000-00000000000f', null, 800, 'TR-1')$$, 'forbidden', 'managers cannot pay');
+reset role;
+select pg_temp.login(:super, 'aal1');
+select pg_temp.throws($$select public.admin_finance_pay('shop', '5d000000-0000-0000-0000-00000000000f', null, 800, 'TR-1')$$, 'forbidden', 'paying needs 2-step sign-in');
+reset role;
+
+-- pay
+select private.period_end_for((now() at time zone 'Europe/Warsaw')::date) as running \gset
+select pg_temp.login(:super);
+select pg_temp.throws($$select public.admin_finance_pay('shop', '5d000000-0000-0000-0000-00000000000f', null, 1250, 'TR-1')$$, '%invalid_amount%', 'amount must be the net (not the gross)');
+select pg_temp.throws($$select public.admin_finance_pay('shop', '5d000000-0000-0000-0000-00000000000f', null, 800, '')$$, '%invalid_request%', 'reference needed');
+select pg_temp.throws(format($$select public.admin_finance_pay('shop', '5d000000-0000-0000-0000-00000000000f', %L, 800, 'TR-1')$$, :'running'), '%invalid_request%', 'the running period cannot be paid yet');
+select pg_temp.throws($$select public.admin_finance_overview('2026-11-20')$$, '%invalid_request%', 'a period ends on the 15th or the last day');
+create temp table t_pay as select public.admin_finance_pay('shop', '5d000000-0000-0000-0000-00000000000f', null, 800, 'TR-1', 'First half') as r;
+select pg_temp.throws($$select public.admin_finance_pay('shop', '5d000000-0000-0000-0000-00000000000f', null, 800, 'TR-2')$$, '%invalid_amount%', 'cannot pay twice');
+select pg_temp.ok((select (e ->> 'due_etb')::numeric = 0 and (e ->> 'later_etb')::numeric = 450 and (e -> 'last_payout' ->> 'amount_etb')::numeric = 800
+                   from jsonb_array_elements(public.admin_finance_overview() -> 'shops') e where e ->> 'id' = '5d000000-0000-0000-0000-00000000000f'),
+  'after paying: nothing due, last payment shown');
+reset role;
+select pg_temp.ok((select amount_etb = 800 and orders = 2 and period_end = private.last_closed_period() and bank_snapshot ->> 'account_number' = '1000 1234 5678'
+                   from public.partner_payouts where id = (select (r ->> 'payout_id')::uuid from t_pay)), 'payment recorded with period and bank used');
+select pg_temp.ok((select count(*) from public.partner_earnings where shop_id = '5d000000-0000-0000-0000-00000000000f' and payout_id is null) = 2
+                  and (select payout_id is null from public.partner_earnings where order_id = :'ob'::uuid)
+                  and (select payout_id is null from public.partner_earnings where order_id = :'oc'::uuid), 'returned order and this period stay unpaid');
+select pg_temp.ok((select count(*) from public.audit_logs where action = 'finance_paid' and (metadata ->> 'amount_etb')::numeric = 800) = 1, 'payment in the activity log');
+
+update public.profiles set role_id = (select id from public.admin_roles where key = 'courier') where id = :staff2;
+-- courier: +50 bonus last period, −20 deduction today → 30
+select pg_temp.login(:super);
+select public.admin_adjust_earning('courier', :staff2, 50, 'Weekend bonus', null);
+reset role;
+update public.courier_earnings set earned_at = now() - interval '40 days' where courier_id = :staff2;
+select pg_temp.login(:super);
+select public.admin_adjust_earning('courier', :staff2, -20, 'Broken item', null);
+select public.admin_finance_set_bank('courier', :staff2, 'Awash Bank', 'Courier Two', '0130-555-1234');
+select pg_temp.throws($$select public.admin_finance_set_bank('courier', 'aaaaaaaa-0000-0000-0000-000000000002', 'Awash', 'Manager', '0130555123')$$, '%not_found%', 'only couriers');
+select pg_temp.ok((select (e ->> 'due_etb')::numeric = 30 and e -> 'bank' ->> 'bank_name' = 'Awash Bank'
+                   from jsonb_array_elements(public.admin_finance_overview() -> 'couriers') e where e ->> 'id' = :staff2), 'courier: 50 − 20 = 30 due, bank shown');
+select public.admin_finance_pay('courier', :staff2, null, 30, 'AW-77');
+reset role;
+select pg_temp.login(:staff2);
+select pg_temp.ok((select count(*) from public.courier_notifications where kind = 'payout' and title like 'Payment sent: 30%') = 1, 'courier told of the payment');
+select pg_temp.ok(public.payout_schedule() ->> 'current_period_end' is not null, 'apps show the next payment date');
+select pg_temp.throws($$select public.admin_finance_pay('courier', 'aaaaaaaa-0000-0000-0000-000000000004', null, 1, 'SELF')$$, 'forbidden', 'couriers cannot pay themselves');
+reset role;
+select pg_temp.ok(not exists (select 1 from pg_proc where proname in ('admin_pay_partner', 'admin_pay_courier')), 'old pay-everything buttons removed');
+rollback;

@@ -49,6 +49,7 @@ export const PERMISSIONS = [
   "staff.duty_manage",
   "app_users.manage",
   "products.approve",
+  "finance.payouts",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -97,7 +98,7 @@ export function parseAdminContext(raw: unknown): AdminContext | null {
 }
 
 /** Menu groups, in order. Related sections sit together under one heading. */
-export const ADMIN_GROUPS = ["", "Sales & orders", "Products", "Delivery", "Customers & app users", "Staff", "Support", "Reports", "Security", "System"] as const;
+export const ADMIN_GROUPS = ["", "Sales & orders", "Products", "Delivery", "Finance", "Customers & app users", "Staff", "Support", "Reports", "Security", "System"] as const;
 export type AdminGroup = (typeof ADMIN_GROUPS)[number];
 
 /** Admin navigation and the permission each entry needs (used by sidebar + guards), grouped as shown in the menu. */
@@ -123,6 +124,8 @@ export const ADMIN_ROUTES: ReadonlyArray<{ href: string; label: string; group: A
   { href: "/admin/partners", label: "Partner shops", group: "Delivery", anyOf: ["partners.manage"] },
   { href: "/admin/documents", label: "Documents & vehicles", group: "Delivery", anyOf: ["documents.manage"] },
   // Customers & app users (customers live under App users; staff with only customers.view land on the read-only customer list from there)
+  { href: "/admin/finance", label: "Shop & courier payments", group: "Finance", anyOf: ["finance.payouts"] },
+
   { href: "/admin/app-users", label: "App users", group: "Customers & app users", anyOf: ["app_users.manage", "customers.view"] },
   { href: "/admin/approvals", label: "Account approvals", group: "Customers & app users", anyOf: ["customers.approve"] },
   { href: "/admin/users", label: "Signed-in users", group: "Customers & app users", anyOf: ["security.manage", "customers.view"] },

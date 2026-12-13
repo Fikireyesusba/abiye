@@ -38,20 +38,6 @@ export async function saveCourier(_prev: ActionResult | null, fd: FormData): Pro
   return ok("Courier saved.");
 }
 
-export async function payCourier(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("couriers.manage");
-  const v = z.object({ courierId: z.guid(), reference: z.string().trim().max(80).optional(), note: z.string().trim().max(300).optional() }).safeParse(formObject(fd));
-  if (!v.success) return fail("Invalid request.");
-  const { data, error } = await (await createSupabaseServerClient()).rpc("admin_pay_courier", {
-    p_courier: v.data.courierId, p_reference: v.data.reference || undefined, p_note: v.data.note || undefined,
-  });
-  if (error) return error.message === "invalid_amount" ? fail("Nothing to pay — no unpaid deliveries.") : dbError(error);
-  const r = data as { amount_etb: number; deliveries: number };
-  revalidatePath(`/admin/couriers/${v.data.courierId}`);
-  revalidatePath("/admin/couriers");
-  return ok(`Payment of ${r.amount_etb} ETB for ${r.deliveries} deliveries recorded — the courier sees it in their app.`);
-}
-
 /** Recognise real audio by content (not the file name / browser type). */
 function audioType(b: Uint8Array): { ext: string; mime: string } | null {
   const s = (o: number, t: string) => [...t].every((c, i) => b[o + i] === c.charCodeAt(0));

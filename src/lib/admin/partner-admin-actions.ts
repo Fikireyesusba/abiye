@@ -55,19 +55,6 @@ export async function setPartnerStaff(_prev: ActionResult | null, fd: FormData):
   return ok(v.data.shopId ? "Staff member linked — they can sign in to the Abiye Business app." : "Staff member removed from the shop.");
 }
 
-export async function payPartner(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("partners.manage");
-  const v = z.object({ shopId: z.guid(), reference: z.string().trim().max(80).optional(), note: z.string().trim().max(300).optional() }).safeParse(formObject(fd));
-  if (!v.success) return fail("Invalid request.");
-  const { data, error } = await (await createSupabaseServerClient()).rpc("admin_pay_partner", {
-    p_shop: v.data.shopId, p_reference: v.data.reference || undefined, p_note: v.data.note || undefined,
-  });
-  if (error) return error.message === "invalid_amount" ? fail("Nothing to pay — no unpaid orders.") : dbError(error);
-  const r = data as { amount_etb: number; orders: number };
-  revalidatePath("/admin/partners", "layout");
-  return ok(`Payment of ${r.amount_etb} ETB for ${r.orders} orders recorded — the shop sees it in its app.`);
-}
-
 /** Marketplace: the shop sells its own products, is a pickup point, and its commission (empty = default). */
 export async function setShopMarketplace(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
   await requirePermission("partners.manage");

@@ -250,13 +250,28 @@ async function tryLogin(page, base, email, password) {
       "Super Admin: delivery discount steps by purchase amount saved (sorted)");
     sql(`update website_settings set value = value || '{"delivery_discounts": []}' where key = 'delivery'`);
 
-    // ---- Super Admin (operations): courier page → Mark as paid
+    // ---- Super Admin (operations): courier page shows the unpaid delivery; paid from Finance after the pay period
     await o.goto(`${U("ops")}/admin/couriers/${courierId}`);
     check((await o.locator("[data-testid=unpaid-list]").innerText()).includes(order.order_number), "Super Admin: the courier's unpaid delivery");
+    await c.goto(`${U("courier")}/courier/earnings`);
+    check((await c.locator("[data-testid=payout-schedule]").innerText()).includes("twice a month"), "courier app: payments twice a month, next pay day shown");
+    sql(`update courier_earnings set earned_at = earned_at - interval '40 days' where courier_id = '${courierId}'`);
+    await o.goto(`${U("ops")}/admin/finance?tab=couriers`);
+    const fc = o.locator(`[data-testid=finance-courier-${courierId}]`);
+    check((await fc.locator("[data-testid=finance-due]").innerText()).replace(/\s/g, "").includes(String(Number(fee))), "Finance: the courier's net for the last pay period");
+    await fc.locator("summary:has-text('Add bank account')").click();
+    await fc.locator("input[name=bank_name]").fill("Awash Bank");
+    await fc.locator("input[name=account_holder]").fill(`Courier ${RUN}`);
+    await fc.locator("input[name=account_number]").fill("0130 555 1234");
+    await fc.locator("button:has-text('Save bank account')").click();
+    await toast(o, "Bank account saved");
     o.on("dialog", (d) => d.accept());
-    await o.fill("input[name=reference]", "CASH-001");
-    await o.click("button:has-text('as paid')");
+    await fc.locator("[data-testid=finance-bank]").filter({ hasText: "0130 555 1234" }).waitFor();
+    await fc.locator("input[name=reference]").fill("CASH-001");
+    await fc.locator("button:has-text('Confirm payment made')").click();
     await toast(o, `Payment of ${Number(fee)} ETB`);
+    check(sql(`select bank_snapshot->>'bank_name' from courier_payouts where courier_id = '${courierId}'`) === "Awash Bank", "Finance: payment recorded with the bank account used");
+    await o.goto(`${U("ops")}/admin/couriers/${courierId}`);
     check(sql(`select count(*) || ':' || sum(amount_etb) from courier_payouts where courier_id = '${courierId}'`) === `1:${fee}`, "payment recorded");
 
     // ---- Super Admin: deduction for the courier, refund for the customer (money back to their balance)

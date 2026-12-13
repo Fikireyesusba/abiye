@@ -78,9 +78,13 @@ select public.courier_update_details('+251911000222');
 select pg_temp.ok(public.courier_me() ->> 'phone' = '+251911000222', 'courier updates their phone');
 reset role;
 
--- payout, Excel, ringtone, HR
+-- payout (Finance, after the pay period), Excel, ringtone, HR
+update public.courier_earnings set earned_at = earned_at - interval '40 days';
 select pg_temp.login(:super);
-create temp table t_pay as select public.admin_pay_courier(:staff2, 'CASH-1', 'November') as r;
+create temp table t_pay as select public.admin_finance_pay('courier', :staff2, null, 150, 'CASH-1', 'November') as r;
+reset role;
+update public.courier_earnings set earned_at = earned_at + interval '40 days';  -- back to today for the Excel checks
+select pg_temp.login(:super);
 select pg_temp.ok((select courier_earned_etb = 150 and paid_out_at is not null and courier_user_id = (select member_id::text from public.customer_accounts where id = :staff2)
                    from public.admin_courier_orders(now() - interval '1 day', now() + interval '1 day') where order_number = (select order_number from public.orders where id = :'oid'::uuid)),
   'courier orders Excel: courier, earned and paid out');
@@ -101,7 +105,7 @@ select pg_temp.ok((select count(*) from public.staff_hr) = 0, 'other staff canno
 select pg_temp.throws(format($$select public.admin_save_staff_hr(%L, '{}')$$, :staff2), 'forbidden', 'staff cannot edit HR details');
 reset role;
 select pg_temp.login(:staff2);
-select pg_temp.throws($$select public.admin_pay_courier('aaaaaaaa-0000-0000-0000-000000000004')$$, 'forbidden', 'couriers cannot pay themselves');
+select pg_temp.throws($$select public.admin_finance_pay('courier', 'aaaaaaaa-0000-0000-0000-000000000004', null, 1, 'SELF')$$, 'forbidden', 'couriers cannot pay themselves');
 select pg_temp.throws($$insert into public.courier_earnings (courier_id, order_id, order_number, amount_etb) values ('aaaaaaaa-0000-0000-0000-000000000004', gen_random_uuid(), 'X', 1)$$,
   '%permission denied%', 'nobody writes earnings directly');
 reset role;

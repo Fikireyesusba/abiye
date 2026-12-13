@@ -189,14 +189,14 @@ isOneToOne: false
                   ]
                 },"courier_payouts": {
                   Row: {
-                    "amount_etb": number,"courier_id": string,"deliveries": number,"id": string,"note": string | null,"paid_at": string,"paid_by": string | null,"reference": string | null
+                    "amount_etb": number,"bank_snapshot": Json | null,"courier_id": string,"deliveries": number,"id": string,"note": string | null,"paid_at": string,"paid_by": string | null,"period_end": string | null,"reference": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_etb": number,"courier_id": string,"deliveries": number,"id"?: string,"note"?: string | null,"paid_at"?: string,"paid_by"?: string | null,"reference"?: string | null
+                    "amount_etb": number,"bank_snapshot"?: Json | null,"courier_id": string,"deliveries": number,"id"?: string,"note"?: string | null,"paid_at"?: string,"paid_by"?: string | null,"period_end"?: string | null,"reference"?: string | null
                   }
                   Update: {
-                    "amount_etb"?: number,"courier_id"?: string,"deliveries"?: number,"id"?: string,"note"?: string | null,"paid_at"?: string,"paid_by"?: string | null,"reference"?: string | null
+                    "amount_etb"?: number,"bank_snapshot"?: Json | null,"courier_id"?: string,"deliveries"?: number,"id"?: string,"note"?: string | null,"paid_at"?: string,"paid_by"?: string | null,"period_end"?: string | null,"reference"?: string | null
                   }
                   Relationships: [
                     {
@@ -713,14 +713,14 @@ isOneToOne: false
                   ]
                 },"partner_payouts": {
                   Row: {
-                    "amount_etb": number,"id": string,"note": string | null,"orders": number,"paid_at": string,"paid_by": string | null,"reference": string | null,"shop_id": string
+                    "amount_etb": number,"bank_snapshot": Json | null,"id": string,"note": string | null,"orders": number,"paid_at": string,"paid_by": string | null,"period_end": string | null,"reference": string | null,"shop_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_etb": number,"id"?: string,"note"?: string | null,"orders": number,"paid_at"?: string,"paid_by"?: string | null,"reference"?: string | null,"shop_id": string
+                    "amount_etb": number,"bank_snapshot"?: Json | null,"id"?: string,"note"?: string | null,"orders": number,"paid_at"?: string,"paid_by"?: string | null,"period_end"?: string | null,"reference"?: string | null,"shop_id": string
                   }
                   Update: {
-                    "amount_etb"?: number,"id"?: string,"note"?: string | null,"orders"?: number,"paid_at"?: string,"paid_by"?: string | null,"reference"?: string | null,"shop_id"?: string
+                    "amount_etb"?: number,"bank_snapshot"?: Json | null,"id"?: string,"note"?: string | null,"orders"?: number,"paid_at"?: string,"paid_by"?: string | null,"period_end"?: string | null,"reference"?: string | null,"shop_id"?: string
                   }
                   Relationships: [
                     {
@@ -776,6 +776,20 @@ isOneToOne: false
       referencedRelation: "partner_shops"
       referencedColumns: ["id"]
     }
+                  ]
+                },"payee_banks": {
+                  Row: {
+                    "account_holder": string,"account_number": string,"bank_name": string,"party": string,"ref_id": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_holder": string,"account_number": string,"bank_name": string,"party": string,"ref_id": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "account_holder"?: string,"account_number"?: string,"bank_name"?: string,"party"?: string,"ref_id"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    
                   ]
                 },"payment_submissions": {
                   Row: {
@@ -1554,6 +1568,15 @@ isOneToOne: false
               "expires_on": string,"item": string,"kind": string,"label": string,"ref_id": string,"who": string
             }[]
                            },
+"admin_finance_overview":
+{ Args: { "p_period_end"?: string }; Returns: Json
+                           },
+"admin_finance_pay":
+{ Args: { "p_amount": number,"p_id": string,"p_note"?: string,"p_party": string,"p_period_end": string,"p_reference": string }; Returns: Json
+                           },
+"admin_finance_set_bank":
+{ Args: { "p_account_holder": string,"p_account_number": string,"p_bank_name": string,"p_id": string,"p_party": string }; Returns: undefined
+                           },
 "admin_find_user":
 { Args: { "p_member_id": string }; Returns: {
               "is_staff": boolean,"member_id": string,"user_id": string
@@ -1623,12 +1646,6 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "email": string,"full_name": string,"id": string,"is_active": boolean,"is_owner": boolean,"member_id": string,"shop": string,"shop_id": string
             }[]
-                           },
-"admin_pay_courier":
-{ Args: { "p_courier": string,"p_note"?: string,"p_reference"?: string }; Returns: Json
-                           },
-"admin_pay_partner":
-{ Args: { "p_note"?: string,"p_reference"?: string,"p_shop": string }; Returns: Json
                            },
 "admin_payments_export":
 { Args: { "p_from": string,"p_status"?: string,"p_to": string }; Returns: {
@@ -2214,6 +2231,9 @@ isOneToOne: false
                            },
 "partner_receive":
 { Args: { "p_courier_code": string,"p_order_id": string }; Returns: boolean
+                           },
+"payout_schedule":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "printing_files_due_for_deletion":
 { Args: { "p_limit"?: number }; Returns: {
