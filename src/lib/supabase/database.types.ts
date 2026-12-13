@@ -733,14 +733,14 @@ isOneToOne: false
                   ]
                 },"partner_shops": {
                   Row: {
-                    "address_line": string,"commission_pct": number | null,"created_at": string,"handling_fee_etb": number,"id": string,"is_active": boolean,"is_pickup": boolean,"landmark": string | null,"map_url": string | null,"name": string,"opening_hours": string | null,"phone": string,"sells": boolean,"updated_at": string,"zone_id": string
+                    "address_line": string,"commission_pct": number | null,"created_at": string,"handling_fee_etb": number,"id": string,"is_active": boolean,"is_pickup": boolean,"landmark": string | null,"map_url": string | null,"name": string,"opening_hours": string | null,"phone": string,"sells": boolean,"slug": string,"updated_at": string,"zone_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address_line": string,"commission_pct"?: number | null,"created_at"?: string,"handling_fee_etb"?: number,"id"?: string,"is_active"?: boolean,"is_pickup"?: boolean,"landmark"?: string | null,"map_url"?: string | null,"name": string,"opening_hours"?: string | null,"phone": string,"sells"?: boolean,"updated_at"?: string,"zone_id": string
+                    "address_line": string,"commission_pct"?: number | null,"created_at"?: string,"handling_fee_etb"?: number,"id"?: string,"is_active"?: boolean,"is_pickup"?: boolean,"landmark"?: string | null,"map_url"?: string | null,"name": string,"opening_hours"?: string | null,"phone": string,"sells"?: boolean,"slug": string,"updated_at"?: string,"zone_id": string
                   }
                   Update: {
-                    "address_line"?: string,"commission_pct"?: number | null,"created_at"?: string,"handling_fee_etb"?: number,"id"?: string,"is_active"?: boolean,"is_pickup"?: boolean,"landmark"?: string | null,"map_url"?: string | null,"name"?: string,"opening_hours"?: string | null,"phone"?: string,"sells"?: boolean,"updated_at"?: string,"zone_id"?: string
+                    "address_line"?: string,"commission_pct"?: number | null,"created_at"?: string,"handling_fee_etb"?: number,"id"?: string,"is_active"?: boolean,"is_pickup"?: boolean,"landmark"?: string | null,"map_url"?: string | null,"name"?: string,"opening_hours"?: string | null,"phone"?: string,"sells"?: boolean,"slug"?: string,"updated_at"?: string,"zone_id"?: string
                   }
                   Relationships: [
                     {
@@ -753,14 +753,14 @@ isOneToOne: false
                   ]
                 },"partner_staff": {
                   Row: {
-                    "created_at": string,"profile_id": string,"shop_id": string
+                    "created_at": string,"is_owner": boolean,"profile_id": string,"shop_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"profile_id": string,"shop_id": string
+                    "created_at"?: string,"is_owner"?: boolean,"profile_id": string,"shop_id": string
                   }
                   Update: {
-                    "created_at"?: string,"profile_id"?: string,"shop_id"?: string
+                    "created_at"?: string,"is_owner"?: boolean,"profile_id"?: string,"shop_id"?: string
                   }
                   Relationships: [
                     {
@@ -1621,7 +1621,7 @@ isOneToOne: false
                            },
 "admin_partner_staff":
 { Args: Record<PropertyKey, never>; Returns: {
-              "email": string,"full_name": string,"id": string,"is_active": boolean,"member_id": string,"shop": string,"shop_id": string
+              "email": string,"full_name": string,"id": string,"is_active": boolean,"is_owner": boolean,"member_id": string,"shop": string,"shop_id": string
             }[]
                            },
 "admin_pay_courier":
@@ -1788,6 +1788,9 @@ isOneToOne: false
                            },
 "admin_set_metrics_token":
 { Args: { "p_hash": string }; Returns: undefined
+                           },
+"admin_set_partner_owner":
+{ Args: { "p_owner": boolean,"p_profile": string }; Returns: undefined
                            },
 "admin_set_partner_staff":
 { Args: { "p_profile": string,"p_shop": string }; Returns: undefined
@@ -2128,6 +2131,9 @@ isOneToOne: false
 "marketplace_public":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"merchant_add_agent":
+{ Args: { "p_invite": string,"p_user": string }; Returns: undefined
+                           },
 "merchant_add_image":
 { Args: { "p_path": string,"p_product": string }; Returns: string
                            },
@@ -2143,17 +2149,26 @@ isOneToOne: false
 "merchant_parts":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"merchant_prepare_agent":
+{ Args: { "p_email": string,"p_full_name": string }; Returns: string
+                           },
 "merchant_products":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "merchant_remove_image":
 { Args: { "p_image": string }; Returns: string
                            },
+"merchant_set_agent_active":
+{ Args: { "p_active": boolean,"p_profile": string }; Returns: undefined
+                           },
 "merchant_set_product_state":
 { Args: { "p_id": string,"p_state": string }; Returns: undefined
                            },
 "merchant_set_stock":
 { Args: { "p_id": string,"p_quantity": number }; Returns: undefined
+                           },
+"merchant_team":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "merchant_update_product":
 { Args: { "p": Json,"p_id": string }; Returns: string
@@ -2208,6 +2223,14 @@ isOneToOne: false
 "public_partner_shops":
 { Args: Record<PropertyKey, never>; Returns: {
               "address_line": string,"city": string,"city_am": string,"fee_etb": number,"id": string,"landmark": string,"map_url": string,"name": string,"opening_hours": string,"phone": string,"zone_id": string
+            }[]
+                           },
+"public_shop":
+{ Args: { "p_slug": string }; Returns: Json
+                           },
+"public_shops":
+{ Args: { "p_ids": (string)[] }; Returns: {
+              "id": string,"name": string,"slug": string
             }[]
                            },
 "purge_security_events":

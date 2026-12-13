@@ -26,12 +26,18 @@ export async function Catalog({
   description,
   department,
   searchParams,
+  shopId,
+  header,
 }: {
   basePath: string;
   title: string;
   description?: string;
   department?: Department;
   searchParams: SearchParams;
+  /** Marketplace shop page: only this shop's products (no category / audience chips). */
+  shopId?: string;
+  /** Shown under the title (e.g. the shop's city). */
+  header?: React.ReactNode;
 }) {
   const [t, locale, categories] = await Promise.all([getTranslations("catalog"), getLocale() as Promise<Locale>, getCategories()]);
   const q = sanitizeSearchTerm(first(searchParams.q));
@@ -48,8 +54,8 @@ export async function Catalog({
   const activeCategory = subcategories.find((c) => c.slug === categorySlug) ?? null;
 
   const [{ products, total, pageCount }, showAudience] = await Promise.all([
-    listProducts({ department, categorySlug: activeCategory?.slug ?? null, search: q, sort, page, inStockOnly: inStock, audience }),
-    hasAudienceProducts(department, activeCategory?.slug ?? null),
+    listProducts({ department, categorySlug: activeCategory?.slug ?? null, search: q, sort, page, inStockOnly: inStock, audience, shopId }),
+    shopId ? Promise.resolve(false) : hasAudienceProducts(department, activeCategory?.slug ?? null),
   ]);
 
   const keep = { q: q || undefined, sort: sort !== "newest" ? sort : undefined, stock: inStock ? "1" : undefined, for: audience ?? undefined };
@@ -63,11 +69,12 @@ export async function Catalog({
       <header className="mb-6 space-y-2">
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
         {description && <p className="max-w-2xl text-muted-foreground">{description}</p>}
+        {header}
         {q && <p className="text-sm text-muted-foreground">{t("searchResultsFor", { query: q })}</p>}
       </header>
       <ServiceNotice service="shop" className="mb-5" />
 
-      {subcategories.length > 0 && (
+      {!shopId && subcategories.length > 0 && (
         <nav aria-label={t("categories")} className="-mx-4 mb-5 overflow-x-auto px-4">
           <ul className="flex w-max gap-2 pb-1">
             <li>

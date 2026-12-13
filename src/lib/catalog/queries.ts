@@ -83,6 +83,8 @@ export interface ProductListQuery {
   inStockOnly?: boolean;
   /** women / men: also includes unisex products. */
   audience?: "women" | "men" | null;
+  /** Marketplace shop page: only this shop's products. */
+  shopId?: string;
 }
 
 export async function listProducts(q: ProductListQuery): Promise<{ products: ProductCardData[]; total: number; pageCount: number }> {
@@ -96,6 +98,7 @@ export async function listProducts(q: ProductListQuery): Promise<{ products: Pro
   if (q.categorySlug) query = query.eq("category.slug", q.categorySlug);
   if (q.inStockOnly) query = query.or("track_inventory.eq.false,stock_quantity.gt.0");
   if (q.audience) query = query.in("audience", [q.audience, "unisex"]);
+  if (q.shopId) query = query.eq("shop_id", q.shopId);
   const filter = searchFilter(q.search ?? "");
   if (filter) query = query.or(filter);
 
@@ -299,4 +302,21 @@ export async function getMarketplaceExtraStopPct(): Promise<number> {
   if (error) return 100;
   const pct = Number((data as { extra_stop_pct?: number } | null)?.extra_stop_pct ?? 100);
   return Number.isFinite(pct) ? pct : 100;
+}
+
+export interface PublicShop { id: string; name: string; slug: string; city_en: string; city_am: string }
+
+/** A marketplace shop's public page (null when it does not sell / selling is off). Name and city only. */
+export async function getPublicShop(slug: string): Promise<PublicShop | null> {
+  const { data, error } = await getSupabasePublic().rpc("public_shop", { p_slug: slug });
+  if (error || !data) return null;
+  return data as unknown as PublicShop;
+}
+
+/** "Sold by": name + address of the selling shops among these ids. */
+export async function getSellers(ids: string[]): Promise<Map<string, { name: string; slug: string }>> {
+  const unique = [...new Set(ids.filter(Boolean))];
+  if (unique.length === 0) return new Map();
+  const { data } = await getSupabasePublic().rpc("public_shops", { p_ids: unique });
+  return new Map((data ?? []).map((s) => [s.id, { name: s.name, slug: s.slug }]));
 }

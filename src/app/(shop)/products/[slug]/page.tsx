@@ -13,7 +13,7 @@ import { discountPercent, Price } from "@/components/shop/price";
 import { LOW_STOCK, ProductGrid } from "@/components/shop/product-card";
 import { ProductGallery } from "@/components/shop/product-gallery";
 import { Badge } from "@/components/ui/badge";
-import { getProductBySlug, getRelatedProducts } from "@/lib/catalog/queries";
+import { getProductBySlug, getRelatedProducts, getSellers } from "@/lib/catalog/queries";
 import { parseSlug } from "@/lib/catalog/search";
 import { publicImageUrl } from "@/lib/storage";
 import { localized, type Locale } from "@/i18n/config";
@@ -44,7 +44,10 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
   const description = localized(product, "description", locale);
   const available = product.track_inventory ? product.stock_quantity : null;
   const pct = discountPercent(product.price_etb, product.sale_price_etb);
-  const [related, ratings, reviews] = await Promise.all([getRelatedProducts(product), getRatings([product.id]), getProductReviews(product.id)]);
+  const [related, ratings, reviews, sellers] = await Promise.all([
+    getRelatedProducts(product), getRatings([product.id]), getProductReviews(product.id), getSellers(product.shop_id ? [product.shop_id] : []),
+  ]);
+  const seller = product.shop_id ? sellers.get(product.shop_id) : undefined;
   // Reviews switched off (Admin → Manage services): stars, reviews and the review box are not shown.
   const reviewsOn = await serviceOn("reviews");
   const rating = reviewsOn ? ratings.get(product.id) : undefined;
@@ -95,6 +98,11 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
           <div className="space-y-2">
             {product.brand && <p className="text-sm font-medium tracking-wide text-muted-foreground uppercase">{product.brand}</p>}
             <h1 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">{name}</h1>
+            {seller && (
+              <p className="text-sm" data-testid="sold-by">
+                <Link href={`/sellers/${seller.slug}`} className="text-primary hover:underline">{t("seller.soldBy", { shop: seller.name })}</Link>
+              </p>
+            )}
             {rating && (
               <a href="#reviews" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
                 <Stars value={rating.avg} size="md" label={t("reviews.ratingLabel", { rating: rating.avg.toFixed(1) })} />

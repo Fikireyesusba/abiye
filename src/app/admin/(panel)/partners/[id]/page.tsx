@@ -5,7 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import { ActionForm } from "@/components/admin/action-form";
 import { PageHeader, Panel, Table, Td, fieldClass } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/badge";
-import { payPartner, setShopMarketplace } from "@/lib/admin/partner-admin-actions";
+import { payPartner, setPartnerOwner, setShopMarketplace } from "@/lib/admin/partner-admin-actions";
 import { EarningAdjust } from "@/components/admin/earning-adjust";
 import { requirePermission } from "@/lib/auth/guards";
 import { formatDateTime } from "@/lib/datetime";
@@ -25,7 +25,7 @@ export default async function PartnerShopPage({ params, searchParams }: PageProp
   const { data: all } = await supabase.rpc("admin_partner_shops");
   const s = (all ?? []).find((x) => x.id === id);
   if (!s) notFound();
-  const [{ data: earnings }, { data: payouts }, { data: open }, { data: zones }, { data: market }, { data: settings }, { count: liveProducts }] = await Promise.all([
+  const [{ data: earnings }, { data: payouts }, { data: open }, { data: zones }, { data: market }, { data: settings }, { count: liveProducts }, { data: staffRows }] = await Promise.all([
     supabase.from("partner_earnings").select("id, order_id, order_number, amount_etb, earned_at, payout_id, kind, reason").eq("shop_id", id).order("earned_at", { ascending: false }).limit(200),
     supabase.from("partner_payouts").select("id, amount_etb, orders, reference, note, paid_at").eq("shop_id", id).order("paid_at", { ascending: false }).limit(50),
     supabase.from("orders").select("id, order_number, status, at_shop_at").eq("partner_shop_id", id).eq("payment_status", "verified")
@@ -34,7 +34,9 @@ export default async function PartnerShopPage({ params, searchParams }: PageProp
     supabase.from("partner_shops").select("sells, is_pickup, commission_pct").eq("id", id).maybeSingle(),
     supabase.from("website_settings").select("value").eq("key", "marketplace").maybeSingle(),
     supabase.from("products").select("id", { count: "exact", head: true }).eq("shop_id", id).eq("status", "active"),
+    supabase.rpc("admin_partner_staff"),
   ]);
+  const team = (staffRows ?? []).filter((p) => p.shop_id === id);
   const defaultPct = Number((settings?.value as { commission_pct?: number } | null)?.commission_pct ?? 0);
   const unpaid = (earnings ?? []).filter((e) => !e.payout_id);
   const STAGE: Record<string, string> = { confirmed: "paid", processing: "being prepared", out_for_delivery: "courier on the way", ready_for_pickup: "at the shop" };
@@ -107,6 +109,22 @@ export default async function PartnerShopPage({ params, searchParams }: PageProp
               <span className="block text-xs text-muted-foreground">Abiye&apos;s share of each sale. Empty = the default ({defaultPct}%, set on Partner shops).</span></label>
           </ActionForm>
           {market?.sells && <p className="mt-3 text-xs text-muted-foreground" data-testid="shop-live-products">{liveProducts ?? 0} products live.</p>}
+        </Panel>
+        <Panel title="Team">
+          {team.length === 0 ? <p className="text-sm text-muted-foreground">No staff linked yet (App users → Shop users).</p> : (
+            <ul className="divide-y text-sm" data-testid="shop-team">
+              {team.map((p) => (
+                <li key={p.id} className="flex flex-wrap items-center gap-2 py-2">
+                  <span className="min-w-0 flex-1"><Link href={`/admin/app-users/${p.id}`} className="font-medium hover:underline">{p.full_name}</Link>
+                    <span className="block text-xs text-muted-foreground">{p.email} · ID {p.member_id}{p.is_active ? "" : " · switched off"}</span></span>
+                  {p.is_owner && <Badge variant="accent">owner</Badge>}
+                  <ActionForm action={setPartnerOwner} hidden={{ profileId: p.id, shopId: id, owner: p.is_owner ? "false" : "true" }}
+                    submitLabel={p.is_owner ? "Remove owner" : "Make owner"} variant="outline" size="sm" className="space-y-0" />
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="mt-2 text-xs text-muted-foreground">The owner adds and switches off the shop&apos;s agents in the Business app (My shop → Team, up to 10 people).</p>
         </Panel>
         <Panel title="Shop details">
           <ShopForm shop={{ ...s, handling_fee_etb: s.handling_fee_etb === null ? 0 : Number(s.handling_fee_etb) }}

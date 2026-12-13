@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requirePermission } from "@/lib/auth/guards";
+import { surfaceUrl } from "@/lib/security/hosts";
 import { formatETB, toSantim } from "@/lib/money";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -26,6 +27,15 @@ export default async function BusinessShopPage() {
         ))}
       </dl>
       <p className="text-xs text-muted-foreground">Customers see these details at checkout. To change them, contact the Abiye office.</p>
+      {(m.is_owner as unknown as boolean) && (
+        <Link href="/business/team" className="flex items-center justify-between rounded-xl border bg-card p-4 text-sm hover:bg-secondary" data-testid="team-link">
+          <span><span className="font-medium">Team</span><span className="block text-xs text-muted-foreground">Add agents and switch them off (you are the owner).</span></span>
+          <span aria-hidden>›</span>
+        </Link>
+      )}
+      {(m.sells as unknown as boolean) && m.slug && (
+        <p className="rounded-xl border bg-card p-4 text-sm">Your shop page on Abiye: <a href={`${surfaceUrl("customer") ?? ""}/sellers/${m.slug}`} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline" data-testid="shop-page-link">/sellers/{m.slug}</a></p>
+      )}
       <section className="space-y-2 rounded-xl border bg-card p-4 text-sm">
         <h2 className="font-medium">My account</h2>
         <p>{m.full_name} · User ID <span className="font-mono">{m.member_id}</span></p>

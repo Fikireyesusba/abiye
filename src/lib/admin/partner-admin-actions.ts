@@ -105,3 +105,14 @@ export async function setMarketplaceOptions(_prev: ActionResult | null, fd: Form
   revalidatePath("/", "layout");
   return ok("Marketplace settings saved.");
 }
+
+/** Marketplace phase 3: the shop's owner manages its team (agents) in the Business app. */
+export async function setPartnerOwner(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  await requirePermission("partners.manage");
+  const v = z.object({ profileId: z.guid(), shopId: z.guid(), owner: z.enum(["true", "false"]) }).safeParse(formObject(fd));
+  if (!v.success) return fail("Invalid request.");
+  const { error } = await (await createSupabaseServerClient()).rpc("admin_set_partner_owner", { p_profile: v.data.profileId, p_owner: v.data.owner === "true" });
+  if (error) return dbError(error);
+  revalidatePath(`/admin/partners/${v.data.shopId}`);
+  return ok(v.data.owner === "true" ? "Owner set: they can add and switch off agents in the Business app." : "No longer the owner.");
+}

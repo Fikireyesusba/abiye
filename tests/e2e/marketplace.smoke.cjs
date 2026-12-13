@@ -167,6 +167,41 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     await s.goto(`${B}/business/earnings`);
     check((await s.locator("[data-testid=business-earnings-list]").innerText()).includes("308 ETB"), "completed: the sale is in the shop's earnings");
     sql(`update profiles set is_active = false where id = '${courier}'`);
+
+    // ---- phase 3: Super Admin makes the clerk the owner → owner adds an agent → agent works, can't manage the team → owner switches it off
+    await o.goto(`${B}/admin/partners/${shop}`);
+    await o.locator(`[data-testid=shop-team] li:has-text("Seller ${RUN}") button:has-text('Make owner')`).click();
+    await toast(o, "Owner set");
+    await s.goto(`${B}/business/shop`);
+    check(await s.locator("[data-testid=team-link]").count() === 1, "owner: Team link on My shop");
+    check((await s.locator("[data-testid=shop-page-link]").innerText()).includes("/sellers/"), "My shop: link to the public shop page");
+    await s.goto(`${B}/business/team`);
+    const agentEmail = `agent${RUN}@gmail.com`;
+    await s.fill("input[name=fullName]", `Agent ${RUN}`);
+    await s.fill("input[name=email]", agentEmail);
+    await s.click("button:has-text('Add agent')");
+    const msg = await (await toast(s, "Agent added")).innerText();
+    const pw = (msg.match(/shown once\): (\S+)/) ?? [])[1];
+    check(!!pw && sql(`select count(*) from partner_staff ps join profiles p on p.id = ps.profile_id where ps.shop_id = '${shop}'`) === "2", "owner adds an agent (temporary password shown once)");
+    const ag = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+    await adminLogin(ag, B, agentEmail, pw, "/business");
+    await ag.goto(`${B}/business`);
+    check((await ag.locator("[data-testid=business-shop]").innerText()).includes(shopName), "agent signs in to the shop's Business app");
+    await ag.goto(`${B}/business/team`);
+    check(await ag.locator("[data-testid=not-owner]").count() === 1, "agent cannot manage the team");
+    s.on("dialog", (d) => d.accept());
+    await s.goto(`${B}/business/team`);
+    await s.locator(`[data-testid=team-member]:has-text("Agent ${RUN}") button:has-text('Switch off')`).click();
+    await toast(s, "Switched off");
+    check(sql(`select is_active::text from profiles p join auth.users u on u.id = p.id where u.email = '${agentEmail}'`) === "false", "owner switches the agent off");
+
+    // ---- store: "Sold by" → the shop's page with its products
+    await anon.goto(`${B}/products/${slug}`);
+    const soldBy = anon.locator("[data-testid=sold-by] a");
+    check((await soldBy.innerText()).includes(shopName), 'product page: "Sold by" the shop');
+    await soldBy.click();
+    await anon.waitForURL(/\/sellers\//);
+    check((await anon.locator("h1").first().innerText()).includes(shopName) && (await anon.locator("body").innerText()).includes(`Leather case ${RUN}`), "shop page lists its products");
   } catch (e) {
     check(false, `crashed: ${e.message.split("\n")[0]}`);
   } finally {

@@ -5,6 +5,13 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Marketplace phase 3: shop owner adds agents; "Sold by" and shop pages (requested 2026-12-13)
+
+- Migration **0102** `20261214000102_marketplace_team_shops.sql` (needs 0101): `partner_staff.is_owner`; `partner_shops.slug` (from the name + 4 characters of the id, set on insert); `private.shop_agent_invites`. Functions: `merchant_team`, `merchant_prepare_agent` (owner, max 10 active people, email must be free) → app creates the sign-in account with the secret key → `merchant_add_agent(invite, user)` (only that new account with that email, created after the note; no take-over of existing accounts), `merchant_set_agent_active` (not self / owner / other shops; ends sessions), `admin_set_partner_owner`, `admin_partner_staff` + is_owner, `public_shop(slug)` / `public_shops(ids)` (anon: name, slug, city only, only while the shop sells and selling is on), `partner_me` + slug / is_owner.
+- App: Admin → Partner shops → a shop → **Team** panel (Make owner / Remove owner). Business app → My shop → **Team** (owner only): list with last sign-in, Add agent (Gmail; temporary password shown once; agent sets up two-step login), Switch off / on (also blocks sign-in). My shop shows the public shop page link. Store: product page "Sold by <shop>" → `/sellers/<slug>` (the shop's products with sort / in-stock filter).
+- Agents see the shop's orders, products and earnings like any shop user; only the owner manages the team. Abiye staff still manage every shop user under App users.
+- Tests: db `99zzzze_marketplace_team_test.sql` (26), e2e `test:smoke:marketplace` (38).
+
 ## Marketplace phase 2: orders split per shop, commission, courier collects from each shop (requested 2026-12-13)
 
 - Migration **0101** `20261213000101_marketplace_orders.sql` (needs 0100 first). **Turns marketplace selling ON** (approved shop products appear in the store; the switch is in Admin → Partner shops → Marketplace). Settings `marketplace.extra_stop_pct` = 100.

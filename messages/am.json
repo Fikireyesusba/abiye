@@ -854,5 +854,10 @@
     "sizeHint": "Largest file: {max} MB. Photos are made smaller automatically.",
     "tooBig": "This file is larger than {max} MB, the largest file our security check accepts. Please upload a smaller file (for example a screenshot), or compress or split the document.",
     "shrinking": "Preparing the photo…"
+  },
+  "seller": {
+    "soldBy": "ሻጭ፦ {shop}",
+    "partner": "የአቢዬ አጋር ሱቅ — ክፍያ ለአቢዬ፣ በመልእክተኛችን ይደርሳል",
+    "description": "የ{shop} ምርቶች፣ በአቢዬ የሚሸጡና የሚደርሱ።"
   }
 }
