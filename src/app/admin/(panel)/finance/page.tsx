@@ -14,7 +14,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 export const metadata: Metadata = { title: "Shop & courier payments" };
 const etb = (n: number | string | null | undefined) => formatETB(toSantim(Number(n ?? 0)));
 
-type Bank = { bank_name: string; account_holder: string; account_number: string } | null;
+type Bank = { bank_name: string; account_holder: string; account_number: string; updated_at?: string; by_payee?: boolean } | null;
 type Line = { order_number: string; kind: string; amount_etb: number; earned_at: string; reason: string | null };
 type Payee = {
   id: string; name: string; is_active: boolean; member_id?: string; bank: Bank;
@@ -151,6 +151,13 @@ export default async function FinancePage({ searchParams }: PageProps<"/admin/fi
                     {p.bank ? (
                       <p><span className="font-medium">{p.bank.bank_name}</span> · {p.bank.account_holder} · <span className="font-mono">{p.bank.account_number}</span></p>
                     ) : <p className="text-warning">No bank account yet — add it before paying.</p>}
+                    {p.bank?.by_payee && (
+                      <div className="mt-2 flex flex-wrap items-center gap-2 rounded-md bg-warning/10 p-2 text-xs" data-testid="finance-bank-changed">
+                        <span>Changed by the {tab === "shops" ? "shop" : "courier"} on {p.bank.updated_at ? formatDateTime(p.bank.updated_at, "en") : "—"}. Confirm it with them (phone) before paying.</span>
+                        <ActionForm action={saveFinanceBank} hidden={{ party, id: p.id, bank_name: p.bank.bank_name, account_holder: p.bank.account_holder, account_number: p.bank.account_number }}
+                          submitLabel="Checked with them" size="sm" variant="outline" locked={false} />
+                      </div>
+                    )}
                     <details className="mt-2">
                       <summary className="cursor-pointer text-xs text-primary">{p.bank ? "Change bank account" : "Add bank account"}</summary>
                       <ActionForm action={saveFinanceBank} hidden={{ party, id: p.id }} submitLabel="Save bank account" locked={false} className="mt-2 grid gap-2">
@@ -164,7 +171,7 @@ export default async function FinancePage({ searchParams }: PageProps<"/admin/fi
                     <div className="rounded-lg border border-primary/40 p-3" data-testid="finance-pay">
                       <p className="mb-2 text-xs text-muted-foreground">After sending the money, confirm the payment here. The amount must be the net above.</p>
                       <ActionForm action={confirmFinancePayment} hidden={{ party, id: p.id, period_end: o.period_end }} submitLabel="Confirm payment made" locked={false}
-                        confirm={`Confirm that you paid ${p.name} ${etb(due)}${p.bank ? ` to ${p.bank.bank_name} ${p.bank.account_number}` : ""}?`} className="grid gap-2 sm:grid-cols-2">
+                        confirm={`Confirm that you paid ${p.name} ${etb(due)}${p.bank ? ` to ${p.bank.bank_name} ${p.bank.account_number}` : ""}?${p.bank?.by_payee ? " The bank account was changed by them and not checked yet." : ""}`} className="grid gap-2 sm:grid-cols-2">
                         <input name="amount" type="number" step="0.01" min="0.01" required defaultValue={due.toFixed(2)} aria-label="Amount paid (ETB)" className={fieldClass} />
                         <input name="reference" required minLength={3} maxLength={80} placeholder="Transfer / receipt number" aria-label="Payment reference" className={fieldClass} />
                         <input name="note" maxLength={300} placeholder="Note — optional" aria-label="Payment note" className={`${fieldClass} sm:col-span-2`} />

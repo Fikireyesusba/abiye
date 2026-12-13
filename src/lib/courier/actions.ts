@@ -107,6 +107,25 @@ export async function updateMyDetails(_prev: ActionResult | null, fd: FormData):
   return ok("Details saved.");
 }
 
+/** The courier's own bank account for payments (the office sees that the courier changed it). */
+export async function saveMyBank(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  const ctx = await requirePermission("deliveries.own");
+  const v = z.object({
+    bank_name: z.string().trim().min(2, "Bank: at least 2 characters.").max(80),
+    account_holder: z.string().trim().min(2, "Account name: at least 2 characters.").max(120),
+    account_number: z.string().trim().regex(/^[0-9][0-9 -]{4,32}[0-9]$/, "Account number: digits only (spaces or dashes allowed)."),
+  }).safeParse(formObject(fd));
+  if (!v.success) return fail(v.error.issues[0]?.message ?? "Check the bank details.");
+  if (!(await rateLimitAll([[`courier-bank:${ctx.userId}`, 5, 3600]]))) return fail("Too many changes. Please wait a while.");
+  const { data, error } = await (await createSupabaseServerClient()).rpc("courier_set_bank", {
+    p_bank_name: v.data.bank_name, p_account_holder: v.data.account_holder, p_account_number: v.data.account_number,
+  });
+  if (error) return error.message === "invalid_request" ? fail("Check the bank details.") : dbError(error);
+  revalidatePath("/courier", "layout");
+  const b = data as { bank_name: string; account_ending: string };
+  return ok(`Bank account saved — payments go to ${b.bank_name} ending ${b.account_ending}.`);
+}
+
 /** Decline an assigned delivery before pickup: back to the office; you are set off duty (turn it on again when ready). */
 export async function declineDelivery(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
   await requirePermission("deliveries.own");

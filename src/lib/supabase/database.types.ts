@@ -2087,6 +2087,9 @@ isOneToOne: false
 "courier_pick_up":
 { Args: { "p_order_id": string }; Returns: undefined
                            },
+"courier_set_bank":
+{ Args: { "p_account_holder": string,"p_account_number": string,"p_bank_name": string }; Returns: Json
+                           },
 "courier_set_duty":
 { Args: { "p_on": boolean,"p_zone_ids"?: (string)[] }; Returns: undefined
                            },

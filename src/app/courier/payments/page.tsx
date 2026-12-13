@@ -19,7 +19,8 @@ export default async function CourierPaymentsPage() {
     <div className="space-y-5">
       {back}
       <h1 className="text-xl font-semibold">Payment history</h1>
-      <PaymentHistory data={data as unknown as PaymentHistoryData} payee="you" missingBank="No bank account yet — send your bank details to the Abiye office." />
+      <PaymentHistory data={data as unknown as PaymentHistoryData} payee="you" missingBank="No bank account yet — add it in Profile." />
+      <Link href="/courier/profile#bank" className="text-sm text-primary hover:underline" data-testid="change-bank-link">Change my bank account ›</Link>
     </div>
   );
 }

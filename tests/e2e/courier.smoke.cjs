@@ -278,6 +278,21 @@ async function tryLogin(page, base, email, password) {
     check(ch.includes("CASH-001") && ch.includes("For earnings up to") && ch.includes("ending 1234") && !ch.includes("0130 555"), "courier app: payment history with period, reference and bank (last 4 digits)");
     await c.click("[data-testid=payment-history] summary");
     check((await c.locator("[data-testid=payment-history]").innerText()).includes(order.order_number), "courier app: which deliveries the payment covered");
+    // the courier changes their own bank account; Finance sees it and checks it
+    await c.click("[data-testid=change-bank-link]");
+    await c.locator("[data-testid=my-bank] summary").click();
+    await c.fill("[data-testid=my-bank] input[name=bank_name]", "Dashen Bank");
+    await c.fill("[data-testid=my-bank] input[name=account_number]", "5000 1111 2222");
+    await c.click("[data-testid=my-bank] button:has-text('Save bank account')");
+    await toast(c, "ending 2222");
+    check(sql(`select bank_name || ':' || account_number from payee_banks where party = 'courier' and ref_id = '${courierId}'`) === "Dashen Bank:5000 1111 2222", "courier app: courier saves their own bank account");
+    await o.goto(`${U("ops")}/admin/finance?tab=couriers`);
+    const fb = o.locator(`[data-testid=finance-courier-${courierId}] [data-testid=finance-bank-changed]`);
+    check((await fb.innerText()).includes("Changed by the courier"), "Finance: bank account changed by the courier is flagged");
+    await fb.locator("button:has-text('Checked with them')").click();
+    await toast(o, "Bank account saved");
+    await o.reload();
+    check(await o.locator(`[data-testid=finance-courier-${courierId}] [data-testid=finance-bank-changed]`).count() === 0, "Finance: flag cleared once checked");
     await o.goto(`${U("ops")}/admin/couriers/${courierId}`);
     check(sql(`select count(*) || ':' || sum(amount_etb) from courier_payouts where courier_id = '${courierId}'`) === `1:${fee}`, "payment recorded");
 

@@ -152,5 +152,25 @@ select pg_temp.ok((select jsonb_array_length(r -> 'payments') = 1 and (r -> 'pay
 select pg_temp.login(:staff);
 select pg_temp.throws($$select public.courier_payouts_history()$$, 'forbidden', 'only couriers have a courier payment history');
 reset role;
+-- 0108 the courier changes their own bank account
+select pg_temp.login(:staff2);
+select pg_temp.throws($$select public.courier_set_bank('Dashen', 'Courier Two', '12x')$$, '%invalid_request%', 'courier: bad account number refused');
+select pg_temp.ok(public.courier_set_bank('Dashen Bank', 'Courier Two', '5000 1111 2222') ->> 'account_ending' = '2222', 'courier saves their own bank account');
+select pg_temp.ok((public.courier_payouts_history() -> 'bank_on_file' ->> 'bank_name') = 'Dashen Bank', 'courier sees the new account (last 4 digits)');
+select pg_temp.ok((select count(*) from public.courier_notifications where kind = 'payout' and title = 'Bank account changed' and body like '%ending 2222%') = 1,
+  'courier told the bank account changed');
+reset role;
+select pg_temp.ok((select count(*) from public.audit_logs where action = 'payee_bank_set' and metadata ->> 'by' = 'courier' and metadata ->> 'account_ending' = '2222'
+                   and metadata::text not like '%5000 1111%') = 1, 'change logged with the last 4 digits only');
+select pg_temp.login(:super);
+select pg_temp.ok((select e -> 'bank' ->> 'account_number' = '5000 1111 2222' and (e -> 'bank' ->> 'by_payee')::boolean
+                   from jsonb_array_elements(public.admin_finance_overview() -> 'couriers') e where e ->> 'id' = :staff2), 'Finance: new account, marked as changed by the courier');
+select public.admin_finance_set_bank('courier', :staff2, 'Dashen Bank', 'Courier Two', '5000 1111 2222');
+select pg_temp.ok((select not (e -> 'bank' ->> 'by_payee')::boolean
+                   from jsonb_array_elements(public.admin_finance_overview() -> 'couriers') e where e ->> 'id' = :staff2), 'Finance confirms it: mark cleared');
+reset role;
+select pg_temp.login(:staff);
+select pg_temp.throws($$select public.courier_set_bank('Dashen Bank', 'X Y', '5000111122')$$, 'forbidden', 'only couriers set a courier bank account');
+reset role;
 select pg_temp.ok(not exists (select 1 from pg_proc where proname in ('admin_pay_partner', 'admin_pay_courier')), 'old pay-everything buttons removed');
 rollback;

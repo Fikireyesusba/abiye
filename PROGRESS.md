@@ -5,6 +5,12 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Couriers edit their own bank account (requested 2026-12-14)
+- Migration `20261219000108_courier_own_bank.sql`: `courier_set_bank(bank, holder, number)` (active couriers only; audited with the last 4 digits; the courier gets a "Bank account changed" notification in case someone else did it). `admin_finance_overview` bank now has `updated_at` and `by_payee` (changed by the courier / shop itself).
+- Courier app: Profile → "Bank account for payments" (shows bank + last 4 digits; change form, number never shown back); Payment history links to it. Rate limit 5 changes/hour.
+- Finance: a courier-made change is flagged "Changed by the courier … confirm it with them before paying" with a **Checked with them** button (re-saves as Finance, clears the flag); the payment confirm dialog warns while unchecked.
+- Tests: db `99zzzzg` (47), e2e courier (74), partner (46).
+
 ## Couriers see their payment history (requested 2026-12-14)
 - Migration `20261218000107_courier_payment_history.sql`: `courier_payouts_history()` (deliveries.own): each payment with date, amount, period, reference, note, bank used (last 4 digits) and every delivery / bonus / deduction it settled; plus the bank account on file (last 4 digits).
 - Courier app: new page `/courier/payments`, linked from Earnings ("Full payment history"). Shared component `src/components/payments/payment-history.tsx` (also used by `/business/payments`).
