@@ -9,7 +9,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Migration `20261223000112_shop_telegram_no_groups.sql`: each group link (chat_id < 0) gets outbox event `shop_telegram_group_removed` (last message, then the bot leaves the group) + audit `shop_telegram_unlinked` (reason); group links and codes deleted; constraint `shop_telegram_private_chat` (chat_id > 0); `merchant_telegram_code` / `telegram_link_shop` revoked from everyone; `telegram_group` + the new event → 'shops'.
 - App: `shops.ts` handles the event (message + `leaveChat`; another bot's group is skipped); order / test messages never go to a group id. Text `shopGroupRemovedText`.
 - Tests: db 99zzzzh rewritten to connect by username (+ no codes, no group links, group event routing); unit +1; e2e shop-telegram 17/17; `npm run check`, `npm run test:db` pass.
-- ✅ 0112 applied in production (owner confirmed the check 2026-12-14). Shop orders never go to groups (owner's decision). ⏳ Owner: BotFather → Allow Groups off.
+- ✅ 0112 applied in production (owner confirmed the check 2026-12-14). Shop orders never go to groups (owner's decision). ✅ BotFather: Allow Groups turned off (owner, 2026-12-14).
 
 ## Shop bot kept private (requested 2026-12-14)
 - Webhook: private chats only; replies only to a username a shop chose (linked / "already"); silent to strangers, people without a username and groups. Group connect removed from the webhook, the Business app and `telegram-actions.ts` (`merchant_telegram_code` / `telegram_link_shop` stay in the DB, unused). Business app never shows the bot's @name: the waiting note has an "Open the Abiye shop bot" button only. Admin → Notifications still shows the bot name (admins only). No migration.
