@@ -271,6 +271,13 @@ async function tryLogin(page, base, email, password) {
     await fc.locator("button:has-text('Confirm payment made')").click();
     await toast(o, `Payment of ${Number(fee)} ETB`);
     check(sql(`select bank_snapshot->>'bank_name' from courier_payouts where courier_id = '${courierId}'`) === "Awash Bank", "Finance: payment recorded with the bank account used");
+    await c.goto(`${U("courier")}/courier/earnings`);
+    await c.click("[data-testid=payment-history-link]");
+    await c.locator("[data-testid=payment-history]").waitFor();
+    const ch = `${await c.locator("[data-testid=bank-on-file]").innerText()} ${await c.locator("[data-testid=payment-history]").innerText()}`;
+    check(ch.includes("CASH-001") && ch.includes("For earnings up to") && ch.includes("ending 1234") && !ch.includes("0130 555"), "courier app: payment history with period, reference and bank (last 4 digits)");
+    await c.click("[data-testid=payment-history] summary");
+    check((await c.locator("[data-testid=payment-history]").innerText()).includes(order.order_number), "courier app: which deliveries the payment covered");
     await o.goto(`${U("ops")}/admin/couriers/${courierId}`);
     check(sql(`select count(*) || ':' || sum(amount_etb) from courier_payouts where courier_id = '${courierId}'`) === `1:${fee}`, "payment recorded");
 

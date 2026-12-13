@@ -2081,6 +2081,9 @@ isOneToOne: false
 "courier_me":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"courier_payouts_history":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "courier_pick_up":
 { Args: { "p_order_id": string }; Returns: undefined
                            },

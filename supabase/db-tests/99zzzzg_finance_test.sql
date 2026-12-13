@@ -141,5 +141,16 @@ select pg_temp.ok((select r -> 'payments' -> 0 -> 'bank' ->> 'account_ending' = 
 select pg_temp.login(:outsider);
 select pg_temp.throws($$select public.merchant_payouts()$$, 'forbidden', 'agents cannot see the payment history');
 reset role;
+-- 0107 Courier app: payment history
+select pg_temp.login(:staff2);
+create temp table t_ch as select public.courier_payouts_history() as r;
+reset role;
+select pg_temp.ok((select jsonb_array_length(r -> 'payments') = 1 and (r -> 'payments' -> 0 ->> 'amount_etb')::numeric = 30
+                          and r -> 'payments' -> 0 ->> 'reference' = 'AW-77' and jsonb_array_length(r -> 'payments' -> 0 -> 'lines') = 2
+                          and r -> 'payments' -> 0 -> 'bank' ->> 'account_ending' = '1234' and r -> 'bank_on_file' ->> 'bank_name' = 'Awash Bank'
+                          and position('0130' in r::text) = 0 from t_ch), 'courier: payment, what it settled, bank by last 4 digits only');
+select pg_temp.login(:staff);
+select pg_temp.throws($$select public.courier_payouts_history()$$, 'forbidden', 'only couriers have a courier payment history');
+reset role;
 select pg_temp.ok(not exists (select 1 from pg_proc where proname in ('admin_pay_partner', 'admin_pay_courier')), 'old pay-everything buttons removed');
 rollback;

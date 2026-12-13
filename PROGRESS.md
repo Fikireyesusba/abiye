@@ -5,6 +5,11 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Couriers see their payment history (requested 2026-12-14)
+- Migration `20261218000107_courier_payment_history.sql`: `courier_payouts_history()` (deliveries.own): each payment with date, amount, period, reference, note, bank used (last 4 digits) and every delivery / bonus / deduction it settled; plus the bank account on file (last 4 digits).
+- Courier app: new page `/courier/payments`, linked from Earnings ("Full payment history"). Shared component `src/components/payments/payment-history.tsx` (also used by `/business/payments`).
+- Tests: db `99zzzzg` (39), e2e courier (71), partner (46).
+
 ## Shop owners see their payment history (requested 2026-12-14)
 - Migration `20261217000106_merchant_payment_history.sql`: `merchant_payouts()` (shop owner only, via `private.shop_owner_required()`): each payment with date, amount, period, reference, note, bank used (last 4 digits) and every order / refund take-back / deduction it settled; plus the bank account on file (last 4 digits).
 - Business app: new page `/business/payments` ("Payment history"), linked from My shop and Earnings (owner only); agents get "Only the shop owner can see the payment history".
