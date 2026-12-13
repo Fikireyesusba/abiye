@@ -5,6 +5,11 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Shop bot kept private (requested 2026-12-14)
+- Webhook: private chats only; replies only to a username a shop chose (linked / "already"); silent to strangers, people without a username and groups. Group connect removed from the webhook, the Business app and `telegram-actions.ts` (`merchant_telegram_code` / `telegram_link_shop` stay in the DB, unused). Business app never shows the bot's @name: the waiting note has an "Open the Abiye shop bot" button only. Admin → Notifications still shows the bot name (admins only). No migration.
+- Owner (BotFather): Bot Settings → Allow Groups → off; optional: clear description / about text / picture.
+- Tests: e2e shop-telegram 17/17; `npm run check`, `npm run test:db` pass.
+
 ## Shop bot not answering: webhook fix + Admin status (reported 2026-12-14)
 - Cause: the shop bot's webhook was only set when an owner saved a username / made a group link, and was set to APP_URL as is — Telegram does not follow redirects (bare domain → www), so updates were lost.
 - `src/lib/telegram/shops.ts`: webhook address resolved by following redirects; `ensureShopsWebhook` also runs on every shop dispatch (cron / after events) and on the Business My shop page; `shopsBotStatus()` (getMe + getWebhookInfo). Admin → Notifications → Telegram: **Shop bot** panel (bot @name, own token or orders-bot fallback, connected address, Telegram's last error) + "Connect the bot to this site again" (`reconnectShopsBot`, settings.manage, rate limited). No migration.

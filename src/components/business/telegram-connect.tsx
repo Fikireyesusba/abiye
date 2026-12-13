@@ -1,24 +1,15 @@
 "use client";
-import { useState, useTransition } from "react";
-import { Loader2, Send } from "lucide-react";
-import { toast } from "sonner";
+import { Send } from "lucide-react";
 import { ActionForm } from "@/components/admin/action-form";
 import { Button } from "@/components/ui/button";
-import { createTelegramLink, disconnectTelegram, saveTelegramUsername, sendTelegramTest } from "@/lib/business/telegram-actions";
+import { disconnectTelegram, saveTelegramUsername, sendTelegramTest } from "@/lib/business/telegram-actions";
 
 export type TelegramStatus = { linked: boolean; chat_title: string | null; linked_at: string | null; username?: string | null; waiting?: boolean };
 
 const fieldClass = "h-9 w-full rounded-md border bg-background px-3 text-sm";
 
-/** My shop → Telegram: status for everyone; the owner chooses the Telegram username (or a group), tests, disconnects. */
+/** My shop → Telegram: status for everyone; the owner chooses the Telegram username, tests, disconnects. The bot's @name is never shown. */
 export function TelegramConnect({ status, owner, bot }: { status: TelegramStatus; owner: boolean; bot: string | null }) {
-  const [links, setLinks] = useState<{ group: string } | null>(null);
-  const [pending, start] = useTransition();
-  const make = () => start(async () => {
-    const r = await createTelegramLink();
-    if (r.ok) setLinks({ group: r.group });
-    else toast.error(r.error);
-  });
   return (
     <section className="space-y-3 rounded-xl border bg-card p-4 text-sm" data-testid="shop-telegram">
       <div className="flex items-center gap-2">
@@ -30,9 +21,11 @@ export function TelegramConnect({ status, owner, bot }: { status: TelegramStatus
       </div>
       <p className="text-xs text-muted-foreground">Get a Telegram message for every paid order with your products: the products, prices, Abiye fee and what you receive.</p>
       {status.waiting && (
-        <p className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs" data-testid="telegram-waiting-help">
-          <b>@{status.username}</b> must open {bot ? <a href={`https://t.me/${bot}`} target="_blank" rel="noopener noreferrer" className="font-medium text-primary underline">@{bot}</a> : "the Abiye shop bot"} in Telegram and tap <b>Start</b> once. Orders go to them from then on.
-        </p>
+        <div className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs" data-testid="telegram-waiting-help">
+          <b>@{status.username}</b> must open the Abiye shop bot in Telegram and tap <b>Start</b> once. Orders go to them from then on.
+          {bot && <a href={`https://t.me/${bot}`} target="_blank" rel="noopener noreferrer" className="mt-2 flex w-fit" data-testid="telegram-open-bot"><Button type="button" size="sm">Open the Abiye shop bot</Button></a>}
+          <span className="mt-2 block text-muted-foreground">Share this button only with that person. The bot answers nobody else.</span>
+        </div>
       )}
       {owner ? (
         <div className="space-y-3">
@@ -44,17 +37,6 @@ export function TelegramConnect({ status, owner, bot }: { status: TelegramStatus
             </label>
             <p className="text-xs text-muted-foreground">The person who should get the orders, e.g. you or your shop manager. They need a Telegram username (Telegram → Settings → Username).</p>
           </ActionForm>
-          {links ? (
-            <div className="space-y-2 rounded-lg border bg-muted/30 p-3" data-testid="telegram-links">
-              <p className="text-xs">Open this on your phone within 30 minutes and choose the group:</p>
-              <a href={links.group} target="_blank" rel="noopener noreferrer" className="inline-flex"><Button type="button" size="sm" variant="outline">Choose the Telegram group</Button></a>
-              <p className="text-xs text-muted-foreground">Then reload this page. The group replaces the username.</p>
-            </div>
-          ) : (
-            <button type="button" onClick={make} disabled={pending} className="inline-flex items-center gap-1 text-xs font-medium text-primary underline disabled:opacity-60" data-testid="telegram-connect">
-              {pending && <Loader2 className="size-3 animate-spin" />} Or send orders to a Telegram group instead
-            </button>
-          )}
           {(status.linked || status.waiting) && (
             <div className="flex flex-wrap gap-2">
               {status.linked && <ActionForm action={sendTelegramTest} submitLabel="Send a test message" size="sm" variant="outline" locked={false} />}
