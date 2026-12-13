@@ -10,7 +10,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Telegram rule: a bot cannot write to a username that has never opened it — so the chosen person opens the shop bot and taps Start once.
 - App: webhook handles private chats (link by username; tells others to ask the owner / set a username), group `/start <code>` unchanged. Business app My shop → Telegram: username field ("Send orders to this username"), waiting note with the bot link, "Or send orders to a Telegram group instead", test, disconnect.
 - Tests: db 99zzzzh (+13), unit shop-telegram (+1), e2e shop-telegram 16/16, partner 49/49; `npm run check`, `npm run test:db` pass.
-- ⏳ Owner: run 0110 (if not yet) then 0111 in the Supabase SQL Editor; confirm the check.
+- ✅ 0110 + 0111 applied in production (owner confirmed the check 2026-12-14). ⏳ Optional: TELEGRAM_SHOPS_BOT_TOKEN in Vercel for a separate shop bot.
 
 ## Shops get paid orders on Telegram + prices in the Business app (requested 2026-12-14)
 - Migration `20261221000110_shop_telegram.sql`: `private.shop_telegram` (one chat per shop, bot id) and `private.shop_telegram_codes` (one-time connect codes, sha256, 30 min). Owner: `merchant_telegram_code`, `merchant_telegram_test`, `merchant_telegram_unlink`; all shop staff: `merchant_telegram_status`. Service role only: `telegram_link_shop` (webhook), `shop_order_message(part)`, `shop_telegram_chat(shop)`. Trigger on `order_shop_parts` waiting→preparing (payment approved) queues `shop_order_paid` (once per part, only for connected shops). `private.telegram_group`: shop events → 'shops'. `merchant_parts` items + unit price / line total.
