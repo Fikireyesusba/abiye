@@ -66,6 +66,14 @@ function spec(row: EmailRow, ctx: EmailContext): Spec | null {
     : "";
   const pin = typeof p.delivery_code === "string" && /^\d{4}$/.test(p.delivery_code) ? p.delivery_code : null;
   const pickup = p.fulfillment === "pickup";
+  // Marketplace (payment approved): which partner shop sells which item.
+  const sellers = Array.isArray(p.sellers)
+    ? (p.sellers as { shop?: unknown; items?: { name_en?: unknown; quantity?: unknown }[] }[]).filter((s) => typeof s.shop === "string")
+    : [];
+  const sellerDetails: [string, string][] = sellers.map((s) => [
+    "Sold by / ሻጭ",
+    `<strong>${esc(s.shop)}</strong> — ${esc((s.items ?? []).map((i) => `${Number(i.quantity)}× ${String(i.name_en ?? "")}`).join(", "))}`,
+  ]);
 
   switch (row.event_type) {
     case "customer_order_placed": {
@@ -95,9 +103,12 @@ function spec(row: EmailRow, ctx: EmailContext): Spec | null {
         subject: `Payment received — order ${n} confirmed / ክፍያ ተረጋግጧል`,
         en: { title: `Your payment is verified. Order ${n} is confirmed.`, lines: [
           pickup && !partner ? "We are preparing your order. We will email you when it is ready for pickup." : partner ? `We are preparing your order for ${esc(partner.name)}. We will email you when it is there.` : "We are preparing your order for delivery. We will email you when it is on its way.",
-          ...(pin ? [`Your ${partner ? "pickup" : "delivery"} PIN: <strong style="font-size:20px;letter-spacing:4px">${pin}</strong> — give it ${partner ? "to the shop" : "to the courier"} only when you receive your order. It is also on your order page.`] : []) ] },
+          ...(pin ? [`Your ${partner ? "pickup" : "delivery"} PIN: <strong style="font-size:20px;letter-spacing:4px">${pin}</strong> — give it ${partner ? "to the shop" : "to the courier"} only when you receive your order. It is also on your order page.`] : []),
+          ...(sellers.length ? ["Some items are sold by our partner shops (below). Our courier collects them and brings everything together."] : []) ] },
         am: { title: `ክፍያዎ ተረጋግጧል። ትዕዛዝ ${n} ጸድቋል።`, lines: [
-          pickup ? "ትዕዛዝዎን እያዘጋጀን ነው። ለመውሰድ ሲዘጋጅ በኢሜይል እናሳውቅዎታለን።" : "ትዕዛዝዎን ለማድረስ እያዘጋጀን ነው። ሲላክ በኢሜይል እናሳውቅዎታለን።" ] },
+          pickup ? "ትዕዛዝዎን እያዘጋጀን ነው። ለመውሰድ ሲዘጋጅ በኢሜይል እናሳውቅዎታለን።" : "ትዕዛዝዎን ለማድረስ እያዘጋጀን ነው። ሲላክ በኢሜይል እናሳውቅዎታለን።",
+          ...(sellers.length ? ["አንዳንድ እቃዎች በአጋር ሱቆቻችን ይሸጣሉ (ከታች)። መልእክተኛችን ሰብስቦ ሁሉንም በአንድ ያደርሳል።"] : []) ] },
+        ...(sellerDetails.length ? { details: sellerDetails } : {}),
         button: viewOrder,
       };
     case "customer_order_refunded": {

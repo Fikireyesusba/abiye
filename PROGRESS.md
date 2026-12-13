@@ -5,6 +5,11 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Customers see the selling shop once payment is approved (requested 2026-12-14)
+
+- Order page (`/order-success/<id>`): after the payment is approved, each marketplace item shows "Sold by <shop>" (links to the shop page); nothing before. The "payment received / order confirmed" email lists "Sold by / ሻጭ — <shop> — 2× item" per shop and says our courier collects and delivers everything together (`dispatchCustomerEmails` reads the shops when sending). No database change.
+- Tests: unit email template, e2e `test:smoke:marketplace` (42).
+
 ## Marketplace: refunds taken back from the shop; shop products out of Abiye's stock alerts (requested 2026-12-14)
 
 - Migration **0103** `20261214000103_marketplace_refunds_stock.sql` (needs 0102): `order_shop_parts.refunded_etb`; `admin_refund_order` gets optional `p_shop_part` + `p_shop_amount` (old 6-argument version dropped): only for a shop that handed its items over, not more than the refund nor than the shop's share left; records a negative `partner_earnings` adjustment ("Refund on <order>: <reason>") settled with the next payout, audit includes the shop. `admin_order_parts` / `merchant_parts` + refunded_etb. Low / out of stock in `admin_dashboard_stats`, `admin_analytics` (inventory block), `metrics_snapshot` (Grafana counts + sold_out / low_stock lists) and `private.alert_details` count Abiye's own products only.
@@ -26,7 +31,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
   - Paid → parts "preparing" with a code; cancelled → parts cancelled; completed → `partner_earnings` kind `sale` = payout (paid with the shop's other earnings). `partner_earnings` now allows several rows per order (unique per order + shop + kind).
   - Functions: `merchant_parts`, `merchant_part_ready` (notifies the courier; a shop-only order becomes ready when every shop has packed — no office staff assigned), `merchant_part_handover` (shop types the code from the courier's app; 5 tries), `courier_shop_stops`, `admin_order_parts`, `admin_set_marketplace_options`, `marketplace_public` (anon: selling + extra stop %). `courier_pick_up` refuses until every shop part is collected (`shop_items_not_collected`). Low-stock alerts / count skip shop products.
 - App: Business app home → **Sold on Abiye — to prepare** (items, payout after fee, courier name/phone, Packed button, courier's code; no customer details); shops that aren't pickup points only see this; nav badge counts it; Earnings marks sales and shows "Sales this month". Courier app: "Collect first from these shops" with address, map, phone, status and the code once packed. Admin order page → Items tab → **Marketplace shops** panel. Partner shops → Marketplace tab: selling switch + extra stop %. Checkout: office pickup hidden when the cart has shop items (note shown), delivery price includes extra places ("Collected from N places").
-- Not yet: customer emails don't name the shop. (Refund take-back and stock alerts: fixed in 0103.)
+- Refund take-back and stock alerts: fixed in 0103; shop names for customers: see "Customers see the selling shop".
 - Tests: db `99zzzzd_marketplace_orders_test.sql` (31), unit cart stops, e2e `test:smoke:marketplace` (30).
 
 ## Marketplace phase 1: shops sell their own products, staff approve (requested 2026-12-12)

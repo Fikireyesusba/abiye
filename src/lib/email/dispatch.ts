@@ -90,6 +90,18 @@ export async function dispatchCustomerEmails(limit = 20): Promise<EmailSummary> 
         : row.event_type === "customer_order_out_for_delivery" ? !o?.partner_snapshot : !!o?.partner_snapshot;
       if (o?.delivery_code && pinNow) payload.delivery_code = o.delivery_code;
     }
+    // Payment approved: which shop sells which item (marketplace).
+    if (row.event_type === "customer_order_confirmed" && typeof payload.order_id === "string") {
+      const { data: items } = await db.from("order_items").select("name_en, name_am, quantity, product:products ( shop:partner_shops ( name ) )").eq("order_id", payload.order_id);
+      const sellers: { shop: string; items: { name_en: string; name_am: string; quantity: number }[] }[] = [];
+      for (const i of items ?? []) {
+        const shop = (i.product as { shop: { name: string } | null } | null)?.shop?.name;
+        if (!shop) continue;
+        const s = sellers.find((x) => x.shop === shop) ?? sellers[sellers.push({ shop, items: [] }) - 1];
+        s.items.push({ name_en: i.name_en, name_am: i.name_am, quantity: i.quantity });
+      }
+      if (sellers.length > 0) payload.sellers = sellers;
+    }
     const built = buildCustomerEmail({ event_type: row.event_type, payload }, ctx);
     const { data: user } = row.recipient_user_id ? await db.auth.admin.getUserById(row.recipient_user_id) : { data: null };
     const to = user?.user?.email;

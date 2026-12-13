@@ -79,4 +79,13 @@ describe("personal discount email", () => {
     expect(pct.html).toContain("10% off");
     expect(pct.text).not.toContain("orders from");
   });
+  it("payment approved: names the partner shop of each item (escaped)", () => {
+    const e = buildCustomerEmail({ event_type: "customer_order_confirmed", payload: { ...order, fulfillment: "delivery",
+      sellers: [{ shop: "Bole <Gadgets>", items: [{ name_en: "Leather case", name_am: "መያዣ", quantity: 2 }] }] } }, ctx)!;
+    expect(e.html).toContain("<strong>Bole &lt;Gadgets&gt;</strong> — 2× Leather case");
+    expect(e.html).toContain("2× Leather case");
+    expect(e.text).toContain("partner shops");
+    const plain = buildCustomerEmail({ event_type: "customer_order_confirmed", payload: { ...order, fulfillment: "delivery" } }, ctx)!;
+    expect(plain.html).not.toContain("Sold by");
+  });
 });

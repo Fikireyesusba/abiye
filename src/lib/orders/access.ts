@@ -74,7 +74,9 @@ export interface CustomerOrder {
   refunded_etb: number;
   refunds: { amount_etb: number; method: string; created_at: string }[];
   partner_snapshot: { name: string; city: string; city_am?: string; address_line: string; landmark?: string; phone: string; opening_hours?: string; map_url?: string } | null;
-  items: { id: string; name_en: string; name_am: string; quantity: number; unit_price_etb: number; line_total_etb: number; product: { slug: string } | null }[];
+  items: { id: string; name_en: string; name_am: string; quantity: number; unit_price_etb: number; line_total_etb: number;
+    /** Marketplace: the shop that sold it (shown to the customer once the payment is approved). */
+    product: { slug: string; shop: { name: string; slug: string } | null } | null }[];
   submissions: { status: string; review_note: string | null; submitted_at: string; transaction_reference: string | null }[];
   history: { to_status: string; created_at: string }[];
 }
@@ -83,7 +85,7 @@ const ORDER_FIELDS = `id, order_number, status, payment_status, customer_name, c
        delivery_instructions, subtotal_etb, delivery_fee_etb, discount_etb, total_etb, payment_method, bank_snapshot, payment_due_at, created_at,
        delivery_code, courier_id, partner_snapshot, ready_at, refunded_etb,
        refunds:order_refunds ( amount_etb, method, created_at ),
-       items:order_items ( id, name_en, name_am, quantity, unit_price_etb, line_total_etb, product:products ( slug ) ),
+       items:order_items ( id, name_en, name_am, quantity, unit_price_etb, line_total_etb, product:products ( slug, shop:partner_shops ( name, slug ) ) ),
        submissions:payment_submissions ( status, review_note, submitted_at, transaction_reference ),
        history:order_status_history ( to_status, created_at )`;
 
@@ -118,7 +120,7 @@ export async function getOrderForCustomer(orderId: string, accessToken: string):
     .select(
       `id, order_number, status, payment_status, customer_name, customer_phone, fulfillment_method, city, address_line,
        delivery_instructions, subtotal_etb, delivery_fee_etb, discount_etb, total_etb, payment_method, bank_snapshot, payment_due_at, created_at,
-       items:order_items ( id, name_en, name_am, quantity, unit_price_etb, line_total_etb, product:products ( slug ) ),
+       items:order_items ( id, name_en, name_am, quantity, unit_price_etb, line_total_etb, product:products ( slug, shop:partner_shops ( name, slug ) ) ),
        submissions:payment_submissions ( status, review_note, submitted_at, transaction_reference ),
        history:order_status_history ( to_status, created_at )`,
     )

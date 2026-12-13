@@ -9,7 +9,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { adminLogin } = require("./_admin.cjs");
-const { ensureCustomer } = require("./_customer.cjs");
+const { ensureCustomer, loginCustomer } = require("./_customer.cjs");
 
 const B = process.env.BASE_URL ?? "http://localhost:3100";
 const DB = "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
@@ -167,6 +167,10 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     await s.goto(`${B}/business/earnings`);
     check((await s.locator("[data-testid=business-earnings-list]").innerText()).includes("308 ETB"), "completed: the sale is in the shop's earnings");
     sql(`update profiles set is_active = false where id = '${courier}'`);
+    const buyer = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+    await loginCustomer(buyer, B, `buyer-${RUN}@example.com`, "BuyerE2E2026x", `/order-success/${oid}`);
+    await buyer.goto(`${B}/order-success/${oid}`);
+    check((await buyer.locator("[data-testid=item-seller]").first().innerText()).includes(shopName), 'customer order page (paid): "Sold by" the shop');
 
     // ---- refund after completion, taken back from the shop
     await o.goto(`${B}/admin/orders/${oid}`);

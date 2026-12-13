@@ -225,6 +225,11 @@ export default async function OrderSuccessPage({ params, searchParams }: PagePro
                 <li key={i.id} className="flex justify-between gap-3">
                   <span>
                     {localized(i, "name", locale)} <span className="text-muted-foreground">× {i.quantity}</span>
+                    {order.payment_status === "verified" && i.product?.shop && (
+                      <span className="block text-xs text-muted-foreground" data-testid="item-seller">
+                        <Link href={`/sellers/${i.product.shop.slug}`} className="hover:underline">{t("seller.soldBy", { shop: i.product.shop.name })}</Link>
+                      </span>
+                    )}
                     {reviewsOn && order.status === "completed" && i.product?.slug && (
                       <Link href={`/products/${i.product.slug}#reviews`} className="block text-xs text-primary hover:underline">{t("reviews.write")}</Link>
                     )}
