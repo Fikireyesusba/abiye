@@ -100,23 +100,31 @@ export async function refundOrder(_prev: ActionResult | null, fd: FormData): Pro
     reason_kind: z.enum(["wrong_item", "damaged", "missing_item", "not_delivered", "late", "cancelled", "other"], { message: "Choose the reason." }),
     reason: z.string().trim().min(3, "Describe what happened (at least 3 characters).").max(500),
     reference: z.string().trim().max(80).default(""),
+    shopPart: z.union([z.literal(""), guid]).default(""),
+    shopAmount: z.union([z.literal(""), z.coerce.number().positive("Amount from the shop: more than 0.").max(100_000_000)]).default(""),
   }).safeParse(formObject(fd));
   if (!v.success) return fail(v.error.issues[0]?.message ?? "Check the refund.");
   const d = v.data;
+  if (d.shopPart && d.shopAmount === "") return fail("Enter how much to take back from the shop.");
+  if (!d.shopPart && d.shopAmount !== "") return fail("Choose the shop to take the money back from.");
   const { data, error } = await (await createSupabaseServerClient()).rpc("admin_refund_order", {
     p_order_id: d.orderId, p_amount: Math.round(d.amount * 100) / 100, p_method: d.method, p_reason_kind: d.reason_kind, p_reason: d.reason,
     p_reference: d.reference || undefined,
+    p_shop_part: d.shopPart || undefined,
+    p_shop_amount: d.shopAmount === "" ? undefined : Math.round(Number(d.shopAmount) * 100) / 100,
   });
   if (error) {
     if (error.message === "invalid_amount") return fail("The amount must be more than 0 and not more than what is left to refund.");
     if (error.message === "wallet_limit") return fail("The customer's balance would go over the maximum — refund by bank or cash instead.");
+    if (error.message === "invalid_request" && error.details === "shop amount") return fail("From the shop: not more than the refund or than what is left of the shop's share.");
+    if (error.message === "invalid_request" && error.details === "shop part") return fail("That shop has not handed its items over yet — the shop's share can't be taken back.");
     if (error.message === "invalid_request") return fail("This order cannot be refunded (not paid, or no customer account for a balance refund).");
     return dbError(error);
   }
   dispatchSoon();
   revalidatePath(`/admin/orders/${d.orderId}`);
-  const r = data as { fully_refunded: boolean; refunded_total_etb: number };
-  return ok(`Refund recorded${d.method === "wallet" ? " and added to the customer's balance" : ""} — the customer is emailed.${r.fully_refunded ? " The order is now fully refunded." : ""}`);
+  const r = data as { fully_refunded: boolean; refunded_total_etb: number; shop_deduction_etb?: number | null };
+  return ok(`Refund recorded${d.method === "wallet" ? " and added to the customer's balance" : ""} — the customer is emailed.${r.fully_refunded ? " The order is now fully refunded." : ""}${r.shop_deduction_etb ? ` ${r.shop_deduction_etb} ETB will be deducted from the shop's payout.` : ""}`);
 }
 
 /** Bonus (+) or deduction (−) for a courier or a partner shop, settled with their next payout (Super Admin). */

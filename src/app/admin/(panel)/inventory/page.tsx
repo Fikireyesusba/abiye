@@ -20,7 +20,7 @@ export default async function InventoryPage({ searchParams }: PageProps<"/admin/
   const filter = requested === "low" || requested === "movements" ? requested : "all";
   const supabase = await createSupabaseServerClient();
   const [{ data: products }, { data: moves }, { data: waitingRows }] = await Promise.all([
-    supabase.from("products").select("id, name_en, sku, stock_quantity, low_stock_threshold, status").eq("track_inventory", true).neq("status", "archived").order("stock_quantity"),
+    supabase.from("products").select("id, name_en, sku, stock_quantity, low_stock_threshold, status").eq("track_inventory", true).neq("status", "archived").is("shop_id", null).order("stock_quantity"), // shops manage their own stock
     supabase.from("inventory_movements").select("id, change, quantity_after, reason, note, created_at, order_id, product:products(name_en, sku)").order("created_at", { ascending: false }).limit(40),
     // Customers waiting for "back in stock" emails (open requests).
     supabase.from("stock_alerts").select("product_id").is("notified_at", null).limit(5000),

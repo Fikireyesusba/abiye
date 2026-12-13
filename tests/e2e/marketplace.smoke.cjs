@@ -168,6 +168,25 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     check((await s.locator("[data-testid=business-earnings-list]").innerText()).includes("308 ETB"), "completed: the sale is in the shop's earnings");
     sql(`update profiles set is_active = false where id = '${courier}'`);
 
+    // ---- refund after completion, taken back from the shop
+    await o.goto(`${B}/admin/orders/${oid}`);
+    await o.locator("[data-testid=refund-panel] summary").click();
+    const rf = o.locator("[data-testid=refund-panel] form");
+    await rf.locator("input[name=amount]").fill("100");
+    await rf.locator("select[name=reason_kind]").selectOption("damaged");
+    await rf.locator("input[name=reason]").fill(`Scratched case ${RUN}`);
+    await rf.locator("select[name=method]").selectOption("cash");
+    await rf.locator("select[name=shopPart]").selectOption({ index: 1 });
+    await rf.locator("input[name=shopAmount]").fill("100");
+    await rf.locator("button:has-text('Record refund')").click();
+    await toast(o, "deducted from the shop's payout");
+    check(sql(`select amount_etb from partner_earnings where shop_id = '${shop}' and kind = 'adjustment'`) === "-100.00", "refund: 100 taken back from the shop's payout");
+    await s.goto(`${B}/business/earnings`);
+    check((await s.locator("[data-testid=business-earnings-list]").innerText()).includes(`Scratched case ${RUN}`), "shop sees the deduction and why");
+    sql(`update products set low_stock_threshold = 10 where id = '${pid}'`);
+    await o.goto(`${B}/admin/inventory?filter=low`);
+    check(!(await o.locator("body").innerText()).includes(`Leather case ${RUN}`), "Abiye's inventory / low stock: no shop products");
+
     // ---- phase 3: Super Admin makes the clerk the owner → owner adds an agent → agent works, can't manage the team → owner switches it off
     await o.goto(`${B}/admin/partners/${shop}`);
     await o.locator(`[data-testid=shop-team] li:has-text("Seller ${RUN}") button:has-text('Make owner')`).click();

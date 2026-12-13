@@ -48,7 +48,7 @@ export default async function OrderDetailPage({ params, searchParams }: PageProp
     supabase.rpc("admin_order_parts", { p_order: id }),
   ]);
   type Part = { id: string; shop: string; shop_id: string; phone: string | null; status: string; subtotal_etb: number; commission_pct: number;
-    commission_etb: number; payout_etb: number; ready_at: string | null; collected_at: string | null; locked: boolean; items: { name: string; quantity: number }[] | null };
+    commission_etb: number; payout_etb: number; refunded_etb?: number; ready_at: string | null; collected_at: string | null; locked: boolean; items: { name: string; quantity: number }[] | null };
   const parts = (partsData ?? []) as unknown as Part[];
   const PART_LABEL: Record<string, string> = { waiting: "Waiting for payment", preparing: "Shop is packing", ready: "Packed — courier to collect", collected: "Collected by courier", cancelled: "Cancelled" };
   const couriers = (courierRows ?? []).filter((c) => c.is_active).map((c) => ({
@@ -158,6 +158,7 @@ export default async function OrderDetailPage({ params, searchParams }: PageProp
                   </div>
                   <p className="text-xs text-muted-foreground">{(p.items ?? []).map((i) => `${i.quantity}× ${i.name}`).join(", ")}</p>
                   <p className="text-xs">Sales {etb(p.subtotal_etb)} · Abiye fee {Number(p.commission_pct)}% = {etb(p.commission_etb)} · shop gets <span className="font-semibold">{etb(p.payout_etb)}</span></p>
+                  {Number(p.refunded_etb ?? 0) > 0 && <p className="text-xs text-destructive">Taken back for refunds: {etb(Number(p.refunded_etb))} (deducted from the shop&apos;s payout)</p>}
                   {p.locked && <p className="text-xs text-destructive">Hand-over locked after 5 wrong codes.</p>}
                 </li>
               ))}
@@ -198,7 +199,9 @@ export default async function OrderDetailPage({ params, searchParams }: PageProp
 
           {can("refunds.manage") && ctx.role === "super_admin" && order.payment_status === "verified" && (
             <RefundPanel orderId={order.id} total={Number(order.total_etb)} refunded={Number(order.refunded_etb)} hasAccount={!!order.user_id}
-              refunds={[...(order.refunds ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at))} />
+              refunds={[...(order.refunds ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at))}
+              shopParts={parts.filter((p) => p.status === "collected" && Number(p.payout_etb) - Number(p.refunded_etb ?? 0) > 0)
+                .map((p) => ({ id: p.id, shop: p.shop, available: Math.round((Number(p.payout_etb) - Number(p.refunded_etb ?? 0)) * 100) / 100 }))} />
           )}
 
           <Panel title="Customer">

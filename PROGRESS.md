@@ -5,6 +5,12 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Marketplace: refunds taken back from the shop; shop products out of Abiye's stock alerts (requested 2026-12-14)
+
+- Migration **0103** `20261214000103_marketplace_refunds_stock.sql` (needs 0102): `order_shop_parts.refunded_etb`; `admin_refund_order` gets optional `p_shop_part` + `p_shop_amount` (old 6-argument version dropped): only for a shop that handed its items over, not more than the refund nor than the shop's share left; records a negative `partner_earnings` adjustment ("Refund on <order>: <reason>") settled with the next payout, audit includes the shop. `admin_order_parts` / `merchant_parts` + refunded_etb. Low / out of stock in `admin_dashboard_stats`, `admin_analytics` (inventory block), `metrics_snapshot` (Grafana counts + sold_out / low_stock lists) and `private.alert_details` count Abiye's own products only.
+- App: order page → Refunds → "Take it back from the shop that sold it?" (shop + amount); Marketplace shops panel shows what was taken back; Business app shows "−X refund" on the sale and the deduction with its reason in Earnings. Admin → Inventory lists Abiye's own products only.
+- Tests: db `99zzzzf_marketplace_refunds_test.sql` (12), e2e `test:smoke:marketplace` (41).
+
 ## Marketplace phase 3: shop owner adds agents; "Sold by" and shop pages (requested 2026-12-13)
 
 - Migration **0102** `20261214000102_marketplace_team_shops.sql` (needs 0101): `partner_staff.is_owner`; `partner_shops.slug` (from the name + 4 characters of the id, set on insert); `private.shop_agent_invites`. Functions: `merchant_team`, `merchant_prepare_agent` (owner, max 10 active people, email must be free) → app creates the sign-in account with the secret key → `merchant_add_agent(invite, user)` (only that new account with that email, created after the note; no take-over of existing accounts), `merchant_set_agent_active` (not self / owner / other shops; ends sessions), `admin_set_partner_owner`, `admin_partner_staff` + is_owner, `public_shop(slug)` / `public_shops(ids)` (anon: name, slug, city only, only while the shop sells and selling is on), `partner_me` + slug / is_owner.
@@ -20,7 +26,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
   - Paid → parts "preparing" with a code; cancelled → parts cancelled; completed → `partner_earnings` kind `sale` = payout (paid with the shop's other earnings). `partner_earnings` now allows several rows per order (unique per order + shop + kind).
   - Functions: `merchant_parts`, `merchant_part_ready` (notifies the courier; a shop-only order becomes ready when every shop has packed — no office staff assigned), `merchant_part_handover` (shop types the code from the courier's app; 5 tries), `courier_shop_stops`, `admin_order_parts`, `admin_set_marketplace_options`, `marketplace_public` (anon: selling + extra stop %). `courier_pick_up` refuses until every shop part is collected (`shop_items_not_collected`). Low-stock alerts / count skip shop products.
 - App: Business app home → **Sold on Abiye — to prepare** (items, payout after fee, courier name/phone, Packed button, courier's code; no customer details); shops that aren't pickup points only see this; nav badge counts it; Earnings marks sales and shows "Sales this month". Courier app: "Collect first from these shops" with address, map, phone, status and the code once packed. Admin order page → Items tab → **Marketplace shops** panel. Partner shops → Marketplace tab: selling switch + extra stop %. Checkout: office pickup hidden when the cart has shop items (note shown), delivery price includes extra places ("Collected from N places").
-- Not yet: a refund after completion does not reduce the shop's sale earning (adjust by hand with an earning adjustment); the low-stock list in alert details (0099) still lists shop products; customer emails don't name the shop.
+- Not yet: customer emails don't name the shop. (Refund take-back and stock alerts: fixed in 0103.)
 - Tests: db `99zzzzd_marketplace_orders_test.sql` (31), unit cart stops, e2e `test:smoke:marketplace` (30).
 
 ## Marketplace phase 1: shops sell their own products, staff approve (requested 2026-12-12)

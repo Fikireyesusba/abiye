@@ -579,14 +579,14 @@ isOneToOne: false
                   ]
                 },"order_shop_parts": {
                   Row: {
-                    "collected_at": string | null,"commission_etb": number,"commission_pct": number,"created_at": string,"handoff_code": string | null,"handoff_tries": number,"id": string,"order_id": string,"payout_etb": number,"ready_at": string | null,"shop_id": string,"status": string,"subtotal_etb": number,"updated_at": string
+                    "collected_at": string | null,"commission_etb": number,"commission_pct": number,"created_at": string,"handoff_code": string | null,"handoff_tries": number,"id": string,"order_id": string,"payout_etb": number,"ready_at": string | null,"refunded_etb": number,"shop_id": string,"status": string,"subtotal_etb": number,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "collected_at"?: string | null,"commission_etb": number,"commission_pct": number,"created_at"?: string,"handoff_code"?: string | null,"handoff_tries"?: number,"id"?: string,"order_id": string,"payout_etb": number,"ready_at"?: string | null,"shop_id": string,"status"?: string,"subtotal_etb": number,"updated_at"?: string
+                    "collected_at"?: string | null,"commission_etb": number,"commission_pct": number,"created_at"?: string,"handoff_code"?: string | null,"handoff_tries"?: number,"id"?: string,"order_id": string,"payout_etb": number,"ready_at"?: string | null,"refunded_etb"?: number,"shop_id": string,"status"?: string,"subtotal_etb": number,"updated_at"?: string
                   }
                   Update: {
-                    "collected_at"?: string | null,"commission_etb"?: number,"commission_pct"?: number,"created_at"?: string,"handoff_code"?: string | null,"handoff_tries"?: number,"id"?: string,"order_id"?: string,"payout_etb"?: number,"ready_at"?: string | null,"shop_id"?: string,"status"?: string,"subtotal_etb"?: number,"updated_at"?: string
+                    "collected_at"?: string | null,"commission_etb"?: number,"commission_pct"?: number,"created_at"?: string,"handoff_code"?: string | null,"handoff_tries"?: number,"id"?: string,"order_id"?: string,"payout_etb"?: number,"ready_at"?: string | null,"refunded_etb"?: number,"shop_id"?: string,"status"?: string,"subtotal_etb"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1685,7 +1685,7 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "admin_refund_order":
-{ Args: { "p_amount": number,"p_method": string,"p_order_id": string,"p_reason": string,"p_reason_kind": string,"p_reference"?: string }; Returns: Json
+{ Args: { "p_amount": number,"p_method": string,"p_order_id": string,"p_reason": string,"p_reason_kind": string,"p_reference"?: string,"p_shop_amount"?: number,"p_shop_part"?: string }; Returns: Json
                            },
 "admin_refunds":
 { Args: { "p_from": string,"p_to": string }; Returns: {

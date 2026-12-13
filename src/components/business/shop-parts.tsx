@@ -8,7 +8,7 @@ import { formatEthiopianPhone } from "@/lib/validation/phone";
 
 export type ShopPart = {
   id: string; order_number: string; status: "preparing" | "ready" | "collected" | "cancelled"; paid_at: string | null;
-  subtotal_etb: number; commission_pct: number; commission_etb: number; payout_etb: number;
+  subtotal_etb: number; commission_pct: number; commission_etb: number; payout_etb: number; refunded_etb?: number;
   ready_at: string | null; collected_at: string | null; locked: boolean;
   courier_name: string | null; courier_phone: string | null; cancel_note: string | null;
   items: { name: string; sku: string | null; quantity: number }[] | null;
@@ -67,7 +67,7 @@ export function ShopParts({ parts }: { parts: ShopPart[] }) {
             <li key={p.id} className="flex flex-wrap items-center gap-2 px-4 py-2">
               <span className="font-mono">{p.order_number}</span>
               {p.status === "collected"
-                ? <span className="text-success">collected · {etb(p.payout_etb)}</span>
+                ? <span className="text-success">collected · {etb(p.payout_etb)}{Number(p.refunded_etb ?? 0) > 0 && <span className="text-destructive"> · −{etb(Number(p.refunded_etb))} refund</span>}</span>
                 : <span className="text-destructive">cancelled{p.cancel_note ? ` — ${p.cancel_note}` : ""}</span>}
               <span className="ml-auto text-xs text-muted-foreground">{p.collected_at ? formatDateTime(p.collected_at, "en") : ""}</span>
             </li>

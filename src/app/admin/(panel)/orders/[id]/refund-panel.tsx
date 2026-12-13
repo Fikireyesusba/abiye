@@ -16,7 +16,11 @@ const etb = (n: number) => formatETB(toSantim(Number(n)));
 type Refund = { id: string; amount_etb: number; method: string; reason_kind: string; reason: string; reference: string | null; created_at: string };
 
 /** Money back on a paid order (Super Admin): what was refunded so far, and a form for a full or partial refund. */
-export function RefundPanel({ orderId, total, refunded, refunds, hasAccount }: { orderId: string; total: number; refunded: number; refunds: Refund[]; hasAccount: boolean }) {
+export function RefundPanel({ orderId, total, refunded, refunds, hasAccount, shopParts = [] }: {
+  orderId: string; total: number; refunded: number; refunds: Refund[]; hasAccount: boolean;
+  /** Marketplace: shops that handed their items over, and how much of their share can still be taken back. */
+  shopParts?: { id: string; shop: string; available: number }[];
+}) {
   const left = Math.round((Number(total) - Number(refunded)) * 100) / 100;
   return (
     <Panel title="Refunds (money back)">
@@ -51,6 +55,20 @@ export function RefundPanel({ orderId, total, refunded, refunds, hasAccount }: {
                 </select>
               </Field>
               <Field label="Reference (bank transfer number) — optional"><input name="reference" maxLength={80} className={fieldClass} /></Field>
+              {shopParts.length > 0 && (
+                <div className="space-y-2 rounded-md border p-2" data-testid="refund-shop">
+                  <Field label="Take it back from the shop that sold it?">
+                    <select name="shopPart" defaultValue="" className={fieldClass}>
+                      <option value="">No — Abiye pays this refund</option>
+                      {shopParts.map((p) => <option key={p.id} value={p.id}>{p.shop} (up to {etb(p.available)})</option>)}
+                    </select>
+                  </Field>
+                  <Field label="Amount to take back from the shop (ETB)">
+                    <input name="shopAmount" type="number" min={0.01} step="0.01" className={fieldClass} placeholder="e.g. the shop's price for the item" />
+                  </Field>
+                  <p className="text-xs text-muted-foreground">Deducted from the shop&apos;s next payout and shown in its earnings with this reason.</p>
+                </div>
+              )}
             </ActionForm>
           </details>
         )}
