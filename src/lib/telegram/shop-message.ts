@@ -40,3 +40,11 @@ export function shopTestText(shop: string): string {
 export function shopLinkedText(shop: string): string {
   return `✅ This chat is now connected to <b>${esc(shop)}</b> on Abiye.\nYou will get a message here for every paid order with your products: products, prices and what you receive.`;
 }
+
+export function shopAlreadyText(shops: string[]): string {
+  return `✅ You already get paid Abiye orders here for <b>${shops.map(esc).join("</b>, <b>")}</b>.`;
+}
+
+export function shopWaitingText(username: string): string {
+  return `Hi @${esc(username)}! No Abiye shop has chosen your username yet.\nAsk the shop owner to enter <b>@${esc(username)}</b> in the Abiye Business app (My shop → Telegram). You will get a message here as soon as they do.`;
+}

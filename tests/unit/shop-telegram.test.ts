@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { shopLinkedText, shopOrderPaidText } from "@/lib/telegram/shop-message";
+import { shopAlreadyText, shopLinkedText, shopOrderPaidText, shopWaitingText } from "@/lib/telegram/shop-message";
 
 const m = {
   shop: "A&B <Shop>", order_number: "ET-10023", paid_at: "2026-12-14T10:00:00Z", status: "preparing",
@@ -29,5 +29,9 @@ describe("shop Telegram message", () => {
   });
   it("connected message names the shop", () => {
     expect(shopLinkedText("Merkato")).toContain("connected to <b>Merkato</b>");
+  });
+  it("tells a person no shop chose them yet, and who already gets orders", () => {
+    expect(shopWaitingText("abebe_shop")).toContain("enter <b>@abebe_shop</b> in the Abiye Business app");
+    expect(shopAlreadyText(["A<B", "Merkato"])).toContain("<b>A&lt;B</b>, <b>Merkato</b>");
   });
 });

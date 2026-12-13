@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { TelegramConnect } from "@/components/business/telegram-connect";
+import { TelegramConnect, type TelegramStatus } from "@/components/business/telegram-connect";
 import { requirePermission } from "@/lib/auth/guards";
 import { surfaceUrl } from "@/lib/security/hosts";
+import { shopsBotUsername } from "@/lib/telegram/shops";
 import { formatETB, toSantim } from "@/lib/money";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -12,7 +13,7 @@ export const metadata: Metadata = { title: "My shop" };
 export default async function BusinessShopPage() {
   await requirePermission("partner.own");
   const supabase = await createSupabaseServerClient();
-  const [{ data }, { data: tg }] = await Promise.all([supabase.rpc("partner_me"), supabase.rpc("merchant_telegram_status")]);
+  const [{ data }, { data: tg }, bot] = await Promise.all([supabase.rpc("partner_me"), supabase.rpc("merchant_telegram_status"), shopsBotUsername()]);
   const m = (data ?? {}) as Record<string, string | number | null>;
   const rows: [string, React.ReactNode][] = [
     ["Shop", m.shop], ["City", m.city], ["Address", m.address_line], ["Landmark", m.landmark], ["Phone", m.phone],
@@ -31,7 +32,7 @@ export default async function BusinessShopPage() {
       <p className="text-xs text-muted-foreground">Customers see these details at checkout. To change them, contact the Abiye office.</p>
       {(m.sells as unknown as boolean) && (
         <TelegramConnect owner={(m.is_owner as unknown as boolean) === true}
-          status={(tg as { linked: boolean; chat_title: string | null; linked_at: string | null } | null) ?? { linked: false, chat_title: null, linked_at: null }} />
+          bot={bot} status={(tg as TelegramStatus | null) ?? { linked: false, chat_title: null, linked_at: null }} />
       )}
       {(m.is_owner as unknown as boolean) && (
         <Link href="/business/team" className="flex items-center justify-between rounded-xl border bg-card p-4 text-sm hover:bg-secondary" data-testid="team-link">

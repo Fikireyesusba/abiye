@@ -2205,6 +2205,9 @@ isOneToOne: false
 "merchant_telegram_code":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"merchant_telegram_set_username":
+{ Args: { "p_username": string }; Returns: Json
+                           },
 "merchant_telegram_status":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -2388,6 +2391,9 @@ isOneToOne: false
                            },
 "telegram_link_shop":
 { Args: { "p_bot_id": number,"p_chat_id": number,"p_chat_title": string,"p_code": string }; Returns: Json
+                           },
+"telegram_shop_user_seen":
+{ Args: { "p_bot_id": number,"p_chat_id": number,"p_name": string,"p_username": string }; Returns: Json
                            },
 "verify_password":
 { Args: { "p_password": string,"p_user_id": string }; Returns: boolean

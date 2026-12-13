@@ -86,10 +86,51 @@ select pg_temp.login(:customer);
 select pg_temp.throws(format($$select public.shop_order_message(%L)$$, :'part'), '%permission denied%', 'customers cannot read shop messages');
 reset role;
 
+-- 0111: send to a Telegram username
+select pg_temp.login(:outsider);
+select pg_temp.throws($$select public.merchant_telegram_set_username('@shop_boss')$$, 'forbidden', 'agents cannot choose the username');
+reset role;
+select pg_temp.login(:staff);
+select pg_temp.throws($$select public.merchant_telegram_set_username('@no')$$, '%invalid_request%', 'a wrong username is refused');
+select pg_temp.ok((public.merchant_telegram_set_username('https://t.me/Shop_Boss') ->> 'linked')::boolean = false, 'owner sets @shop_boss (not seen by the bot yet)');
+select pg_temp.ok(public.merchant_telegram_status() ->> 'username' = 'shop_boss' and (public.merchant_telegram_status() ->> 'waiting')::boolean, 'status: waiting for @shop_boss to tap Start');
+select pg_temp.throws($$select public.telegram_shop_user_seen('shop_boss', 77, 'Boss', 42)$$, '%permission denied%', 'only the bot webhook reports who tapped Start');
+reset role;
+set role service_role;
+select pg_temp.ok(public.telegram_shop_user_seen('someone_else', 66, 'Other', 42) -> 'linked' = '[]'::jsonb, 'another person: nothing linked');
+select pg_temp.ok(public.telegram_shop_user_seen('Shop_Boss', 77, 'Boss', 42) -> 'linked' = '["Telegram Shop"]'::jsonb, '@shop_boss taps Start: the shop is linked to them');
+select pg_temp.ok(public.telegram_shop_user_seen('shop_boss', 77, 'Boss', 42) -> 'already' = '["Telegram Shop"]'::jsonb, 'Start again: already linked, no second message');
+reset role;
+select pg_temp.ok((select chat_id = 77 and username = 'shop_boss' from private.shop_telegram where shop_id = '5d000000-0000-0000-0000-0000000000a1')
+                  and (select count(*) from public.notifications_outbox where event_type = 'shop_telegram_linked' and payload ->> 'shop_id' = '5d000000-0000-0000-0000-0000000000a1') = 1,
+  'paid orders now go to @shop_boss; one "connected" message');
+select pg_temp.login(:outsider);
+select pg_temp.ok((public.merchant_telegram_status() ->> 'linked')::boolean and public.merchant_telegram_status() ->> 'chat_title' = '@shop_boss (Boss)', 'everyone in the shop sees @shop_boss');
+reset role;
+-- owner changes to a person who already opened the bot: linked at once, old chat dropped
+select pg_temp.login(:staff);
+select pg_temp.ok((public.merchant_telegram_set_username('someone_else') ->> 'linked')::boolean, 'a person who already tapped Start is linked at once');
+reset role;
+select pg_temp.ok((select chat_id = 66 from private.shop_telegram where shop_id = '5d000000-0000-0000-0000-0000000000a1')
+                  and (select count(*) from public.audit_logs where action = 'shop_telegram_username_set' and metadata ->> 'username' = '@someone_else') = 1,
+  'the old person stops getting orders; change logged');
+-- a group by code replaces the username
+select pg_temp.login(:staff);
+select public.merchant_telegram_code() as code3 \gset
+reset role;
+set role service_role;
+select public.telegram_link_shop(:'code3', -100777, 'Shop group', 42);
+reset role;
+select pg_temp.ok((select chat_id = -100777 and username is null from private.shop_telegram where shop_id = '5d000000-0000-0000-0000-0000000000a1')
+                  and not exists (select 1 from private.shop_telegram_targets where shop_id = '5d000000-0000-0000-0000-0000000000a1'), 'a group connected by code replaces the username');
+set role service_role;
+select pg_temp.ok(public.telegram_shop_user_seen('someone_else', 66, 'Other', 42) -> 'linked' = '[]'::jsonb, 'the old username no longer takes the shop back');
+reset role;
+
 -- disconnect
 select pg_temp.login(:staff);
 select public.merchant_telegram_unlink();
-select pg_temp.ok((public.merchant_telegram_status() ->> 'linked')::boolean = false, 'owner disconnects Telegram');
+select pg_temp.ok((public.merchant_telegram_status() ->> 'linked')::boolean = false and public.merchant_telegram_status() ->> 'username' is null, 'owner disconnects Telegram');
 reset role;
 select pg_temp.ok((select count(*) from public.audit_logs where action = 'shop_telegram_unlinked') = 1, 'disconnect logged');
 rollback;

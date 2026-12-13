@@ -1,6 +1,7 @@
 /**
- * Shop Telegram end-to-end with a MOCK Telegram Bot API: the shop owner connects a group from the Business app,
- * the bot webhook links it (secret checked), a paid order sends the shop its products and prices.
+ * Shop Telegram end-to-end with a MOCK Telegram Bot API: the shop owner enters a Telegram @username in the Business app,
+ * that person taps Start in the shop bot (webhook, secret checked) and a paid order sends them the products and prices.
+ * A group can be connected instead with a one-time link.
  *   npm run build && NODE_PATH=$(npm root -g):$(pwd)/node_modules node --env-file=.env.local tests/e2e/shop-telegram.smoke.cjs
  * Mutates the LOCAL database only.
  */
@@ -74,34 +75,43 @@ const mock = http.createServer((req, res) => {
     await adminLogin(biz, U("business"), ownerEmail, "PartnerE2E2026x", "/business");
     await biz.goto(`${U("business")}/business/shop`);
     check((await biz.locator("[data-testid=shop-telegram]").innerText()).includes("Not connected"), "My shop: Telegram not connected yet");
-    await biz.click("[data-testid=telegram-connect]");
-    await biz.locator("[data-testid=telegram-links]").waitFor();
-    const groupHref = await biz.locator("[data-testid=telegram-links] a").nth(1).getAttribute("href");
-    const code = (groupHref ?? "").match(/startgroup=([0-9a-f]{64})$/)?.[1];
-    check(!!code && groupHref.startsWith("https://t.me/abiye_shops_test_bot?startgroup="), "owner gets a one-time link to the shop bot (chat or group)");
+
+    // owner sends orders to a Telegram username
+    const USER = `TgBoss_${RUN}`;
+    await biz.fill("[data-testid=telegram-username]", `@${USER}`);
+    await biz.click("button:has-text('Send orders to this username')");
+    await toast(biz, "must open the Abiye shop bot");
     const hook = received.find((r) => r.method === "setWebhook");
     check(hook?.url === `${U("shop")}/api/telegram/shops` && hook?.secret_token === SECRET, "the bot webhook is set with its secret");
-
-    const post = (secret, text, chatId = -100777) => fetch(`http://127.0.0.1:${PORT}/api/telegram/shops`, {
-      method: "POST", headers: { "content-type": "application/json", ...(secret ? { "x-telegram-bot-api-secret-token": secret } : {}) },
-      body: JSON.stringify({ update_id: 1, message: { message_id: 1, text, chat: { id: chatId, type: "supergroup", title: "Kettle team" } } }),
-    });
-    check((await post(null, `/start ${code}`)).status === 403 && (await post("wrong".padEnd(64, "x"), `/start ${code}`)).status === 403, "webhook refuses requests without the secret");
-    check(sql(`select count(*) from audit_logs where action = 'shop_telegram_linked' and entity_id = '${shopId}'`) === "0", "nothing linked by a fake request");
-    check((await post(SECRET, `/start@abiye_shops_test_bot ${code}`)).ok, "Telegram delivers /start <code> from the group");
-    await waitFor(async () => received.some((r) => r.method === "sendMessage" && String(r.chat_id) === "-100777" && /connected to <b>TG Shop/.test(r.text)));
-    check(received.some((r) => r.method === "sendMessage" && String(r.chat_id) === "-100777" && /connected to <b>TG Shop/.test(r.text)), "bot confirms in the group");
-    await post(SECRET, `/start ${code}`, -100888);
-    await waitFor(async () => received.some((r) => String(r.chat_id) === "-100888"));
-    check(received.some((r) => String(r.chat_id) === "-100888" && /expired or was already used/.test(r.text)), "the link works once");
     await biz.reload();
-    check((await biz.locator("[data-testid=telegram-linked]").innerText()).includes("Kettle team"), "My shop: connected to the group");
+    const waiting = await biz.locator("[data-testid=telegram-waiting-help]").innerText();
+    check(waiting.includes(`@${USER.toLowerCase()}`) && (await biz.locator("[data-testid=telegram-waiting-help] a").getAttribute("href")) === "https://t.me/abiye_shops_test_bot",
+      "My shop: waiting for the username to tap Start in the shop bot");
+
+    const post = (secret, text, chat, from) => fetch(`http://127.0.0.1:${PORT}/api/telegram/shops`, {
+      method: "POST", headers: { "content-type": "application/json", ...(secret ? { "x-telegram-bot-api-secret-token": secret } : {}) },
+      body: JSON.stringify({ update_id: 1, message: { message_id: 1, text, chat, ...(from ? { from } : {}) } }),
+    });
+    const boss = { id: 5551, type: "private", first_name: "Boss" };
+    check((await post(null, "/start", boss, { id: 5551, username: USER })).status === 403 && (await post("wrong".padEnd(64, "x"), "/start", boss, { id: 5551, username: USER })).status === 403,
+      "webhook refuses requests without the secret");
+    check(sql(`select count(*) from private.shop_telegram where shop_id = '${shopId}'`) === "0", "nothing linked by a fake request");
+    await post(SECRET, "/start", { id: 5552, type: "private", first_name: "Stranger" }, { id: 5552, username: `stranger_${RUN}` });
+    await post(SECRET, "/start", { id: 5553, type: "private", first_name: "NoName" }, { id: 5553, first_name: "NoName" });
+    await waitFor(async () => received.some((r) => String(r.chat_id) === "5552") && received.some((r) => String(r.chat_id) === "5553"));
+    check(received.some((r) => String(r.chat_id) === "5552" && /No Abiye shop has chosen your username/.test(r.text))
+      && received.some((r) => String(r.chat_id) === "5553" && /set a <b>username<\/b>/.test(r.text)), "other people get told what to do; nothing linked");
+    check((await post(SECRET, "/start", boss, { id: 5551, username: USER, first_name: "Boss" })).ok, "the chosen username taps Start");
+    await waitFor(async () => received.some((r) => r.method === "sendMessage" && String(r.chat_id) === "5551" && /connected to <b>TG Shop/.test(r.text)));
+    check(received.some((r) => r.method === "sendMessage" && String(r.chat_id) === "5551" && /connected to <b>TG Shop/.test(r.text)), "bot confirms to that person");
+    await biz.reload();
+    check((await biz.locator("[data-testid=telegram-linked]").innerText()).includes(`@${USER.toLowerCase()} (Boss)`), "My shop: connected to the username");
     await biz.click("button:has-text('Send a test message')");
     await toast(biz, "Test message sent");
-    await waitFor(async () => received.some((r) => String(r.chat_id) === "-100777" && /Test message/.test(r.text)));
-    check(received.some((r) => String(r.chat_id) === "-100777" && /Test message for <b>TG Shop/.test(r.text)), "owner's test message reaches the group");
+    await waitFor(async () => received.some((r) => String(r.chat_id) === "5551" && /Test message/.test(r.text)));
+    check(received.some((r) => String(r.chat_id) === "5551" && /Test message for <b>TG Shop/.test(r.text)), "owner's test message reaches that person");
 
-    // a paid order with the shop's product → the group gets the products and prices
+    // a paid order with the shop's product → the chosen person gets the products and prices
     const key = require("crypto").randomUUID();
     const hash = (s) => require("crypto").createHash("sha256").update(s).digest("hex");
     const custId = await ensureCustomer(`tgcust-${RUN}@example.com`, "CustomerE2E2026x");
@@ -113,17 +123,32 @@ const mock = http.createServer((req, res) => {
     const orderNo = sql(`select order_number from orders where id = '${orderId}'`);
     sql(`update order_shop_parts set status = 'preparing' where order_id = '${orderId}'; update orders set status = 'confirmed', payment_status = 'verified', payment_verified_at = now() where id = '${orderId}'`);
     await fetch(`http://127.0.0.1:${PORT}/api/cron/notifications`, { headers: { authorization: `Bearer ${process.env.CRON_SECRET}` } });
-    await waitFor(async () => received.some((r) => String(r.chat_id) === "-100777" && r.text?.includes(orderNo)));
-    const msg = received.find((r) => String(r.chat_id) === "-100777" && r.text?.includes(orderNo))?.text ?? "";
+    await waitFor(async () => received.some((r) => String(r.chat_id) === "5551" && r.text?.includes(orderNo)));
+    const msg = received.find((r) => String(r.chat_id) === "5551" && r.text?.includes(orderNo))?.text ?? "";
     check(msg.includes(`New paid order ${orderNo}`) && msg.includes(`2 × Kettle ${RUN} (TGK-${RUN})`) && msg.includes("650.00 ETB each = <b>1,300.00 ETB</b>")
-      && msg.includes("Abiye fee (10%): −130.00 ETB") && msg.includes("You receive: 1,170.00 ETB"), "paid order: the group gets every product, price, fee and payout");
+      && msg.includes("Abiye fee (10%): −130.00 ETB") && msg.includes("You receive: 1,170.00 ETB"), "paid order: @username gets every product, price, fee and payout");
     check(!msg.includes("TG Customer") && !msg.includes("+251911223344") && !msg.includes("Bole, House 5"), "no customer details in the shop message");
     await biz.goto(`${U("business")}/business`);
     const part = await biz.locator("[data-testid=shop-part]", { hasText: orderNo }).innerText();
     check(part.includes("650.00 ETB each") && part.includes("1,300.00 ETB") && part.includes("1,170.00 ETB"), "Business app: the same products and prices");
 
-    // disconnect
+    // a group instead (one-time link) replaces the username
     await biz.goto(`${U("business")}/business/shop`);
+    await biz.click("[data-testid=telegram-connect]");
+    await biz.locator("[data-testid=telegram-links]").waitFor();
+    const groupHref = await biz.locator("[data-testid=telegram-links] a").first().getAttribute("href");
+    const code = (groupHref ?? "").match(/startgroup=([0-9a-f]{64})$/)?.[1];
+    check(!!code && groupHref.startsWith("https://t.me/abiye_shops_test_bot?startgroup="), "owner can get a one-time link for a group instead");
+    const group = { id: -100777, type: "supergroup", title: "Kettle team" };
+    await post(SECRET, `/start@abiye_shops_test_bot ${code}`, group);
+    await waitFor(async () => received.some((r) => String(r.chat_id) === "-100777" && /connected to <b>TG Shop/.test(r.text)));
+    await post(SECRET, `/start ${code}`, { id: -100888, type: "supergroup", title: "Other" });
+    await waitFor(async () => received.some((r) => String(r.chat_id) === "-100888"));
+    check(sql(`select chat_id from private.shop_telegram where shop_id = '${shopId}'`) === "-100777"
+      && received.some((r) => String(r.chat_id) === "-100888" && /expired or was already used/.test(r.text)), "group linked (replaces the username); the link works once");
+
+    // disconnect
+    await biz.reload();
     biz.on("dialog", (d) => d.accept());
     await biz.click("button:has-text('Disconnect')");
     await toast(biz, "Telegram disconnected");
