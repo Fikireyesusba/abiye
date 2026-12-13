@@ -9,7 +9,7 @@ export type Audience = "women" | "men" | "unisex";
 /** Columns anon may read (see column grants in migration 0008/0010). Never use select("*"). */
 const PRODUCT_CARD = `
   id, slug, sku, name_en, name_am, brand, price_etb, sale_price_etb, effective_price_etb,
-  stock_quantity, track_inventory, is_featured, created_at, audience,
+  stock_quantity, track_inventory, is_featured, created_at, audience, shop_id,
   category:categories!inner ( id, slug, name_en, name_am, department, parent_id ),
   images:product_images ( storage_path, alt_en, alt_am, is_primary, sort_order )
 `;
@@ -37,6 +37,8 @@ export interface ProductCardData {
   is_featured: boolean;
   created_at: string;
   audience: Audience | null;
+  /** Marketplace: the selling shop (null = sold by Abiye). */
+  shop_id: string | null;
   category: { id: string; slug: string; name_en: string; name_am: string; department: Department; parent_id: string | null };
   images: ProductImage[];
 }
@@ -289,4 +291,12 @@ export async function getPrintingPrices(): Promise<PrintPriceRow[]> {
     .order("sort_order");
   if (error) throw new Error(`printing prices: ${error.message}`);
   return data;
+}
+
+/** Marketplace: each extra pickup stop costs this % of the delivery price (same setting create_order uses). */
+export async function getMarketplaceExtraStopPct(): Promise<number> {
+  const { data, error } = await getSupabasePublic().rpc("marketplace_public");
+  if (error) return 100;
+  const pct = Number((data as { extra_stop_pct?: number } | null)?.extra_stop_pct ?? 100);
+  return Number.isFinite(pct) ? pct : 100;
 }

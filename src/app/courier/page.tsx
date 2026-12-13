@@ -17,7 +17,10 @@ export const metadata: Metadata = { title: "My deliveries" };
 export default async function CourierPage({ searchParams }: PageProps<"/courier">) {
   await requirePermission("deliveries.own");
   const supabase = await createSupabaseServerClient();
-  const [{ data }, { data: avail }] = await Promise.all([supabase.rpc("courier_deliveries"), supabase.rpc("courier_available")]);
+  const [{ data }, { data: avail }, { data: stopsData }] = await Promise.all([
+    supabase.rpc("courier_deliveries"), supabase.rpc("courier_available"), supabase.rpc("courier_shop_stops"),
+  ]);
+  const stops = stopsData ?? [];
   const rows = data ?? [];
   const open = rows.filter((r) => r.active);
   const cancelled = rows.filter((r) => r.status === "cancelled");
@@ -85,12 +88,41 @@ export default async function CourierPage({ searchParams }: PageProps<"/courier"
                 {d.partner_hours && <p className="text-muted-foreground">Open: {d.partner_hours}</p>}
                 {d.delivery_instructions && <p className="text-muted-foreground">Note: {d.delivery_instructions}</p>}
               </div>
+              {!onTheWay && stops.some((s) => s.order_id === d.order_id) && (
+                <div className="space-y-2" data-testid="shop-stops">
+                  <p className="text-sm font-medium">Collect first from these shops (then deliver everything together):</p>
+                  {stops.filter((s) => s.order_id === d.order_id).map((s) => (
+                    <div key={s.part_id} className="space-y-1 rounded-lg border p-3 text-sm" data-testid="shop-stop">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-medium">{s.shop}</span>
+                        <span className="text-xs text-muted-foreground">{s.items} item{s.items === 1 ? "" : "s"}</span>
+                        <Badge className="ml-auto" variant={s.status === "collected" ? "success" : s.status === "ready" ? "warning" : "secondary"}>
+                          {s.status === "collected" ? "Collected" : s.status === "ready" ? "Packed — collect" : "Being packed"}</Badge>
+                      </div>
+                      <a href={s.map_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([s.address_line, s.city, "Ethiopia"].filter(Boolean).join(", "))}`}
+                        target="_blank" rel="noopener noreferrer" className="flex items-start gap-1 text-primary">
+                        <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden /> <span>{[s.city, s.address_line].filter(Boolean).join(" — ")}</span>
+                      </a>
+                      {s.phone && <a href={`tel:${s.phone}`} className="inline-flex items-center gap-1 text-primary"><Phone className="size-4" aria-hidden /> {s.phone}</a>}
+                      {s.landmark && <p className="text-muted-foreground">Landmark: {s.landmark}</p>}
+                      {s.status === "ready" && (s.locked
+                        ? <p className="rounded-md bg-destructive/10 p-2 text-destructive">Too many wrong codes — call the Abiye office.</p>
+                        : (
+                          <div className="rounded-lg border-2 border-primary/40 bg-primary/5 p-2 text-center" data-testid="stop-code">
+                            <p className="text-xs font-medium">Tell this code to the shop</p>
+                            <p className="font-mono text-2xl font-bold tracking-[0.4em]">{s.code}</p>
+                          </div>
+                        ))}
+                    </div>
+                  ))}
+                </div>
+              )}
               {!onTheWay ? (
                 <div className="space-y-2">
                   {d.ready ? (
                     <ActionForm action={pickUp} hidden={{ orderId: d.order_id }} submitLabel="Picked up — on my way" className="[&_button]:w-full" />
                   ) : (
-                    <p className="rounded-md bg-muted p-3 text-center text-sm" data-testid="being-prepared">Being prepared at the office — your app rings when it is packed and ready.</p>
+                    <p className="rounded-md bg-muted p-3 text-center text-sm" data-testid="being-prepared">{stops.some((s) => s.order_id === d.order_id) ? "Being packed — your app rings when the items are packed and ready." : "Being prepared at the office — your app rings when it is packed and ready."}</p>
                   )}
                   <details className="text-sm">
                     <summary className="cursor-pointer text-muted-foreground">Can&apos;t take this delivery?</summary>

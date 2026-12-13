@@ -126,6 +126,47 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     check(sql(`select price_etb from products where id = '${pid}'`) === "350.00", "approved change applied");
     check(Number(sql(`select count(*) from audit_logs where entity_id = '${pid}' and action in ('merchant_product_submitted','product_rejected','product_approved','merchant_change_submitted','product_change_approved')`)) >= 5,
       "every step in the activity log");
+
+    // ---- phase 2: a customer buys it → the shop packs → the courier collects with a code → admin sees the shop part
+    const cust = await ensureCustomer(`buyer-${RUN}@example.com`, "BuyerE2E2026x");
+    const courierEmail = `mkcourier-${RUN}@example.com`;
+    const courier = await ensureCustomer(courierEmail, "CourierE2E2026x");
+    sql(`insert into profiles (id, full_name, role_id) select '${courier}', 'Courier ${RUN}', id from admin_roles where key = 'courier'`);
+    const key = `${RUN}-o`;
+    const oid = sql(`select (create_order_for_user('${cust}', jsonb_build_object('idempotency_key', gen_random_uuid(),
+      'access_token_hash', encode(sha256(convert_to('tok-${key}', 'UTF8')), 'hex'), 'tracking_code_hash', encode(sha256(convert_to('trk-${key}', 'UTF8')), 'hex'),
+      'locale', 'en', 'customer', jsonb_build_object('full_name', 'Buyer ${RUN}', 'phone', '+251911223344'),
+      'fulfillment', jsonb_build_object('method', 'delivery', 'delivery_zone_id', '40000000-0000-0000-0000-000000000001', 'address_line', 'Bole, House 9'),
+      'items', jsonb_build_array(jsonb_build_object('type', 'product', 'product_id', '${pid}', 'quantity', 1)))) ->> 'order_id')`);
+    check(sql(`select payout_etb || '/' || status from order_shop_parts where order_id = '${oid}'`) === "308.00/waiting", "order: shop part 350 − 12% = 308, waiting for payment");
+    sql(`update orders set status = 'confirmed', payment_status = 'verified', payment_verified_at = now(), courier_id = '${courier}', courier_assigned_at = now() where id = '${oid}'`);
+    await s.goto(`${B}/business`);
+    const part = s.locator("[data-testid=shop-part]").first();
+    check((await part.innerText()).includes("308.00"), "Business app: order to pack with the shop's payout");
+    check(!(await part.innerText()).includes(`Buyer ${RUN}`), "Business app: no customer details");
+    await part.locator("button:has-text('Packed')").click();
+    await toast(s, "Marked as packed");
+    const c = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+    await adminLogin(c, B, courierEmail, "CourierE2E2026x", "/courier");
+    await c.goto(`${B}/courier`);
+    const stop = c.locator("[data-testid=shop-stop]").first();
+    check((await stop.innerText()).includes(shopName), "courier app: shop stop to collect from");
+    const code = (await stop.locator("[data-testid=stop-code] p.font-mono").innerText()).trim();
+    check(/^\d{4}$/.test(code), "courier app: 4-digit code shown once packed");
+    await c.locator("button:has-text('Picked up')").click().catch(() => {});
+    await toast(c, "Collect the items from every shop first");
+    check(true, "courier cannot leave before collecting from the shop");
+    await s.goto(`${B}/business`);
+    await s.locator("[data-testid=shop-part] input[name=code]").fill(code);
+    await s.locator("[data-testid=shop-part] button:has-text('Handed to courier')").click();
+    await toast(s, "Handed to the courier");
+    check(sql(`select status from order_shop_parts where order_id = '${oid}'`) === "collected", "shop enters the courier's code: collected");
+    await o.goto(`${B}/admin/orders/${oid}`);
+    check((await o.locator("[data-testid=order-shop-parts]").innerText()).includes("Collected by courier"), "admin order page: shop part collected, with the shop's share");
+    sql(`update orders set status = 'completed', delivered_at = now() where id = '${oid}'`);
+    await s.goto(`${B}/business/earnings`);
+    check((await s.locator("[data-testid=business-earnings-list]").innerText()).includes("308 ETB"), "completed: the sale is in the shop's earnings");
+    sql(`update profiles set is_active = false where id = '${courier}'`);
   } catch (e) {
     check(false, `crashed: ${e.message.split("\n")[0]}`);
   } finally {

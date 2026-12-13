@@ -43,3 +43,37 @@ export async function handToCustomer(_prev: ActionResult | null, fd: FormData): 
   revalidatePath("/business", "layout");
   return data === true ? ok("Handed over to the customer. Thank you!") : fail("That PIN is not right. Ask the customer to check their order page or email.");
 }
+
+/** Marketplace: the shop has packed its items of an order → the courier is told to come and collect them. */
+export async function packShopPart(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  const ctx = await requirePermission("partner.own");
+  const v = z.object({ partId: z.guid() }).safeParse(formObject(fd));
+  if (!v.success) return fail("Invalid request.");
+  if (!(await rateLimitAll([[`merchant:${ctx.userId}`, 120, 3600]]))) return fail("Too many tries. Please wait a while.");
+  const { error } = await (await createSupabaseServerClient()).rpc("merchant_part_ready", { p_part: v.data.partId });
+  if (error) {
+    if (error.message === "invalid_transition") return fail("This order cannot be packed now. Refresh the page.");
+    return dbError(error);
+  }
+  dispatchSoon();
+  revalidatePath("/business", "layout");
+  return ok("Marked as packed. The courier will come with a 4-digit code.");
+}
+
+/** Marketplace: the courier came to collect; the shop enters the code shown in the courier's app. */
+export async function handPartToCourier(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  const ctx = await requirePermission("partner.own");
+  const v = z.object({ partId: z.guid(), code: z.string().trim().regex(/^\d{4}$/, "Enter the courier's 4-digit code.") }).safeParse(formObject(fd));
+  if (!v.success) return fail(v.error.issues[0]?.message ?? "Invalid request.");
+  if (!(await rateLimitAll([[`partner-pin:${ctx.userId}`, 40, 3600]]))) return fail("Too many tries. Please wait a while.");
+  const { data, error } = await (await createSupabaseServerClient()).rpc("merchant_part_handover", { p_part: v.data.partId, p_code: v.data.code });
+  if (error) {
+    if (error.message === "handoff_locked") return fail("Too many wrong codes — this hand-over is locked. Call the Abiye office.");
+    if (error.message === "courier_required") return fail("No courier is assigned yet. Wait for the Abiye courier.");
+    if (error.message === "invalid_transition") return fail("This order is not waiting for a courier now. Refresh the page.");
+    return dbError(error);
+  }
+  dispatchSoon();
+  revalidatePath("/business", "layout");
+  return data === true ? ok("Handed to the courier. Your payout is added when the customer receives the order.") : fail("That code is not right. Ask the courier to check their app.");
+}

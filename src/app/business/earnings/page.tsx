@@ -18,10 +18,11 @@ export default async function BusinessEarningsPage() {
     supabase.from("partner_payouts").select("id, amount_etb, orders, reference, paid_at").order("paid_at", { ascending: false }).limit(24),
   ]);
   const m = (me ?? {}) as Record<string, number | string>;
+  const sells = (me as { sells?: boolean } | null)?.sells === true;
   const cards = [
     { label: "This month", value: etb(m.month_etb), hint: `${m.month_orders ?? 0} orders` },
     { label: "To be paid", value: etb(m.unpaid_etb), strong: true },
-    { label: "Fee per order", value: etb(m.handling_fee_etb) },
+    sells ? { label: "Sales this month", value: etb(m.month_sales_etb), hint: `after ${m.commission_pct ?? "the"}% Abiye fee` } : { label: "Fee per order", value: etb(m.handling_fee_etb) },
     { label: "Orders (all time)", value: String(m.total_orders ?? 0) },
   ];
   return (
@@ -37,15 +38,16 @@ export default async function BusinessEarningsPage() {
         ))}
       </div>
       <p className="text-xs text-muted-foreground">For every order a customer collects at your shop with their PIN, your shop earns the handling fee. Abiye pays you and records it here.</p>
+      {sells && <p className="text-xs text-muted-foreground">For your products sold on Abiye you earn the price minus the Abiye fee, added when the customer receives the order.</p>}
       <section className="space-y-2">
-        <h2 className="text-sm font-medium">Orders handed over</h2>
+        <h2 className="text-sm font-medium">Orders and sales</h2>
         {(earnings ?? []).length === 0 ? <p className="text-sm text-muted-foreground">No orders yet.</p> : (
           <ul className="divide-y rounded-xl border bg-card text-sm" data-testid="business-earnings-list">
             {(earnings ?? []).map((e) => (
               <li key={e.id} className="flex items-center gap-2 px-4 py-2">
                 {e.kind === "adjustment"
                   ? <span className="text-xs"><span className="font-medium">{Number(e.amount_etb) > 0 ? "Bonus" : "Deduction"}</span> · {e.reason}</span>
-                  : <span className="font-mono">{e.order_number}</span>}
+                  : <span className="font-mono">{e.order_number}{e.kind === "sale" && <span className="ml-1 font-sans text-xs text-primary">sale</span>}</span>}
                 <span className="text-xs text-muted-foreground">{formatDateTime(e.earned_at, "en")}</span>
                 <span className="ml-auto tabular-nums">{etb(e.amount_etb)}</span>
                 <span className={`w-12 text-right text-xs ${e.payout_id ? "text-success" : "text-muted-foreground"}`}>{e.payout_id ? "paid" : "unpaid"}</span>

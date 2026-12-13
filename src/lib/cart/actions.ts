@@ -1,6 +1,6 @@
 "use server";
 import { z } from "zod";
-import { getDeliveryZones, getPartnerShops, getProductsByIds, type DeliveryZone, type PartnerShop } from "@/lib/catalog/queries";
+import { getDeliveryZones, getMarketplaceExtraStopPct, getPartnerShops, getProductsByIds, type DeliveryZone, type PartnerShop } from "@/lib/catalog/queries";
 import { getSiteSettings } from "@/lib/catalog/settings";
 import { getCustomerUser } from "@/lib/account/session";
 import { getJobsForCart } from "@/lib/printing/access";
@@ -17,6 +17,8 @@ export interface CartProductView {
   available: number | null; // null = not stock-tracked
   imageUrl: string | null;
   department: string;
+  /** Marketplace shop selling it (null = Abiye). */
+  shopId: string | null;
 }
 
 export interface CartPrintingView {
@@ -38,6 +40,8 @@ export interface CartDetails {
   freeDeliveryThresholdEtb: number | null;
   /** Lower delivery fee for many items (Super Admin). */
   deliveryDiscounts: { min_amount_etb: number; percent: number }[];
+  /** Each extra pickup stop (our office / each shop) adds this % of the delivery price. */
+  extraStopPct: number;
 }
 
 const inputSchema = z.object({
@@ -48,12 +52,13 @@ const inputSchema = z.object({
 /** Fresh catalog data for the cart page. Read-only; anything missing is no longer for sale. */
 export async function getCartDetails(input: unknown): Promise<CartDetails> {
   const { productIds: ids, printing } = inputSchema.parse(input);
-  const [products, zones, settings, jobs, partnerShops] = await Promise.all([
+  const [products, zones, settings, jobs, partnerShops, extraStopPct] = await Promise.all([
     getProductsByIds([...new Set(ids)]),
     getDeliveryZones(),
     getSiteSettings(),
     getCustomerUser().then((u) => getJobsForCart(printing, u?.id)),
     getPartnerShops().catch(() => [] as PartnerShop[]),
+    getMarketplaceExtraStopPct(),
   ]);
   return {
     printing: jobs.map((j) => ({
@@ -74,6 +79,7 @@ export async function getCartDetails(input: unknown): Promise<CartDetails> {
       available: p.track_inventory ? p.stock_quantity : null,
       imageUrl: publicImageUrl("product-images", p.images[0]?.storage_path),
       department: p.category.department,
+      shopId: p.shop_id ?? null,
     })),
     zones,
     partnerShops,
@@ -82,5 +88,6 @@ export async function getCartDetails(input: unknown): Promise<CartDetails> {
     deliveryEnabled: settings.delivery.delivery_enabled && zones.length > 0,
     freeDeliveryThresholdEtb: settings.delivery.free_delivery_threshold_etb,
     deliveryDiscounts: settings.delivery.delivery_discounts ?? [],
+    extraStopPct,
   };
 }

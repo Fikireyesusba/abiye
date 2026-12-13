@@ -92,3 +92,16 @@ export async function setDefaultCommission(_prev: ActionResult | null, fd: FormD
   revalidatePath("/admin/partners", "layout");
   return ok("Default commission saved.");
 }
+
+/** Marketplace master switch (shop products on the store) and the delivery price for each extra shop stop. */
+export async function setMarketplaceOptions(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  await requirePermission("partners.manage");
+  const f = formObject(fd);
+  const pct = z.coerce.number().min(0).max(100).safeParse(f.extra_stop_pct);
+  if (!pct.success) return fail("Extra stop: a percentage from 0 to 100.");
+  const { error } = await (await createSupabaseServerClient()).rpc("admin_set_marketplace_options", { p_selling: f.selling === "on", p_extra_stop_pct: pct.data });
+  if (error) return dbError(error);
+  revalidatePath("/admin/partners", "layout");
+  revalidatePath("/", "layout");
+  return ok("Marketplace settings saved.");
+}

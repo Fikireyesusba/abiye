@@ -16,7 +16,10 @@ export async function pickUp(_prev: ActionResult | null, fd: FormData): Promise<
   const v = orderId.safeParse(formObject(fd));
   if (!v.success) return fail("Invalid request.");
   const { error } = await (await createSupabaseServerClient()).rpc("courier_pick_up", { p_order_id: v.data.orderId });
-  if (error) return error.message === "invalid_transition" ? fail("This order cannot be picked up now (ask the office).") : dbError(error);
+  if (error) {
+    if (error.message === "shop_items_not_collected") return fail("Collect the items from every shop first — each shop enters your code.");
+    return error.message === "invalid_transition" ? fail("This order cannot be picked up now (ask the office).") : dbError(error);
+  }
   dispatchSoon(); // customer: "on its way" (with the delivery code); office: Telegram
   revalidatePath("/courier");
   return ok("Picked up — the customer has been told it is on its way.");

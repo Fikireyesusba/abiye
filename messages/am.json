@@ -43,7 +43,8 @@
     "checkout": "ወደ ክፍያ ይቀጥሉ",
     "remove": "አስወግድ",
     "quantity": "ብዛት",
-    "deliveryDiscount": "{percent}% off delivery for a bigger purchase"
+    "deliveryDiscount": "{percent}% off delivery for a bigger purchase",
+    "extraStops": "ከ{places} ቦታዎች ይሰበሰባል"
   },
   "checkout": {
     "paymentMethod": "እንዴት መክፈል ይፈልጋሉ?",
@@ -72,7 +73,8 @@
     "branch": "ቅርንጫፍ",
     "fromAccount": "ስምዎ እና ስልክዎ ከመለያዎ የተወሰዱ ናቸው፤ እዚህ መቀየር አይቻልም። ለመቀየር ያግኙን (ድጋፍ እና አስተያየት)።",
     "setOnce": "እዚህ የሚያስገቡት መረጃ በመለያዎ ይቀመጣል፤ በኋላ መቀየር አይቻልም።",
-    "partnerPickup": "በሌላ ከተማ ካለ አጋር ሱቅ እወስዳለሁ"
+    "partnerPickup": "በሌላ ከተማ ካለ አጋር ሱቅ እወስዳለሁ",
+    "shopItemsDelivery": "በአጋር ሱቆች የሚሸጡ እቃዎች በመልእክተኛችን ይደርሱዎታል፤ ስለዚህ ለዚህ ጋሪ ከቢሯችን መውሰድ አይቻልም።"
   },
   "fulfillment": {
     "delivery": "ማድረስ",
@@ -224,7 +226,9 @@
     "invalid_pickup_point": "ይህ የመውሰጃ ሱቅ አሁን አይገኝም። እባክዎ ሌላ ይምረጡ።",
     "staff_required": "መጀመሪያ ትዕዛዙን የሚያዘጋጀውን ይምረጡ።",
     "courier_required": "ትዕዛዙን ዝግጁ ከማድረግዎ በፊት መልእክተኛ ይመድቡ።",
-    "order_not_ready": "ትዕዛዙ ገና እየተዘጋጀ ነው።"
+    "order_not_ready": "ትዕዛዙ ገና እየተዘጋጀ ነው።",
+    "shop_items_not_collected": "መጀመሪያ ዕቃዎቹን ከሁሉም ሱቆች ይሰብስቡ (ሱቁ ኮድዎን ያስገባል)።",
+    "marketplace_delivery_only": "ከገበያ ሱቆች የሚመጡ ዕቃዎች በመላኪያ ይመጣሉ — የቤት መላኪያ ወይም የአጋር መውሰጃ ቦታ ይምረጡ።"
   },
   "header": {
     "menu": "ማውጫ",

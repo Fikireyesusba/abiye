@@ -35,7 +35,7 @@ export default async function OrderDetailPage({ params, searchParams }: PageProp
 
   const can = (p: Parameters<typeof ctx.permissions.has>[0]) => ctx.permissions.has(p);
   const delivery = order.fulfillment_method === "delivery" || !!order.partner_shop_id;
-  const [{ data: submissions }, { data: staff }, { data: courierRows }, { data: people }] = await Promise.all([
+  const [{ data: submissions }, { data: staff }, { data: courierRows }, { data: people }, { data: partsData }] = await Promise.all([
     can("payments.view")
       ? supabase.from("payment_submissions").select("*").eq("order_id", id).order("submitted_at", { ascending: false })
       : Promise.resolve({ data: [] as never[] }),
@@ -45,7 +45,12 @@ export default async function OrderDetailPage({ params, searchParams }: PageProp
     can("orders.manage") && delivery ? supabase.rpc("admin_couriers") : Promise.resolve({ data: [] }),
     // Names of the staff member and the courier on this order (visible to anyone who can see the order).
     supabase.from("profiles").select("id, full_name").in("id", [order.assigned_to, order.courier_id].filter((x): x is string => !!x)),
+    supabase.rpc("admin_order_parts", { p_order: id }),
   ]);
+  type Part = { id: string; shop: string; shop_id: string; phone: string | null; status: string; subtotal_etb: number; commission_pct: number;
+    commission_etb: number; payout_etb: number; ready_at: string | null; collected_at: string | null; locked: boolean; items: { name: string; quantity: number }[] | null };
+  const parts = (partsData ?? []) as unknown as Part[];
+  const PART_LABEL: Record<string, string> = { waiting: "Waiting for payment", preparing: "Shop is packing", ready: "Packed — courier to collect", collected: "Collected by courier", cancelled: "Cancelled" };
   const couriers = (courierRows ?? []).filter((c) => c.is_active).map((c) => ({
     id: c.id, full_name: c.full_name, on_duty: c.on_duty, active: Number(c.active_deliveries),
     for_city: c.on_duty && !!order.delivery_zone_id && (c.zone_ids ?? []).includes(order.delivery_zone_id),
@@ -140,6 +145,24 @@ export default async function OrderDetailPage({ params, searchParams }: PageProp
               <div className="flex justify-between font-semibold"><dt>Total</dt><dd>{etb(order.total_etb)}</dd></div>
               {Number(order.refunded_etb) > 0 && <div className="flex justify-between text-destructive"><dt>Refunded</dt><dd>−{etb(order.refunded_etb)}</dd></div>}
             </dl>
+          </Panel>}
+
+          {tab === "items" && parts.length > 0 && <Panel title="Marketplace shops">
+            <ul className="divide-y text-sm" data-testid="order-shop-parts">
+              {parts.map((p) => (
+                <li key={p.id} className="space-y-1 py-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link href={`/admin/partners/${p.shop_id}`} className="font-medium text-primary hover:underline">{p.shop}</Link>
+                    {p.phone && <a href={`tel:${p.phone}`} className="text-xs text-primary">{p.phone}</a>}
+                    <span className={`ml-auto text-xs ${p.status === "collected" ? "text-success" : p.status === "cancelled" ? "text-destructive" : "text-muted-foreground"}`}>{PART_LABEL[p.status] ?? p.status}</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">{(p.items ?? []).map((i) => `${i.quantity}× ${i.name}`).join(", ")}</p>
+                  <p className="text-xs">Sales {etb(p.subtotal_etb)} · Abiye fee {Number(p.commission_pct)}% = {etb(p.commission_etb)} · shop gets <span className="font-semibold">{etb(p.payout_etb)}</span></p>
+                  {p.locked && <p className="text-xs text-destructive">Hand-over locked after 5 wrong codes.</p>}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-xs text-muted-foreground">The courier collects from every shop before leaving for the customer. The shop&apos;s share is added to its earnings when the order is completed.</p>
           </Panel>}
 
           {tab === "history" && <Panel title="History & internal notes">

@@ -1,5 +1,7 @@
 -- 0100: marketplace phase 1 — shops add products, staff approve; changes / photos wait; nothing sells until switched on.
 \ir _helpers.sql
+-- 0101 switches selling on; this file checks the "off" behaviour first.
+update public.website_settings set value = value || '{"selling": false}' where key = 'marketplace';
 update public.profiles set role_id = (select id from public.admin_roles where key = 'partner') where id = :staff;
 update public.profiles set role_id = (select id from public.admin_roles where key = 'partner') where id = :staff2;
 

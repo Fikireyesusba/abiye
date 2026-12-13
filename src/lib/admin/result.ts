@@ -42,6 +42,8 @@ const ADMIN_MESSAGES: Record<string, string> = {
   staff_required: "Choose who prepares this order first.",
   courier_required: "Assign a courier before marking the order ready — delivery and partner-shop orders always go with a courier.",
   order_not_ready: "The order is not packed yet.",
+  shop_items_not_collected: "Not every marketplace shop has handed its items to the courier yet.",
+  marketplace_delivery_only: "Items from marketplace shops need home delivery or a partner pickup point.",
   phone_taken: "This phone number is already used by another customer account.",
   invalid_manager: "Choose a manager with the Manager or Super Admin permission set (not the person themselves).",
   not_their_manager: "Only the person's manager (or a Super Admin) can ask for access for them.",

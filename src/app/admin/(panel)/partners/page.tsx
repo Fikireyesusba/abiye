@@ -10,7 +10,7 @@ import { formatETB, toSantim } from "@/lib/money";
 import { surfaceUrl } from "@/lib/security/hosts";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { ActionForm } from "@/components/admin/action-form";
-import { setDefaultCommission } from "@/lib/admin/partner-admin-actions";
+import { setDefaultCommission, setMarketplaceOptions } from "@/lib/admin/partner-admin-actions";
 import { ShopForm } from "./shop-form";
 
 export const metadata: Metadata = { title: "Partner shops" };
@@ -28,7 +28,8 @@ export default async function PartnersPage({ searchParams }: PageProps<"/admin/p
     supabase.from("website_settings").select("value").eq("key", "marketplace").maybeSingle(),
   ]);
   const flag = new Map((flags ?? []).map((f) => [f.id, f]));
-  const defaultPct = Number((market?.value as { commission_pct?: number } | null)?.commission_pct ?? 0);
+  const mv = (market?.value ?? {}) as { commission_pct?: number; selling?: boolean; extra_stop_pct?: number };
+  const defaultPct = Number(mv.commission_pct ?? 0);
   const list = shops ?? [];
   const people = staff ?? [];
   const TABS = [
@@ -86,6 +87,15 @@ export default async function PartnersPage({ searchParams }: PageProps<"/admin/p
             <ActionForm action={setDefaultCommission} submitLabel="Save default commission" className="space-y-2">
               <Field label="Default commission %" htmlFor="default-commission" hint="Abiye's share of each sale for shops without their own commission.">
                 <input id="default-commission" name="commission_pct" type="number" min={0} max={100} step="0.01" required defaultValue={defaultPct} className={fieldClass} />
+              </Field>
+            </ActionForm>
+            <ActionForm action={setMarketplaceOptions} submitLabel="Save marketplace settings" className="space-y-2 border-t pt-3">
+              <label className="flex items-center gap-2">
+                <input type="checkbox" name="selling" defaultChecked={mv.selling === true} className="size-4" />
+                <span>Shop products are on sale in the store</span>
+              </label>
+              <Field label="Each extra shop stop, % of the delivery price" htmlFor="extra-stop" hint="A cart with items from 2 places (our office + 1 shop, or 2 shops) pays the delivery price + this % once; 3 places twice, and so on. The courier earns it too.">
+                <input id="extra-stop" name="extra_stop_pct" type="number" min={0} max={100} step="0.01" required defaultValue={Number(mv.extra_stop_pct ?? 100)} className={fieldClass} />
               </Field>
             </ActionForm>
           </div>

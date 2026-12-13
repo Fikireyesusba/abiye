@@ -577,6 +577,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"order_shop_parts": {
+                  Row: {
+                    "collected_at": string | null,"commission_etb": number,"commission_pct": number,"created_at": string,"handoff_code": string | null,"handoff_tries": number,"id": string,"order_id": string,"payout_etb": number,"ready_at": string | null,"shop_id": string,"status": string,"subtotal_etb": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "collected_at"?: string | null,"commission_etb": number,"commission_pct": number,"created_at"?: string,"handoff_code"?: string | null,"handoff_tries"?: number,"id"?: string,"order_id": string,"payout_etb": number,"ready_at"?: string | null,"shop_id": string,"status"?: string,"subtotal_etb": number,"updated_at"?: string
+                  }
+                  Update: {
+                    "collected_at"?: string | null,"commission_etb"?: number,"commission_pct"?: number,"created_at"?: string,"handoff_code"?: string | null,"handoff_tries"?: number,"id"?: string,"order_id"?: string,"payout_etb"?: number,"ready_at"?: string | null,"shop_id"?: string,"status"?: string,"subtotal_etb"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "order_shop_parts_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_shop_parts_shop_id_fkey"
+      columns: ["shop_id"]
+isOneToOne: false
+      referencedRelation: "partner_shops"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"order_status_history": {
                   Row: {
                     "changed_by": string | null,"created_at": string,"from_payment_status": Database["public"]['Enums']["payment_status"] | null,"from_status": Database["public"]['Enums']["order_status"] | null,"id": number,"note": string | null,"order_id": string,"to_payment_status": Database["public"]['Enums']["payment_status"],"to_status": Database["public"]['Enums']["order_status"]
@@ -668,7 +694,7 @@ isOneToOne: false
                     {
       foreignKeyName: "partner_earnings_order_id_fkey"
       columns: ["order_id"]
-isOneToOne: true
+isOneToOne: false
       referencedRelation: "orders"
       referencedColumns: ["id"]
     },{
@@ -1580,6 +1606,9 @@ isOneToOne: false
               "attempts": number,"channel": string,"created_at": string,"event_type": string,"id": number,"last_error": string,"max_attempts": number,"next_attempt_at": string,"reference": string,"sent_at": string,"status": Database["public"]['Enums']["notification_status"]
             }[]
                            },
+"admin_order_parts":
+{ Args: { "p_order": string }; Returns: Json
+                           },
 "admin_partner_orders":
 { Args: { "p_from": string,"p_shop"?: string,"p_to": string }; Returns: {
               "at_shop_at": string,"city": string,"collected_at": string,"courier_user_id": string,"delivery_fee_etb": number,"delivery_fee_full_etb": number,"order_number": string,"order_total_etb": number,"paid_at": string,"paid_out_at": string,"picked_up_at": string,"shop": string,"shop_earned_etb": number,"status": string
@@ -1750,6 +1779,9 @@ isOneToOne: false
                            },
 "admin_set_grafana_alerts":
 { Args: { "p_on": boolean }; Returns: undefined
+                           },
+"admin_set_marketplace_options":
+{ Args: { "p_extra_stop_pct": number,"p_selling": boolean }; Returns: undefined
                            },
 "admin_set_member_permissions":
 { Args: { "p_permissions": (string)[],"p_user_id": string }; Returns: undefined
@@ -2032,6 +2064,11 @@ isOneToOne: false
 "courier_set_duty":
 { Args: { "p_on": boolean,"p_zone_ids"?: (string)[] }; Returns: undefined
                            },
+"courier_shop_stops":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "address_line": string,"city": string,"code": string,"items": number,"landmark": string,"locked": boolean,"map_url": string,"opening_hours": string,"order_id": string,"order_number": string,"part_id": string,"phone": string,"shop": string,"status": string
+            }[]
+                           },
 "courier_take":
 { Args: { "p_order_id": string }; Returns: undefined
                            },
@@ -2088,11 +2125,23 @@ isOneToOne: false
 "mark_printing_files_deleted":
 { Args: { "p_file_ids": (string)[] }; Returns: number
                            },
+"marketplace_public":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "merchant_add_image":
 { Args: { "p_path": string,"p_product": string }; Returns: string
                            },
 "merchant_create_product":
 { Args: { "p": Json,"p_stock": number }; Returns: string
+                           },
+"merchant_part_handover":
+{ Args: { "p_code": string,"p_part": string }; Returns: boolean
+                           },
+"merchant_part_ready":
+{ Args: { "p_part": string }; Returns: undefined
+                           },
+"merchant_parts":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "merchant_products":
 { Args: Record<PropertyKey, never>; Returns: Json

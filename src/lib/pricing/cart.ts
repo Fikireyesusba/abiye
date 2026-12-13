@@ -34,7 +34,11 @@ export const MAX_CART_LINES = 50;
 
 export function computeCartTotals(
   lines: readonly CartLineInput[],
-  options: { fulfillment: "delivery" | "pickup"; zoneFee: Santim | null; freeDeliveryThreshold: Santim | null; deliveryDiscounts?: readonly DeliveryDiscount[] },
+  options: {
+    fulfillment: "delivery" | "pickup"; zoneFee: Santim | null; freeDeliveryThreshold: Santim | null; deliveryDiscounts?: readonly DeliveryDiscount[];
+    /** Marketplace: places the courier collects from (our office + each shop). Each one after the first adds extraStopPct. */
+    stops?: number; extraStopPct?: number;
+  },
 ): CartTotals {
   for (const l of lines) {
     if (!Number.isInteger(l.quantity) || l.quantity < 1 || l.quantity > MAX_LINE_QUANTITY) {
@@ -51,6 +55,8 @@ export function computeCartTotals(
     } else {
       // Same rounding as the database: to the santim.
       deliveryFee = santim(Math.round((options.zoneFee * (100 - pct)) / 100));
+      const extra = Math.max((options.stops ?? 1) - 1, 0);
+      if (extra > 0) deliveryFee = santim(deliveryFee + Math.round((deliveryFee * extra * (options.extraStopPct ?? 100)) / 100));
     }
   }
   return { subtotal, deliveryFee, total: addSantim(subtotal, deliveryFee), freeDeliveryApplied, deliveryDiscountPercent: freeDeliveryApplied ? 0 : pct };
@@ -59,4 +65,11 @@ export function computeCartTotals(
 /** Effective unit price: sale price when present and lower, otherwise regular price. */
 export function effectivePrice(price: Santim, salePrice: Santim | null): Santim {
   return salePrice !== null && salePrice > 0 && salePrice < price ? salePrice : price;
+}
+
+/** Places the courier collects from: our office (own products / printing) + each marketplace shop. Same rule as create_order. */
+export function pickupStops(productShopIds: readonly (string | null)[], hasPrinting: boolean): number {
+  const shops = new Set(productShopIds.filter((s): s is string => !!s));
+  const own = hasPrinting || productShopIds.some((s) => !s);
+  return (own ? 1 : 0) + shops.size;
 }

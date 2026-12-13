@@ -5,6 +5,17 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Marketplace phase 2: orders split per shop, commission, courier collects from each shop (requested 2026-12-13)
+
+- Migration **0101** `20261213000101_marketplace_orders.sql` (needs 0100 first). **Turns marketplace selling ON** (approved shop products appear in the store; the switch is in Admin → Partner shops → Marketplace). Settings `marketplace.extra_stop_pct` = 100.
+  - Table `order_shop_parts` (one row per shop in an order: subtotal, commission % fixed at checkout, commission, payout, 4-digit hand-over code, status waiting → preparing → ready → collected / cancelled). RLS: the shop sees its own part once paid; staff who can see the order.
+  - `create_order`: shop products only while selling is on and the shop is open and selling; shop items can't be collected at our office (`marketplace_delivery_only`); delivery = city price + `extra_stop_pct`% for each extra place (our office counts as one place, each shop one more); courier earns the same.
+  - Paid → parts "preparing" with a code; cancelled → parts cancelled; completed → `partner_earnings` kind `sale` = payout (paid with the shop's other earnings). `partner_earnings` now allows several rows per order (unique per order + shop + kind).
+  - Functions: `merchant_parts`, `merchant_part_ready` (notifies the courier; a shop-only order becomes ready when every shop has packed — no office staff assigned), `merchant_part_handover` (shop types the code from the courier's app; 5 tries), `courier_shop_stops`, `admin_order_parts`, `admin_set_marketplace_options`, `marketplace_public` (anon: selling + extra stop %). `courier_pick_up` refuses until every shop part is collected (`shop_items_not_collected`). Low-stock alerts / count skip shop products.
+- App: Business app home → **Sold on Abiye — to prepare** (items, payout after fee, courier name/phone, Packed button, courier's code; no customer details); shops that aren't pickup points only see this; nav badge counts it; Earnings marks sales and shows "Sales this month". Courier app: "Collect first from these shops" with address, map, phone, status and the code once packed. Admin order page → Items tab → **Marketplace shops** panel. Partner shops → Marketplace tab: selling switch + extra stop %. Checkout: office pickup hidden when the cart has shop items (note shown), delivery price includes extra places ("Collected from N places").
+- Not yet: a refund after completion does not reduce the shop's sale earning (adjust by hand with an earning adjustment); the low-stock list in alert details (0099) still lists shop products; customer emails don't name the shop.
+- Tests: db `99zzzzd_marketplace_orders_test.sql` (31), unit cart stops, e2e `test:smoke:marketplace` (30).
+
 ## Marketplace phase 1: shops sell their own products, staff approve (requested 2026-12-12)
 
 Decisions (owner): Abiye collects the customer's payment and pays shops (sale − commission); commission % per shop with a default; one cart can mix shops (split per shop — phase 2); staff create shops and their accounts (no self sign-up). Plan: **M1** products + approval (this), **M2** orders split per shop + commission earnings + courier collects from each shop + delivery per shop, **M3** shop owner adds agent accounts + "Sold by" / shop pages.

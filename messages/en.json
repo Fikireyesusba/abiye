@@ -43,7 +43,8 @@
     "checkout": "Proceed to checkout",
     "remove": "Remove",
     "quantity": "Quantity",
-    "deliveryDiscount": "{percent}% off delivery for a bigger purchase"
+    "deliveryDiscount": "{percent}% off delivery for a bigger purchase",
+    "extraStops": "Collected from {places} places"
   },
   "checkout": {
     "paymentMethod": "How do you want to pay?",
@@ -72,7 +73,8 @@
     "branch": "Branch",
     "fromAccount": "Your name and phone come from your account and cannot be changed here. To change them, contact us (Support & feedback).",
     "setOnce": "The details you enter here are saved to your account and cannot be changed later.",
-    "partnerPickup": "Pick up at a partner shop (other cities)"
+    "partnerPickup": "Pick up at a partner shop (other cities)",
+    "shopItemsDelivery": "Items sold by partner shops come to you with our courier, so collecting at our office is not available for this cart."
   },
   "fulfillment": {
     "delivery": "Delivery",
@@ -224,7 +226,9 @@
     "invalid_pickup_point": "This pickup shop is not available any more. Please choose another one.",
     "staff_required": "Choose who prepares this order first.",
     "courier_required": "Assign a courier before marking the order ready.",
-    "order_not_ready": "This order is still being prepared — wait until the office marks it ready."
+    "order_not_ready": "This order is still being prepared — wait until the office marks it ready.",
+    "shop_items_not_collected": "Collect the items from every shop first (the shop enters your code).",
+    "marketplace_delivery_only": "Items from marketplace shops come by courier — choose home delivery or a partner pickup point."
   },
   "header": {
     "menu": "Menu",

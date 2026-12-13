@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatETB, santim, toSantim } from "@/lib/money";
-import { computeCartTotals, deliveryDiscountPercent, effectivePrice } from "@/lib/pricing/cart";
+import { computeCartTotals, deliveryDiscountPercent, effectivePrice, pickupStops } from "@/lib/pricing/cart";
 import { quotePrinting, type PrintPriceRule } from "@/lib/pricing/printing";
 
 describe("money", () => {
@@ -97,5 +97,26 @@ describe("delivery discount for bigger purchases (same rule as the database)", (
     const free = computeCartTotals(lines, { fulfillment: "delivery", zoneFee: toSantim(150), freeDeliveryThreshold: toSantim(300), deliveryDiscounts: steps });
     expect(free.deliveryFee).toBe(toSantim(0));
     expect(free.deliveryDiscountPercent).toBe(0);
+  });
+});
+
+describe("marketplace: delivery per pickup stop (same as create_order)", () => {
+  const line = [{ unitPrice: santim(40000), quantity: 1 }];
+  const base = { fulfillment: "delivery" as const, zoneFee: santim(15000), freeDeliveryThreshold: null };
+  it("counts our office once and each shop once", () => {
+    expect(pickupStops([null, null], false)).toBe(1);
+    expect(pickupStops(["a", "a"], false)).toBe(1);
+    expect(pickupStops([null, "a", "b", "a"], false)).toBe(3);
+    expect(pickupStops(["a"], true)).toBe(2);
+  });
+  it("each extra stop adds the % of the delivery price", () => {
+    expect(computeCartTotals(line, { ...base, stops: 1, extraStopPct: 100 }).deliveryFee).toBe(15000);
+    expect(computeCartTotals(line, { ...base, stops: 3, extraStopPct: 100 }).deliveryFee).toBe(45000);
+    expect(computeCartTotals(line, { ...base, stops: 2, extraStopPct: 50 }).deliveryFee).toBe(22500);
+  });
+  it("applies after the bigger-purchase discount, and free delivery stays free", () => {
+    const disc = [{ min_amount_etb: 100, percent: 10 }];
+    expect(computeCartTotals(line, { ...base, deliveryDiscounts: disc, stops: 2, extraStopPct: 100 }).deliveryFee).toBe(27000);
+    expect(computeCartTotals(line, { ...base, freeDeliveryThreshold: santim(100), stops: 3 }).deliveryFee).toBe(0);
   });
 });

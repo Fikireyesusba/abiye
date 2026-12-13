@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Phone, RefreshCw } from "lucide-react";
 import { ActionForm } from "@/components/admin/action-form";
 import { fieldClass } from "@/components/admin/ui";
+import { ShopParts, type ShopPart } from "@/components/business/shop-parts";
 import { BusinessInstallCard } from "@/components/pwa/business-install";
 import { Badge } from "@/components/ui/badge";
 import { requirePermission } from "@/lib/auth/guards";
@@ -31,8 +32,14 @@ const pinInput = (label: string, aria: string) => (
  */
 export default async function BusinessOrdersPage() {
   await requirePermission("partner.own");
-  const { data } = await (await createSupabaseServerClient()).rpc("partner_orders");
+  const supabase = await createSupabaseServerClient();
+  const [{ data }, { data: me }, { data: partsData }] = await Promise.all([
+    supabase.rpc("partner_orders"), supabase.rpc("partner_me"), supabase.rpc("merchant_parts"),
+  ]);
   const rows = (data ?? []) as Row[];
+  const parts = (partsData ?? []) as unknown as ShopPart[];
+  const sells = !!(me as { sells?: boolean } | null)?.sells;
+  const pickup = (me as { is_pickup?: boolean } | null)?.is_pickup !== false;
   const by = (s: string) => rows.filter((r) => r.stage === s);
   return (
     <div className="space-y-5">
@@ -42,7 +49,9 @@ export default async function BusinessOrdersPage() {
         <a href="/business" className="inline-flex items-center gap-1 rounded-md border px-3 py-1.5 text-sm hover:bg-secondary"><RefreshCw className="size-4" aria-hidden /> Refresh</a>
       </div>
 
-      {by("cancelled").map((r) => (
+      {(sells || parts.length > 0) && <ShopParts parts={parts} />}
+
+      {pickup && by("cancelled").map((r) => (
         <article key={r.order_id} className="rounded-xl border-2 border-destructive/40 bg-destructive/5 p-4 text-sm" data-testid="cancelled-order">
           <p className="font-semibold text-destructive">Cancelled by Abiye: <span className="font-mono">{r.order_number}</span></p>
           {r.customer_name && <p>Customer: {r.customer_name}</p>}
@@ -51,6 +60,7 @@ export default async function BusinessOrdersPage() {
         </article>
       ))}
 
+      {pickup && <>
       <section className="space-y-3">
         <h2 className="text-sm font-medium">Courier on the way <span className="text-muted-foreground">({by("incoming").length})</span></h2>
         {by("incoming").length === 0 && <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">No courier is on the way to you.</p>}
@@ -135,6 +145,7 @@ export default async function BusinessOrdersPage() {
           </ul>
         </section>
       )}
+      </>}
     </div>
   );
 }
