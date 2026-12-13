@@ -9,7 +9,7 @@ import { shopLinkedText, shopOrderPaidText, shopTestText, type ShopOrderMessage 
 /**
  * Shop bot: one Abiye bot that messages each partner shop in the shop's own Telegram chat (private chat or group).
  * The shop owner connects a chat from the Business app with a one-time link (t.me/<bot>?start=<code>); the bot's
- * webhook (/api/telegram/shops, secret header checked) links that chat. Uses TELEGRAM_SHOPS_BOT_TOKEN, else the orders bot.
+ * webhook (/api/telegram/shops, secret header checked) links that chat or the chosen @username. Uses TELEGRAM_SHOPS_BOT_TOKEN, else the orders bot.
  */
 export function shopsBotToken(): string | null {
   const env = getServerEnv();
@@ -44,26 +44,74 @@ export async function shopsBotUsername(): Promise<string | null> {
 
 let webhookSetFor: string | null = null;
 
-/** Point the bot's webhook at this site (idempotent; done when an owner asks for a connect link). */
-export async function ensureShopsWebhook(): Promise<boolean> {
+/**
+ * The webhook address Telegram must call. Telegram does NOT follow redirects (e.g. abiye.site → www.abiye.site),
+ * so the address is resolved to where the site really answers.
+ */
+async function shopsWebhookUrl(): Promise<string> {
+  const first = `${getServerEnv().APP_URL.replace(/\/$/, "")}/api/telegram/shops`;
+  try {
+    const res = await fetch(first, { method: "GET", redirect: "follow", cache: "no-store", signal: AbortSignal.timeout(8_000) });
+    const final = new URL(res.url || first);
+    if (final.protocol === "https:" || /^(localhost|127\.0\.0\.1)$/.test(final.hostname) || final.hostname.endsWith(".test")) {
+      return `${final.origin}/api/telegram/shops`;
+    }
+  } catch {
+    // fall back to APP_URL
+  }
+  return first;
+}
+
+/** Point the bot's webhook at this site (idempotent per server instance; `force` sets it again). */
+export async function ensureShopsWebhook(force = false): Promise<boolean> {
   const token = shopsBotToken();
   if (!token) return false;
-  const url = `${getServerEnv().APP_URL.replace(/\/$/, "")}/api/telegram/shops`;
-  if (webhookSetFor === `${token}|${url}`) return true;
+  if (!force && webhookSetFor === token) return true;
   try {
+    const url = await shopsWebhookUrl();
     const res = await fetch(`${apiBase()}/bot${token}/setWebhook`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ url, secret_token: shopsWebhookSecret(token), allowed_updates: ["message"], drop_pending_updates: true }),
+      body: JSON.stringify({ url, secret_token: shopsWebhookSecret(token), allowed_updates: ["message"] }),
       signal: AbortSignal.timeout(10_000),
     });
-    const data = (await res.json()) as { ok?: boolean };
-    if (!data.ok) return false;
-    webhookSetFor = `${token}|${url}`;
+    const data = (await res.json()) as { ok?: boolean; description?: string };
+    if (!data.ok) {
+      console.error("[telegram:shops] setWebhook refused:", data.description);
+      return false;
+    }
+    webhookSetFor = token;
     return true;
-  } catch {
+  } catch (e) {
+    console.error("[telegram:shops] setWebhook failed:", (e as Error).message);
     return false;
   }
+}
+
+export type ShopsBotStatus = {
+  configured: boolean; ownBot: boolean; username: string | null;
+  webhookUrl: string | null; pending: number; lastError: string | null; lastErrorAt: string | null; reachable: boolean;
+};
+
+/** For Admin → Notifications: which bot shops use and whether Telegram can reach the webhook (getWebhookInfo). */
+export async function shopsBotStatus(): Promise<ShopsBotStatus> {
+  const token = shopsBotToken();
+  const base: ShopsBotStatus = { configured: !!token, ownBot: !!getServerEnv().TELEGRAM_SHOPS_BOT_TOKEN, username: null, webhookUrl: null, pending: 0, lastError: null, lastErrorAt: null, reachable: false };
+  if (!token) return base;
+  base.username = await shopsBotUsername();
+  try {
+    const res = await fetch(`${apiBase()}/bot${token}/getWebhookInfo`, { cache: "no-store", signal: AbortSignal.timeout(10_000) });
+    const data = (await res.json()) as { ok?: boolean; result?: { url?: string; pending_update_count?: number; last_error_message?: string; last_error_date?: number } };
+    if (!data.ok || !data.result) return base;
+    base.reachable = true;
+    base.webhookUrl = data.result.url || null;
+    base.pending = data.result.pending_update_count ?? 0;
+    base.lastError = data.result.last_error_message ?? null;
+    base.lastErrorAt = data.result.last_error_date ? new Date(data.result.last_error_date * 1000).toISOString() : null;
+  } catch {
+    // Telegram not reachable
+  }
+  return base;
 }
 
 /** Send a text to a chat with the shop bot. */
@@ -100,6 +148,8 @@ async function deliverShop(row: Row): Promise<SendResult> {
 /** Claim queued shop messages (group 'shops'), send each to its shop's chat, record the outcome. */
 export async function dispatchShops(limit = 20): Promise<{ configured: boolean; sent: number; failed: number }> {
   if (!shopsBotToken()) return { configured: false, sent: 0, failed: 0 };
+  // Keep the bot connected to this site (once per server instance), so people who tap Start are heard.
+  await ensureShopsWebhook();
   const db = getSupabaseAdmin();
   const { data: rows, error } = await db.rpc("claim_telegram_groups", { p_groups: ["shops"], p_limit: limit });
   if (error) {

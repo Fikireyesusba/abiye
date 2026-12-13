@@ -7,6 +7,8 @@ import { dispatchReceiptArchive } from "@/lib/email/archive";
 import { dispatchCustomerEmails } from "@/lib/email/dispatch";
 import { dispatchCustomerPush } from "@/lib/push/dispatch";
 import { dispatchGroup, dispatchNotifications, groupConfig, securityTelegramConfig, telegramConfig } from "@/lib/telegram/dispatch";
+import { ensureShopsWebhook, shopsBotToken } from "@/lib/telegram/shops";
+import { rateLimitAll } from "@/lib/security/rate-limit";
 import { dbError, fail, ok, type ActionResult } from "./result";
 
 export async function sendTestNotification(): Promise<ActionResult> {
@@ -107,6 +109,16 @@ export async function sendGroupTest(_prev: ActionResult | null, fd: FormData): P
   const r = await dispatchGroup(group, 20);
   revalidatePath("/admin/notifications");
   return r.failed ? fail("Test message could not be delivered — see the error below.") : ok(`Test message sent to the ${group} group.`);
+}
+
+/** Shop bot: connect it to this site again (sets the Telegram webhook). */
+export async function reconnectShopsBot(): Promise<ActionResult> {
+  const ctx = await requirePermission("settings.manage");
+  if (!(await rateLimitAll([[`shops-bot-hook:${ctx.userId}`, 10, 3600]]))) return fail("Too many tries. Please wait a while.");
+  if (!shopsBotToken()) return fail("No shop bot — set TELEGRAM_SHOPS_BOT_TOKEN in Vercel and redeploy.");
+  if (!(await ensureShopsWebhook(true))) return fail("Telegram refused or could not be reached. Check the token in Vercel (no spaces), redeploy, then try again.");
+  revalidatePath("/admin/notifications");
+  return ok("Shop bot connected — people who tap Start now get an answer.");
 }
 
 /**

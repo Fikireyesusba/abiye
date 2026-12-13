@@ -4,7 +4,7 @@ import { CheckCircle2, XCircle } from "lucide-react";
 import { ActionForm } from "@/components/admin/action-form";
 import { PageHeader, Panel, SubTabs, Table, Td, fieldClass, pickTab } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/badge";
-import { clearNotifications, retryAllFailed, retryNotification, createMetricsToken, savePendingPaymentAlerts, sendGroupTest, sendSecurityTest, sendTestNotification } from "@/lib/admin/notification-actions";
+import { clearNotifications, retryAllFailed, retryNotification, createMetricsToken, savePendingPaymentAlerts, reconnectShopsBot, sendGroupTest, sendSecurityTest, sendTestNotification } from "@/lib/admin/notification-actions";
 import { Download, FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { describe } from "@/lib/telegram/format";
@@ -15,6 +15,7 @@ import { formatDateTime, zoneDayStartIso, zoneToday } from "@/lib/datetime";
 import { getServerEnv } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { groupConfig, securityTelegramConfig, telegramConfig } from "@/lib/telegram/dispatch";
+import { shopsBotStatus } from "@/lib/telegram/shops";
 import { emailConfigured } from "@/lib/email/dispatch";
 import { pushConfigured, pushSetupProblems } from "@/lib/push/dispatch";
 import { getSiteSettings } from "@/lib/catalog/settings";
@@ -102,6 +103,7 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
     { key: "archive", label: "Receipt archive" },
   ];
   const tab = pickTab(TABS, sp.tab);
+  const shopBot = tab === "telegram" ? await shopsBotStatus() : null;
   const cats = CATEGORIES.map((c) => {
     const list = rows.filter((r) => categoryOf(r) === c.key);
     return { ...c, list, failed: list.filter(isProblem).length, waiting: list.filter((r) => r.status === "pending" || r.status === "processing").length };
@@ -233,6 +235,33 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
           <p className="mb-3 text-xs text-muted-foreground">Every new support ticket (topic, order number, details, customer and User ID) and every customer reply.</p>
           <ActionForm action={sendGroupTest} hidden={{ group: "support" }} submitLabel="Send test message" variant="outline" size="sm" />
         </Panel>
+        {shopBot && <Panel title="Shop bot (paid orders to shops)">
+          {(() => {
+            const b = shopBot;
+            const good = b.configured && b.reachable && !!b.webhookUrl && !b.lastError;
+            return (
+              <div className="space-y-2 text-sm" data-testid="shops-bot">
+                <p className="flex items-center gap-2">
+                  {good ? <CheckCircle2 className="size-5 text-success" aria-hidden /> : <XCircle className="size-5 text-destructive" aria-hidden />}
+                  {!b.configured ? "No bot — set TELEGRAM_SHOPS_BOT_TOKEN in Vercel, then redeploy."
+                    : !b.reachable ? "Telegram refused the token or could not be reached — check TELEGRAM_SHOPS_BOT_TOKEN in Vercel (copy it again from BotFather, no spaces), then redeploy."
+                    : !b.webhookUrl ? "The bot is not connected to this site yet — press the button below."
+                    : b.lastError ? "Telegram cannot reach the site — press the button below." : "Working: the bot answers when people tap Start."}
+                </p>
+                {b.configured && (
+                  <ul className="space-y-1 text-xs text-muted-foreground">
+                    <li>Bot: {b.username ? <a href={`https://t.me/${b.username}`} target="_blank" rel="noopener noreferrer" className="text-primary underline">@{b.username}</a> : "—"} {b.ownBot ? "(TELEGRAM_SHOPS_BOT_TOKEN)" : "(no shop bot set — using the orders bot TELEGRAM_BOT_TOKEN)"}</li>
+                    <li>Connected to: <span className="font-mono">{b.webhookUrl ?? "nothing"}</span></li>
+                    {b.pending > 0 && <li>Messages waiting at Telegram: {b.pending}</li>}
+                    {b.lastError && <li className="text-destructive">Last Telegram error{b.lastErrorAt ? ` (${formatDateTime(b.lastErrorAt, "en")})` : ""}: {b.lastError}</li>}
+                  </ul>
+                )}
+                <p className="text-xs text-muted-foreground">Shop owners choose a Telegram @username in the Business app (My shop → Telegram); that person taps Start in this bot once and then gets every paid order of the shop.</p>
+                {b.configured && <ActionForm action={reconnectShopsBot} submitLabel="Connect the bot to this site again" variant="outline" size="sm" locked={false} />}
+              </div>
+            );
+          })()}
+        </Panel>}
       </div>
       {feed && (
         <Panel title="Telegram activity feed" className="mb-6">

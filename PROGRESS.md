@@ -5,6 +5,11 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Shop bot not answering: webhook fix + Admin status (reported 2026-12-14)
+- Cause: the shop bot's webhook was only set when an owner saved a username / made a group link, and was set to APP_URL as is — Telegram does not follow redirects (bare domain → www), so updates were lost.
+- `src/lib/telegram/shops.ts`: webhook address resolved by following redirects; `ensureShopsWebhook` also runs on every shop dispatch (cron / after events) and on the Business My shop page; `shopsBotStatus()` (getMe + getWebhookInfo). Admin → Notifications → Telegram: **Shop bot** panel (bot @name, own token or orders-bot fallback, connected address, Telegram's last error) + "Connect the bot to this site again" (`reconnectShopsBot`, settings.manage, rate limited). No migration.
+- Tests: e2e shop-telegram 19/19 (bot connected without an owner; admin panel + reconnect), telegram 37/37; `npm run check`, `npm run test:db` pass.
+
 ## Shop Telegram orders go to a chosen @username (requested 2026-12-14)
 - Migration `20261222000111_shop_telegram_username.sql` (needs 0110): `private.shop_telegram_targets` (one username per shop), `private.telegram_shop_users` (people who wrote to the shop bot: username → chat, per bot), `private.shop_telegram.username`. `private.telegram_username` (normalises @x / t.me/x), `private.shop_telegram_link_user` (link + audit + queue "connected" message). Owner: `merchant_telegram_set_username` (drops a chat linked before; links at once if that person already opened the bot). Service role: `telegram_shop_user_seen` (webhook). `merchant_telegram_status` + username / waiting; `merchant_telegram_unlink` also forgets the username; `telegram_link_shop` (group by code) replaces the username.
 - Telegram rule: a bot cannot write to a username that has never opened it — so the chosen person opens the shop bot and taps Start once.

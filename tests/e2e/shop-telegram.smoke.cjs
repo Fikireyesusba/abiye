@@ -33,6 +33,7 @@ async function waitFor(fn, ms = 20000) {
 }
 
 const received = [];
+let hookUrl = "";
 const mock = http.createServer((req, res) => {
   const chunks = [];
   req.on("data", (c) => chunks.push(c));
@@ -43,6 +44,8 @@ const mock = http.createServer((req, res) => {
     received.push(entry);
     res.writeHead(entry.token === TOKEN ? 200 : 401, { "content-type": "application/json" });
     if (entry.token !== TOKEN) return res.end(JSON.stringify({ ok: false, description: "Unauthorized" }));
+    if (entry.method === "setWebhook") hookUrl = entry.url;
+    if (entry.method === "getWebhookInfo") return res.end(JSON.stringify({ ok: true, result: { url: hookUrl, pending_update_count: 0 } }));
     if (entry.method === "getMe") return res.end(JSON.stringify({ ok: true, result: { id: 7000000002, is_bot: true, username: "abiye_shops_test_bot" } }));
     res.end(JSON.stringify({ ok: true, result: true }));
   });
@@ -71,6 +74,9 @@ const mock = http.createServer((req, res) => {
   const b = await chromium.launch({ args: ["--host-resolver-rules=MAP *.fantaf.test 127.0.0.1"] });
   try {
     if (!(await waitFor(async () => (await fetch(`http://127.0.0.1:${PORT}/`).catch(() => null))?.ok ?? false, 40000))) throw new Error("app did not start");
+    // the bot is connected to the site by itself (first message dispatch), before any owner saves a username
+    await fetch(`http://127.0.0.1:${PORT}/api/cron/notifications`, { headers: { authorization: `Bearer ${process.env.CRON_SECRET}` } });
+    check(await waitFor(async () => received.some((r) => r.method === "setWebhook")), "the bot is connected to the site without waiting for a shop owner");
     const biz = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
     await adminLogin(biz, U("business"), ownerEmail, "PartnerE2E2026x", "/business");
     await biz.goto(`${U("business")}/business/shop`);
@@ -153,6 +159,16 @@ const mock = http.createServer((req, res) => {
     await biz.click("button:has-text('Disconnect')");
     await toast(biz, "Telegram disconnected");
     check(sql(`select count(*) from private.shop_telegram where shop_id = '${shopId}'`) === "0", "owner disconnects Telegram");
+    // Admin → Notifications → Telegram: shop bot status + reconnect
+    const adm = await (await b.newContext()).newPage();
+    await adminLogin(adm, U("ops"), "owner@abiye.local", process.env.ADMIN_E2E_PASSWORD ?? "LocalDevOwner2026");
+    await adm.goto(`${U("ops")}/admin/notifications?tab=telegram`);
+    const panel = await adm.locator("[data-testid=shops-bot]").innerText();
+    check(panel.includes("Working") && panel.includes("@abiye_shops_test_bot") && panel.includes(`${U("shop")}/api/telegram/shops`), "Admin: shop bot status (bot, connected address)");
+    const before = received.filter((r) => r.method === "setWebhook").length;
+    await adm.click("button:has-text('Connect the bot to this site again')");
+    await toast(adm, "Shop bot connected");
+    check(received.filter((r) => r.method === "setWebhook").length === before + 1, "Admin: connect the bot again");
   } catch (e) {
     check(false, `crashed: ${e.message.split("\n").slice(0, 6).join(" / ")}`);
   } finally {

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { TelegramConnect, type TelegramStatus } from "@/components/business/telegram-connect";
 import { requirePermission } from "@/lib/auth/guards";
 import { surfaceUrl } from "@/lib/security/hosts";
-import { shopsBotUsername } from "@/lib/telegram/shops";
+import { ensureShopsWebhook, shopsBotUsername } from "@/lib/telegram/shops";
 import { formatETB, toSantim } from "@/lib/money";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "My shop" };
 export default async function BusinessShopPage() {
   await requirePermission("partner.own");
   const supabase = await createSupabaseServerClient();
-  const [{ data }, { data: tg }, bot] = await Promise.all([supabase.rpc("partner_me"), supabase.rpc("merchant_telegram_status"), shopsBotUsername()]);
+  const [{ data }, { data: tg }, bot] = await Promise.all([supabase.rpc("partner_me"), supabase.rpc("merchant_telegram_status"), shopsBotUsername(), ensureShopsWebhook()]);
   const m = (data ?? {}) as Record<string, string | number | null>;
   const rows: [string, React.ReactNode][] = [
     ["Shop", m.shop], ["City", m.city], ["Address", m.address_line], ["Landmark", m.landmark], ["Phone", m.phone],
