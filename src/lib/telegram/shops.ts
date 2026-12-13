@@ -4,7 +4,7 @@ import { getServerEnv } from "@/lib/env";
 import { surfaceUrl } from "@/lib/security/hosts";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { sendMessage, type SendResult, type TelegramConfig } from "./client";
-import { shopLinkedText, shopOrderPaidText, shopTestText, type ShopOrderMessage } from "./shop-message";
+import { shopGroupRemovedText, shopLinkedText, shopOrderPaidText, shopTestText, type ShopOrderMessage } from "./shop-message";
 
 /**
  * Shop bot: one Abiye bot that messages each partner shop in the shop's own Telegram chat (private chat or group).
@@ -122,6 +122,22 @@ export function sendToShopChat(chatId: number | string, text: string): Promise<S
   return sendMessage(cfg, text);
 }
 
+/** The bot leaves a group (removed groups only). Already gone / kicked counts as done. */
+async function leaveShopChat(chatId: number): Promise<SendResult> {
+  const token = shopsBotToken();
+  if (!token) return { ok: false, kind: "retry", error: "shop bot not set up" };
+  try {
+    const res = await fetch(`${apiBase()}/bot${token}/leaveChat`, {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chat_id: chatId }), signal: AbortSignal.timeout(10_000),
+    });
+    const data = (await res.json()) as { ok?: boolean; description?: string };
+    if (data.ok || res.status === 400 || res.status === 403) return { ok: true };
+    return { ok: false, kind: "retry", error: `leaveChat: ${data.description ?? res.status}` };
+  } catch (e) {
+    return { ok: false, kind: "retry", error: `leaveChat: ${(e as Error).message}` };
+  }
+}
+
 type Row = { id: number; event_type: string; payload: Record<string, unknown> };
 
 async function deliverShop(row: Row): Promise<SendResult> {
@@ -131,16 +147,23 @@ async function deliverShop(row: Row): Promise<SendResult> {
     const { data } = await db.rpc("shop_order_message", { p_part: row.payload.part_id });
     const m = data as (ShopOrderMessage & { chat_id: number | null; bot_id: number | null }) | null;
     if (!m) return { ok: false, kind: "permanent", error: "order part not found" };
-    if (!m.chat_id) return { ok: false, kind: "permanent", error: "shop not connected to Telegram" };
+    if (!m.chat_id || m.chat_id < 0) return { ok: false, kind: "permanent", error: "shop not connected to Telegram" };
     if (m.bot_id !== botIdOf(token)) return { ok: false, kind: "permanent", error: "shop connected to another bot — reconnect" };
     return sendToShopChat(m.chat_id, shopOrderPaidText(m, surfaceUrl("business")));
   }
   if ((row.event_type === "shop_telegram_test" || row.event_type === "shop_telegram_linked") && typeof row.payload.shop_id === "string") {
     const { data } = await db.rpc("shop_telegram_chat", { p_shop: row.payload.shop_id });
     const c = data as { shop: string; chat_id: number | null; bot_id: number | null } | null;
-    if (!c?.chat_id) return { ok: false, kind: "permanent", error: "shop not connected to Telegram" };
+    if (!c?.chat_id || c.chat_id < 0) return { ok: false, kind: "permanent", error: "shop not connected to Telegram" };
     if (c.bot_id !== botIdOf(token)) return { ok: false, kind: "permanent", error: "shop connected to another bot — reconnect" };
     return sendToShopChat(c.chat_id, row.event_type === "shop_telegram_test" ? shopTestText(c.shop) : shopLinkedText(c.shop));
+  }
+  if (row.event_type === "shop_telegram_group_removed" && typeof row.payload.chat_id === "number" && row.payload.chat_id < 0) {
+    // Groups are no longer used (0112): say so once, then the bot leaves the group.
+    if (row.payload.bot_id !== botIdOf(token)) return { ok: false, kind: "permanent", error: "group was connected to another bot — skipped" };
+    const said = await sendToShopChat(row.payload.chat_id, shopGroupRemovedText(String(row.payload.shop ?? "")));
+    if (!said.ok && said.kind !== "permanent") return said;
+    return leaveShopChat(row.payload.chat_id);
   }
   return { ok: false, kind: "permanent", error: `unknown shop event ${row.event_type}` };
 }

@@ -1,4 +1,4 @@
--- 0110: shop Telegram — owner connects a chat with a one-time code; paid shop orders are queued for the shop's chat.
+-- 0110–0112: shop Telegram — owner chooses a Telegram @username (groups removed in 0112); paid shop orders are queued for that chat.
 \ir _helpers.sql
 update public.website_settings set value = value || '{"selling": true}' where key = 'marketplace';
 update public.profiles set role_id = (select id from public.admin_roles where key = 'partner') where id = :staff;
@@ -14,26 +14,26 @@ select v.id::uuid, v.slug, v.sku, v.name, v.name, category_id, v.price, 50, 'act
                                 ('5e000000-0000-0000-0000-0000000000a2', 'quiet-mug', 'Q-M1', 'Mug', 100, '5d000000-0000-0000-0000-0000000000a2')) v(id, slug, sku, name, price, shop)
  where products.id = :charger;
 
--- connect
+-- connect (by Telegram username; groups are not used since 0112)
 select pg_temp.login(:outsider);
-select pg_temp.throws($$select public.merchant_telegram_code()$$, 'forbidden', 'agents cannot connect Telegram');
+select pg_temp.throws($$select public.merchant_telegram_set_username('shop_team')$$, 'forbidden', 'agents cannot connect Telegram');
 select pg_temp.ok((public.merchant_telegram_status() ->> 'linked')::boolean = false, 'agent sees the shop is not connected');
 reset role;
 select pg_temp.login(:staff);
-select public.merchant_telegram_code() as code \gset
-select pg_temp.ok(:'code' ~ '^[0-9a-f]{64}$', 'owner gets a one-time connect code');
 select pg_temp.throws($$select public.merchant_telegram_test()$$, '%not_found%', 'no test message before connecting');
-select pg_temp.throws(format($$select public.telegram_link_shop(%L, 123, 'x', 1)$$, :'code'), '%permission denied%', 'only the bot webhook (service role) links a chat');
+select public.merchant_telegram_set_username('shop_team');
+select pg_temp.throws($$select public.merchant_telegram_code()$$, '%permission denied%', 'no group connect codes any more');
 reset role;
-select pg_temp.ok((select count(*) from private.shop_telegram_codes where code_hash = :'code') = 0, 'the code is stored hashed');
 set role service_role;
-select pg_temp.ok(public.telegram_link_shop(repeat('a', 64), -1001, 'Wrong', 42) is null, 'unknown code: nothing linked');
-select pg_temp.ok(public.telegram_link_shop(:'code', -1001234, 'Telegram Shop team', 42) ->> 'shop' = 'Telegram Shop', 'right code: the group is linked');
-select pg_temp.ok(public.telegram_link_shop(:'code', -999, 'Thief', 42) is null, 'a code works once');
+select pg_temp.throws($$select public.telegram_link_shop(repeat('a', 64), -1001, 'G', 42)$$, '%permission denied%', 'groups cannot be linked any more');
+select pg_temp.ok(public.telegram_shop_user_seen('shop_team', 1234, 'Telegram Shop team', 42) -> 'linked' = '["Telegram Shop"]'::jsonb, 'the chosen person is linked');
 reset role;
-select pg_temp.ok((select count(*) from public.audit_logs where action = 'shop_telegram_linked' and metadata ->> 'chat' = 'Telegram Shop team') = 1, 'linking logged');
+select pg_temp.ok((select count(*) from public.audit_logs where action = 'shop_telegram_linked' and metadata ->> 'chat' = '@shop_team') = 1, 'linking logged');
+select pg_temp.throws($$insert into private.shop_telegram (shop_id, chat_id, bot_id) values ('5d000000-0000-0000-0000-0000000000a2', -100, 42)$$,
+  '%shop_telegram_private_chat%', 'a group chat can never be stored');
+select pg_temp.ok(private.telegram_group('shop_telegram_group_removed') = 'shops', 'removed groups get their last message from the shop bot');
 select pg_temp.login(:outsider);
-select pg_temp.ok(public.merchant_telegram_status() ->> 'chat_title' = 'Telegram Shop team', 'everyone in the shop sees the connected chat');
+select pg_temp.ok(public.merchant_telegram_status() ->> 'chat_title' = '@shop_team (Telegram Shop team)', 'everyone in the shop sees the connected person');
 select pg_temp.throws($$select public.merchant_telegram_unlink()$$, 'forbidden', 'agents cannot disconnect');
 select pg_temp.throws($$select public.merchant_telegram_test()$$, 'forbidden', 'agents cannot send a test');
 reset role;
@@ -42,14 +42,6 @@ select public.merchant_telegram_test();
 reset role;
 select pg_temp.ok((select count(*) from public.notifications_outbox where event_type = 'shop_telegram_test' and payload ->> 'shop_id' = '5d000000-0000-0000-0000-0000000000a1') = 1
                   and private.telegram_group('shop_telegram_test') = 'shops', 'owner sends a test message (shop bot)');
--- expired code
-select pg_temp.login(:staff);
-select public.merchant_telegram_code() as code2 \gset
-reset role;
-update private.shop_telegram_codes set expires_at = now() - interval '1 minute';
-set role service_role;
-select pg_temp.ok(public.telegram_link_shop(:'code2', -5, 'Late', 42) is null, 'an expired code does nothing');
-reset role;
 
 -- a paid order with products of both shops: only the connected shop is messaged, once
 set role service_role;
@@ -72,7 +64,7 @@ select pg_temp.ok((select count(*) from public.notifications_outbox where event_
 set role service_role;
 create temp table t_m as select public.shop_order_message(:'part'::uuid) as m;
 reset role;
-select pg_temp.ok((select (m ->> 'chat_id')::bigint = -1001234 and m ->> 'shop' = 'Telegram Shop' and jsonb_array_length(m -> 'items') = 2
+select pg_temp.ok((select (m ->> 'chat_id')::bigint = 1234 and m ->> 'shop' = 'Telegram Shop' and jsonb_array_length(m -> 'items') = 2
                           and (m ->> 'subtotal_etb')::numeric = 1120 and (m ->> 'payout_etb')::numeric = 1008 and (m ->> 'commission_etb')::numeric = 112
                           and exists (select 1 from jsonb_array_elements(m -> 'items') i where i ->> 'sku' = 'TG-L1' and (i ->> 'quantity')::int = 2
                                       and (i ->> 'unit_price_etb')::numeric = 500 and (i ->> 'line_total_etb')::numeric = 1000)
@@ -102,7 +94,7 @@ select pg_temp.ok(public.telegram_shop_user_seen('Shop_Boss', 77, 'Boss', 42) ->
 select pg_temp.ok(public.telegram_shop_user_seen('shop_boss', 77, 'Boss', 42) -> 'already' = '["Telegram Shop"]'::jsonb, 'Start again: already linked, no second message');
 reset role;
 select pg_temp.ok((select chat_id = 77 and username = 'shop_boss' from private.shop_telegram where shop_id = '5d000000-0000-0000-0000-0000000000a1')
-                  and (select count(*) from public.notifications_outbox where event_type = 'shop_telegram_linked' and payload ->> 'shop_id' = '5d000000-0000-0000-0000-0000000000a1') = 1,
+                  and (select count(*) from public.notifications_outbox where event_type = 'shop_telegram_linked' and payload ->> 'shop_id' = '5d000000-0000-0000-0000-0000000000a1') = 2,
   'paid orders now go to @shop_boss; one "connected" message');
 select pg_temp.login(:outsider);
 select pg_temp.ok((public.merchant_telegram_status() ->> 'linked')::boolean and public.merchant_telegram_status() ->> 'chat_title' = '@shop_boss (Boss)', 'everyone in the shop sees @shop_boss');
@@ -114,19 +106,6 @@ reset role;
 select pg_temp.ok((select chat_id = 66 from private.shop_telegram where shop_id = '5d000000-0000-0000-0000-0000000000a1')
                   and (select count(*) from public.audit_logs where action = 'shop_telegram_username_set' and metadata ->> 'username' = '@someone_else') = 1,
   'the old person stops getting orders; change logged');
--- a group by code replaces the username
-select pg_temp.login(:staff);
-select public.merchant_telegram_code() as code3 \gset
-reset role;
-set role service_role;
-select public.telegram_link_shop(:'code3', -100777, 'Shop group', 42);
-reset role;
-select pg_temp.ok((select chat_id = -100777 and username is null from private.shop_telegram where shop_id = '5d000000-0000-0000-0000-0000000000a1')
-                  and not exists (select 1 from private.shop_telegram_targets where shop_id = '5d000000-0000-0000-0000-0000000000a1'), 'a group connected by code replaces the username');
-set role service_role;
-select pg_temp.ok(public.telegram_shop_user_seen('someone_else', 66, 'Other', 42) -> 'linked' = '[]'::jsonb, 'the old username no longer takes the shop back');
-reset role;
-
 -- disconnect
 select pg_temp.login(:staff);
 select public.merchant_telegram_unlink();

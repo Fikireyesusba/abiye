@@ -105,9 +105,9 @@ const mock = http.createServer((req, res) => {
     check(sql(`select count(*) from private.shop_telegram where shop_id = '${shopId}'`) === "0", "nothing linked by a fake request");
     await post(SECRET, "/start", { id: 5552, type: "private", first_name: "Stranger" }, { id: 5552, username: `stranger_${RUN}` });
     await post(SECRET, "/start", { id: 5553, type: "private", first_name: "NoName" }, { id: 5553, first_name: "NoName" });
-    await post(SECRET, "/start", { id: -100777, type: "supergroup", title: "Some group" }, { id: 5554, username: USER });
+    await post(SECRET, "/start", { id: -100999, type: "supergroup", title: "Some group" }, { id: 5554, username: USER });
     await sleep(1500);
-    check(!received.some((r) => ["5552", "5553", "5554", "-100777"].includes(String(r.chat_id))), "the bot stays silent to strangers, people without a username and groups");
+    check(!received.some((r) => ["5552", "5553", "5554", "-100999"].includes(String(r.chat_id))), "the bot stays silent to strangers, people without a username and groups");
     check((await post(SECRET, "/start", boss, { id: 5551, username: USER, first_name: "Boss" })).ok, "the chosen username taps Start");
     await waitFor(async () => received.some((r) => r.method === "sendMessage" && String(r.chat_id) === "5551" && /connected to <b>TG Shop/.test(r.text)));
     check(received.some((r) => r.method === "sendMessage" && String(r.chat_id) === "5551" && /connected to <b>TG Shop/.test(r.text)), "bot confirms to that person");

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { shopAlreadyText, shopLinkedText, shopOrderPaidText } from "@/lib/telegram/shop-message";
+import { shopAlreadyText, shopGroupRemovedText, shopLinkedText, shopOrderPaidText } from "@/lib/telegram/shop-message";
 
 const m = {
   shop: "A&B <Shop>", order_number: "ET-10023", paid_at: "2026-12-14T10:00:00Z", status: "preparing",
@@ -32,5 +32,8 @@ describe("shop Telegram message", () => {
   });
   it("tells a chosen person which shops they already get orders for", () => {
     expect(shopAlreadyText(["A<B", "Merkato"])).toContain("<b>A&lt;B</b>, <b>Merkato</b>");
+  });
+  it("tells a removed group why the bot leaves", () => {
+    expect(shopGroupRemovedText("A<B")).toContain("for <b>A&lt;B</b> are no longer sent to groups");
   });
 });

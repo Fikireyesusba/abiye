@@ -45,3 +45,7 @@ export function shopAlreadyText(shops: string[]): string {
   return `✅ You already get paid Abiye orders here for <b>${shops.map(esc).join("</b>, <b>")}</b>.`;
 }
 
+
+export function shopGroupRemovedText(shop: string): string {
+  return `ℹ️ Abiye orders${shop ? ` for <b>${esc(shop)}</b>` : ""} are no longer sent to groups. The shop owner can choose a person's Telegram username in the Abiye Business app (My shop → Telegram). The bot now leaves this group.`;
+}
