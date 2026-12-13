@@ -54,7 +54,7 @@ select pg_temp.login(:super);
 select pg_temp.throws($$select public.admin_finance_set_bank('shop', '5d000000-0000-0000-0000-00000000000f', 'CBE', 'Finance Shop', '12ab')$$, '%invalid_request%', 'bad account number');
 select pg_temp.throws($$select public.admin_finance_set_bank('shop', '00000000-0000-0000-0000-000000000000', 'CBE', 'X Y', '1000123456789')$$, '%not_found%', 'unknown shop');
 select public.admin_finance_set_bank('shop', '5d000000-0000-0000-0000-00000000000f', 'Commercial Bank of Ethiopia', 'Finance Shop PLC', '1000 1234 5678');
-select pg_temp.ok((select count(*) from public.payee_banks) = 1, 'Finance sees bank accounts');
+select pg_temp.ok((select count(*) from public.payee_banks where ref_id = '5d000000-0000-0000-0000-00000000000f') = 1, 'Finance sees bank accounts');
 reset role;
 select pg_temp.ok((select count(*) from public.audit_logs where action = 'payee_bank_set' and metadata ->> 'account_ending' = '5678' and metadata::text not like '%1000 1234%') = 1,
   'bank change logged with the last 4 digits only');
@@ -105,6 +105,26 @@ select pg_temp.login(:staff2);
 select pg_temp.ok((select count(*) from public.courier_notifications where kind = 'payout' and title like 'Payment sent: 30%') = 1, 'courier told of the payment');
 select pg_temp.ok(public.payout_schedule() ->> 'current_period_end' is not null, 'apps show the next payment date');
 select pg_temp.throws($$select public.admin_finance_pay('courier', 'aaaaaaaa-0000-0000-0000-000000000004', null, 1, 'SELF')$$, 'forbidden', 'couriers cannot pay themselves');
+reset role;
+-- 0105 Finance Excel
+select pg_temp.login(:super);
+create temp table t_x as select public.admin_finance_payouts(now() - interval '1 day', now() + interval '1 day') as r;
+select public.admin_log_export('finance_payouts', '{"rows":2}');
+reset role;
+select pg_temp.ok((select (select count(*) from jsonb_array_elements(r -> 'payments') p where p ->> 'reference' in ('TR-1', 'AW-77')) = 2
+                          and exists (select 1 from jsonb_array_elements(r -> 'payments') p where p ->> 'party' = 'Shop' and (p ->> 'amount_etb')::numeric = 800
+                                      and p -> 'bank_snapshot' ->> 'account_number' = '1000 1234 5678' and p ->> 'reference' = 'TR-1')
+                          and exists (select 1 from jsonb_array_elements(r -> 'payments') p where p ->> 'party' = 'Courier' and (p ->> 'amount_etb')::numeric = 30)
+                   from t_x), 'Finance Excel: both payments with amount, reference and bank');
+select pg_temp.ok((select (select count(*) from jsonb_array_elements(r -> 'lines') l where l ->> 'reference' in ('TR-1', 'AW-77')) = 4
+                          and exists (select 1 from jsonb_array_elements(r -> 'lines') l where l ->> 'reason' = 'Defective lamp returned' and (l ->> 'amount_etb')::numeric = -100)
+                   from t_x), 'Finance Excel: the orders and deductions each payment settled');
+select pg_temp.ok((select count(*) from public.audit_logs where action = 'export_finance_payouts' and metadata ->> 'rows' = '2') >= 1, 'Finance Excel download logged');
+select pg_temp.login(:manager);
+select pg_temp.throws($$select public.admin_finance_payouts(now() - interval '1 day', now())$$, 'forbidden', 'managers cannot export Finance');
+reset role;
+select pg_temp.login(:super);
+select pg_temp.throws($$select public.admin_finance_payouts(now(), now() - interval '1 day')$$, '%invalid_request%', 'Finance Excel needs a valid date range');
 reset role;
 select pg_temp.ok(not exists (select 1 from pg_proc where proname in ('admin_pay_partner', 'admin_pay_courier')), 'old pay-everything buttons removed');
 rollback;

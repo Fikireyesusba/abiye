@@ -26,6 +26,7 @@ const KINDS: Record<string, { perm: Permission; title: string; dated: boolean }>
   courier_orders: { perm: "couriers.manage", title: "Courier orders", dated: true },
   partner_orders: { perm: "partners.manage", title: "Partner shop orders", dated: true },
   refunds: { perm: "refunds.manage", title: "Refunds", dated: true },
+  finance_payouts: { perm: "finance.payouts", title: "Shop & courier payments", dated: true },
 };
 type Sheet = { name: string; columns: { header: string; width: number }[]; rows: unknown[][] };
 
@@ -191,6 +192,35 @@ export async function GET(request: Request) {
         { header: "Reference", width: 16 }, { header: "By User ID", width: 10 },
       ],
       rows: (data ?? []).map((r) => [at(r.refunded_at), r.order_number, r.customer_user_id ?? "", Number(r.order_total_etb), Number(r.amount_etb), r.method, r.reason_kind, r.reason, r.reference ?? "", r.by_user_id ?? ""]),
+    });
+  } else if (kind === "finance_payouts") {
+    // Payments made to shops and couriers in the chosen dates, and what each payment settled (orders, refunds taken back, deductions).
+    const { data, error } = await supabase.rpc("admin_finance_payouts", { p_from: pFrom!, p_to: pTo! });
+    if (error || !data) return fail("payments");
+    type Bank = { bank_name?: string; account_holder?: string; account_number?: string } | null;
+    const d = data as unknown as {
+      payments: { party: string; name: string | null; member_id: string | null; paid_at: string; period_end: string | null; amount_etb: number; lines: number;
+        reference: string | null; note: string | null; bank_snapshot: Bank; paid_by: string | null }[];
+      lines: { party: string; name: string | null; reference: string | null; paid_at: string; order_number: string; kind: string; reason: string | null; amount_etb: number; earned_at: string }[];
+    };
+    sheets.push({
+      name: "Payments",
+      columns: [
+        { header: "Paid", width: 17 }, { header: "To", width: 9 }, { header: "Name", width: 24 }, { header: "Courier User ID", width: 10 },
+        { header: "Period up to", width: 12 }, { header: "Amount (ETB)", width: 12 }, { header: "Lines", width: 7 }, { header: "Reference", width: 18 },
+        { header: "Bank", width: 22 }, { header: "Account name", width: 22 }, { header: "Account number", width: 20 }, { header: "Note", width: 30 }, { header: "By User ID", width: 10 },
+      ],
+      rows: d.payments.map((p) => [at(p.paid_at), p.party, p.name ?? "", p.member_id ?? "", p.period_end ?? "", Number(p.amount_etb), Number(p.lines), p.reference ?? "",
+        p.bank_snapshot?.bank_name ?? "", p.bank_snapshot?.account_holder ?? "", p.bank_snapshot?.account_number ?? "", p.note ?? "", p.paid_by ?? ""]),
+    });
+    sheets.push({
+      name: "What was paid",
+      columns: [
+        { header: "Paid", width: 17 }, { header: "To", width: 9 }, { header: "Name", width: 24 }, { header: "Payment reference", width: 18 },
+        { header: "Order", width: 14 }, { header: "Type", width: 12 }, { header: "Reason", width: 40 }, { header: "Amount (ETB)", width: 12 }, { header: "Earned", width: 17 },
+      ],
+      rows: d.lines.map((l) => [at(l.paid_at), l.party, l.name ?? "", l.reference ?? "", l.order_number,
+        l.kind === "adjustment" ? (Number(l.amount_etb) < 0 ? "deduction" : "bonus") : l.kind, l.reason ?? "", Number(l.amount_etb), at(l.earned_at)]),
     });
   } else if (kind === "partner_orders") {
     // Orders collected at partner shops in the chosen dates (optionally one shop): times, prices, what the shop earned and when paid.

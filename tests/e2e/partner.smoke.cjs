@@ -218,6 +218,11 @@ const ZONE = "40000000-0000-0000-0000-000000000001";
     await fs.locator("input[name=amount]").fill("40");
     await fs.locator("button:has-text('Confirm payment made')").click();
     await toast(o, "Payment of 40 ETB");
+    check(await o.locator("[data-testid=finance-export]").isVisible(), "Finance: payments Excel form for the Super Admin");
+    const fx = await o.evaluate(async (u) => { const r = await fetch(u); return `${r.status} ${r.headers.get("content-type")}`; },
+      `${U("ops")}/admin/exports/download?kind=finance_payouts&from=2026-01-01&to=2030-12-31`);
+    check(fx.startsWith("200 application/vnd.openxmlformats"), "Super Admin downloads the shop & courier payments Excel");
+    check(sql(`select count(*) from audit_logs where action = 'export_finance_payouts'`) !== "0", "payments Excel download logged");
     check(sql(`select count(*) || ':' || sum(amount_etb) from partner_payouts where shop_id = '${shopId}'`) === "1:40.00", "shop payment recorded");
     const xl = await o.evaluate(async (u) => { const r = await fetch(u); return `${r.status} ${r.headers.get("content-type")}`; },
       `${U("ops")}/admin/exports/download?kind=partner_orders&from=2026-01-01&to=2030-12-31&shop=${shopId}`);

@@ -23,6 +23,7 @@ const ITEMS: Item[] = [
   { title: "Support tickets", text: "Tickets with topic, details, status, staff, messages and the customer's rating.", href: "/admin/exports/download", perm: "support.view", dated: true, extra: { kind: "support" }, clear: "tickets" },
   { title: "Staff performance", text: "KPIs per staff member with their targets and % reached.", href: "/admin/exports/download", perm: "kpi.view", dated: true, extra: { kind: "kpi" } },
   { title: "Courier orders", text: "Orders handled by couriers: courier (User ID), city, times, delivery fee, courier earned and paid out.", href: "/admin/exports/download", perm: "couriers.manage", dated: true, extra: { kind: "courier_orders" } },
+  { title: "Shop & courier payments", text: "Payments made to shops and couriers: date, name, period, amount, reference, bank account used, by whom — and the orders, refunds and deductions each payment settled.", href: "/admin/exports/download", perm: "finance.payouts", dated: true, extra: { kind: "finance_payouts" } },
   { title: "Refunds", text: "Money back to customers: date, order, User ID, order total, amount, how (bank / cash / balance), reason, reference, by whom.", href: "/admin/exports/download", perm: "refunds.manage", dated: true, extra: { kind: "refunds" } },
   { title: "Promotion uses", text: "Every order paid with a promo code: User ID, order, items, original price, discount and price paid.", href: "/admin/exports/download", perm: "promotions.manage", dated: true, extra: { kind: "promotions" } },
   { title: "Activity log", text: "Who did what and when (with User IDs).", href: "/admin/activity/export", perm: "audit.view", dated: true, extra: { type: "" }, clear: "/admin/activity" },
@@ -34,7 +35,7 @@ const ITEMS: Item[] = [
 /** Every Excel export in one place. Each export is recorded and a copy goes to the receipts Telegram group. */
 export default async function ExportsPage() {
   const ctx = await requirePermission("orders.view_all", "payments.view", "customers.view", "products.view", "wallet.manage", "printing.view",
-    "support.view", "audit.view", "settings.manage", "security.manage", "data.manage", "kpi.view", "promotions.manage", "couriers.manage");
+    "support.view", "audit.view", "settings.manage", "security.manage", "data.manage", "kpi.view", "promotions.manage", "couriers.manage", "finance.payouts");
   if (ctx.role !== "super_admin") notFound(); // Excel downloads: Super Admin only
   const today = zoneToday();
   const monthStart = `${today.slice(0, 7)}-01`;

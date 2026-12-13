@@ -5,6 +5,11 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Finance Excel of payments (requested 2026-12-14)
+- Migration `20261216000105_finance_excel.sql`: `admin_finance_payouts(from, to)` (finance.payouts) and `admin_log_export('finance_payouts')`.
+- Excel (Super Admin only, like every export; copy to the receipts Telegram group): sheet **Payments** (date, shop/courier, name, courier User ID, period, amount, lines, reference, bank used, note, by User ID) and sheet **What was paid** (every order, refund take-back and deduction each payment settled). Download from Admin → Finance (date range) or Admin → Excel exports.
+- Tests: db `99zzzzg` (34), e2e partner downloads it.
+
 ## Finance: twice-a-month net payments to shops and couriers (requested 2026-12-14)
 - Migration `20261215000104_finance_payouts.sql`: new permission `finance.payouts` (Super Admin; can be added to other permission sets); table `payee_banks` (bank accounts of shops/couriers, readable only with finance.payouts; changes audited with the last 4 digits only).
 - Pay periods end on the 15th and the last day of the month (Europe/Warsaw); a period can be paid once it has ended. Net = earnings up to the end of the period (only orders still `completed`) **minus every unpaid refund take-back / deduction recorded so far** (also those made after the period). Earnings of orders returned/cancelled after delivery are **held**. Warning per shop for orders refunded to the customer with nothing taken back from the shop.

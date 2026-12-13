@@ -1574,6 +1574,9 @@ isOneToOne: false
 "admin_finance_pay":
 { Args: { "p_amount": number,"p_id": string,"p_note"?: string,"p_party": string,"p_period_end": string,"p_reference": string }; Returns: Json
                            },
+"admin_finance_payouts":
+{ Args: { "p_from": string,"p_to": string }; Returns: Json
+                           },
 "admin_finance_set_bank":
 { Args: { "p_account_holder": string,"p_account_number": string,"p_bank_name": string,"p_id": string,"p_party": string }; Returns: undefined
                            },
