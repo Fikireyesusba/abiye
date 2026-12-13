@@ -160,7 +160,7 @@ select pg_temp.ok((public.courier_payouts_history() -> 'bank_on_file' ->> 'bank_
 select pg_temp.ok((select count(*) from public.courier_notifications where kind = 'payout' and title = 'Bank account changed' and body like '%ending 2222%') = 1,
   'courier told the bank account changed');
 reset role;
-select pg_temp.ok((select count(*) from public.audit_logs where action = 'payee_bank_set' and metadata ->> 'by' = 'courier' and metadata ->> 'account_ending' = '2222'
+select pg_temp.ok((select count(*) from public.audit_logs where action = 'payee_bank_set' and metadata ->> 'by' = 'courier' and metadata ->> 'account_ending' = '2222' and metadata ->> 'courier_user_id' = private.member_of(:staff2)
                    and metadata::text not like '%5000 1111%') = 1, 'change logged with the last 4 digits only');
 select pg_temp.login(:super);
 select pg_temp.ok((select e -> 'bank' ->> 'account_number' = '5000 1111 2222' and (e -> 'bank' ->> 'by_payee')::boolean
@@ -171,6 +171,25 @@ select pg_temp.ok((select not (e -> 'bank' ->> 'by_payee')::boolean
 reset role;
 select pg_temp.login(:staff);
 select pg_temp.throws($$select public.courier_set_bank('Dashen Bank', 'X Y', '5000111122')$$, 'forbidden', 'only couriers set a courier bank account');
+reset role;
+-- 0109 the shop owner changes the shop's bank account (agents cannot)
+alter table public.notifications_outbox enable trigger notifications_outbox_customer_email_filter;
+select pg_temp.login(:outsider);
+select pg_temp.throws($$select public.merchant_set_bank('Abyssinia', 'Finance Shop', '7000111122')$$, 'forbidden', 'agents cannot change the shop bank account');
+reset role;
+select pg_temp.login(:staff);
+select pg_temp.throws($$select public.merchant_set_bank('Abyssinia', 'Finance Shop', 'abc')$$, '%invalid_request%', 'owner: bad account number refused');
+select pg_temp.ok(public.merchant_set_bank('Bank of Abyssinia', 'Finance Shop PLC', '7000 1111 3333') ->> 'account_ending' = '3333', 'owner saves the shop bank account');
+select pg_temp.ok(public.merchant_payouts() -> 'bank_on_file' ->> 'bank_name' = 'Bank of Abyssinia', 'owner sees the new account (last 4 digits)');
+reset role;
+select pg_temp.ok((select count(*) from public.notifications_outbox where event_type = 'shop_bank_changed' and channel = 'email' and recipient_user_id = :staff
+                   and payload ->> 'account_ending' = '3333' and payload::text not like '%7000 1111%') = 1, 'every owner is emailed (last 4 digits only)');
+select pg_temp.ok((select count(*) from public.audit_logs where action = 'payee_bank_set' and metadata ->> 'by' = 'shop_owner' and metadata ->> 'account_ending' = '3333' and metadata ->> 'name' = 'Finance Shop') = 1,
+  'change logged');
+select pg_temp.login(:super);
+select pg_temp.ok((select (e -> 'bank' ->> 'by_payee')::boolean and e -> 'bank' ->> 'account_number' = '7000 1111 3333'
+                   from jsonb_array_elements(public.admin_finance_overview() -> 'shops') e where e ->> 'id' = '5d000000-0000-0000-0000-00000000000f'),
+  'Finance: flagged as changed by the shop');
 reset role;
 select pg_temp.ok(not exists (select 1 from pg_proc where proname in ('admin_pay_partner', 'admin_pay_courier')), 'old pay-everything buttons removed');
 rollback;

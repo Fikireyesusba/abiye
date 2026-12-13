@@ -287,6 +287,20 @@ function spec(row: EmailRow, ctx: EmailContext): Spec | null {
         button: { href: url, en: "View product", am: "ምርቱን ይመልከቱ" },
       };
     }
+    case "shop_bank_changed":
+      return {
+        subject: `${esc(p.shop)}: bank account changed / የባንክ ሂሳብ ተቀይሯል`,
+        en: {
+          title: `The bank account for ${esc(p.shop)} was changed.`,
+          lines: [`Abiye will now pay your shop to <strong>${esc(p.bank)}</strong>, account ending <strong>${esc(p.account_ending)}</strong>.`,
+            `Changed by ${esc(p.changed_by)} in the Abiye Business app. If you did not expect this, call the Abiye office now.`],
+        },
+        am: {
+          title: `የ${esc(p.shop)} የባንክ ሂሳብ ተቀይሯል።`,
+          lines: [`አቢዬ ከአሁን ጀምሮ ለሱቅዎ የሚከፍለው ወደ <strong>${esc(p.bank)}</strong>፣ መጨረሻው <strong>${esc(p.account_ending)}</strong> የሆነ ሂሳብ ነው።`,
+            `ይህን ካልጠበቁ ወዲያውኑ ለአቢዬ ቢሮ ይደውሉ።`],
+        },
+      };
     case "staff_low_stock":
     case "staff_out_of_stock": {
       const out = row.event_type === "staff_out_of_stock";

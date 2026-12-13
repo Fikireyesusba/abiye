@@ -233,6 +233,17 @@ const ZONE = "40000000-0000-0000-0000-000000000001";
     check(hist.includes("40") && hist.includes("BANK-77") && hist.includes("For earnings up to"), "Business app: owner sees the payment, its period and reference");
     await biz.click("[data-testid=payment-history] summary");
     check((await biz.locator("[data-testid=payment-history]").innerText()).includes(orderNo), "Business app: owner sees which orders the payment covered");
+    // the owner changes the shop's bank account; owners are emailed; Finance flags it until checked
+    await biz.locator("[data-testid=shop-bank] summary").click();
+    await biz.fill("[data-testid=shop-bank] input[name=bank_name]", "Bank of Abyssinia");
+    await biz.fill("[data-testid=shop-bank] input[name=account_holder]", `${shopName} PLC`);
+    await biz.fill("[data-testid=shop-bank] input[name=account_number]", "7000 1111 3333");
+    await biz.click("[data-testid=shop-bank] button:has-text('Save bank account')");
+    await toast(biz, "ending 3333");
+    check(sql(`select account_number from payee_banks where party = 'shop' and ref_id = '${shopId}'`) === "7000 1111 3333", "Business app: owner saves the shop's bank account");
+    check(sql(`select count(*) from notifications_outbox where event_type = 'shop_bank_changed' and recipient_user_id = '${clerk.id}'`) === "1", "the shop owner is emailed about the change");
+    await o.goto(`${U("ops")}/admin/finance`);
+    check((await o.locator(`[data-testid=finance-shop-${shopId}] [data-testid=finance-bank-changed]`).innerText()).includes("Changed by the shop"), "Finance: bank account changed by the shop is flagged");
     sql(`update partner_staff set is_owner = false where profile_id = '${clerk.id}'`);
     check(sql(`select count(*) || ':' || sum(amount_etb) from partner_payouts where shop_id = '${shopId}'`) === "1:40.00", "shop payment recorded");
     const xl = await o.evaluate(async (u) => { const r = await fetch(u); return `${r.status} ${r.headers.get("content-type")}`; },

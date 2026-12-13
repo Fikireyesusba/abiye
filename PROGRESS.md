@@ -5,6 +5,11 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Shop owners edit the shop's bank account (requested 2026-12-14)
+- Migration `20261220000109_shop_owner_bank.sql`: `merchant_set_bank(bank, holder, number)` (shop owner only via `private.shop_owner_required()`; audited with the last 4 digits); every active owner of the shop gets the email `shop_bank_changed` (last 4 digits only). Finance flags it ("Changed by the shop … confirm before paying" + Checked with them) — the 0108 `by_payee` logic.
+- Business app: Payment history → "Add / Change the shop's bank account" form (number never shown back); action `src/lib/business/bank-actions.ts` (rate limit 5/hour). Payment history text: "Wrong account? Change it before the next pay day".
+- Tests: db `99zzzzg` (54), unit email template, e2e partner (49), courier (74).
+
 ## Couriers edit their own bank account (requested 2026-12-14)
 - Migration `20261219000108_courier_own_bank.sql`: `courier_set_bank(bank, holder, number)` (active couriers only; audited with the last 4 digits; the courier gets a "Bank account changed" notification in case someone else did it). `admin_finance_overview` bank now has `updated_at` and `by_payee` (changed by the courier / shop itself).
 - Courier app: Profile → "Bank account for payments" (shows bank + last 4 digits; change form, number never shown back); Payment history links to it. Rate limit 5 changes/hour.

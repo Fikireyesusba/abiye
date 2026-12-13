@@ -88,4 +88,13 @@ describe("personal discount email", () => {
     const plain = buildCustomerEmail({ event_type: "customer_order_confirmed", payload: { ...order, fulfillment: "delivery" } }, ctx)!;
     expect(plain.html).not.toContain("Sold by");
   });
+
+  it("shop bank change: shop, bank and last 4 digits only, escaped", () => {
+    const e = buildCustomerEmail({ event_type: "shop_bank_changed", payload: { shop: "A&B <Shop>", bank: "Dashen", account_ending: "3333", changed_by: "Owner" } }, ctx)!;
+    expect(e.subject).toContain("A&B <Shop>: bank account changed");
+    expect(e.html).toContain("A&amp;B &lt;Shop&gt;");
+    expect(e.html).not.toContain("<Shop>");
+    expect(e.html).toContain("ending <strong>3333</strong>");
+    expect(e.html).toContain("call the Abiye office");
+  });
 });

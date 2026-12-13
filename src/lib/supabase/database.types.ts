@@ -2190,6 +2190,9 @@ isOneToOne: false
 "merchant_set_agent_active":
 { Args: { "p_active": boolean,"p_profile": string }; Returns: undefined
                            },
+"merchant_set_bank":
+{ Args: { "p_account_holder": string,"p_account_number": string,"p_bank_name": string }; Returns: Json
+                           },
 "merchant_set_product_state":
 { Args: { "p_id": string,"p_state": string }; Returns: undefined
                            },
