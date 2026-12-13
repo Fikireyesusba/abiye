@@ -5,6 +5,10 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## "Visit or contact us" only before sign-in (requested 2026-12-14)
+
+- Home page: the "Visit or contact us" box (phone, address, hours) shows only to signed-out visitors; signed-in customers see categories and products. Contact stays in the menu and footer. Test: e2e `services.smoke.cjs` (45).
+
 ## Customers see the selling shop once payment is approved (requested 2026-12-14)
 
 - Order page (`/order-success/<id>`): after the payment is approved, each marketplace item shows "Sold by <shop>" (links to the shop page); nothing before. The "payment received / order confirmed" email lists "Sold by / ሻጭ — <shop> — 2× item" per shop and says our courier collects and delivers everything together (`dispatchCustomerEmails` reads the shops when sending). No database change.

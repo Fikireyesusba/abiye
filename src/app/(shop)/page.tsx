@@ -207,7 +207,9 @@ export default async function HomePage() {
         </section>
         )}
 
-        <section className="rounded-2xl border bg-card p-6 sm:p-8">
+        {/* Visit / contact us: only for visitors who are not signed in (signed-in customers focus on shopping; Contact stays in the menu). */}
+        {!viewer && (
+        <section className="rounded-2xl border bg-card p-6 sm:p-8" data-testid="home-visit">
           <SectionHeader title={t("home.visitUs")} href="/contact" linkLabel={t("nav.contact")} />
           <dl className="grid gap-4 text-sm sm:grid-cols-3">
             {phone && (
@@ -226,6 +228,7 @@ export default async function HomePage() {
             </div>
           </dl>
         </section>
+        )}
       </div>
     </>
   );
