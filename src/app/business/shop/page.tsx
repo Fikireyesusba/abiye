@@ -33,6 +33,12 @@ export default async function BusinessShopPage() {
           <span aria-hidden>›</span>
         </Link>
       )}
+      {(m.is_owner as unknown as boolean) && (
+        <Link href="/business/payments" className="flex items-center justify-between rounded-xl border bg-card p-4 text-sm hover:bg-secondary" data-testid="payments-link">
+          <span><span className="font-medium">Payment history</span><span className="block text-xs text-muted-foreground">Every payment from Abiye, what it covered and the bank account it went to.</span></span>
+          <span aria-hidden>›</span>
+        </Link>
+      )}
       {(m.sells as unknown as boolean) && m.slug && (
         <p className="rounded-xl border bg-card p-4 text-sm">Your shop page on Abiye: <a href={`${surfaceUrl("customer") ?? ""}/sellers/${m.slug}`} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline" data-testid="shop-page-link">/sellers/{m.slug}</a></p>
       )}

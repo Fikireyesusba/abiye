@@ -223,6 +223,17 @@ const ZONE = "40000000-0000-0000-0000-000000000001";
       `${U("ops")}/admin/exports/download?kind=finance_payouts&from=2026-01-01&to=2030-12-31`);
     check(fx.startsWith("200 application/vnd.openxmlformats"), "Super Admin downloads the shop & courier payments Excel");
     check(sql(`select count(*) from audit_logs where action = 'export_finance_payouts'`) !== "0", "payments Excel download logged");
+    // ---- Business app: payment history for the shop owner only
+    await biz.goto(`${U("business")}/business/payments`);
+    check(await biz.locator("[data-testid=not-owner]").isVisible(), "Business app: an agent cannot see the payment history");
+    sql(`update partner_staff set is_owner = true where profile_id = '${clerk.id}'`);
+    await biz.goto(`${U("business")}/business/earnings`);
+    await biz.click("[data-testid=payment-history-link]");
+    const hist = await biz.locator("[data-testid=payment-history]").innerText();
+    check(hist.includes("40") && hist.includes("BANK-77") && hist.includes("For earnings up to"), "Business app: owner sees the payment, its period and reference");
+    await biz.click("[data-testid=payment-history] summary");
+    check((await biz.locator("[data-testid=payment-history]").innerText()).includes(orderNo), "Business app: owner sees which orders the payment covered");
+    sql(`update partner_staff set is_owner = false where profile_id = '${clerk.id}'`);
     check(sql(`select count(*) || ':' || sum(amount_etb) from partner_payouts where shop_id = '${shopId}'`) === "1:40.00", "shop payment recorded");
     const xl = await o.evaluate(async (u) => { const r = await fetch(u); return `${r.status} ${r.headers.get("content-type")}`; },
       `${U("ops")}/admin/exports/download?kind=partner_orders&from=2026-01-01&to=2030-12-31&shop=${shopId}`);

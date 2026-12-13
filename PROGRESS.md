@@ -5,6 +5,11 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Shop owners see their payment history (requested 2026-12-14)
+- Migration `20261217000106_merchant_payment_history.sql`: `merchant_payouts()` (shop owner only, via `private.shop_owner_required()`): each payment with date, amount, period, reference, note, bank used (last 4 digits) and every order / refund take-back / deduction it settled; plus the bank account on file (last 4 digits).
+- Business app: new page `/business/payments` ("Payment history"), linked from My shop and Earnings (owner only); agents get "Only the shop owner can see the payment history".
+- Tests: db `99zzzzg` (37), e2e partner (46).
+
 ## Finance Excel of payments (requested 2026-12-14)
 - Migration `20261216000105_finance_excel.sql`: `admin_finance_payouts(from, to)` (finance.payouts) and `admin_log_export('finance_payouts')`.
 - Excel (Super Admin only, like every export; copy to the receipts Telegram group): sheet **Payments** (date, shop/courier, name, courier User ID, period, amount, lines, reference, bank used, note, by User ID) and sheet **What was paid** (every order, refund take-back and deduction each payment settled). Download from Admin → Finance (date range) or Admin → Excel exports.

@@ -126,5 +126,20 @@ reset role;
 select pg_temp.login(:super);
 select pg_temp.throws($$select public.admin_finance_payouts(now(), now() - interval '1 day')$$, '%invalid_request%', 'Finance Excel needs a valid date range');
 reset role;
+-- 0106 Business app: the shop owner sees the payment history (agents do not)
+update public.profiles set role_id = (select id from public.admin_roles where key = 'partner') where id = :staff;
+insert into public.profiles (id, full_name, role_id) select :outsider, 'Shop Agent', id from public.admin_roles where key = 'partner';
+insert into public.partner_staff (profile_id, shop_id, is_owner) values (:staff, '5d000000-0000-0000-0000-00000000000f', true), (:outsider, '5d000000-0000-0000-0000-00000000000f', false);
+select pg_temp.login(:staff);
+create temp table t_h as select public.merchant_payouts() as r;
+reset role;
+select pg_temp.ok((select jsonb_array_length(r -> 'payments') = 1 and (r -> 'payments' -> 0 ->> 'amount_etb')::numeric = 800
+                          and r -> 'payments' -> 0 ->> 'reference' = 'TR-1' and r -> 'payments' -> 0 ->> 'period_end' = private.last_closed_period()::text
+                          and jsonb_array_length(r -> 'payments' -> 0 -> 'lines') = 2 from t_h), 'owner: payment with period, reference and what it settled');
+select pg_temp.ok((select r -> 'payments' -> 0 -> 'bank' ->> 'account_ending' = '5678' and r -> 'bank_on_file' ->> 'bank_name' = 'Commercial Bank of Ethiopia'
+                          and position('1000 1234' in r::text) = 0 from t_h), 'owner sees the bank by its last 4 digits only');
+select pg_temp.login(:outsider);
+select pg_temp.throws($$select public.merchant_payouts()$$, 'forbidden', 'agents cannot see the payment history');
+reset role;
 select pg_temp.ok(not exists (select 1 from pg_proc where proname in ('admin_pay_partner', 'admin_pay_courier')), 'old pay-everything buttons removed');
 rollback;

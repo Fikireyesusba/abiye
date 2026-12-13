@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { requirePermission } from "@/lib/auth/guards";
 import { formatDateTime } from "@/lib/datetime";
 
@@ -62,7 +63,12 @@ export default async function BusinessEarningsPage() {
         )}
       </section>
       <section className="space-y-2">
-        <h2 className="text-sm font-medium">Payments received</h2>
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-medium">Payments received</h2>
+          {(me as { is_owner?: boolean } | null)?.is_owner === true && (
+            <Link href="/business/payments" className="text-xs text-primary hover:underline" data-testid="payment-history-link">Full payment history ›</Link>
+          )}
+        </div>
         {(payouts ?? []).length === 0 ? <p className="text-sm text-muted-foreground">No payments yet.</p> : (
           <ul className="divide-y rounded-xl border bg-card text-sm">
             {(payouts ?? []).map((p) => (

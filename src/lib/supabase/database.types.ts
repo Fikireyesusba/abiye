@@ -2169,6 +2169,9 @@ isOneToOne: false
 "merchant_parts":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"merchant_payouts":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "merchant_prepare_agent":
 { Args: { "p_email": string,"p_full_name": string }; Returns: string
                            },
