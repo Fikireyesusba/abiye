@@ -2212,6 +2212,9 @@ isOneToOne: false
 "customer_reply_ticket":
 { Args: { "p_body": string,"p_ticket_id": string }; Returns: undefined
                            },
+"customer_ticket_chat":
+{ Args: { "p_after"?: number,"p_ticket_id": string }; Returns: Json
+                           },
 "customer_ticket_seen":
 { Args: { "p_ticket_id": string }; Returns: undefined
                            },

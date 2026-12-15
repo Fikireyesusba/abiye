@@ -828,7 +828,33 @@
       "info": "Just a question"
     },
     "newAnswer": "New answer",
-    "waitingNote": "We are waiting for your answer. We will remind you here each day; without an answer the ticket closes automatically after 72 hours."
+    "waitingNote": "We are waiting for your answer. We will remind you here each day; without an answer the ticket closes automatically after 72 hours.",
+    "chat": {
+      "placeholder": "Write to Abiye…",
+      "with": "Chat with {name}",
+      "waiting": "Chat with Abiye — someone will answer soon",
+      "hint": "Enter = send · Shift+Enter = new line",
+      "empty": "No answers yet. Write here if you want to add something — the answer appears here within seconds."
+    },
+    "template": {
+      "ticket": "Ticket",
+      "priority": "Priority",
+      "status": "Status",
+      "customer": "Customer",
+      "topic": "Affected service / topic",
+      "order": "Order",
+      "impact": "How bad",
+      "opened": "Opened",
+      "subject": "Title",
+      "description": "Description"
+    },
+    "priorities": {
+      "1": "P1 · critical",
+      "2": "P2 · high",
+      "3": "P3 · normal",
+      "4": "P4 · question"
+    },
+    "subjectRequired": "Write a short title (at least 3 characters)."
   },
   "drawer": {
     "home": "Home",

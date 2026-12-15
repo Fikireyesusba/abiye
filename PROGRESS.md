@@ -5,6 +5,18 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Ticket template + customer tickets work like courier / shop tickets (requested 2026-12-15)
+- ⏳ Owner runs `20261231000120_customer_ticket_chat.sql` in production (Supabase SQL Editor) and reports the check.
+- Migration `20261231000120_customer_ticket_chat.sql`: `customer_ticket_chat(id, after)` (same live chat as couriers / shops; marks read = clears the red dot); `customer_reply_ticket` 60/h, marks read, Telegram `support_reply` only while nobody holds the ticket; `admin_ticket_chat` shows the customer's name; `partner_ticket` adds priority / impact / source / shop.
+- UI: `src/components/tickets/ticket-template.tsx` — the same ticket template on every side: number, priority (P1–P4), status, from (Customer / Courier / Shop + name, shop, User ID for staff), affected service / topic (+ request), order, how bad, queue / assignee (staff), opened, title, description. The chat is below it (`TicketChat`, now with optional opening bubble and translatable texts). Admin ticket page uses the chat for customer tickets too (old message box removed; panel "Status & assignee" stays). Customer `/support/[id]` = template + `CustomerTicketChat` (English / Amharic) + rating. Customer new ticket now always asks for a short title (like couriers / shops).
+- Tests: new `99zzzzn_customer_ticket_chat_test.sql`; e2e support-sessions (template, live chat both ways), exports-tickets updated; courier, partner, ticket-queues pass.
+
+## Next (requested 2026-12-15, after credits reset): HR and Finance queues; identity documents
+- Queues "HR" and "Finance" next to L1 / L2 / L3 (members, availability, priority like the others).
+- Identity / PII on profiles for HR: Fayda or passport number for all staff; couriers also driving licence; uploads of ID documents with expiry dates. Shops: business licence + owner's personal information and ID; shop agents: identity information + documents.
+- Expiring documents create an automatic HR ticket (who, which document, expiry date).
+- Customers: only name, email, phone and optional basics for now; build an ID option for customers behind a switch that starts OFF.
+
 ## Ticket priority P1–P4, reminders + 72 h close, red dot instead of reply notifications, escalation template (requested 2026-12-15)
 - ✅ Owner ran `20261230000119_ticket_priority_reminders.sql` in production (check true, 2026-12-15). Optional: Super Admin reviews Ticket queues → Priority rules.
 - Migration `20261230000119_ticket_priority_reminders.sql`:

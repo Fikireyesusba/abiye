@@ -48,11 +48,11 @@ export function SupportForm({ orders }: { orders: string[] }) {
           {err("orderNumber") && <p className="text-sm text-destructive" role="alert">{t("track.notFound")}</p>}
         </div>
       )}
-      {topic === "other" && (
+      {topic !== "" && (
         <div className="space-y-2">
           <Label htmlFor="subject">{t("support.subject")}</Label>
           <Input id="subject" name="subject" required minLength={3} maxLength={120} placeholder={t("support.subjectHint")} />
-          {err("subject") && <p className="text-sm text-destructive" role="alert">{t("support.subjectHint")}</p>}
+          {err("subject") && <p className="text-sm text-destructive" role="alert">{t("support.subjectRequired")}</p>}
         </div>
       )}
       <fieldset className="space-y-2" data-testid="impact">

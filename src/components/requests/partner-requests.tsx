@@ -4,6 +4,7 @@ import { Field, fieldClass } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/badge";
 import { formatDateTime } from "@/lib/datetime";
 import { TicketChat } from "@/components/tickets/ticket-chat";
+import { TicketTemplate } from "@/components/tickets/ticket-template";
 import { createPartnerTicket, partnerChatPoll, partnerChatSend, requestBankChange } from "@/lib/requests/actions";
 import type { ChatState } from "@/lib/tickets/chat";
 import { REQUEST_LABEL, REQUEST_STATUS, TICKET_STATUS, TOPIC_LABEL } from "@/lib/requests/topics";
@@ -17,6 +18,7 @@ export type PartnerTicketRow = {
 
 export type PartnerTicket = {
   id: string; number: string; category: string; subject: string; details: string; status: string; created_at: string; by: string | null; mine: boolean;
+  priority?: number; impact?: string; source?: "courier" | "shop"; shop?: string | null;
   request: { kind: string; label: string; status: string; note: string | null; decided_at: string | null; details: Record<string, unknown> } | null;
   messages: { id: number; from_staff: boolean; body: string; created_at: string; author: string | null }[];
 };
@@ -83,14 +85,15 @@ export function PartnerTicketView({ t, chat }: { t: PartnerTicket; chat: ChatSta
   const d = t.request?.details ?? {};
   return (
     <div className="space-y-4" data-testid="ticket">
-      <div className="space-y-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-mono text-xs">{t.number}</span>
-          <Badge variant={s.variant} data-testid="ticket-status">{s.label}</Badge>
-        </div>
-        <h1 className="text-xl font-semibold">{t.subject}</h1>
-        <p className="text-xs text-muted-foreground">{TOPIC_LABEL[t.category] ?? t.category} · opened {formatDateTime(t.created_at, "en")}{t.by ? ` by ${t.by}` : ""}</p>
-      </div>
+      <h1 className="text-xl font-semibold">{t.subject}</h1>
+      <TicketTemplate number={t.number} priority={t.priority} subject={t.subject} description={t.details}
+        status={<Badge variant={s.variant} data-testid="ticket-status">{s.label}</Badge>}
+        rows={[
+          { label: t.source === "shop" ? "Shop" : "Courier", value: `${t.shop ? `${t.shop} · ` : ""}${t.mine ? "you" : t.by ?? "—"}`, testId: "template-requester" },
+          { label: "Affected service / topic", value: t.request ? `${TOPIC_LABEL[t.category] ?? t.category} — ${t.request.label}` : TOPIC_LABEL[t.category] ?? t.category },
+          ...(t.impact ? [{ label: "How bad", value: IMPACT_LABEL[t.impact as keyof typeof IMPACT_LABEL] ?? t.impact }] : []),
+          { label: "Opened", value: formatDateTime(t.created_at, "en") },
+        ]} />
       {t.request && r && (
         <section className="space-y-1 rounded-xl border bg-card p-4 text-sm" data-testid="ticket-request" data-status={t.request.status}>
           <div className="flex items-center gap-2"><span className="font-medium">{t.request.label}</span><Badge variant={r.variant} className="ml-auto">{r.label}</Badge></div>
@@ -99,8 +102,7 @@ export function PartnerTicketView({ t, chat }: { t: PartnerTicket; chat: ChatSta
           {t.request.kind === "product_access" && <p>{String(d.name ?? "Agent")} may add and edit products</p>}
         </section>
       )}
-      <TicketChat ticketId={t.id} initial={chat} side="partner" poll={partnerChatPoll} send={partnerChatSend} placeholder="Write to Abiye…"
-        opening={{ body: t.details, at: t.created_at, author: t.mine ? "You" : t.by }} />
+      <TicketChat ticketId={t.id} initial={chat} side="partner" poll={partnerChatPoll} send={partnerChatSend} placeholder="Write to Abiye…" />
     </div>
   );
 }

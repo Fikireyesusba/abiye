@@ -8,6 +8,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { dispatchSoon } from "@/lib/telegram/dispatch";
 import { ORDER_REQUIRED, TICKET_TOPICS } from "./topics";
 import { IMPACTS, type Impact } from "@/lib/tickets/priority";
+import type { ChatSendResult, ChatState } from "@/lib/tickets/chat";
 
 
 export type TicketState = { error?: AppErrorCode; field?: "topic" | "orderNumber" | "subject" | "details"; ticketId?: string; ticketNumber?: string; submitted?: number };
@@ -32,7 +33,8 @@ export async function createTicket(_prev: TicketState, fd: FormData): Promise<Ti
     return { error: "invalid_request", field: field === "topic" || field === "details" || field === "subject" ? field : undefined, submitted };
   }
   const d = parsed.data;
-  if (d.topic === "other" && (!d.subject || d.subject.length < 3)) return { error: "invalid_request", field: "subject", submitted };
+  // A short title for every ticket (same as couriers and shops).
+  if (!d.subject || d.subject.length < 3) return { error: "invalid_request", field: "subject", submitted };
   if (ORDER_REQUIRED.includes(d.topic) && !d.orderNumber) return { error: "order_not_found", field: "orderNumber", submitted };
   if (!(await rateLimit(`ticket:${user.id}`, 10, 3600))) return { error: "rate_limited", submitted };
   const supabase = await createSupabaseServerClient();
@@ -83,5 +85,28 @@ export async function rateTicket(_prev: RateState, fd: FormData): Promise<RateSt
   const { error } = await supabase.rpc("customer_rate_ticket", { p_ticket_id: parsed.data.ticketId, p_rating: parsed.data.rating, p_comment: parsed.data.comment || undefined });
   if (error) return { error: toAppError(error).code };
   revalidatePath(`/support/${parsed.data.ticketId}`);
+  return { ok: true };
+}
+
+/** Ticket chat (customer): new messages after `after` + state. Opening it marks the answers read (red dot). */
+export async function customerChatPoll(ticketId: string, after: number): Promise<ChatState | null> {
+  const user = await getCustomerUser();
+  if (!user || !z.guid().safeParse(ticketId).success) return null;
+  const { data, error } = await (await createSupabaseServerClient()).rpc("customer_ticket_chat", { p_ticket_id: ticketId, p_after: Math.max(0, Math.floor(after || 0)) });
+  if (error || !data) return null;
+  return data as unknown as ChatState;
+}
+
+/** Ticket chat (customer): write to Abiye. */
+export async function customerChatSend(ticketId: string, body: string): Promise<ChatSendResult> {
+  const user = await getCustomerUser();
+  if (!user) return { ok: false, error: "login_required" };
+  const v = z.object({ ticketId: z.guid(), body: z.string().trim().min(1).max(3000) }).safeParse({ ticketId, body });
+  if (!v.success) return { ok: false, error: "invalid_request" };
+  if (!(await rateLimit(`ticket-reply:${user.id}`, 60, 3600))) return { ok: false, error: "rate_limited" };
+  const { error } = await (await createSupabaseServerClient()).rpc("customer_reply_ticket", { p_ticket_id: v.data.ticketId, p_body: v.data.body });
+  if (error) return { ok: false, error: toAppError(error).code };
+  dispatchSoon();
+  revalidatePath("/support");
   return { ok: true };
 }

@@ -12,13 +12,13 @@ import { MoveTicketForm } from "@/components/admin/move-ticket-form";
 import { PRIORITY_TEXT, PriorityBadge } from "@/components/tickets/priority-badge";
 import { IMPACT_LABEL, type Impact } from "@/lib/tickets/priority";
 import { TicketChat } from "@/components/tickets/ticket-chat";
+import { TicketTemplate } from "@/components/tickets/ticket-template";
 import type { ChatState } from "@/lib/tickets/chat";
 import { TICKET_LABEL, TICKET_TOPIC, TICKET_VARIANT } from "@/lib/admin/support";
 import { requirePermission } from "@/lib/auth/guards";
 import { formatDateTime } from "@/lib/datetime";
 import { REQUEST_LABEL, REQUEST_STATUS, TOPIC_LABEL } from "@/lib/requests/topics";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Ticket" };
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -51,10 +51,10 @@ export default async function SupportTicketAdminPage({ params }: PageProps<"/adm
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.rpc("admin_ticket", { p_ticket_id: id });
   if (error || !data) notFound();
-  const { ticket: k, requester: who, shop, request: rq, messages, can_write: canWrite, staff } = data as unknown as AdminTicket;
-  // Courier / shop tickets are one live chat with the requester.
-  const isChat = k.source !== "customer";
-  const chat = isChat ? ((await supabase.rpc("admin_ticket_chat", { p_ticket_id: id, p_after: 0 })).data as unknown as ChatState | null) : null;
+  const { ticket: k, requester: who, shop, request: rq, can_write: canWrite, staff } = data as unknown as AdminTicket;
+  // Every ticket (customer, courier, shop) is one live chat with the requester, below the ticket template.
+  const chat = (await supabase.rpc("admin_ticket_chat", { p_ticket_id: id, p_after: 0 })).data as unknown as ChatState | null;
+  const topic = TICKET_TOPIC[k.category] ?? TOPIC_LABEL[k.category] ?? k.category;
   const d = rq?.details ?? {};
   const rs = rq ? REQUEST_STATUS[rq.status] : null;
   return (
@@ -64,9 +64,21 @@ export default async function SupportTicketAdminPage({ params }: PageProps<"/adm
         actions={<div className="flex gap-2"><PriorityBadge priority={k.priority} long /><Badge variant="info" data-testid="ticket-level">{LEVEL_NAME[k.level]}</Badge><Badge variant={TICKET_VARIANT[k.status] ?? "secondary"} data-testid="ticket-status">{TICKET_LABEL[k.status] ?? k.status}</Badge></div>} />
       <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
         <div className="space-y-4">
-          <Panel title={k.source === "customer" ? "Customer's report" : `${SOURCE[k.source]}'s ticket`}>
-            <p className="text-sm whitespace-pre-wrap">{k.details}</p>
-          </Panel>
+          <TicketTemplate number={k.ticket_number} priority={k.priority} subject={k.subject} description={k.details}
+            priorityText={`${PRIORITY_TEXT[k.priority] ?? ""} — ${k.priority_set_by ? "set by staff" : `automatic (${IMPACT_LABEL[k.impact as Impact] ?? k.impact})`}`}
+            status={<Badge variant={TICKET_VARIANT[k.status] ?? "secondary"}>{TICKET_LABEL[k.status] ?? k.status}</Badge>}
+            rows={[
+              { label: SOURCE[k.source], testId: "template-requester", value: <>
+                {k.source === "customer" ? <Link href={`/admin/customers/${k.user_id}`} className="font-medium text-primary hover:underline">{who.name || who.email}</Link> : <span className="font-medium">{who.name}</span>}
+                {shop && <> · <Link href={`/admin/partners/${shop.id}`} className="text-primary hover:underline">{shop.name}</Link>{who.is_owner ? " (owner)" : ""}</>}
+                <span className="ml-1"><UserIdLink id={who.member_id} /></span>
+              </> },
+              { label: "Affected service / topic", value: rq ? `${topic} — ${REQUEST_LABEL[rq.kind] ?? rq.kind}` : topic, testId: "template-topic" },
+              ...(k.order_number ? [{ label: "Order", value: k.order_id ? <Link href={`/admin/orders/${k.order_id}`} className="text-primary hover:underline">{k.order_number}</Link> : k.order_number }] : []),
+              { label: "Queue", value: LEVEL_NAME[k.level] },
+              { label: "Assigned to", value: k.assigned_to ? (data as unknown as AdminTicket).assigned_name ?? "staff" : "nobody" },
+              { label: "Opened", value: formatDateTime(k.created_at, "en") },
+            ]} />
           {rq && rs && (
             <Panel title={REQUEST_LABEL[rq.kind] ?? "Request"} actions={<Badge variant={rs.variant} data-testid="request-status">{rs.label}</Badge>}>
               <div className="space-y-3 text-sm" data-testid="ticket-request" data-kind={rq.kind}>
@@ -109,36 +121,14 @@ export default async function SupportTicketAdminPage({ params }: PageProps<"/adm
               </div>
             </Panel>
           )}
-          {isChat && chat ? (
+          {chat && (
             <TicketChat ticketId={k.id} initial={chat} side="staff" poll={staffChatPoll} send={staffChatSend}
-              placeholder={`Write to the ${SOURCE[k.source].toLowerCase()}… (they see it in their app within seconds)`}
-              opening={{ body: k.details, at: k.created_at, author: `${who.name ?? SOURCE[k.source]}${shop ? ` (${shop.name})` : ""}` }} />
-          ) : (
-          <Panel title="Conversation">
-            <ol className="space-y-3" data-testid="ticket-messages">
-              {messages.length === 0 && <li className="text-sm text-muted-foreground">No messages yet.</li>}
-              {messages.map((m) => (
-                <li key={m.id} className={cn("rounded-lg border p-3 text-sm", m.internal ? "border-dashed bg-warning/10" : m.from_staff ? "bg-primary/5" : "bg-card")}>
-                  <p className="mb-1 text-xs text-muted-foreground">
-                    {m.from_staff ? (m.author ?? "Staff") : `${SOURCE[k.source]} (User ID ${who.member_id ?? "—"})`}
-                    {m.internal && <Badge variant="warning" className="ml-2">Internal note</Badge>} · {formatDateTime(m.created_at, "en")}
-                  </p>
-                  <p className="whitespace-pre-wrap">{m.body}</p>
-                </li>
-              ))}
-            </ol>
-          </Panel>
+              placeholder={`Write to the ${SOURCE[k.source].toLowerCase()}… (they see it within seconds, with a red dot)`} />
           )}
           {canWrite ? (
             <>
-              <Panel title={isChat ? "Status & assignee" : "Answer or update"}>
+              <Panel title="Status & assignee">
                 <ActionForm action={updateTicket} hidden={{ ticketId: k.id }} submitLabel="Save" locked={false} resetOnSuccess className="space-y-3">
-                  {!isChat && <>
-                  <label className="block text-sm">Message
-                    <textarea name="message" rows={4} maxLength={3000} placeholder={`Write to the ${SOURCE[k.source].toLowerCase()} (they see a red dot on their tickets)…`} className={`${fieldClass} mt-1 h-auto py-2`} />
-                  </label>
-                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="internal" className="size-4 accent-[var(--primary)]" /> Internal note (only staff see it)</label>
-                  </>}
                   <div className="flex flex-wrap gap-3">
                     <label className="text-sm">Status
                       <select name="status" defaultValue="" className={`${fieldClass} mt-1 block w-auto`}>
@@ -188,9 +178,6 @@ export default async function SupportTicketAdminPage({ params }: PageProps<"/adm
           <Panel title="Details">
             <dl className="space-y-1 text-sm">
               <div>Queue: {LEVEL_NAME[k.level]}{k.level_changed_at && <span className="block text-xs text-muted-foreground">moved {formatDateTime(k.level_changed_at, "en")}</span>}</div>
-              <div>Topic: {TICKET_TOPIC[k.category] ?? TOPIC_LABEL[k.category] ?? k.category}</div>
-              {k.order_number && <div>Order: {k.order_id ? <Link href={`/admin/orders/${k.order_id}`} className="text-primary hover:underline">{k.order_number}</Link> : k.order_number}</div>}
-              <div>Assigned to: {k.assigned_to ? (data as unknown as AdminTicket).assigned_name ?? "staff" : "nobody"}</div>
               {k.source === "customer" && <div>Rating: {k.rating ? <>{"★".repeat(k.rating)} ({k.rating}/5){k.rating_comment && <span className="block text-muted-foreground">“{k.rating_comment}”</span>}</> : "not rated"}</div>}
               {k.resolved_at && <div>Resolved: {formatDateTime(k.resolved_at, "en")}</div>}
               {k.closed_at && <div>Closed: {formatDateTime(k.closed_at, "en")}</div>}
