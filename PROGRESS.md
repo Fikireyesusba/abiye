@@ -6,7 +6,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
 ## Ticket template + customer tickets work like courier / shop tickets (requested 2026-12-15)
-- ⏳ Owner runs `20261231000120_customer_ticket_chat.sql` in production (Supabase SQL Editor) and reports the check.
+- ✅ Owner ran `20261231000120_customer_ticket_chat.sql` in production (check true, 2026-12-15).
 - Migration `20261231000120_customer_ticket_chat.sql`: `customer_ticket_chat(id, after)` (same live chat as couriers / shops; marks read = clears the red dot); `customer_reply_ticket` 60/h, marks read, Telegram `support_reply` only while nobody holds the ticket; `admin_ticket_chat` shows the customer's name; `partner_ticket` adds priority / impact / source / shop.
 - UI: `src/components/tickets/ticket-template.tsx` — the same ticket template on every side: number, priority (P1–P4), status, from (Customer / Courier / Shop + name, shop, User ID for staff), affected service / topic (+ request), order, how bad, queue / assignee (staff), opened, title, description. The chat is below it (`TicketChat`, now with optional opening bubble and translatable texts). Admin ticket page uses the chat for customer tickets too (old message box removed; panel "Status & assignee" stays). Customer `/support/[id]` = template + `CustomerTicketChat` (English / Amharic) + rating. Customer new ticket now always asks for a short title (like couriers / shops).
 - Tests: new `99zzzzn_customer_ticket_chat_test.sql`; e2e support-sessions (template, live chat both ways), exports-tickets updated; courier, partner, ticket-queues pass.
