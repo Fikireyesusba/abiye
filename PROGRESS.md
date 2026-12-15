@@ -6,7 +6,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
 ## One chat per courier / shop ticket (requested 2026-12-15)
-- ⏳ Owner runs `20261229000118_ticket_chat.sql` in the Supabase SQL Editor.
+- ✅ Owner ran `20261229000118_ticket_chat.sql` in production (check true, 2026-12-15).
 - Migration `20261229000118_ticket_chat.sql`:
   - `private.ticket_reads` (last message id read, per ticket + person); `private.ticket_unread`, `ticket_mark_read`.
   - `ticket_notify` for couriers / shops: ONE courier notification per ticket (`courier_notifications.ticket_id`, updated "n new messages" while unread); shop: ONE email until the chat is read. Customers unchanged (email per answer).
