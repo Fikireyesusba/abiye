@@ -6,7 +6,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
 ## Ticket priority P1–P4, reminders + 72 h close, red dot instead of reply notifications, escalation template (requested 2026-12-15)
-- ⏳ Owner runs `20261230000119_ticket_priority_reminders.sql` in production (Supabase SQL Editor) and reports the check.
+- ✅ Owner ran `20261230000119_ticket_priority_reminders.sql` in production (check true, 2026-12-15). Optional: Super Admin reviews Ticket queues → Priority rules.
 - Migration `20261230000119_ticket_priority_reminders.sql`:
   - **Red dot only**: `ticket_notify` does nothing now — no courier notification, no shop / customer email for answers (old ticket notifications deleted). `private.ticket_reads.profile_id` now references `auth.users` so customers have read marks too: `customer_ticket_unread()` (total + per ticket), `customer_ticket_seen(id)`.
   - **Courier notifications**: `courier_delete_notification(id)`, `courier_clear_notifications()` (own rows only).
