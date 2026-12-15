@@ -6,7 +6,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
 ## Queue members, "Available for tickets", longest-idle assignment (requested 2026-12-15)
-- ⏳ Owner runs `20261227000116_queue_members_availability.sql` in the Supabase SQL Editor.
+- ✅ Owner ran `20261227000116_queue_members_availability.sql` in production (check true, 2026-12-15). Next: Super Admin reviews Ticket queues → Queue members (L1 seeded from the support staff who were auto-assigned before; add L2 engineers and L3 people).
 - Migration `20261227000116_queue_members_availability.sql`:
   - Permission `queue.manage` (Super Admin): add / remove people to L1 / L2 / L3 (`private.ticket_queue_members`) with `admin_queue_member_set`, list with `admin_queue_members`. Only levels the person can work (L1: support.manage or queue.level_one; L2: queue.level_two; L3: queue.level_three) — `queue_no_access`.
   - `private.ticket_agents`: per person `available`, `available_since`, `last_ticket_at`. `staff_set_ticket_available(on)` (members only — `queue_not_member`): on = also on duty + waiting tickets given out; any way of going off duty (button, sign-out, 3 h idle, PIN lock-out, manager) turns it off (trigger `profiles_duty_off_tickets`). `my_ticket_queue()` for the header.
