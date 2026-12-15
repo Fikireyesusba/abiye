@@ -45,12 +45,12 @@ select pg_temp.ok((select assigned_to from public.orders where id = :'o2'::uuid)
   'next paid order goes to the person with fewer open orders');
 select pg_temp.ok((select count(distinct assigned_to) from public.orders where id in (:'o1'::uuid, :'o2'::uuid, :'o3'::uuid)) = 2,
   'orders are shared between the people on duty');
--- support ticket: auto-assigned to someone who answers tickets
+-- support ticket: on duty is not enough — only queue members who are available get tickets (0116, tested in 99zzzzk)
 select pg_temp.login(:customer);
 select public.customer_create_ticket('app', null, 'Great shop', 'Just saying thanks for the fast service') ->> 'ticket_id' as tk \gset
 reset role;
-select pg_temp.ok((select assigned_to from public.support_tickets where id = :'tk'::uuid) in ('66666666-0000-0000-0000-000000000001', '66666666-0000-0000-0000-000000000002'),
-  'a new support ticket is assigned to an on-duty staff member');
+select pg_temp.ok((select assigned_to from public.support_tickets where id = :'tk'::uuid) is null,
+  'a new support ticket waits in the queue when nobody of the queue is available (on duty alone is not enough)');
 -- off duty: no more new work; deactivated → off duty
 select pg_temp.login('66666666-0000-0000-0000-000000000001');
 select public.staff_set_duty(false);
@@ -59,7 +59,7 @@ select pg_temp.paid_order() as o4 \gset
 select pg_temp.ok((select assigned_to from public.orders where id = :'o4'::uuid) = '66666666-0000-0000-0000-000000000002', 'off duty: gets no new orders');
 update public.profiles set is_active = false where id = '66666666-0000-0000-0000-000000000002';
 select pg_temp.ok(not (select on_duty from public.profiles where id = '66666666-0000-0000-0000-000000000002'), 'a deactivated employee is off duty');
-select pg_temp.ok((select count(*) from public.audit_logs where action in ('staff_duty_on', 'staff_duty_off', 'order_auto_assigned', 'ticket_auto_assigned')) >= 5,
+select pg_temp.ok((select count(*) from public.audit_logs where action in ('staff_duty_on', 'staff_duty_off', 'order_auto_assigned')) >= 5,
   'duty changes and assignments in the Activity log');
 set role anon;
 select pg_temp.throws($$select public.staff_set_duty(true)$$, '%permission denied%', 'visitors cannot');

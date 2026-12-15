@@ -5,8 +5,8 @@ import { setMyDuty } from "@/lib/admin/duty-actions";
 import { cn } from "@/lib/utils";
 
 /**
- * On / Off duty, for every employee. On duty: paid orders and support tickets are shared out automatically among the
- * people on duty (managers and Super Admins are never auto-assigned, but can still switch it for visibility).
+ * On / Off duty, for every employee. On duty: paid orders are shared out automatically among the people on duty
+ * (managers and Super Admins are never auto-assigned). Tickets need the separate "Available for tickets" switch.
  */
 export function DutyToggle({ onDuty, autoAssigned }: { onDuty: boolean; autoAssigned: boolean }) {
   const [state, setState] = useOptimistic(onDuty);
@@ -18,7 +18,7 @@ export function DutyToggle({ onDuty, autoAssigned }: { onDuty: boolean; autoAssi
   });
   return (
     <button type="button" onClick={flip} disabled={pending} role="switch" aria-checked={state} data-testid="duty-toggle"
-      title={state ? (autoAssigned ? "On duty: new orders and tickets can be given to you" : "On duty") : "Off duty: nothing new is given to you"}
+      title={state ? (autoAssigned ? "On duty: new orders can be given to you" : "On duty") : "Off duty: nothing new is given to you"}
       className={cn("flex h-9 items-center gap-2 rounded-full border px-3 text-xs font-medium transition-colors",
         state ? "border-success/40 bg-success/10 text-success" : "border-input bg-card text-muted-foreground hover:bg-secondary")}>
       <span className={cn("size-2 rounded-full", state ? "bg-success" : "bg-muted-foreground/50")} aria-hidden />

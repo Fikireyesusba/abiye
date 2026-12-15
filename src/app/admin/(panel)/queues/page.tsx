@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { PageHeader, SubTabs, Table, Td, fieldClass, pickTab } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/badge";
 import { UserIdLink } from "@/components/admin/user-id";
@@ -21,7 +22,9 @@ const LEVELS = [
 const SOURCE: Record<string, string> = { customer: "Customer", courier: "Courier", shop: "Shop" };
 
 export default async function TicketQueuesPage({ searchParams }: PageProps<"/admin/queues">) {
-  const ctx = await requirePermission("support.view", "queue.level_one", "queue.level_two", "queue.level_three");
+  const ctx = await requirePermission("support.view", "queue.level_one", "queue.level_two", "queue.level_three", "queue.manage");
+  const canSee = ["support.view", "queue.level_one", "queue.level_two", "queue.level_three"].some((p) => ctx.permissions.has(p as never));
+  if (!canSee) redirect("/admin/queues/members");
   const sp = await searchParams;
   const q = (first(sp.q) ?? "").trim().slice(0, 60);
   const supabase = await createSupabaseServerClient();
@@ -33,15 +36,17 @@ export default async function TicketQueuesPage({ searchParams }: PageProps<"/adm
   const levels = LEVELS.filter((l) => seeAll || (l.key !== "1" && ctx.permissions.has("queue.level_two")));
   const tabs = levels.map((l) => ({ key: l.key, label: l.label, count: c[`l${l.key}`] ?? undefined, alert: true }));
   const level = pickTab(tabs, sp.level);
-  const state = first(sp.state) === "done" ? "done" : "active";
+  const st = first(sp.state);
+  const state = st === "done" || st === "mine" || st === "waiting" ? st : "active";
   const { data: rows } = await supabase.rpc("admin_ticket_queue", { p_level: Number(level), p_state: state, p_search: q || undefined });
   const L = LEVELS.find((l) => l.key === level)!;
   return (
     <>
-      <PageHeader title="Ticket queues" description="One place for every ticket: customer support, courier and shop requests. Each ticket sits in one level; open it to answer, approve a request or move it." />
+      <PageHeader title="Ticket queues" description="One place for every ticket: customer support, courier and shop requests. New tickets go to the queue member who is available and idle the longest; with nobody available they wait here."
+        actions={ctx.permissions.has("queue.manage") ? <Button asChild variant="outline"><Link href="/admin/queues/members" data-testid="queue-members-link">Queue members</Link></Button> : undefined} />
       <SubTabs base="/admin/queues" param="level" tabs={tabs} active={level} keep={{ state, q: q || undefined }} />
       <p className="mb-3 text-sm text-muted-foreground" data-testid="queue-about">{L.about}</p>
-      <SubTabs base="/admin/queues" param="state" level={2} tabs={[{ key: "active", label: "Waiting / in progress" }, { key: "done", label: "Resolved & closed" }]} active={state} keep={{ level, q: q || undefined }} />
+      <SubTabs base="/admin/queues" param="state" level={2} tabs={[{ key: "active", label: "All open" }, { key: "mine", label: "Assigned to me" }, { key: "waiting", label: "Waiting for an agent" }, { key: "done", label: "Resolved & closed" }]} active={state} keep={{ level, q: q || undefined }} />
       <form method="get" className="mb-4 flex flex-wrap items-end gap-2">
         <input type="hidden" name="level" value={level} /><input type="hidden" name="state" value={state} />
         <label className="text-sm">Search<input name="q" defaultValue={q} placeholder="Ticket, User ID, name, shop, title" maxLength={60} className={`${fieldClass} mt-1 block w-64`} /></label>

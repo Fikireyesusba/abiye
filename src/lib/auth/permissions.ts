@@ -53,6 +53,7 @@ export const PERMISSIONS = [
   "queue.level_one",
   "queue.level_two",
   "queue.level_three",
+  "queue.manage",
   "billing.manage",
 ] as const;
 
@@ -140,7 +141,7 @@ export const ADMIN_ROUTES: ReadonlyArray<{ href: string; label: string; group: A
   { href: "/admin/duty", label: "Duty board", group: "Staff", anyOf: ["staff.duty_manage"] },
   { href: "/admin/performance", label: "Staff performance", group: "Staff", anyOf: ["kpi.view"] },
   // Support
-  { href: "/admin/queues", label: "Ticket queues (L1 / L2 / L3)", group: "Support", anyOf: ["support.view", "queue.level_one", "queue.level_two", "queue.level_three"] },
+  { href: "/admin/queues", label: "Ticket queues (L1 / L2 / L3)", group: "Support", anyOf: ["support.view", "queue.level_one", "queue.level_two", "queue.level_three", "queue.manage"] },
   { href: "/admin/support", label: "Support tickets", group: "Support", anyOf: ["support.view"] },
   { href: "/admin/internal-tickets", label: "Internal requests", group: "Support", anyOf: ["internal_tickets.create", "internal_tickets.engineering"] },
   // Reports

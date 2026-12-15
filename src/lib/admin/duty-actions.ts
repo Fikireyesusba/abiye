@@ -12,7 +12,7 @@ export async function setMyDuty(on: boolean): Promise<ActionResult> {
   if (error) return dbError(error);
   revalidatePath("/admin", "layout");
   const assigned = Number((data as { assigned?: number } | null)?.assigned ?? 0);
-  return ok(on ? (assigned > 0 ? `You are on duty — ${assigned} waiting item(s) given to you.` : "You are on duty — new orders and tickets can be given to you.") : "You are off duty — no new work is given to you.");
+  return ok(on ? (assigned > 0 ? `You are on duty — ${assigned} waiting item(s) given to you.` : "You are on duty — new orders can be given to you.") : "You are off duty — no new work (orders or tickets) is given to you.");
 }
 
 /** Duty board (permission staff.duty_manage): switch an employee or a courier on / off duty. */

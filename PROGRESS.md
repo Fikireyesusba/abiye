@@ -5,6 +5,17 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Queue members, "Available for tickets", longest-idle assignment (requested 2026-12-15)
+- ⏳ Owner runs `20261227000116_queue_members_availability.sql` in the Supabase SQL Editor.
+- Migration `20261227000116_queue_members_availability.sql`:
+  - Permission `queue.manage` (Super Admin): add / remove people to L1 / L2 / L3 (`private.ticket_queue_members`) with `admin_queue_member_set`, list with `admin_queue_members`. Only levels the person can work (L1: support.manage or queue.level_one; L2: queue.level_two; L3: queue.level_three) — `queue_no_access`.
+  - `private.ticket_agents`: per person `available`, `available_since`, `last_ticket_at`. `staff_set_ticket_available(on)` (members only — `queue_not_member`): on = also on duty + waiting tickets given out; any way of going off duty (button, sign-out, 3 h idle, PIN lock-out, manager) turns it off (trigger `profiles_duty_off_tickets`). `my_ticket_queue()` for the header.
+  - Assignment (`private.pick_queue_agent(level)`): available member of the ticket's level, on duty, active in the last 3 h, still has the level permission, ordered by idle time = `greatest(available_since, last_ticket_at)` (longest idle first). Used for every new ticket (customer / courier / shop, existing insert trigger), tickets moved to another level, unassigned (never back to the person who let it go) or reopened without an owner (`support_tickets_requeue_assign`). Nobody available → waits; given out oldest first when someone becomes available, is added to a queue, or on any staff heartbeat.
+  - Replaces 0093's ticket rule (any on-duty support.manage employee, fewest open). Orders unchanged. At migration time the people who got tickets automatically before become L1 members; those on duty are available.
+  - `admin_ticket_queue` gets views `mine` and `waiting`.
+- UI: header switch "L1 tickets: Available / Not available" (+ red count of my open tickets → Assigned to me) for queue members; Ticket queues tabs All open / Assigned to me / Waiting for an agent / Resolved; Ticket queues → Queue members (`/admin/queues/members`, queue.manage): add/remove per level, status, idle since, open tickets. On duty text now says orders only.
+- Tests: new `99zzzzk_queue_assign_test.sql`, `99zzzw_staff_duty_test.sql` updated; new e2e `ticket-queues.smoke.cjs`; courier, marketplace, staff-duty, support e2e pass.
+
 ## Ticket queues L1/L2/L3, shop licences + Billing, product IDs (requested 2026-12-15)
 - ✅ Owner ran `20261225000114_ticket_queues.sql` then `20261226000115_shop_licences_billing.sql` in production (both checks true, 2026-12-15). Next: Finance sets each shop's licence price under Admin → Billing (no charge until set).
 - Migration `20261225000114_ticket_queues.sql` (requests become tickets):

@@ -17,6 +17,7 @@ import { IdleSignOut } from "@/components/security/idle-sign-out";
 import { IDLE_MINUTES } from "@/lib/security/idle";
 import { lockScreen } from "@/lib/admin/screen-lock-actions";
 import { DutyToggle } from "@/components/admin/duty-toggle";
+import { TicketAvailability } from "@/components/admin/ticket-availability";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const BASE_METADATA: Metadata = {
@@ -46,10 +47,15 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   const items: NavItem[] = ADMIN_ROUTES.filter((r) => r.anyOf.some((p) => ctx.permissions.has(p)) && (r.href !== "/admin/exports" || ctx.role === "super_admin"))
     .map((r) => ({ href: r.href, label: r.label, group: r.group }));
   const canSearch = ctx.permissions.has("orders.view_all") || ctx.permissions.has("orders.view_assigned");
-  const { data: me } = await (await createSupabaseServerClient()).from("profiles").select("on_duty").eq("id", ctx.userId).maybeSingle();
-  // Managers and Super Admins can switch duty too, but only other staff receive work automatically.
-  const autoAssigned = !["manager", "super_admin"].includes(ctx.role)
-    && (ctx.permissions.has("orders.update_fulfillment") || ctx.permissions.has("support.manage"));
+  const supabase = await createSupabaseServerClient();
+  const [{ data: me }, { data: tq }] = await Promise.all([
+    supabase.from("profiles").select("on_duty").eq("id", ctx.userId).maybeSingle(),
+    supabase.rpc("my_ticket_queue"),
+  ]);
+  // Managers and Super Admins can switch duty too, but only other staff receive orders automatically.
+  // Tickets go only to queue members who are "Available for tickets".
+  const autoAssigned = !["manager", "super_admin"].includes(ctx.role) && ctx.permissions.has("orders.update_fulfillment");
+  const queue = (tq ?? {}) as { levels?: number[]; available?: boolean; my_open?: number };
 
   return (
     <AdminBadgesProvider feed={badges}>
@@ -68,6 +74,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
             </form>
           )}
           <div className="ml-auto flex items-center gap-2">
+            {(queue.levels?.length ?? 0) > 0 && <TicketAvailability available={queue.available === true} levels={queue.levels ?? []} myOpen={Number(queue.my_open ?? 0)} />}
             <DutyToggle onDuty={me?.on_duty === true} autoAssigned={autoAssigned} />
             <PendingPaymentsLink />
             <Link href="/admin/account" aria-label={`My account: ${ctx.fullName}`} className="flex items-center gap-2 rounded-md px-2 py-1 text-sm hover:bg-secondary">

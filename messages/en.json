@@ -180,6 +180,8 @@
     "request_open": "You already have a request like this waiting for Abiye.",
     "already_reviewed": "This payment was already reviewed.",
     "note_required": "Please add a reason.",
+    "queue_not_member": "You are not in a ticket queue yet.",
+    "queue_no_access": "This person cannot work tickets of that level.",
     "invalid_decision": "Invalid decision.",
     "invalid_transition": "That status change is not allowed.",
     "invalid_assignee": "Invalid staff member.",

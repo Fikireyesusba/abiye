@@ -180,6 +180,8 @@
     "request_open": "ተመሳሳይ ጥያቄ ቀድሞ ለአቢዬ ልከዋል፤ እየተጠበቀ ነው።",
     "already_reviewed": "ይህ ክፍያ አስቀድሞ ተገምግሟል።",
     "note_required": "እባክዎ ምክንያት ያክሉ።",
+    "queue_not_member": "እስካሁን በትኬት ወረፋ ውስጥ አልተጨመሩም።",
+    "queue_no_access": "ይህ ሰው የዚህን ደረጃ ትኬቶች መስራት አይችልም።",
     "invalid_decision": "ትክክል ያልሆነ ውሳኔ።",
     "invalid_transition": "ይህ የሁኔታ ለውጥ አይፈቀድም።",
     "invalid_assignee": "ትክክል ያልሆነ ሰራተኛ።",

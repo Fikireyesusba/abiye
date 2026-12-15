@@ -1707,6 +1707,14 @@ isOneToOne: false
 "admin_queue_group_test":
 { Args: { "p_group": string }; Returns: undefined
                            },
+"admin_queue_member_set":
+{ Args: { "p_level": number,"p_member": boolean,"p_profile": string }; Returns: undefined
+                           },
+"admin_queue_members":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "allowed": (number)[],"available": boolean,"available_since": string,"full_name": string,"last_ticket_at": string,"levels": (number)[],"on_duty": boolean,"open_tickets": number,"profile_id": string,"role_name": string,"user_id": string
+            }[]
+                           },
 "admin_queue_security_test":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
@@ -1811,9 +1819,6 @@ isOneToOne: false
                            },
 "admin_set_duty":
 { Args: { "p_on": boolean,"p_user_id": string }; Returns: Json
-                           },
-"admin_set_grafana_alerts":
-{ Args: { "p_on": boolean }; Returns: undefined
                            },
 "admin_set_licence_price":
 { Args: { "p_price": number,"p_shop": string }; Returns: undefined
@@ -2304,6 +2309,9 @@ isOneToOne: false
               "full_name": string,"id": string,"user_id": string
             }[]
                            },
+"my_ticket_queue":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "partner_hand_over":
 { Args: { "p_order_id": string,"p_pin": string }; Returns: boolean
                            },
@@ -2428,6 +2436,9 @@ isOneToOne: false
                            },
 "staff_set_lock_pin":
 { Args: { "p_current_pin"?: string,"p_pin": string }; Returns: Json
+                           },
+"staff_set_ticket_available":
+{ Args: { "p_on": boolean }; Returns: Json
                            },
 "staff_ticket_reply":
 { Args: { "p_body": string,"p_ticket": string }; Returns: undefined

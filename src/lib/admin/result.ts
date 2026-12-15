@@ -28,6 +28,8 @@ const ADMIN_MESSAGES: Record<string, string> = {
   not_found: "Not found (or not visible to your role).",
   invalid_transition: "That status change is not allowed from the current status.",
   note_required: "Please enter a reason.",
+  queue_not_member: "You are not in a ticket queue yet. Ask a Super Admin to add you (Ticket queues → Queue members).",
+  queue_no_access: "This person cannot work tickets of that level. Give them the queue permission first (Permissions).",
   already_reviewed: "This payment was already reviewed.",
   bank_locked: "The bank account is locked. A change needs a request approved by the Abiye finance office.",
   request_open: "There is already a request like this waiting.",
