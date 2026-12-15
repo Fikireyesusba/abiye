@@ -6,7 +6,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
 ## Ticket queues L1/L2/L3, shop licences + Billing, product IDs (requested 2026-12-15)
-- ⏳ Owner runs in the Supabase SQL Editor, in order: `20261225000114_ticket_queues.sql`, then `20261226000115_shop_licences_billing.sql`.
+- ✅ Owner ran `20261225000114_ticket_queues.sql` then `20261226000115_shop_licences_billing.sql` in production (both checks true, 2026-12-15). Next: Finance sets each shop's licence price under Admin → Billing (no charge until set).
 - Migration `20261225000114_ticket_queues.sql` (requests become tickets):
   - `support_tickets` gets `source` (customer / courier / shop), `shop_id`, `level` 1–3 (all new tickets start in L1), `level_changed_at`, `request_kind` (bank_change / new_agent / product_access), `request_status`. Request details live in `private.ticket_requests`; the old `private.partner_requests` rows are moved into tickets and the 0113 request table/functions dropped.
   - Permissions `queue.level_one` (given to roles with `support.manage`), `queue.level_two` (engineering + super admin), `queue.level_three` (super admin). Staff read a ticket via `private.ticket_readable(level)`, write via `ticket_writable(level)`.
