@@ -145,3 +145,20 @@ export async function markNotificationsRead(): Promise<void> {
   await requirePermission("deliveries.own");
   await (await createSupabaseServerClient()).rpc("courier_mark_notifications_read");
 }
+
+/** Delete one of the courier's own notifications (swipe left or the bin button). */
+export async function deleteNotification(id: number): Promise<boolean> {
+  await requirePermission("deliveries.own");
+  if (!Number.isSafeInteger(id) || id <= 0) return false;
+  const { error } = await (await createSupabaseServerClient()).rpc("courier_delete_notification", { p_id: id });
+  revalidatePath("/courier", "layout");
+  return !error;
+}
+
+/** Delete all of the courier's own notifications. */
+export async function clearNotifications(): Promise<boolean> {
+  await requirePermission("deliveries.own");
+  const { error } = await (await createSupabaseServerClient()).rpc("courier_clear_notifications");
+  revalidatePath("/courier", "layout");
+  return !error;
+}

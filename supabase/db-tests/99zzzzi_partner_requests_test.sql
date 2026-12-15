@@ -66,8 +66,8 @@ reset role;
 select pg_temp.ok((select level = 2 and assigned_to is null from public.support_tickets where id = :'q_t')
                   and (select count(*) from public.notifications_outbox where event_type = 'ticket_level') = 1
                   and private.telegram_group('ticket_level') = 'security'
-                  and (select count(*) from public.courier_notifications where courier_id = :staff2 and title like 'Ticket T-%') = 1,
-  'escalated to L2: unassigned, security & admin group told; the courier got the first answer');
+                  and (select count(*) from public.courier_notifications where courier_id = :staff2 and title like 'Ticket T-%') = 0,
+  'escalated to L2: unassigned, security & admin group told; no courier notification for answers (red icon)');
 select pg_temp.login('aaaaaaaa-0000-0000-0000-0000000000e1');
 select pg_temp.throws($$select public.admin_ticket_queue(1)$$, 'forbidden', 'Engineering does not see L1');
 select pg_temp.ok((select count(*) from public.admin_ticket_queue(2)) = 1 and (public.admin_ticket(:'q_t') ->> 'can_write')::boolean, 'Engineering works the L2 ticket');
@@ -100,7 +100,7 @@ select pg_temp.ok((select bank_name = 'Dashen Bank' and account_number = '5555 4
 select pg_temp.ok((select account_number = '1000 2000 3000' from public.payee_banks where party = 'shop' and ref_id = '5d000000-0000-0000-0000-0000000000b1'),
   'rejected: the shop account stays');
 select pg_temp.ok((select request_status = 'approved' and status = 'resolved' from public.support_tickets where id = :'bank_t')
-                  and (select count(*) from public.notifications_outbox where channel = 'email' and event_type = 'partner_ticket_update') = 1, 'ticket resolved; shop owner emailed the answer');
+                  and (select count(*) from public.notifications_outbox where channel = 'email' and event_type = 'partner_ticket_update') = 0, 'ticket resolved; no email (red icon on the shop''s tickets)');
 select pg_temp.ok((select count(*) from public.audit_logs where action in ('ticket_request_approved', 'ticket_request_rejected')) = 2
                   and (select count(*) from public.audit_logs where action = 'payee_bank_set' and metadata ->> 'by' = 'admin_request') = 1
                   and (select count(*) from public.audit_logs where action = 'ticket_escalated') = 2, 'decisions and moves logged');

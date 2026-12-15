@@ -5,6 +5,23 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Ticket priority P1–P4, reminders + 72 h close, red dot instead of reply notifications, escalation template (requested 2026-12-15)
+- ⏳ Owner runs `20261230000119_ticket_priority_reminders.sql` in production (Supabase SQL Editor) and reports the check.
+- Migration `20261230000119_ticket_priority_reminders.sql`:
+  - **Red dot only**: `ticket_notify` does nothing now — no courier notification, no shop / customer email for answers (old ticket notifications deleted). `private.ticket_reads.profile_id` now references `auth.users` so customers have read marks too: `customer_ticket_unread()` (total + per ticket), `customer_ticket_seen(id)`.
+  - **Courier notifications**: `courier_delete_notification(id)`, `courier_clear_notifications()` (own rows only).
+  - **Waiting for the requester**: `support_tickets.waiting_since` + `reminders_sent` (trigger `support_tickets_defaults`; a new staff answer restarts the clock, trigger `support_ticket_messages_waiting_reset`). `close_stale_tickets()` now posts an automatic reminder in the chat after 24 h and 48 h ("do you still need help? … closes in about N hours") and closes after 72 h without an answer (was 48 h). Runs from the daily cron, the support / queue pages, and any staff heartbeat at most every 10 min (`private.job_marks`).
+  - **Priority**: `support_tickets.impact` (critical = can't access, high = serious, other = something else, info = a question), `priority` 1–4, `priority_set_by`. Rules table `private.ticket_priority_rules` (scope support / internal × topic × impact → P1–P4; defaults P1/P2/P3/P4, money topics "something else" = P2). New tickets get the rule's priority (bank change = high); the requester's choice is applied with `ticket_set_impact` (own ticket, first 15 min, not after staff changed it). Staff: `admin_ticket_set_priority` (internal note + audit). Super Admin (queue.manage): `admin_priority_rules`, `admin_set_priority_rule`. `admin_ticket_queue` returns `priority`/`impact` and sorts open tickets P1 first; `assign_waiting_tickets` gives out P1 first; `partner_tickets()` adds `priority`.
+  - **Internal tickets**: `internal_tickets.impact` + `priority_set_by`; the requester's urgency goes through the internal rules (stored urgent/high/normal/low = P1–P4); `admin_internal_ticket_set_priority` (Engineering on engineering tickets, Super Admin on all).
+  - **Escalation template** for Engineering ("Escalation from support": ticket/order number, affected service, troubleshooting already done, what is expected from Engineering).
+- UI:
+  - Courier notifications: swipe left (touch) or bin button deletes one, "Clear all" (with confirm). Ticket answers no longer appear there.
+  - Red dots: courier bottom tab Profile, Business tab "My shop", customer menu icon + Support row (count) + each answered ticket in /support; opening the ticket clears it. Customer waiting tickets show the reminder / 72 h note.
+  - "How bad is it?" on the customer, courier and shop new-ticket forms. Priority badges (P1 red, P2 orange) in the queues (new first column), admin ticket page (+ "Priority" panel to change it), courier / shop ticket lists, customer ticket list. New page Ticket queues → **Priority rules** (`/admin/queues/priorities`, queue.manage).
+  - Moving a ticket UP a level uses the escalation template (required "Troubleshooting already done" + "What is expected / why escalate", optional steps), saved as the internal "Moved from L1 to L2: ESCALATION …" note; moving down keeps a short note.
+  - Internal tickets: priority shown as P1–P4 everywhere, "How bad is it?" choice on the new-request form, "Priority" panel to change it.
+- Tests: new `99zzzzm_ticket_priority_test.sql`; updated `99zzw` (24 h / 48 h reminders, 72 h close), `99zzv`, `99zzzzi`, `99zzzzl` (no emails / notifications for answers). e2e: courier (swipe / bin delete, red dot, escalation template, P2), support-sessions (impact P4, red dot cleared), ticket-queues (rules page, change priority → listed first), internal-tickets, partner, marketplace, exports-tickets, staff-duty all pass.
+
 ## One chat per courier / shop ticket (requested 2026-12-15)
 - ✅ Owner ran `20261229000118_ticket_chat.sql` in production (check true, 2026-12-15).
 - Migration `20261229000118_ticket_chat.sql`:

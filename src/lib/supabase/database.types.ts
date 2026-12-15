@@ -397,14 +397,14 @@ isOneToOne: false
                   ]
                 },"internal_tickets": {
                   Row: {
-                    "assignee_id": string | null,"body": string,"category": string,"created_at": string,"decided_at": string | null,"decided_by": string | null,"decision_note": string | null,"fields": NonNullable<Json>,"for_profile_id": string | null,"id": string,"kind": string,"last_activity_at": string,"last_activity_by": string | null,"number": string,"priority": string,"requested_permission": string | null,"requester_id": string,"requester_seen_at": string,"status": string,"template_id": number | null,"title": string
+                    "assignee_id": string | null,"body": string,"category": string,"created_at": string,"decided_at": string | null,"decided_by": string | null,"decision_note": string | null,"fields": NonNullable<Json>,"for_profile_id": string | null,"id": string,"impact": string | null,"kind": string,"last_activity_at": string,"last_activity_by": string | null,"number": string,"priority": string,"priority_set_by": string | null,"requested_permission": string | null,"requester_id": string,"requester_seen_at": string,"status": string,"template_id": number | null,"title": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "assignee_id"?: string | null,"body": string,"category": string,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"decision_note"?: string | null,"fields"?: NonNullable<Json>,"for_profile_id"?: string | null,"id"?: string,"kind": string,"last_activity_at"?: string,"last_activity_by"?: string | null,"number"?: string,"priority"?: string,"requested_permission"?: string | null,"requester_id": string,"requester_seen_at"?: string,"status": string,"template_id"?: number | null,"title": string
+                    "assignee_id"?: string | null,"body": string,"category": string,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"decision_note"?: string | null,"fields"?: NonNullable<Json>,"for_profile_id"?: string | null,"id"?: string,"impact"?: string | null,"kind": string,"last_activity_at"?: string,"last_activity_by"?: string | null,"number"?: string,"priority"?: string,"priority_set_by"?: string | null,"requested_permission"?: string | null,"requester_id": string,"requester_seen_at"?: string,"status": string,"template_id"?: number | null,"title": string
                   }
                   Update: {
-                    "assignee_id"?: string | null,"body"?: string,"category"?: string,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"decision_note"?: string | null,"fields"?: NonNullable<Json>,"for_profile_id"?: string | null,"id"?: string,"kind"?: string,"last_activity_at"?: string,"last_activity_by"?: string | null,"number"?: string,"priority"?: string,"requested_permission"?: string | null,"requester_id"?: string,"requester_seen_at"?: string,"status"?: string,"template_id"?: number | null,"title"?: string
+                    "assignee_id"?: string | null,"body"?: string,"category"?: string,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"decision_note"?: string | null,"fields"?: NonNullable<Json>,"for_profile_id"?: string | null,"id"?: string,"impact"?: string | null,"kind"?: string,"last_activity_at"?: string,"last_activity_by"?: string | null,"number"?: string,"priority"?: string,"priority_set_by"?: string | null,"requested_permission"?: string | null,"requester_id"?: string,"requester_seen_at"?: string,"status"?: string,"template_id"?: number | null,"title"?: string
                   }
                   Relationships: [
                     {
@@ -428,6 +428,12 @@ isOneToOne: false
     },{
       foreignKeyName: "internal_tickets_last_activity_by_fkey"
       columns: ["last_activity_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "internal_tickets_priority_set_by_fkey"
+      columns: ["priority_set_by"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
@@ -1269,14 +1275,14 @@ isOneToOne: false
                   ]
                 },"support_tickets": {
                   Row: {
-                    "assigned_at": string | null,"assigned_by": string | null,"assigned_to": string | null,"category": string,"closed_at": string | null,"created_at": string,"details": string,"id": string,"last_message_at": string,"level": number,"level_changed_at": string | null,"order_id": string | null,"order_number": string | null,"rated_at": string | null,"rating": number | null,"rating_comment": string | null,"request_kind": string | null,"request_status": string | null,"resolved_at": string | null,"shop_id": string | null,"source": string,"status": string,"subject": string,"ticket_number": string,"updated_at": string,"user_id": string
+                    "assigned_at": string | null,"assigned_by": string | null,"assigned_to": string | null,"category": string,"closed_at": string | null,"created_at": string,"details": string,"id": string,"impact": string,"last_message_at": string,"level": number,"level_changed_at": string | null,"order_id": string | null,"order_number": string | null,"priority": number,"priority_set_by": string | null,"rated_at": string | null,"rating": number | null,"rating_comment": string | null,"reminders_sent": number,"request_kind": string | null,"request_status": string | null,"resolved_at": string | null,"shop_id": string | null,"source": string,"status": string,"subject": string,"ticket_number": string,"updated_at": string,"user_id": string,"waiting_since": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "assigned_at"?: string | null,"assigned_by"?: string | null,"assigned_to"?: string | null,"category": string,"closed_at"?: string | null,"created_at"?: string,"details": string,"id"?: string,"last_message_at"?: string,"level"?: number,"level_changed_at"?: string | null,"order_id"?: string | null,"order_number"?: string | null,"rated_at"?: string | null,"rating"?: number | null,"rating_comment"?: string | null,"request_kind"?: string | null,"request_status"?: string | null,"resolved_at"?: string | null,"shop_id"?: string | null,"source"?: string,"status"?: string,"subject": string,"ticket_number"?: string,"updated_at"?: string,"user_id": string
+                    "assigned_at"?: string | null,"assigned_by"?: string | null,"assigned_to"?: string | null,"category": string,"closed_at"?: string | null,"created_at"?: string,"details": string,"id"?: string,"impact"?: string,"last_message_at"?: string,"level"?: number,"level_changed_at"?: string | null,"order_id"?: string | null,"order_number"?: string | null,"priority"?: number,"priority_set_by"?: string | null,"rated_at"?: string | null,"rating"?: number | null,"rating_comment"?: string | null,"reminders_sent"?: number,"request_kind"?: string | null,"request_status"?: string | null,"resolved_at"?: string | null,"shop_id"?: string | null,"source"?: string,"status"?: string,"subject": string,"ticket_number"?: string,"updated_at"?: string,"user_id": string,"waiting_since"?: string | null
                   }
                   Update: {
-                    "assigned_at"?: string | null,"assigned_by"?: string | null,"assigned_to"?: string | null,"category"?: string,"closed_at"?: string | null,"created_at"?: string,"details"?: string,"id"?: string,"last_message_at"?: string,"level"?: number,"level_changed_at"?: string | null,"order_id"?: string | null,"order_number"?: string | null,"rated_at"?: string | null,"rating"?: number | null,"rating_comment"?: string | null,"request_kind"?: string | null,"request_status"?: string | null,"resolved_at"?: string | null,"shop_id"?: string | null,"source"?: string,"status"?: string,"subject"?: string,"ticket_number"?: string,"updated_at"?: string,"user_id"?: string
+                    "assigned_at"?: string | null,"assigned_by"?: string | null,"assigned_to"?: string | null,"category"?: string,"closed_at"?: string | null,"created_at"?: string,"details"?: string,"id"?: string,"impact"?: string,"last_message_at"?: string,"level"?: number,"level_changed_at"?: string | null,"order_id"?: string | null,"order_number"?: string | null,"priority"?: number,"priority_set_by"?: string | null,"rated_at"?: string | null,"rating"?: number | null,"rating_comment"?: string | null,"reminders_sent"?: number,"request_kind"?: string | null,"request_status"?: string | null,"resolved_at"?: string | null,"shop_id"?: string | null,"source"?: string,"status"?: string,"subject"?: string,"ticket_number"?: string,"updated_at"?: string,"user_id"?: string,"waiting_since"?: string | null
                   }
                   Relationships: [
                     {
@@ -1606,6 +1612,9 @@ isOneToOne: false
               "is_staff": boolean,"member_id": string,"user_id": string
             }[]
                            },
+"admin_internal_ticket_set_priority":
+{ Args: { "p_priority": number,"p_ticket_id": string }; Returns: undefined
+                           },
 "admin_is_staff_account":
 { Args: { "p_user_id": string }; Returns: boolean
                            },
@@ -1688,6 +1697,11 @@ isOneToOne: false
                            },
 "admin_prepare_customer_delete":
 { Args: { "p_user_id": string }; Returns: Json
+                           },
+"admin_priority_rules":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "category": string,"impact": string,"priority": number,"scope": string
+            }[]
                            },
 "admin_product_approval_count":
 { Args: Record<PropertyKey, never>; Returns: number
@@ -1847,6 +1861,9 @@ isOneToOne: false
 "admin_set_pending_payment_alerts":
 { Args: { "p_on": boolean }; Returns: undefined
                            },
+"admin_set_priority_rule":
+{ Args: { "p_category": string,"p_impact": string,"p_priority": number,"p_scope": string }; Returns: undefined
+                           },
 "admin_set_product_access":
 { Args: { "p_on": boolean,"p_profile": string }; Returns: undefined
                            },
@@ -1936,8 +1953,11 @@ isOneToOne: false
                            },
 "admin_ticket_queue":
 { Args: { "p_level": number,"p_search"?: string,"p_state"?: string }; Returns: {
-              "assigned_name": string,"category": string,"created_at": string,"id": string,"last_message_at": string,"level_changed_at": string,"member_id": string,"request_kind": string,"request_status": string,"requester": string,"shop": string,"source": string,"status": string,"subject": string,"ticket_number": string,"waiting_on_us": boolean
+              "assigned_name": string,"category": string,"created_at": string,"id": string,"impact": string,"last_message_at": string,"level_changed_at": string,"member_id": string,"priority": number,"request_kind": string,"request_status": string,"requester": string,"shop": string,"source": string,"status": string,"subject": string,"ticket_number": string,"waiting_on_us": boolean
             }[]
+                           },
+"admin_ticket_set_priority":
+{ Args: { "p_priority": number,"p_ticket_id": string }; Returns: undefined
                            },
 "admin_ticket_update":
 { Args: { "p_assignee"?: string,"p_note"?: string,"p_status": string,"p_ticket": string }; Returns: undefined
@@ -2116,8 +2136,14 @@ isOneToOne: false
               "id": string,"name_en": string
             }[]
                            },
+"courier_clear_notifications":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "courier_decline":
 { Args: { "p_order_id": string,"p_reason": string }; Returns: undefined
+                           },
+"courier_delete_notification":
+{ Args: { "p_id": number }; Returns: undefined
                            },
 "courier_deliver":
 { Args: { "p_code": string,"p_order_id": string }; Returns: boolean
@@ -2185,6 +2211,12 @@ isOneToOne: false
                            },
 "customer_reply_ticket":
 { Args: { "p_body": string,"p_ticket_id": string }; Returns: undefined
+                           },
+"customer_ticket_seen":
+{ Args: { "p_ticket_id": string }; Returns: undefined
+                           },
+"customer_ticket_unread":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "delete_my_product_review":
 { Args: { "p_product_id": string }; Returns: undefined
@@ -2488,6 +2520,9 @@ isOneToOne: false
                            },
 "telegram_shop_user_seen":
 { Args: { "p_bot_id": number,"p_chat_id": number,"p_name": string,"p_username": string }; Returns: Json
+                           },
+"ticket_set_impact":
+{ Args: { "p_impact": string,"p_ticket_id": string }; Returns: number
                            },
 "verify_password":
 { Args: { "p_password": string,"p_user_id": string }; Returns: boolean

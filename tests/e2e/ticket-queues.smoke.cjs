@@ -83,6 +83,24 @@ const owner = (id) => sql(`select coalesce(assigned_to::text, 'none') from suppo
     await s.click("header button[aria-label='Sign out']");
     await s.waitForURL(/\/admin\/login/);
     check(sql(`select available from private.ticket_agents where profile_id = '${uid}'`) === "f", "signing out (off duty) ends availability");
+
+    // ---- priority: rules page (Super Admin) and changing a ticket's priority
+    await o.goto(`${B}/admin/queues`);
+    await o.click("[data-testid=priority-rules-link]");
+    await o.waitForSelector("[data-testid=priority-rules]");
+    check((await o.locator("[data-testid=rule-app-critical]").inputValue()) === "1" && (await o.locator("[data-testid=rule-payment-other]").inputValue()) === "2",
+      "Priority rules: cannot access = P1, money topic “something else” = P2");
+    await o.selectOption("[data-testid=rule-printing-other]", "2");
+    await o.locator("[data-testid=priority-rule][data-topic=printing] form").filter({ has: o.locator("[data-testid=rule-printing-other]") }).locator("button:has-text('Save')").click();
+    await o.waitForSelector("[data-sonner-toast]:has-text('Saved: P2')");
+    check(sql(`select priority from private.ticket_priority_rules where scope = 'support' and category = 'printing' and impact = 'other'`) === "2", "rule changed");
+    sql(`update private.ticket_priority_rules set priority = 3 where scope = 'support' and category = 'printing' and impact = 'other'`);
+    await o.goto(`${B}/admin/support/${t3}`);
+    await o.selectOption("[data-testid=priority-select]", "1");
+    await o.click("button:has-text('Change priority')");
+    await o.waitForSelector("[data-sonner-toast]:has-text('Priority set to P1')");
+    await o.goto(`${B}/admin/queues?level=1`);
+    check((await o.locator("[data-testid=queue-ticket]").first().getAttribute("data-priority")) === "1", "staff set P1: it is listed first in the queue");
   } catch (err) {
     check(false, `crashed: ${err.message.split("\n")[0]}`);
   } finally {

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PageHeader, SubTabs, Table, Td, fieldClass, pickTab } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/badge";
+import { PriorityBadge } from "@/components/tickets/priority-badge";
 import { UserIdLink } from "@/components/admin/user-id";
 import { Button } from "@/components/ui/button";
 import { requirePermission } from "@/lib/auth/guards";
@@ -42,8 +43,13 @@ export default async function TicketQueuesPage({ searchParams }: PageProps<"/adm
   const L = LEVELS.find((l) => l.key === level)!;
   return (
     <>
-      <PageHeader title="Ticket queues" description="One place for every ticket: customer support, courier and shop requests. New tickets go to the queue member who is available and idle the longest; with nobody available they wait here."
-        actions={ctx.permissions.has("queue.manage") ? <Button asChild variant="outline"><Link href="/admin/queues/members" data-testid="queue-members-link">Queue members</Link></Button> : undefined} />
+      <PageHeader title="Ticket queues" description="One place for every ticket: customer support, courier and shop requests. Highest priority first (P1 = cannot access, P4 = a question). New tickets go to the queue member who is available and idle the longest; with nobody available they wait here."
+        actions={ctx.permissions.has("queue.manage") ? (
+          <div className="flex gap-2">
+            <Button asChild variant="outline"><Link href="/admin/queues/priorities" data-testid="priority-rules-link">Priority rules</Link></Button>
+            <Button asChild variant="outline"><Link href="/admin/queues/members" data-testid="queue-members-link">Queue members</Link></Button>
+          </div>
+        ) : undefined} />
       <SubTabs base="/admin/queues" param="level" tabs={tabs} active={level} keep={{ state, q: q || undefined }} />
       <p className="mb-3 text-sm text-muted-foreground" data-testid="queue-about">{L.about}</p>
       <SubTabs base="/admin/queues" param="state" level={2} tabs={[{ key: "active", label: "All open" }, { key: "mine", label: "Assigned to me" }, { key: "waiting", label: "Waiting for an agent" }, { key: "done", label: "Resolved & closed" }]} active={state} keep={{ level, q: q || undefined }} />
@@ -53,9 +59,10 @@ export default async function TicketQueuesPage({ searchParams }: PageProps<"/adm
         <Button type="submit" variant="outline">Show</Button>
         {q && <Button asChild variant="ghost"><Link href={`/admin/queues?level=${level}&state=${state}`}>Clear</Link></Button>}
       </form>
-      <Table scroll head={["Ticket", "From", "Topic / request", "Status", "Assigned", "Last message"]} empty="No tickets in this queue.">
+      <Table scroll head={["Priority", "Ticket", "From", "Topic / request", "Status", "Assigned", "Last message"]} empty="No tickets in this queue.">
         {(rows ?? []).map((r) => (
-          <tr key={r.id} data-row data-testid="queue-ticket" data-source={r.source}>
+          <tr key={r.id} data-row data-testid="queue-ticket" data-source={r.source} data-priority={r.priority}>
+            <Td><PriorityBadge priority={r.priority} /></Td>
             <Td>
               <Link href={`/admin/support/${r.id}`} className="font-medium text-primary hover:underline">{r.ticket_number}</Link>
               <span className="block max-w-xs truncate text-xs">{r.subject}</span>

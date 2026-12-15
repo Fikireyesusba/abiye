@@ -31,7 +31,7 @@ export default async function SupportTicketsPage({ searchParams }: PageProps<"/a
   const from = DAY.test(first(sp.from) ?? "") ? first(sp.from)! : "";
   const to = DAY.test(first(sp.to) ?? "") ? first(sp.to)! : "";
   const supabase = await createSupabaseServerClient();
-  await supabase.rpc("close_stale_tickets"); // waiting 48 h for the customer → closed
+  await supabase.rpc("close_stale_tickets"); // waiting for the requester: reminders at 24 h / 48 h, closed after 72 h
   const { data: all, error } = await supabase.rpc("admin_support_tickets", {
     p_search: q || undefined, p_from: from ? zoneDayStartIso(from) : undefined, p_to: to ? zoneDayStartIso(nextDay(to)) : undefined, p_limit: 1000,
   });

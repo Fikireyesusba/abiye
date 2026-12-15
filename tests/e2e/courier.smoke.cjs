@@ -136,6 +136,26 @@ async function tryLogin(page, base, email, password) {
     check(await c.locator("[data-testid=ringing]").count() === 0, "tapping the banner stops the ringing");
     await c.goto(`${U("courier")}/courier/notifications`);
     check((await c.locator("[data-testid=courier-notifications]").innerText()).includes(`New delivery: ${order.order_number}`), "courier: “New delivery” notification");
+    // delete one (bin / swipe left) and clear all
+    const courierIdForNotes = sql(`select courier_id from orders where id = '${order.order_id}'`);
+    sql(`insert into courier_notifications (courier_id, kind, title) values ('${courierIdForNotes}', 'payout', 'E2E note A'), ('${courierIdForNotes}', 'payout', 'E2E note B')`);
+    await c.reload();
+    const noteA = c.locator("[data-testid=courier-notification]", { hasText: "E2E note A" });
+    const box = await noteA.boundingBox();
+    if (box) {
+      // swipe left with touch-like pointer events
+      const y = box.y + box.height / 2;
+      await noteA.locator("> div").dispatchEvent("pointerdown", { pointerType: "touch", clientX: box.x + box.width - 20, clientY: y, isPrimary: true });
+      for (let i = 1; i <= 6; i++) await noteA.locator("> div").dispatchEvent("pointermove", { pointerType: "touch", clientX: box.x + box.width - 20 - i * 30, clientY: y, isPrimary: true });
+      await noteA.locator("> div").dispatchEvent("pointerup", { pointerType: "touch", clientX: box.x + box.width - 200, clientY: y, isPrimary: true });
+    }
+    await c.waitForSelector("[data-testid=courier-notification]:has-text('E2E note A')", { state: "detached" });
+    await sleep(800);
+    check(sql(`select count(*) from courier_notifications where title = 'E2E note A'`) === "0", "courier: swipe left deletes a notification");
+    await c.locator("[data-testid=courier-notification]", { hasText: "E2E note B" }).locator("[data-testid=delete-notification]").click();
+    await c.waitForSelector("[data-testid=courier-notification]:has-text('E2E note B')", { state: "detached" });
+    await sleep(800);
+    check(sql(`select count(*) from courier_notifications where title = 'E2E note B'`) === "0", "courier: the bin button deletes a notification");
     const code = sql(`select delivery_code from orders where id = '${order.order_id}'`);
     check(/^\d{4}$/.test(code), "assigned: a 4-digit delivery code is made");
 
@@ -304,14 +324,16 @@ async function tryLogin(page, base, email, password) {
     await toast(o, "approved");
     check(sql(`select bank_name || ':' || account_number from payee_banks where party = 'courier' and ref_id = '${courierId}'`) === "Dashen Bank:5000 1111 2222", "Finance approves: the new account is used");
     await o.reload();
+    check((await o.locator("[data-testid=priority]").first().getAttribute("data-priority")) === "2", "bank change request: automatic priority P2");
     await o.selectOption("[data-testid=move-level]", "2");
-    await o.fill("[data-testid=move-note]", "Please check why the old account was saved twice");
-    await o.click("[data-testid=move-ticket] button:has-text('Move ticket')");
+    await o.fill("[data-testid=esc-done]", "Checked the payee record and the approval; approved once");
+    check(await o.locator("[data-testid=escalation-template] [data-testid=esc-expected]").count() === 1, "escalating shows the escalation template");
+    await o.fill("[data-testid=esc-expected]", "Please check why the old account was saved twice");
+    await o.click("[data-testid=move-ticket] button:has-text('Escalate ticket')");
     await toast(o, "Moved to L2");
-    check(sql(`select level || ':' || status || ':' || (select count(*) from support_ticket_messages m where m.ticket_id = t.id and m.internal and m.body like 'Moved from L1 to L2%') from support_tickets t where id = '${bankTicket}'`) === "2:open:1", "L1 escalates the ticket to L2 (Engineering) with an internal note");
-    // one chat per ticket: staff and courier write in the same thread; one notification per ticket, not per message
-    const chatNotes = () => sql(`select count(*) from courier_notifications where ticket_id = '${bankTicket}'`);
-    const notesBefore = Number(chatNotes());
+    check(sql(`select level || ':' || status || ':' || (select count(*) from support_ticket_messages m where m.ticket_id = t.id and m.internal and m.body like 'Moved from L1 to L2: ESCALATION%Troubleshooting already done: Checked the payee%Expected from L2 (why escalate): Please check why%') from support_tickets t where id = '${bankTicket}'`) === "2:open:1",
+      "L1 escalates the ticket to L2 (Engineering) with the escalation template (done + expected) as an internal note");
+    // one chat per ticket: staff and courier write in the same thread; no courier notification — a red dot on Profile instead
     await o.fill("[data-testid=chat-input]", "Please confirm the new account holder name");
     await o.click("[data-testid=chat-send]");
     await o.waitForSelector("[data-testid=chat-message][data-from=staff]:has-text('confirm the new account holder')");
@@ -322,23 +344,25 @@ async function tryLogin(page, base, email, password) {
     await o.fill("[data-testid=chat-input]", "Staff only: compare with the HR file");
     await o.click("[data-testid=chat-send]");
     await o.waitForSelector("[data-testid=chat-message][data-internal=true]:has-text('compare with the HR file')");
-    // (the approval answer was still unread, so the same notification now counts 3)
-    check(Number(chatNotes()) <= notesBefore + 1 && sql(`select count(*) from courier_notifications where ticket_id = '${bankTicket}' and read_at is null`) === "1"
-      && / new messages$/.test(sql(`select title from courier_notifications where ticket_id = '${bankTicket}' order by id desc limit 1`)),
-      "more answers = still one unread courier notification for the ticket (\"n new messages\"), not one per message");
-    await c.goto(`${U("courier")}/courier/notifications`);
-    await c.click("[data-testid=open-chat]");
+    check(sql(`select count(*) from courier_notifications where ticket_id = '${bankTicket}'`) === "0", "no courier notification for ticket answers");
+    await c.goto(`${U("courier")}/courier`);
+    check(await c.locator("[data-testid=nav-ticket-dot]").count() === 1, "courier app: red dot on Profile for the unread answers");
+    await c.goto(`${U("courier")}/courier/profile`);
+    check(await c.locator("[data-testid=tickets-unread]").count() === 1, "Profile → Help & tickets shows the new answers");
+    await c.click("[data-testid=requests-link]");
+    await c.click(`a[href="/courier/requests/${bankTicket}"]`);
     await c.waitForURL(new RegExp(`/courier/requests/${bankTicket}`));
     const cchat = await c.locator("[data-testid=chat-messages]").innerText();
     check(cchat.includes("confirm the new account holder") && cchat.includes("same as on your ID") && !cchat.includes("HR file"),
-      "courier: the notification opens the ticket chat with both answers (no internal note)");
+      "courier: the ticket chat shows both answers (no internal note)");
     check((await c.locator("[data-testid=chat-handler]").innerText()).startsWith("Chat with Abiye"), "courier sees who is handling the chat");
     await c.fill("[data-testid=chat-input]", "Yes, exactly as on my ID card");
     await c.press("[data-testid=chat-input]", "Enter");
     await c.waitForSelector("[data-testid=chat-message]:has-text('exactly as on my ID card')");
     await o.waitForSelector("[data-testid=chat-message][data-from=partner]:has-text('exactly as on my ID card')", { timeout: 20000 });
     check(true, "the courier's reply appears in the staff chat by itself within seconds");
-    check(sql(`select count(*) from courier_notifications where ticket_id = '${bankTicket}' and read_at is null`) === "0", "opening the chat marks the ticket notification read");
+    await c.goto(`${U("courier")}/courier`);
+    check(await c.locator("[data-testid=nav-ticket-dot]").count() === 0, "opening the chat clears the red dot");
     await c.goto(`${U("courier")}/courier/requests`);
     await c.reload();
     check((await c.locator("[data-testid=request]").first().getAttribute("data-status")) === "approved", "courier app: sees the request approved");

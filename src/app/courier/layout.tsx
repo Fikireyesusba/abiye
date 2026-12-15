@@ -31,7 +31,8 @@ export default async function CourierLayout({ children }: { children: React.Reac
   const ctx = await requireAdmin();
   await deliveryMonitorSoon();
   if (!ctx.permissions.has("deliveries.own")) redirect("/admin");
-  const { data } = await (await createSupabaseServerClient()).rpc("courier_me");
+  const supabase = await createSupabaseServerClient();
+  const [{ data }, { data: ticketsUnread }] = await Promise.all([supabase.rpc("courier_me"), supabase.rpc("partner_ticket_unread")]);
   const me = (data ?? {}) as { on_duty?: boolean; unread?: number; latest_unread_assigned?: number | null; ringtone_path?: string | null; cities?: { name: string }[] };
   const onDuty = !!me.on_duty;
   return (
@@ -52,7 +53,7 @@ export default async function CourierLayout({ children }: { children: React.Reac
         </form>
       </header>
       <main className="mx-auto w-full max-w-xl p-4">{children}</main>
-      <CourierNav unread={Number(me.unread ?? 0)} />
+      <CourierNav unread={Number(me.unread ?? 0)} tickets={Number(ticketsUnread ?? 0)} />
       <CourierRinger latestAssigned={me.latest_unread_assigned ?? null} ringtoneUrl={publicImageUrl("app-sounds", me.ringtone_path)} />
       <Toaster />
       <IdleSignOut minutes={IDLE_MINUTES.courier} kind="admin" warning={{ text: "You will be signed out in 1 minute because of inactivity.", stay: "Stay signed in" }} />

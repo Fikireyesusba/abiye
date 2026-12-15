@@ -57,11 +57,13 @@ const RUN = Date.now().toString(36);
     check(await c.locator("#subject").count() === 1 && await c.locator("#orderNumber").count() === 0, "'other' asks for a short title");
     await c.fill("#subject", `Idea ${RUN}`);
     await c.fill("#details", "Please add gift wrapping as an option at checkout.");
+    await c.locator("[data-testid=impact] input[value=info]").check();
     await c.click("[data-testid=support-form] button[type=submit]");
     await c.waitForSelector("text=/ticket T-\\d+ was created/");
     const ticketNumber = (await c.locator("text=/T-\\d+/").first().innerText()).match(/T-\d+/)[0];
     const ticketId = sql(`select id from support_tickets where ticket_number = '${ticketNumber}'`);
     check(!!ticketId && sql(`select category || '|' || status from support_tickets where id = '${ticketId}'`) === "other|open", `ticket ${ticketNumber} created (open)`);
+    check(sql(`select impact || ':' || priority from support_tickets where id = '${ticketId}'`) === "info:4", "“just a question” → P4");
     check(sql(`select count(*) from notifications_outbox where event_type = 'support_ticket' and payload->>'ticket_id' = '${ticketId}' and payload->>'user_id' = '${mid}'`) === "1",
       "sent to the support Telegram group with the User ID");
     await c.goto(`${B}/support`);
@@ -84,15 +86,22 @@ const RUN = Date.now().toString(36);
     await o.click("form button:has-text('Save')");
     await o.waitForSelector("[data-sonner-toast]:has-text('Internal note saved')");
     check(sql(`select status from support_tickets where id = '${ticketId}'`) === "waiting_customer", "reply → waiting for the customer");
-    check(sql(`select count(*) from notifications_outbox where event_type = 'customer_ticket_update' and recipient_user_id = '${uid}'`) >= "1", "customer emailed about the reply");
+    check(sql(`select count(*) from notifications_outbox where event_type = 'customer_ticket_update' and recipient_user_id = '${uid}'`) === "0", "no email about the reply (red dot on Support instead)");
 
+    // ---- customer: red dot on the menu and the ticket; opening it clears the dot
+    await c.goto(`${B}/support`);
+    check(await c.locator("[data-testid=menu-ticket-dot]").count() === 1 && await c.locator("[data-testid=ticket-unread-dot]").count() === 1,
+      "customer: red dot on the menu and on the answered ticket");
     // ---- customer sees the reply (not the note) and answers
     await c.goto(`${B}/support/${ticketId}`);
+    check(await c.locator("[data-testid=waiting-note]").count() === 1, "waiting ticket: reminder / 72 h note");
     const conv = await c.locator("[data-testid=ticket-messages]").innerText();
     check(conv.includes("looking into it") && !conv.includes("supplier"), "customer sees the reply, not the internal note");
     await c.fill("#body", "Great, thank you!");
     await c.click("button:has-text('Send')");
     await c.waitForSelector("text=Message sent.");
+    await c.goto(`${B}/support`);
+    check(await c.locator("[data-testid=menu-ticket-dot]").count() === 0 && await c.locator("[data-testid=ticket-unread-dot]").count() === 0, "opening the ticket cleared the red dot");
     check(sql(`select status from support_tickets where id = '${ticketId}'`) === "open", "customer answer re-opens the ticket");
     await o.goto(`${B}/admin/support/${ticketId}`);
     await o.selectOption("select[name=status]", "resolved");

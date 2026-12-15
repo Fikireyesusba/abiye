@@ -38,15 +38,40 @@ export async function updateTicket(_prev: ActionResult | null, fd: FormData): Pr
 /** Move a ticket to another queue: L1 (first line) → L2 (Engineering) → L3 (Super Admin), or back down. */
 export async function moveTicket(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
   await requirePermission("support.manage", "queue.level_one", "queue.level_two", "queue.level_three");
-  const v = z.object({ ticketId: z.guid(), level: z.coerce.number().int().min(1).max(3), note: z.string().trim().min(3, "Say why (at least 3 characters).").max(1000) })
-    .safeParse({ ticketId: fd.get("ticketId"), level: fd.get("level"), note: fd.get("note") ?? "" });
+  const v = z.object({
+    ticketId: z.guid(), level: z.coerce.number().int().min(1).max(3), from: z.coerce.number().int().min(1).max(3).optional().catch(undefined),
+    note: z.string().trim().max(1000).optional(),
+    done: z.string().trim().max(400).optional(), expected: z.string().trim().max(400).optional(), steps: z.string().trim().max(150).optional(),
+  }).safeParse({ ticketId: fd.get("ticketId"), level: fd.get("level"), from: fd.get("from") ?? undefined, note: fd.get("note") ?? undefined,
+    done: fd.get("done") ?? undefined, expected: fd.get("expected") ?? undefined, steps: fd.get("steps") ?? undefined });
   if (!v.success) return fail(v.error.issues[0]?.message ?? "Invalid request.");
-  const { error } = await (await createSupabaseServerClient()).rpc("admin_ticket_move", { p_ticket_id: v.data.ticketId, p_level: v.data.level, p_note: v.data.note });
+  const d = v.data;
+  let note = d.note ?? "";
+  // Escalating (to a higher level): the escalation template — what was done, and what is expected (why escalate).
+  if (d.from !== undefined && d.level > d.from) {
+    if ((d.done ?? "").length < 10) return fail("Troubleshooting already done: at least 10 characters.");
+    if ((d.expected ?? "").length < 10) return fail("What is expected / why escalate: at least 10 characters.");
+    note = `ESCALATION\nTroubleshooting already done: ${d.done}\nExpected from L${d.level} (why escalate): ${d.expected}` + (d.steps ? `\nSteps / who is affected: ${d.steps}` : "");
+  }
+  if (note.length < 3) return fail("Say why (at least 3 characters).");
+  const { error } = await (await createSupabaseServerClient()).rpc("admin_ticket_move", { p_ticket_id: d.ticketId, p_level: d.level, p_note: note });
   if (error) return error.message === "note_required" ? fail("Say why (at least 3 characters).") : dbError(error);
   dispatchSoon();
-  revalidatePath(`/admin/support/${v.data.ticketId}`);
+  revalidatePath(`/admin/support/${d.ticketId}`);
   revalidatePath("/admin", "layout");
-  return ok(`Moved to L${v.data.level}.`);
+  return ok(`Moved to L${d.level}.`);
+}
+
+/** Change a ticket's priority (P1–P4). */
+export async function setTicketPriority(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  await requirePermission("support.manage", "queue.level_one", "queue.level_two", "queue.level_three");
+  const v = z.object({ ticketId: z.guid(), priority: z.coerce.number().int().min(1).max(4) }).safeParse({ ticketId: fd.get("ticketId"), priority: fd.get("priority") });
+  if (!v.success) return fail("Choose P1–P4.");
+  const { error } = await (await createSupabaseServerClient()).rpc("admin_ticket_set_priority", { p_ticket_id: v.data.ticketId, p_priority: v.data.priority });
+  if (error) return dbError(error);
+  revalidatePath(`/admin/support/${v.data.ticketId}`);
+  revalidatePath("/admin/queues");
+  return ok(`Priority set to P${v.data.priority}.`);
 }
 
 /** Delete closed / resolved tickets opened in a date range — only after they were exported (checked by the database). */

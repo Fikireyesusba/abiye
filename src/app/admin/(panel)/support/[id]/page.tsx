@@ -7,7 +7,10 @@ import { PageHeader, Panel, fieldClass } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/badge";
 import { UserIdLink } from "@/components/admin/user-id";
 import { decideTicketRequest } from "@/lib/admin/request-actions";
-import { moveTicket, staffChatPoll, staffChatSend, updateTicket } from "@/lib/admin/support-actions";
+import { setTicketPriority, staffChatPoll, staffChatSend, updateTicket } from "@/lib/admin/support-actions";
+import { MoveTicketForm } from "@/components/admin/move-ticket-form";
+import { PRIORITY_TEXT, PriorityBadge } from "@/components/tickets/priority-badge";
+import { IMPACT_LABEL, type Impact } from "@/lib/tickets/priority";
 import { TicketChat } from "@/components/tickets/ticket-chat";
 import type { ChatState } from "@/lib/tickets/chat";
 import { TICKET_LABEL, TICKET_TOPIC, TICKET_VARIANT } from "@/lib/admin/support";
@@ -26,6 +29,7 @@ type AdminTicket = {
     id: string; ticket_number: string; subject: string; details: string; category: string; status: string; level: number; source: "customer" | "courier" | "shop";
     user_id: string; order_id: string | null; order_number: string | null; assigned_to: string | null; rating: number | null; rating_comment: string | null;
     created_at: string; resolved_at: string | null; closed_at: string | null; level_changed_at: string | null;
+    priority: number; impact: string; priority_set_by: string | null; waiting_since: string | null;
   };
   requester: { name: string | null; member_id: string | null; email: string | null; phone: string | null; is_owner: boolean | null };
   shop: { id: string; name: string } | null;
@@ -57,7 +61,7 @@ export default async function SupportTicketAdminPage({ params }: PageProps<"/adm
     <>
       <Link href={`/admin/queues?level=${k.level}`} className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> Ticket queues</Link>
       <PageHeader title={`${k.ticket_number} · ${k.subject}`} description={`${TICKET_TOPIC[k.category] ?? TOPIC_LABEL[k.category] ?? k.category} · opened ${formatDateTime(k.created_at, "en")}`}
-        actions={<div className="flex gap-2"><Badge variant="info" data-testid="ticket-level">{LEVEL_NAME[k.level]}</Badge><Badge variant={TICKET_VARIANT[k.status] ?? "secondary"} data-testid="ticket-status">{TICKET_LABEL[k.status] ?? k.status}</Badge></div>} />
+        actions={<div className="flex gap-2"><PriorityBadge priority={k.priority} long /><Badge variant="info" data-testid="ticket-level">{LEVEL_NAME[k.level]}</Badge><Badge variant={TICKET_VARIANT[k.status] ?? "secondary"} data-testid="ticket-status">{TICKET_LABEL[k.status] ?? k.status}</Badge></div>} />
       <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
         <div className="space-y-4">
           <Panel title={k.source === "customer" ? "Customer's report" : `${SOURCE[k.source]}'s ticket`}>
@@ -131,7 +135,7 @@ export default async function SupportTicketAdminPage({ params }: PageProps<"/adm
                 <ActionForm action={updateTicket} hidden={{ ticketId: k.id }} submitLabel="Save" locked={false} resetOnSuccess className="space-y-3">
                   {!isChat && <>
                   <label className="block text-sm">Message
-                    <textarea name="message" rows={4} maxLength={3000} placeholder={`Write to the ${SOURCE[k.source].toLowerCase()} (they are told by ${k.source === "courier" ? "a notification in the courier app" : "email"})…`} className={`${fieldClass} mt-1 h-auto py-2`} />
+                    <textarea name="message" rows={4} maxLength={3000} placeholder={`Write to the ${SOURCE[k.source].toLowerCase()} (they see a red dot on their tickets)…`} className={`${fieldClass} mt-1 h-auto py-2`} />
                   </label>
                   <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="internal" className="size-4 accent-[var(--primary)]" /> Internal note (only staff see it)</label>
                   </>}
@@ -152,20 +156,19 @@ export default async function SupportTicketAdminPage({ params }: PageProps<"/adm
                   </div>
                 </ActionForm>
               </Panel>
+              <Panel title="Priority">
+                <p className="mb-2 text-xs text-muted-foreground" data-testid="priority-source">
+                  {k.priority_set_by ? "Set by staff." : `Automatic: ${IMPACT_LABEL[k.impact as Impact] ?? k.impact} + topic rule.`} P1 = cannot access / use, P2 = serious, P3 = something else, P4 = a question.
+                </p>
+                <ActionForm action={setTicketPriority} hidden={{ ticketId: k.id }} submitLabel="Change priority" locked={false} size="sm" className="flex flex-wrap items-end gap-2 space-y-0">
+                  <select name="priority" defaultValue={String(k.priority)} className={`${fieldClass} block w-auto`} data-testid="priority-select">
+                    {[1, 2, 3, 4].map((p) => <option key={p} value={p}>{PRIORITY_TEXT[p]}</option>)}
+                  </select>
+                </ActionForm>
+              </Panel>
               {k.status !== "closed" && (
                 <Panel title="Move to another queue">
-                  <div data-testid="move-ticket">
-                  <ActionForm action={moveTicket} hidden={{ ticketId: k.id }} submitLabel="Move ticket" locked={false} className="space-y-3">
-                    <label className="block text-sm">To
-                      <select name="level" required defaultValue={k.level < 3 ? String(k.level + 1) : "2"} className={`${fieldClass} mt-1 block w-auto`} data-testid="move-level">
-                        {[1, 2, 3].filter((l) => l !== k.level).map((l) => <option key={l} value={l}>{l > k.level ? "Escalate to " : "Back to "}{LEVEL_NAME[l]}</option>)}
-                      </select>
-                    </label>
-                    <label className="block text-sm">Why (staff only)
-                      <textarea name="note" required minLength={3} maxLength={1000} rows={2} placeholder="What you checked and what is needed" className={`${fieldClass} mt-1`} data-testid="move-note" />
-                    </label>
-                  </ActionForm>
-                  </div>
+                  <MoveTicketForm ticketId={k.id} level={k.level} />
                 </Panel>
               )}
             </>

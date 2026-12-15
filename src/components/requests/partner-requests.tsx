@@ -7,10 +7,12 @@ import { TicketChat } from "@/components/tickets/ticket-chat";
 import { createPartnerTicket, partnerChatPoll, partnerChatSend, requestBankChange } from "@/lib/requests/actions";
 import type { ChatState } from "@/lib/tickets/chat";
 import { REQUEST_LABEL, REQUEST_STATUS, TICKET_STATUS, TOPIC_LABEL } from "@/lib/requests/topics";
+import { IMPACTS, IMPACT_LABEL } from "@/lib/tickets/priority";
+import { PriorityBadge } from "@/components/tickets/priority-badge";
 
 export type PartnerTicketRow = {
   id: string; number: string; category: string; subject: string; status: string; request_kind: string | null; request_status: string | null;
-  created_at: string; last_message_at: string; by: string | null; mine: boolean; answered: boolean; unread?: number;
+  created_at: string; last_message_at: string; by: string | null; mine: boolean; answered: boolean; unread?: number; priority?: number;
 };
 
 export type PartnerTicket = {
@@ -34,7 +36,8 @@ export function PartnerTicketList({ tickets, base, showBy }: { tickets: PartnerT
                 <span className="font-mono text-xs">{t.number}</span>
                 <span className="font-medium">{t.subject}</span>
                 {(t.unread ?? 0) > 0 && <span className="rounded-full bg-destructive px-2 py-0.5 text-[11px] font-semibold text-white" data-testid="ticket-unread">{t.unread} new</span>}
-                <Badge variant={s.variant} className="ml-auto">{s.label}</Badge>
+                {t.priority && <PriorityBadge priority={t.priority} className="ml-auto" />}
+                <Badge variant={s.variant} className={t.priority ? undefined : "ml-auto"}>{s.label}</Badge>
               </div>
               <p className="text-xs text-muted-foreground">
                 {t.request_kind ? REQUEST_LABEL[t.request_kind] : TOPIC_LABEL[t.category] ?? t.category}
@@ -61,6 +64,14 @@ export function NewTicketForm({ topics }: { topics: readonly string[] }) {
       </Field>
       <Field label="Title"><input name="subject" required minLength={3} maxLength={120} placeholder="In a few words" className={fieldClass} data-testid="ticket-subject" /></Field>
       <Field label="Details"><textarea name="details" required minLength={10} maxLength={3000} rows={4} placeholder="What happened? Order numbers, dates, amounts…" className={fieldClass} data-testid="ticket-details" /></Field>
+      <fieldset className="space-y-1.5" data-testid="impact">
+        <legend className="text-sm font-medium">How bad is it?</legend>
+        {IMPACTS.map((k) => (
+          <label key={k} className="flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm has-[:checked]:border-primary has-[:checked]:bg-primary/5">
+            <input type="radio" name="impact" value={k} defaultChecked={k === "other"} /> {IMPACT_LABEL[k]}
+          </label>
+        ))}
+      </fieldset>
     </ActionForm>
   );
 }

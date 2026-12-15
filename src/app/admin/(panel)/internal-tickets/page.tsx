@@ -87,7 +87,7 @@ export default async function InternalTicketsPage({ searchParams }: PageProps<"/
               <Td className="text-xs">{KIND_LABEL[t.kind as TicketKind] ?? t.kind}<span className="block text-muted-foreground">{CATEGORY_LABEL[t.category] ?? t.category}</span></Td>
               <Td>
                 <Badge variant={STATUS_VARIANT[t.status] ?? "secondary"}>{STATUS_LABEL[t.status] ?? t.status}</Badge>
-                {t.priority !== "normal" && <Badge variant={PRIORITY_VARIANT[t.priority] ?? "secondary"} className="ml-1">{PRIORITY_LABEL[t.priority]}</Badge>}
+                <Badge variant={PRIORITY_VARIANT[t.priority] ?? "secondary"} className="ml-1" data-testid="internal-priority">{PRIORITY_LABEL[t.priority]}</Badge>
               </Td>
               {tab !== "mine" && <Td className="text-xs">{name.get(t.requester_id) ?? "—"}</Td>}
               <Td className="text-xs">{tab === "approvals"

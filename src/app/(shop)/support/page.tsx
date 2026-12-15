@@ -4,6 +4,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { SupportForm } from "@/components/shop/support-form";
+import { PriorityBadge } from "@/components/tickets/priority-badge";
 import { requireCustomer } from "@/lib/account/session";
 import { formatDateTime } from "@/lib/datetime";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -24,11 +25,13 @@ export default async function SupportPage() {
   const [t, locale] = await Promise.all([getTranslations(), getLocale() as Promise<Locale>]);
   // RLS: only this customer's own tickets and orders.
   const supabase = await createSupabaseServerClient();
-  await supabase.rpc("close_stale_tickets"); // waiting 48 h for an answer → closed
-  const [{ data: tickets }, { data: orders }] = await Promise.all([
-    supabase.from("support_tickets").select("id, ticket_number, subject, status, created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(50),
+  await supabase.rpc("close_stale_tickets"); // reminders after 24 h / 48 h, closed after 72 h without an answer
+  const [{ data: tickets }, { data: orders }, { data: unread }] = await Promise.all([
+    supabase.from("support_tickets").select("id, ticket_number, subject, status, created_at, priority").eq("user_id", user.id).order("created_at", { ascending: false }).limit(50),
     supabase.from("orders").select("order_number").eq("user_id", user.id).order("created_at", { ascending: false }).limit(30),
+    supabase.rpc("customer_ticket_unread"),
   ]);
+  const unreadBy = ((unread as { tickets?: Record<string, number> } | null)?.tickets) ?? {};
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:py-12">
       <h1 className="mb-2 text-2xl font-semibold tracking-tight sm:text-3xl">{t("support.title")}</h1>
@@ -47,6 +50,8 @@ export default async function SupportPage() {
                   <span className="block font-medium">{k.ticket_number} · {k.subject}</span>
                   <span className="block text-xs text-muted-foreground">{t("support.created", { date: formatDateTime(k.created_at, locale) })}</span>
                 </span>
+                {(unreadBy[k.id] ?? 0) > 0 && <span className="size-2.5 shrink-0 rounded-full bg-destructive" data-testid="ticket-unread-dot" aria-label={t("support.newAnswer")} />}
+                <PriorityBadge priority={k.priority} />
                 <Badge variant={STATUS_VARIANT[k.status] ?? "secondary"}>{t(`support.status.${k.status}`)}</Badge>
                 <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
               </Link>

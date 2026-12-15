@@ -121,3 +121,14 @@ export async function saveTicketTemplate(_prev: ActionResult | null, fd: FormDat
   revalidatePath("/admin/internal-tickets");
   return ok(parsed.data.id === "" ? "Template added." : "Template saved.");
 }
+
+/** Engineering (engineering tickets) or Super Admin (all): change the priority P1–P4. */
+export async function setInternalTicketPriority(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  await requirePermission("internal_tickets.create", "internal_tickets.engineering");
+  const parsed = z.object({ ticketId: z.guid(), priority: z.coerce.number().int().min(1).max(4) }).safeParse({ ticketId: fd.get("ticketId"), priority: fd.get("priority") });
+  if (!parsed.success) return fail("Choose P1–P4.");
+  const { error } = await (await createSupabaseServerClient()).rpc("admin_internal_ticket_set_priority", { p_ticket_id: parsed.data.ticketId, p_priority: parsed.data.priority });
+  if (error) return dbError(error);
+  refresh(parsed.data.ticketId);
+  return ok(`Priority set to P${parsed.data.priority}.`);
+}

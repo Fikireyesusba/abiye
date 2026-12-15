@@ -28,7 +28,10 @@ export default async function SupportTicketPage({ params }: PageProps<"/support/
   const { data: k } = await supabase.from("support_tickets")
     .select("id, ticket_number, category, subject, details, status, order_id, order_number, created_at, rating").eq("id", id).eq("user_id", user.id).maybeSingle();
   if (!k) notFound();
-  const { data: messages } = await supabase.from("support_ticket_messages").select("id, from_staff, body, created_at").eq("ticket_id", k.id).eq("internal", false).order("id");
+  const [{ data: messages }] = await Promise.all([
+    supabase.from("support_ticket_messages").select("id, from_staff, body, created_at").eq("ticket_id", k.id).eq("internal", false).order("id"),
+    supabase.rpc("customer_ticket_seen", { p_ticket_id: k.id }), // opening the ticket clears its red dot
+  ]);
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:py-12">
       <Link href="/support" className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> {t("support.back")}</Link>
@@ -60,6 +63,7 @@ export default async function SupportTicketPage({ params }: PageProps<"/support/
           )}
         </div>
       )}
+      {k.status === "waiting_customer" && <p className="mb-3 rounded-md bg-warning/10 p-3 text-sm" data-testid="waiting-note">{t("support.waitingNote")}</p>}
       {k.status === "closed" ? <p className="text-sm text-muted-foreground">{t("support.closedNote")}</p> : <SupportReplyForm ticketId={k.id} />}
     </div>
   );

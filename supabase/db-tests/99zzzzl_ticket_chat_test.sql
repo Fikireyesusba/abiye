@@ -1,4 +1,4 @@
--- 0118: one chat per courier / shop ticket — unread counts, one notification / email per ticket, staff alert on replies.
+-- 0118: one chat per courier / shop ticket — unread counts (0119: no notification / email), staff alert on replies.
 \ir _helpers.sql
 update public.website_settings set value = value || '{"selling": true}' where key = 'marketplace';
 update public.profiles set role_id = (select id from public.admin_roles where key = 'courier') where id = :staff2;
@@ -7,7 +7,7 @@ insert into public.partner_shops (id, name, zone_id, address_line, phone, sells,
   ('5d000000-0000-0000-0000-0000000000c1', 'Chat Shop', '40000000-0000-0000-0000-000000000001', 'Bole 22', '+251911000022', true, false, 10);
 insert into public.partner_staff (profile_id, shop_id, is_owner) values (:staff, '5d000000-0000-0000-0000-0000000000c1', true);
 
--- courier opens a ticket; staff answer twice → ONE notification, telling "2 new messages"
+-- courier opens a ticket; staff answer twice → no notification (0119: red icon only), 2 unread
 select pg_temp.login(:staff2);
 select (public.partner_ticket_create('earnings', 'Next payment', 'When is my next payment please?', null, null) ->> 'ticket_id') as ct \gset
 reset role;
@@ -16,10 +16,8 @@ select public.admin_update_ticket(:'ct', null, null, false, 'Hello, I am checkin
 select public.admin_update_ticket(:'ct', null, null, false, 'It will be paid on Friday.');
 select public.admin_update_ticket(:'ct', null, null, false, 'Checked with finance', true);
 reset role;
-select pg_temp.ok((select count(*) from public.courier_notifications where ticket_id = :'ct') = 1
-                  and (select title from public.courier_notifications where ticket_id = :'ct') like '%2 new messages%'
-                  and (select body from public.courier_notifications where ticket_id = :'ct') = 'It will be paid on Friday.',
-  'courier: one notification per ticket, updated with the latest answer (not one per message)');
+select pg_temp.ok((select count(*) from public.courier_notifications where ticket_id = :'ct') = 0,
+  'courier: no notification for ticket answers');
 select pg_temp.login(:staff2);
 select pg_temp.ok(public.partner_ticket_unread() = 2 and (select (t ->> 'unread')::int from jsonb_array_elements(public.partner_tickets()) t where t ->> 'id' = :'ct') = 2,
   'courier sees 2 unread answers on the ticket and on Help & tickets');
@@ -34,14 +32,15 @@ select public.partner_ticket_reply(:'ct', 'Thank you!');
 select pg_temp.ok(jsonb_array_length(public.partner_ticket_chat(:'ct', :last_id) -> 'messages') = 1
                   and (public.partner_ticket_chat(:'ct', :last_id) -> 'messages' -> 0 ->> 'mine')::boolean, 'own message appears in the chat as mine');
 reset role;
-select pg_temp.ok((select read_at is not null from public.courier_notifications where ticket_id = :'ct'), 'the ticket notification is read once the chat is opened');
 select pg_temp.ok((select count(*) from public.notifications_outbox where event_type = 'support_reply' and payload ->> 'ticket_id' = :'ct') = 1,
   'unassigned ticket: the courier''s message reaches the support group');
 select pg_temp.login(:super);
 select public.admin_update_ticket(:'ct', null, null, false, 'You are welcome.');
 reset role;
-select pg_temp.ok((select count(*) from public.courier_notifications where ticket_id = :'ct') = 2
-                  and (select count(*) from public.courier_notifications where ticket_id = :'ct' and read_at is null) = 1, 'after reading, the next answer is a new notification');
+select pg_temp.login(:staff2);
+select pg_temp.ok(public.partner_ticket_unread() = 1, 'the next answer shows as unread again (red icon)');
+reset role;
+select pg_temp.ok((select count(*) from public.courier_notifications where ticket_id = :'ct') = 0, 'still no notification');
 
 -- staff holding the ticket: alert on the courier's reply; no Telegram for every message
 select pg_temp.login(:super);
@@ -61,7 +60,7 @@ select pg_temp.ok((select count(*) from jsonb_array_elements(public.admin_ticket
   'staff chat shows internal notes');
 reset role;
 
--- shop: one email per batch of answers, until the chat is read
+-- shop: no email for answers; unread count instead
 select pg_temp.login(:staff);
 select (public.partner_ticket_create('order', 'Order question', 'A customer asked about an order', null, null) ->> 'ticket_id') as st \gset
 reset role;
@@ -69,16 +68,13 @@ select pg_temp.login(:super);
 select public.admin_update_ticket(:'st', null, null, false, 'Which order number?');
 select public.admin_update_ticket(:'st', null, null, false, 'Also, which day?');
 reset role;
-select pg_temp.ok((select count(*) from public.notifications_outbox where event_type = 'partner_ticket_update' and payload ->> 'ticket_id' = :'st') = 1,
-  'shop: one email for two answers');
+select pg_temp.ok((select count(*) from public.notifications_outbox where event_type = 'partner_ticket_update' and payload ->> 'ticket_id' = :'st') = 0,
+  'shop: no email for answers');
 select pg_temp.login(:staff);
+select pg_temp.ok(public.partner_ticket_unread() = 2, 'shop: 2 unread answers (red icon)');
 select public.partner_ticket_chat(:'st', 0);
+select pg_temp.ok(public.partner_ticket_unread() = 0, 'shop: read after opening the chat');
 reset role;
-select pg_temp.login(:super);
-select public.admin_update_ticket(:'st', null, null, false, 'Thanks, solved.');
-reset role;
-select pg_temp.ok((select count(*) from public.notifications_outbox where event_type = 'partner_ticket_update' and payload ->> 'ticket_id' = :'st') = 2,
-  'shop: after reading the chat, the next answer sends an email again');
 
 -- others cannot read the chat
 select pg_temp.login(:staff2);

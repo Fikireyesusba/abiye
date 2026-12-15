@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { createTicket, replyTicket, type ReplyState, type TicketState } from "@/lib/support/actions";
 import { ORDER_OPTIONAL, ORDER_REQUIRED, TICKET_TOPICS, type TicketTopic } from "@/lib/support/topics";
+import { IMPACTS } from "@/lib/tickets/priority";
 
 const selectClass = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm";
 
@@ -54,6 +55,16 @@ export function SupportForm({ orders }: { orders: string[] }) {
           {err("subject") && <p className="text-sm text-destructive" role="alert">{t("support.subjectHint")}</p>}
         </div>
       )}
+      <fieldset className="space-y-2" data-testid="impact">
+        <legend className="text-sm font-medium">{t("support.impact")}</legend>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {IMPACTS.map((k) => (
+            <label key={k} className="flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm has-[:checked]:border-primary has-[:checked]:bg-primary/5">
+              <input type="radio" name="impact" value={k} defaultChecked={k === "other"} /> {t(`support.impacts.${k}`)}
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <div className="space-y-2">
         <Label htmlFor="details">{t("support.details")}</Label>
         <Textarea id="details" name="details" required minLength={10} maxLength={3000} rows={6} placeholder={t("support.detailsHint")} />

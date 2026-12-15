@@ -4,19 +4,19 @@ import { usePathname } from "next/navigation";
 import { Bell, Truck, UserRound, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-/** Bottom tabs of the courier app (phone-first). */
-export function CourierNav({ unread }: { unread: number }) {
+/** Bottom tabs of the courier app (phone-first). A red dot on Profile = an unread answer on a ticket. */
+export function CourierNav({ unread, tickets = 0 }: { unread: number; tickets?: number }) {
   const path = usePathname();
   const tabs = [
     { href: "/courier", label: "Deliveries", icon: Truck },
     { href: "/courier/earnings", label: "Earnings", icon: Wallet },
     { href: "/courier/notifications", label: "Notifications", icon: Bell, badge: unread },
-    { href: "/courier/profile", label: "Profile", icon: UserRound },
+    { href: "/courier/profile", label: "Profile", icon: UserRound, dot: tickets > 0 },
   ];
   return (
     <nav aria-label="Courier" className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
       <ul className="mx-auto grid max-w-xl grid-cols-4">
-        {tabs.map(({ href, label, icon: Icon, badge }) => {
+        {tabs.map(({ href, label, icon: Icon, badge, dot }) => {
           const active = href === "/courier" ? path === "/courier" : path.startsWith(href);
           return (
             <li key={href}>
@@ -25,6 +25,7 @@ export function CourierNav({ unread }: { unread: number }) {
                 <Icon className="size-5" aria-hidden />
                 {label}
                 {!!badge && <span className="absolute top-1 right-1/4 min-w-4 rounded-full bg-destructive px-1 text-[10px] leading-4 text-white" aria-label={`${badge} unread`}>{badge}</span>}
+                {dot && <span className="absolute top-1.5 right-[calc(25%+0.25rem)] size-2.5 rounded-full bg-destructive" data-testid="nav-ticket-dot" aria-label="New answer on your ticket" />}
               </Link>
             </li>
           );

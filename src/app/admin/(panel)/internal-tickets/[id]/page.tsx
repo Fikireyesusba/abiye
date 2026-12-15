@@ -5,7 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import { ActionForm } from "@/components/admin/action-form";
 import { PageHeader, Panel, fieldClass } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/badge";
-import { decideInternalTicket, replyInternalTicket, updateInternalTicket } from "@/lib/admin/internal-ticket-actions";
+import { decideInternalTicket, replyInternalTicket, setInternalTicketPriority, updateInternalTicket } from "@/lib/admin/internal-ticket-actions";
 import {
   CATEGORY_LABEL, ENGINEERING_STATUSES, KIND_LABEL, PERMISSION_LABEL, PRIORITY_LABEL, PRIORITY_VARIANT, STATUS_LABEL, STATUS_VARIANT, type TicketKind,
 } from "@/lib/admin/internal-tickets";
@@ -37,6 +37,7 @@ export default async function InternalTicketPage({ params }: PageProps<"/admin/i
   const canWork = engineering && ctx.permissions.has("internal_tickets.engineering");
   const canDecide = !engineering && ctx.role === "super_admin" && t.status === "pending";
   const open = !["closed", "approved", "rejected"].includes(t.status);
+  const canPrioritize = open && (canWork || ctx.role === "super_admin");
   const canReply = open && ctx.permissions.has("internal_tickets.create") && (mine || canWork || ctx.role === "super_admin");
   return (
     <>
@@ -44,7 +45,7 @@ export default async function InternalTicketPage({ params }: PageProps<"/admin/i
       <PageHeader title={`${t.number} · ${t.title}`}
         description={`${KIND_LABEL[t.kind as TicketKind] ?? t.kind} · ${CATEGORY_LABEL[t.category] ?? t.category} · opened ${formatDateTime(t.created_at, "en")}`}
         actions={<div className="flex gap-1">
-          {t.priority !== "normal" && <Badge variant={PRIORITY_VARIANT[t.priority] ?? "secondary"}>{PRIORITY_LABEL[t.priority]}</Badge>}
+          <Badge variant={PRIORITY_VARIANT[t.priority] ?? "secondary"} data-testid="internal-priority">{PRIORITY_LABEL[t.priority]}</Badge>
           <Badge variant={STATUS_VARIANT[t.status] ?? "secondary"} data-testid="iticket-status">{STATUS_LABEL[t.status] ?? t.status}</Badge>
         </div>} />
       <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
@@ -114,6 +115,15 @@ export default async function InternalTicketPage({ params }: PageProps<"/admin/i
                 <label className="block text-sm">Note (optional, shown in the conversation)
                   <input name="note" maxLength={1000} className={`${fieldClass} mt-1 block`} />
                 </label>
+              </ActionForm>
+            </Panel>
+          )}
+          {canPrioritize && (
+            <Panel title="Priority">
+              <ActionForm action={setInternalTicketPriority} hidden={{ ticketId: t.id }} submitLabel="Change priority" locked={false} size="sm" className="flex flex-wrap items-end gap-2 space-y-0">
+                <select name="priority" defaultValue={String({ urgent: 1, high: 2, normal: 3, low: 4 }[t.priority] ?? 3)} className={`${fieldClass} block w-auto`} data-testid="internal-priority-select">
+                  {(["urgent", "high", "normal", "low"] as const).map((p, i) => <option key={p} value={i + 1}>{PRIORITY_LABEL[p]}</option>)}
+                </select>
               </ActionForm>
             </Panel>
           )}

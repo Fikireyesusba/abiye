@@ -21,7 +21,12 @@ export const CATEGORY_LABEL: Record<string, string> = {
 };
 
 export const PRIORITIES = ["low", "normal", "high", "urgent"] as const;
-export const PRIORITY_LABEL: Record<string, string> = { low: "Low", normal: "Normal", high: "High", urgent: "Urgent" };
+/** Stored urgent / high / normal / low = P1 / P2 / P3 / P4 (the chosen urgency goes through the topic's rule, Admin → Queues → Priority rules). */
+export const PRIORITY_LABEL: Record<string, string> = { low: "P4 · question", normal: "P3 · normal", high: "P2 · high", urgent: "P1 · critical" };
+/** What the requester picks ("how bad is it?"). */
+export const PRIORITY_CHOICE: Record<string, string> = {
+  urgent: "Critical — cannot work / access at all", high: "High — serious problem", normal: "Something else", low: "Just a question / information",
+};
 export const PRIORITY_VARIANT: Record<string, "secondary" | "outline" | "warning" | "destructive"> = { low: "outline", normal: "secondary", high: "warning", urgent: "destructive" };
 
 export const ENGINEERING_STATUSES = ["open", "in_progress", "waiting", "resolved", "closed"] as const;

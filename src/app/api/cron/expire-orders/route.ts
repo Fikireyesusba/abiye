@@ -19,7 +19,7 @@ export async function GET(request: Request) {
   // Customer emails for the expired orders.
   const emails = Number(data) > 0 ? await dispatchCustomerEmails(50) : null;
   const push = Number(data) > 0 ? await dispatchCustomerPush(50) : null;
-  // Support tickets waiting 48 h for the customer's answer are closed (also done when the support pages open).
+  // Tickets waiting for the requester: reminder in the chat after 24 h and 48 h, closed after 72 h (also run by staff activity and the support pages).
   const { data: closed } = await getSupabaseAdmin().rpc("close_stale_tickets");
   // Shop user licences: last month is billed once (taken from each shop's next payment).
   const { data: billed, error: billError } = await getSupabaseAdmin().rpc("bill_shop_licences");

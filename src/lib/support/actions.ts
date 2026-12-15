@@ -7,6 +7,7 @@ import { rateLimit } from "@/lib/security/rate-limit";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { dispatchSoon } from "@/lib/telegram/dispatch";
 import { ORDER_REQUIRED, TICKET_TOPICS } from "./topics";
+import { IMPACTS, type Impact } from "@/lib/tickets/priority";
 
 
 export type TicketState = { error?: AppErrorCode; field?: "topic" | "orderNumber" | "subject" | "details"; ticketId?: string; ticketNumber?: string; submitted?: number };
@@ -43,6 +44,9 @@ export async function createTicket(_prev: TicketState, fd: FormData): Promise<Ti
     return { error: code, field: code === "order_not_found" ? "orderNumber" : undefined, submitted };
   }
   const r = data as { ticket_id: string; ticket_number: string };
+  // How bad it is → priority P1–P4 (with the topic's rule). Not chosen = "something else".
+  const impact = String(fd.get("impact") ?? "");
+  if (IMPACTS.includes(impact as Impact) && impact !== "other") await supabase.rpc("ticket_set_impact", { p_ticket_id: r.ticket_id, p_impact: impact });
   dispatchSoon(); // to the support Telegram group
   revalidatePath("/support");
   return { ticketId: r.ticket_id, ticketNumber: r.ticket_number, submitted };

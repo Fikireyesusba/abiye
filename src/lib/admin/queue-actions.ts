@@ -42,3 +42,18 @@ export async function myLatestAssignedTicket(): Promise<AssignedTicket> {
   if (error) return null;
   return ((data ?? {}) as { latest?: AssignedTicket }).latest ?? null;
 }
+
+/** Super Admin (queue.manage): which priority (P1–P4) a topic + "how bad" gets. */
+export async function setPriorityRule(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  await requirePermission("queue.manage");
+  const parsed = z.object({
+    scope: z.enum(["support", "internal"]), category: z.string().regex(/^[a-z_]{2,30}$/),
+    impact: z.enum(["critical", "high", "other", "info"]), priority: z.coerce.number().int().min(1).max(4),
+  }).safeParse({ scope: fd.get("scope"), category: fd.get("category"), impact: fd.get("impact"), priority: fd.get("priority") });
+  if (!parsed.success) return fail("Invalid request.");
+  const d = parsed.data;
+  const { error } = await (await createSupabaseServerClient()).rpc("admin_set_priority_rule", { p_scope: d.scope, p_category: d.category, p_impact: d.impact, p_priority: d.priority });
+  if (error) return dbError(error);
+  revalidatePath("/admin/queues/priorities");
+  return ok(`Saved: P${d.priority}.`);
+}

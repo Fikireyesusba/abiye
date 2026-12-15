@@ -27,7 +27,7 @@ export function CartButton() {
   );
 }
 
-export interface DrawerViewer { name: string; email: string; memberId: string | null }
+export interface DrawerViewer { name: string; email: string; memberId: string | null; ticketsUnread?: number }
 
 /**
  * Menu icon (☰, top left) → full-height side menu: a header with the customer's name and "View profile",
@@ -79,8 +79,9 @@ export function AccountMenu({ viewer, services }: { viewer: DrawerViewer | null;
   return (
     <>
       <Button variant="ghost" size="icon" aria-label={ta("accountLink")} aria-haspopup="dialog" aria-expanded={open} aria-controls="account-menu"
-        onClick={() => setOpen(true)} className="-ml-2">
+        onClick={() => setOpen(true)} className="relative -ml-2">
         <Menu className="size-6" />
+        {!!viewer?.ticketsUnread && <span className="absolute top-1.5 right-1.5 size-2.5 rounded-full bg-destructive" data-testid="menu-ticket-dot" aria-hidden />}
       </Button>
       {open && createPortal(
         <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={ta("accountLink")}>
@@ -115,6 +116,9 @@ export function AccountMenu({ viewer, services }: { viewer: DrawerViewer | null;
                 <Link key={r.href} href={r.href} onClick={() => setOpen(false)}
                   className={cn("flex items-center gap-4 px-5 py-3.5 text-[15px] hover:bg-secondary", pathname === r.href && "bg-secondary font-medium")}>
                   <r.icon className="size-5 text-muted-foreground" aria-hidden /> {r.label}
+                  {r.href === "/support" && !!viewer?.ticketsUnread && (
+                    <span className="ml-auto rounded-full bg-destructive px-2 py-0.5 text-xs font-semibold text-white" data-testid="support-unread">{viewer.ticketsUnread}</span>
+                  )}
                 </Link>
               ))}
             </nav>

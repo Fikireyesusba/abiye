@@ -4,7 +4,7 @@ import { ActionForm } from "@/components/admin/action-form";
 import { fieldClass } from "@/components/admin/ui";
 import { createInternalTicket } from "@/lib/admin/internal-ticket-actions";
 import {
-  APPROVAL_CATEGORIES, CATEGORY_LABEL, ENGINEERING_CATEGORIES, KIND_HINT, KIND_LABEL, PRIORITIES, PRIORITY_LABEL, TICKET_KINDS, type TicketKind,
+  APPROVAL_CATEGORIES, CATEGORY_LABEL, ENGINEERING_CATEGORIES, KIND_HINT, KIND_LABEL, PRIORITIES, PRIORITY_CHOICE, TICKET_KINDS, type TicketKind,
 } from "@/lib/admin/internal-tickets";
 import { cn } from "@/lib/utils";
 
@@ -79,9 +79,9 @@ export function NewTicketForm({ permissions, templates, team, initialKind = "eng
           ))}
         </fieldset>
       )}
-      <label className="block text-sm">Priority
-        <select name="priority" defaultValue="normal" className={`${fieldClass} mt-1 block w-auto`}>
-          {PRIORITIES.map((p) => <option key={p} value={p}>{PRIORITY_LABEL[p]}</option>)}
+      <label className="block text-sm">How bad is it? <span className="text-xs text-muted-foreground">(sets P1–P4 with the topic&apos;s rule)</span>
+        <select name="priority" defaultValue="normal" className={`${fieldClass} mt-1 block w-auto`} data-testid="ticket-priority">
+          {PRIORITIES.map((p) => <option key={p} value={p}>{PRIORITY_CHOICE[p]}</option>)}
         </select>
       </label>
       <label className="block text-sm">Title

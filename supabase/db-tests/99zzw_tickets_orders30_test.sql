@@ -1,4 +1,4 @@
--- 0054: ticket rating / 24 h visibility / 48 h auto-close; 30-minute payment window; export-then-clear tickets
+-- 0054: ticket rating / 24 h visibility / auto-close (0119: reminders at 24 h / 48 h, closed at 72 h); 30-minute payment window; export-then-clear tickets
 \ir _helpers.sql
 select pg_temp.login(:customer);
 create temp table t_tk as select public.customer_create_ticket('app', '', '', 'The page does not load on my phone') as r;
@@ -6,15 +6,30 @@ grant select on t_tk to authenticated, service_role;
 select pg_temp.throws(format($$select public.customer_rate_ticket(%L, 5)$$, (select r ->> 'ticket_id' from t_tk)), 'invalid_transition', 'cannot rate an open ticket');
 reset role;
 
--- 48 h without an answer → closed automatically
+-- waiting for the customer: reminder after 24 h and 48 h in the chat, closed after 72 h
 select pg_temp.login(:manager);
 select public.admin_update_ticket((select (r ->> 'ticket_id')::uuid from t_tk), null, null, false, 'Which phone do you use?', false);
 reset role;
-update public.support_tickets set last_message_at = now() - interval '49 hours' where id = (select (r ->> 'ticket_id')::uuid from t_tk);
-select pg_temp.ok(public.close_stale_tickets() = 1, 'waiting 48 h for the customer → closed');
-select pg_temp.ok((select status = 'closed' and closed_at is not null from public.support_tickets where id = (select (r ->> 'ticket_id')::uuid from t_tk)), 'status closed');
-select pg_temp.ok(exists (select 1 from public.notifications_outbox where event_type = 'customer_ticket_update' and payload ->> 'status' = 'closed'), 'customer told it was closed');
+create temp view t_id as select (r ->> 'ticket_id')::uuid as id from t_tk;
+select pg_temp.ok((select waiting_since = now() and reminders_sent = 0 from public.support_tickets where id = (select id from t_id)), 'the 72 h clock starts with the answer');
+select pg_temp.ok(public.close_stale_tickets() = 0, 'nothing before 24 h');
+update public.support_tickets set waiting_since = now() - interval '25 hours' where id = (select id from t_id);
+select pg_temp.ok(public.close_stale_tickets() = 1 and public.close_stale_tickets() = 0, 'after 24 h: one reminder (only once)');
+select pg_temp.ok((select status = 'waiting_customer' and reminders_sent = 1 from public.support_tickets where id = (select id from t_id))
+                  and (select body like 'Automatic reminder: do you still need help%closes automatically in about 47 hours.' from public.support_ticket_messages
+                        where ticket_id = (select id from t_id) order by id desc limit 1), 'reminder message in the chat; still waiting');
+update public.support_tickets set waiting_since = now() - interval '49 hours' where id = (select id from t_id);
+select pg_temp.ok(public.close_stale_tickets() = 1, 'after 48 h: second reminder');
+select pg_temp.ok((select reminders_sent from public.support_tickets where id = (select id from t_id)) = 2, 'two reminders sent');
+select pg_temp.ok(public.close_stale_tickets() = 0, 'no third reminder');
+update public.support_tickets set waiting_since = now() - interval '73 hours' where id = (select id from t_id);
+select pg_temp.ok(public.close_stale_tickets() = 1, 'no reply within 72 h → closed');
+select pg_temp.ok((select status = 'closed' and closed_at is not null from public.support_tickets where id = (select id from t_id))
+                  and (select body like 'Closed automatically: no reply within 72 hours%' from public.support_ticket_messages where ticket_id = (select id from t_id) order by id desc limit 1),
+  'status closed, with a message in the chat');
+select pg_temp.ok(not exists (select 1 from public.notifications_outbox where event_type = 'customer_ticket_update'), 'no email (red icon only)');
 select pg_temp.ok(public.close_stale_tickets() = 0, 'only once');
+select pg_temp.ok(exists (select 1 from private.job_marks where name = 'close_stale_tickets'), 'last run is remembered (staff activity runs it at most every 10 minutes)');
 
 -- rating
 select pg_temp.login(:customer);

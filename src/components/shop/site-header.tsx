@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Search } from "lucide-react";
 import { getCustomerAccount, getCustomerUser } from "@/lib/account/session";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getSiteSettings } from "@/lib/catalog/settings";
 import { publicImageUrl } from "@/lib/storage";
 import type { Locale } from "@/i18n/config";
@@ -50,7 +51,9 @@ export async function SiteHeader() {
   // The side menu shows who is signed in (customer only; a staff session is not a customer).
   const user = await getCustomerUser();
   const account = user ? await getCustomerAccount(user.id) : null;
-  const viewer = user ? { name: account?.full_name ?? "", email: loginLabel(user.email), memberId: account?.member_id ?? null } : null;
+  // Red dot on the menu / Support when staff answered a ticket and the customer has not opened it yet.
+  const unread = user ? ((await (await createSupabaseServerClient()).rpc("customer_ticket_unread")).data as { total?: number } | null)?.total ?? 0 : 0;
+  const viewer = user ? { name: account?.full_name ?? "", email: loginLabel(user.email), memberId: account?.member_id ?? null, ticketsUnread: Number(unread) } : null;
 
   return (
     <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/75">

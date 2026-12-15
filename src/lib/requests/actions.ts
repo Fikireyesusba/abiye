@@ -5,6 +5,7 @@ import { requirePermission } from "@/lib/auth/guards";
 import { dbError, fail, formObject, ok, type ActionResult } from "@/lib/admin/result";
 import { rateLimitAll } from "@/lib/security/rate-limit";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { IMPACTS, type Impact } from "@/lib/tickets/priority";
 import { normalizeEthiopianPhone } from "@/lib/validation/phone";
 import type { ChatSendResult, ChatState } from "@/lib/tickets/chat";
 import { COURIER_TOPICS, SHOP_TOPICS } from "./topics";
@@ -39,13 +40,16 @@ function ticketError(error: { message: string; details?: string | null }): Actio
   return MESSAGES[error.message] ? fail(MESSAGES[error.message]) : dbError(error);
 }
 
-async function send(category: string, subject: string, details: string, kind: string | null, request: Record<string, unknown> | null): Promise<ActionResult> {
+async function send(category: string, subject: string, details: string, kind: string | null, request: Record<string, unknown> | null, impact?: Impact): Promise<ActionResult> {
   const ctx = await requirePermission("deliveries.own", "partner.own");
   if (!(await rateLimitAll([[`partner-ticket:${ctx.userId}`, 10, 3600]]))) return fail("Too many tickets. Please wait a while.");
   const { data, error } = await (await createSupabaseServerClient()).rpc("partner_ticket_create", {
     p_category: category, p_subject: subject, p_details: details, p_request_kind: kind ?? undefined, p_request: (request ?? undefined) as never,
   });
   if (error) return ticketError(error);
+  const supabase = await createSupabaseServerClient();
+  // How bad it is → priority P1–P4 (with the topic's rule). "Something else" is the default.
+  if (impact && impact !== "other") await supabase.rpc("ticket_set_impact", { p_ticket_id: (data as unknown as { ticket_id: string }).ticket_id, p_impact: impact });
   revalidatePath("/courier", "layout");
   revalidatePath("/business", "layout");
   return ok(`Ticket ${(data as unknown as { ticket_number: string }).ticket_number} sent to Abiye. You see the answers under Help & tickets.`);
@@ -57,9 +61,10 @@ export async function createPartnerTicket(_prev: ActionResult | null, fd: FormDa
     category: z.enum([...new Set([...COURIER_TOPICS, ...SHOP_TOPICS])] as [string, ...string[]], { message: "Choose a topic." }),
     subject: z.string().trim().min(3, "Title: at least 3 characters.").max(120),
     details: z.string().trim().min(10, "Details: at least 10 characters.").max(3000),
+    impact: z.enum(IMPACTS).optional().catch(undefined),
   }).safeParse(formObject(fd));
   if (!v.success) return fail(v.error.issues[0]?.message ?? "Check the ticket.");
-  return send(v.data.category, v.data.subject, v.data.details, null, null);
+  return send(v.data.category, v.data.subject, v.data.details, null, null, v.data.impact);
 }
 
 /** Add a message to an open ticket. */

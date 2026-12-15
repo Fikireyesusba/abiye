@@ -96,8 +96,8 @@ select public.admin_update_ticket((select (r ->> 'ticket_id')::uuid from t_tk), 
 select public.admin_update_ticket((select (r ->> 'ticket_id')::uuid from t_tk), null, null, false, 'Please send the bank receipt again', false);
 select pg_temp.ok((select status from public.support_tickets where id = (select (r ->> 'ticket_id')::uuid from t_tk)) = 'waiting_customer', 'a reply waits for the customer');
 reset role;
-select pg_temp.ok(exists (select 1 from public.notifications_outbox where event_type = 'customer_ticket_update' and recipient_user_id = :customer and payload ->> 'message' like 'Please send%'),
-  'customer gets an email about the reply');
+select pg_temp.ok(not exists (select 1 from public.notifications_outbox where event_type = 'customer_ticket_update' and recipient_user_id = :customer),
+  'no email about the reply (red icon on the ticket instead)');
 select pg_temp.login(:customer);
 select pg_temp.ok((select count(*) from public.support_ticket_messages) = 1, 'customer does not see internal notes');
 select public.customer_reply_ticket((select (r ->> 'ticket_id')::uuid from t_tk), 'Sent it again');

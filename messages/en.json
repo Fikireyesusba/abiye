@@ -767,7 +767,7 @@
   },
   "support": {
     "title": "Support & feedback",
-    "intro": "Tell us about a problem or share feedback. We answer here and by email.",
+    "intro": "Tell us about a problem or share feedback. We answer here — a red dot on Support shows a new answer.",
     "newTicket": "Report an issue",
     "myTickets": "My tickets",
     "none": "You have not sent any reports yet.",
@@ -819,7 +819,16 @@
     "rateSend": "Send rating",
     "rateThanks": "Thank you for your rating!",
     "rateClose": "Close",
-    "yourRating": "Your rating: {count} / 5"
+    "yourRating": "Your rating: {count} / 5",
+    "impact": "How bad is it?",
+    "impacts": {
+      "critical": "I can't access or use it at all",
+      "high": "Serious problem",
+      "other": "Something else",
+      "info": "Just a question"
+    },
+    "newAnswer": "New answer",
+    "waitingNote": "We are waiting for your answer. We will remind you here each day; without an answer the ticket closes automatically after 72 hours."
   },
   "drawer": {
     "home": "Home",

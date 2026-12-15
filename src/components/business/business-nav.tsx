@@ -4,19 +4,21 @@ import { usePathname } from "next/navigation";
 import { Package, ShoppingBag, Store, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-/** Bottom tabs of the Abiye Business app (phone-first). */
-export function BusinessNav({ waiting, sells = false, productsPending = 0 }: { waiting: number; sells?: boolean; productsPending?: number }) {
+/** Bottom tabs of the Abiye Business app (phone-first). A red dot on "My shop" = an unread answer on a ticket. */
+export function BusinessNav({ waiting, sells = false, productsPending = 0, tickets = 0 }: { waiting: number; sells?: boolean; productsPending?: number; tickets?: number }) {
   const path = usePathname();
   const tabs = [
     { href: "/business", label: "Orders", icon: Package, badge: waiting },
     ...(sells ? [{ href: "/business/products", label: "Products", icon: ShoppingBag, badge: productsPending }] : []),
     { href: "/business/earnings", label: "Earnings", icon: Wallet },
-    { href: "/business/shop", label: "My shop", icon: Store },
+    { href: "/business/shop", label: "My shop", icon: Store, dot: tickets > 0 },
   ];
   return (
     <nav aria-label="Business" className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
       <ul className={cn("mx-auto grid max-w-xl", tabs.length === 4 ? "grid-cols-4" : "grid-cols-3")}>
-        {tabs.map(({ href, label, icon: Icon, badge }) => {
+        {tabs.map((tab) => {
+          const { href, label, icon: Icon, badge } = tab;
+          const dot = "dot" in tab && tab.dot;
           const active = href === "/business" ? path === "/business" : path.startsWith(href);
           return (
             <li key={href}>
@@ -25,6 +27,7 @@ export function BusinessNav({ waiting, sells = false, productsPending = 0 }: { w
                 <Icon className="size-5" aria-hidden />
                 {label}
                 {!!badge && <span className="absolute top-1 right-1/4 min-w-4 rounded-full bg-destructive px-1 text-[10px] leading-4 text-white" aria-label={`${badge} waiting`} data-testid={`tab-badge-${label}`}>{badge}</span>}
+                {dot && <span className="absolute top-1.5 right-[calc(25%+0.25rem)] size-2.5 rounded-full bg-destructive" data-testid="nav-ticket-dot" aria-label="New answer on your ticket" />}
               </Link>
             </li>
           );
