@@ -141,10 +141,27 @@ select public.admin_queue_member_set(:a3, 1, false);
 reset role;
 select pg_temp.ok(not (select available from private.ticket_agents where profile_id = :a3), 'removed from every queue: not available');
 
+-- 0117: sound alert data — the newest ticket given to me (not ones I took myself)
+select pg_temp.login(:super);
+select public.admin_queue_member_set(:a1, 1, true);
+reset role;
+select pg_temp.login(:a1);
+select public.staff_set_ticket_available(true);
+select pg_temp.ok(public.my_ticket_queue() -> 'latest' = 'null'::jsonb, 'tickets you pick up yourself (going available) do not ring');
+reset role;
+select pg_temp.ticket('Tenth question') as t10 \gset
+select pg_temp.ok((select assigned_at is not null and assigned_by is distinct from assigned_to from public.support_tickets where id = :'t10'), 'automatic assignment records when and by whom');
+select pg_temp.login(:a1);
+select pg_temp.ok(public.my_ticket_queue() -> 'latest' ->> 'id' = :'t10', 'my_ticket_queue: latest = the ticket just given to me');
+reset role;
+select pg_temp.login(:super);
+select public.admin_update_ticket(:'t10', null, :a2, false);
+reset role;
+select pg_temp.ok((select assigned_to = :a2 and assigned_by = :super from public.support_tickets where id = :'t10'), 'manual assignment by a colleague is recorded (rings for the new owner)');
 select pg_temp.ok((select count(*) from public.audit_logs where action in ('queue_member_added', 'queue_member_removed', 'ticket_available_on', 'ticket_available_off', 'ticket_auto_assigned')) >= 10,
   'membership, availability and assignments in the Activity log');
 select pg_temp.login(:super);
-select pg_temp.ok((select count(*) from public.admin_ticket_queue(1, 'mine')) = 0 and (select count(*) from public.admin_ticket_queue(1, 'waiting')) = 1,
+select pg_temp.ok((select count(*) from public.admin_ticket_queue(1, 'mine')) = 0 and (select count(*) from public.admin_ticket_queue(1, 'waiting')) = 0,
   'queue views: mine / waiting');
 reset role;
 set role anon;

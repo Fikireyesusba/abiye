@@ -31,3 +31,14 @@ export async function setQueueMember(_prev: ActionResult | null, fd: FormData): 
   revalidatePath("/admin/queues", "layout");
   return ok(d.member === "true" ? `Added to L${d.level}.` : `Removed from L${d.level}.`);
 }
+
+export type AssignedTicket = { id: string; number: string; subject: string; level: number; at: string } | null;
+
+/** The newest open ticket assigned to me (the admin portal checks it every 15 s to ring). */
+export async function myLatestAssignedTicket(): Promise<AssignedTicket> {
+  await requireAdmin();
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("my_ticket_queue");
+  if (error) return null;
+  return ((data ?? {}) as { latest?: AssignedTicket }).latest ?? null;
+}

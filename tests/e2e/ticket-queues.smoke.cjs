@@ -1,7 +1,7 @@
 /**
  * Ticket queues (0116): the Super Admin adds an agent to the L1 queue; while nobody is available tickets wait; the agent
  * switches "Available for tickets" on and gets the waiting ticket, then new ones (longest idle first); not available →
- * new tickets wait again.
+ * new tickets wait again. A sound + banner alerts the agent when a ticket is assigned.
  *   NODE_PATH=$(npm root -g):$(pwd)/node_modules node --env-file=.env.local tests/e2e/ticket-queues.smoke.cjs
  */
 const { chromium } = require("playwright");
@@ -54,6 +54,15 @@ const owner = (id) => sql(`select coalesce(assigned_to::text, 'none') from suppo
     check(owner(t1) === uid && sql(`select on_duty from profiles where id = '${uid}'`) === "t", "available: the waiting ticket is given to them, and they are on duty");
     const t2 = ticket(buyer, `New ${RUN}`);
     check(owner(t2) === uid, "a new ticket goes to the available agent automatically");
+    // sound alert: within 15 s the portal rings and shows a banner until the ticket is opened
+    const ringBanner = await s.waitForSelector("[data-testid=ticket-ringing]", { timeout: 30000 });
+    const t2Number = sql(`select ticket_number from support_tickets where id = '${t2}'`);
+    check((await ringBanner.innerText()).includes(t2Number) && Number(await s.evaluate(() => document.documentElement.dataset.ticketRing ?? 0)) >= 1,
+      "assigned ticket: the portal rings and shows the ticket number");
+    await ringBanner.click();
+    await s.waitForURL(new RegExp(`/admin/support/${t2}`));
+    check(await s.locator("[data-testid=ticket-ringing]").count() === 0, "opening the ticket stops the alert");
+    await s.goto(`${B}/admin/queues`);
     await s.reload();
     check((await s.locator("[data-testid=ticket-availability]").innerText()).includes("Available")
       && (await s.locator("[data-testid=my-open-tickets]").innerText()).trim() === "2", "header: Available, 2 open tickets");

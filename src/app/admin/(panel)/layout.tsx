@@ -18,6 +18,8 @@ import { IDLE_MINUTES } from "@/lib/security/idle";
 import { lockScreen } from "@/lib/admin/screen-lock-actions";
 import { DutyToggle } from "@/components/admin/duty-toggle";
 import { TicketAvailability } from "@/components/admin/ticket-availability";
+import { TicketRinger } from "@/components/admin/ticket-ringer";
+import type { AssignedTicket } from "@/lib/admin/queue-actions";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const BASE_METADATA: Metadata = {
@@ -55,7 +57,9 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   // Managers and Super Admins can switch duty too, but only other staff receive orders automatically.
   // Tickets go only to queue members who are "Available for tickets".
   const autoAssigned = !["manager", "super_admin"].includes(ctx.role) && ctx.permissions.has("orders.update_fulfillment");
-  const queue = (tq ?? {}) as { levels?: number[]; available?: boolean; my_open?: number };
+  const queue = (tq ?? {}) as { levels?: number[]; available?: boolean; my_open?: number; latest?: AssignedTicket; now?: string };
+  // Anyone who can be given tickets hears a sound when one is assigned to them.
+  const ticketWorker = (queue.levels?.length ?? 0) > 0 || ["support.manage", "queue.level_one", "queue.level_two", "queue.level_three"].some((p) => ctx.permissions.has(p as never));
 
   return (
     <AdminBadgesProvider feed={badges}>
@@ -98,6 +102,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
         </header>
         <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 print:max-w-none print:p-0">{children}</main>
       </div>
+      {ticketWorker && <TicketRinger userId={ctx.userId} initial={queue.latest ?? null} serverNow={Date.parse(queue.now ?? "") || 0} />}
       <Toaster />
       <IdleSignOut minutes={IDLE_MINUTES.admin} kind="admin" heartbeat warning={{ text: "You will be signed out in 1 minute because of inactivity.", stay: "Stay signed in" }} />
     </div>

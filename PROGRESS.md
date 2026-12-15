@@ -5,6 +5,12 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Sound alert when a ticket is assigned (requested 2026-12-15)
+- ⏳ Owner runs `20261228000117_ticket_assigned_alert.sql` in the Supabase SQL Editor.
+- Migration `20261228000117_ticket_assigned_alert.sql`: `support_tickets.assigned_at` + `assigned_by` (trigger `support_tickets_assigned_at`, any assignment: automatic, moved, by a colleague). `my_ticket_queue()` adds `now` and `latest` (newest open ticket assigned to me, not ones I took myself).
+- UI: `src/components/admin/ticket-ringer.tsx` in the admin layout for anyone who can be given tickets: checks every 15 s (also in background tabs), plays a built-in two-tone chime every 4 s for up to 2 min, blinks the tab title and shows a banner (ticket number, level, subject) until the ticket is opened or the banner closed. "Seen" is remembered per person in the browser; first visit = nothing old rings. Browsers allow sound only after the page has been clicked once (after sign-in this is always the case).
+- Tests: `99zzzzk_queue_assign_test.sql` (assigned_at/by, latest, self-pickup no ring); e2e `ticket-queues.smoke.cjs` (banner + ring, opening stops it).
+
 ## Queue members, "Available for tickets", longest-idle assignment (requested 2026-12-15)
 - ✅ Owner ran `20261227000116_queue_members_availability.sql` in production (check true, 2026-12-15). Next: Super Admin reviews Ticket queues → Queue members (L1 seeded from the support staff who were auto-assigned before; add L2 engineers and L3 people).
 - Migration `20261227000116_queue_members_availability.sql`:
