@@ -6,7 +6,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
 ## HR and Finance queues, identity details and documents, automatic HR tickets for expiring documents (requested 2026-12-15)
-- ⏳ Owner runs `20261231000121_hr_finance_queues_identity.sql` in the Supabase SQL Editor (needs 0120; ends with a CHECK that returns true).
+- ✅ Owner ran `20261231000121_hr_finance_queues_identity.sql` in production (check true, 2026-12-15).
 - Migration `20261231000121_hr_finance_queues_identity.sql`:
   - Queues 4 = **HR** (`queue.hr`) and 5 = **Finance** (`queue.finance`; given to Super Admin and every role with `finance.payouts`). Only holders of that permission see / work them (`support.view` does not). `private.queue_name` / `queue_permission`; level checks 1–5 in `support_tickets`, `ticket_queue_members`, `ticket_readable` / `ticket_writable` / `profile_ticket_writable`, `admin_ticket_counts` (l1–l5), `admin_ticket_move` (any queue; note "Moved from L1 to Finance"; audit `ticket_moved` for HR / Finance), `assign_waiting_tickets` 1..5; `admin_ticket_queue`, `admin_queue_member_set`, `admin_queue_members`, `admin_ticket` patched in place (exact text edits, re-runnable).
   - Automatic tickets: `support_tickets.user_id` may be null only for `source = 'system'`; new `about_profile` / `about_shop`, category `documents`. Staff messages on them stay internal and they never wait for a requester. `admin_ticket` returns `about`.
