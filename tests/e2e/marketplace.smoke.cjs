@@ -191,7 +191,7 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     await o.goto(`${B}/admin/inventory?filter=low`);
     check(!(await o.locator("body").innerText()).includes(`Leather case ${RUN}`), "Abiye's inventory / low stock: no shop products");
 
-    // ---- phase 3: Super Admin makes the clerk the owner → owner adds an agent → agent works, can't manage the team → owner switches it off
+    // ---- phase 3: Super Admin makes the clerk the owner → owner requests an agent → admin approves → agent works, can't manage the team → owner switches it off
     await o.goto(`${B}/admin/partners/${shop}`);
     await o.locator(`[data-testid=shop-team] li:has-text("Seller ${RUN}") button:has-text('Make owner')`).click();
     await toast(o, "Owner set");
@@ -200,18 +200,30 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     check((await s.locator("[data-testid=shop-page-link]").innerText()).includes("/sellers/"), "My shop: link to the public shop page");
     await s.goto(`${B}/business/team`);
     const agentEmail = `agent${RUN}@gmail.com`;
-    await s.fill("input[name=fullName]", `Agent ${RUN}`);
-    await s.fill("input[name=email]", agentEmail);
-    await s.click("button:has-text('Add agent')");
-    const msg = await (await toast(s, "Agent added")).innerText();
+    await s.fill("[data-testid=agent-request] input[name=first_name]", "Agent");
+    await s.fill("[data-testid=agent-request] input[name=last_name]", RUN);
+    await s.fill("[data-testid=agent-request] input[name=phone]", "0912 345 678");
+    await s.fill("[data-testid=agent-request] input[name=email]", agentEmail);
+    await s.click("[data-testid=agent-request] button:has-text('Send request to Abiye')");
+    await toast(s, "sent to Abiye");
+    check(sql(`select count(*) from partner_staff where shop_id = '${shop}'`) === "1", "owner's agent request does not create anyone yet");
+    await s.goto(`${B}/business/requests`);
+    check((await s.locator("[data-testid=request]").first().getAttribute("data-status")) === "open", "owner sees the agent request waiting under Requests");
+    await o.goto(`${B}/admin/requests`);
+    const ar = o.locator(`[data-testid=admin-request][data-kind=new_agent]:has-text("${agentEmail}")`);
+    check((await ar.innerText()).includes("+251912345678"), "Admin → Courier & shop requests: the agent's name, phone and email");
+    await ar.locator("button:has-text('Approve — create the account')").click();
+    const msg = await (await toast(o, "Agent account created")).innerText();
     const pw = (msg.match(/shown once\): (\S+)/) ?? [])[1];
-    check(!!pw && sql(`select count(*) from partner_staff ps join profiles p on p.id = ps.profile_id where ps.shop_id = '${shop}'`) === "2", "owner adds an agent (temporary password shown once)");
+    check(!!pw && sql(`select count(*) from partner_staff ps join profiles p on p.id = ps.profile_id where ps.shop_id = '${shop}' and p.phone = '+251912345678' and not ps.can_manage_products`) === "1", "admin approves: agent created (temporary password shown once to the admin), no product rights");
     const ag = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
     await adminLogin(ag, B, agentEmail, pw, "/business");
     await ag.goto(`${B}/business`);
     check((await ag.locator("[data-testid=business-shop]").innerText()).includes(shopName), "agent signs in to the shop's Business app");
     await ag.goto(`${B}/business/team`);
     check(await ag.locator("[data-testid=not-owner]").count() === 1, "agent cannot manage the team");
+    await ag.goto(`${B}/business/products`);
+    check(await ag.locator("[data-testid=no-product-rights]").count() === 1, "agent without product rights cannot add products");
     s.on("dialog", (d) => d.accept());
     await s.goto(`${B}/business/team`);
     await s.locator(`[data-testid=team-member]:has-text("Agent ${RUN}") button:has-text('Switch off')`).click();

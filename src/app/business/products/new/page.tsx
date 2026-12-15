@@ -10,10 +10,14 @@ export const metadata: Metadata = { title: "Add product" };
 export default async function BusinessNewProductPage() {
   await requirePermission("partner.own");
   const supabase = await createSupabaseServerClient();
-  const [{ data: me }, { data: categories }] = await Promise.all([
+  const [{ data: me }, { data: categories }, { data: access }] = await Promise.all([
     supabase.rpc("partner_me"),
     supabase.from("categories").select("id, name_en, department, parent_id").eq("is_active", true).order("sort_order"),
+    supabase.rpc("merchant_access"),
   ]);
+  if ((access as { can_manage_products?: boolean } | null)?.can_manage_products !== true) {
+    return <p className="rounded-md border bg-muted/40 p-3 text-sm" data-testid="no-product-rights">Only the shop owner and agents allowed by Abiye can add or edit products. You can update stock. Ask your shop owner if you need this.</p>;
+  }
   if (!(me as { sells?: boolean } | null)?.sells) {
     return <p className="rounded-xl border bg-card p-6 text-center text-muted-foreground" data-testid="not-seller">Your shop is not set up to sell on Abiye yet. Contact the Abiye office.</p>;
   }

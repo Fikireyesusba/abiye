@@ -29,6 +29,8 @@ const ADMIN_MESSAGES: Record<string, string> = {
   invalid_transition: "That status change is not allowed from the current status.",
   note_required: "Please enter a reason.",
   already_reviewed: "This payment was already reviewed.",
+  bank_locked: "The bank account is locked. A change needs a request approved by the Abiye finance office.",
+  request_open: "There is already a request like this waiting.",
   insufficient_stock: "Not enough stock for that adjustment.",
   cannot_modify_self: "You cannot change your own role or status.",
   last_super_admin: "At least one active Super Admin is required.",

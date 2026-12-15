@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { KeyRound } from "lucide-react";
+import { KeyRound, MessageSquare } from "lucide-react";
+import { LockedBank } from "@/components/requests/partner-requests";
 import { ActionForm } from "@/components/admin/action-form";
 import { Field, fieldClass } from "@/components/admin/ui";
 import { requirePermission } from "@/lib/auth/guards";
@@ -45,23 +46,24 @@ export default async function CourierProfilePage() {
       </section>
       <section id="bank" className="rounded-xl border bg-card p-4" data-testid="my-bank">
         <h2 className="mb-1 font-medium">Bank account for payments</h2>
-        <p className="mb-3 text-sm text-muted-foreground">
-          {bank ? <>Now: <span className="font-medium text-foreground">{bank.bank_name}</span> · {bank.account_holder} · account ending {bank.account_ending}</> : "Not set yet — add it so the office can pay you."}
-        </p>
-        <details>
-          <summary className="cursor-pointer text-sm text-primary">{bank ? "Change bank account" : "Add bank account"}</summary>
-          <ActionForm action={saveMyBank} submitLabel="Save bank account" locked={false} resetOnSuccess className="mt-3 space-y-3">
-            <Field label="Bank"><input name="bank_name" required maxLength={80} defaultValue={bank?.bank_name ?? ""} placeholder="e.g. Commercial Bank of Ethiopia" className={fieldClass} /></Field>
-            <Field label="Account name"><input name="account_holder" required maxLength={120} defaultValue={bank?.account_holder ?? ""} className={fieldClass} /></Field>
-            <Field label="Account number"><input name="account_number" required maxLength={34} inputMode="numeric" autoComplete="off" className={fieldClass} /></Field>
-            <p className="text-xs text-muted-foreground">The office sees that you changed it and may call you to check before the next payment.</p>
-          </ActionForm>
-        </details>
+        {bank ? <LockedBank bank={bank} testId="bank-locked" /> : (
+          <>
+            <p className="mb-3 text-sm text-muted-foreground">Not set yet — add it so the office can pay you. Once saved it is locked; a later change is a request to the office.</p>
+            <ActionForm action={saveMyBank} submitLabel="Save bank account" locked={false} resetOnSuccess className="space-y-3">
+              <Field label="Bank"><input name="bank_name" required maxLength={80} placeholder="e.g. Commercial Bank of Ethiopia" className={fieldClass} /></Field>
+              <Field label="Account name"><input name="account_holder" required maxLength={120} className={fieldClass} /></Field>
+              <Field label="Account number"><input name="account_number" required maxLength={34} inputMode="numeric" autoComplete="off" className={fieldClass} /></Field>
+            </ActionForm>
+          </>
+        )}
       </section>
+      <Link href="/courier/requests" className="flex items-center gap-2 rounded-xl border bg-card p-4 text-sm hover:bg-muted/40" data-testid="requests-link">
+        <MessageSquare className="size-4 text-muted-foreground" aria-hidden /> Requests to the office (bank change, questions)
+      </Link>
       <Link href="/admin/password" className="flex items-center gap-2 rounded-xl border bg-card p-4 text-sm hover:bg-muted/40">
         <KeyRound className="size-4 text-muted-foreground" aria-hidden /> Change password
       </Link>
-      <p className="text-xs text-muted-foreground">Name, email, vehicle or documents wrong? Ask the office to change them.</p>
+      <p className="text-xs text-muted-foreground">Name, email, vehicle or documents wrong? Send a request to the office.</p>
     </div>
   );
 }

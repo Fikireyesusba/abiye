@@ -119,6 +119,9 @@ export function suggestedAction(row: OutboxRow): string | null {
       return p.method === "wallet" ? "Nothing to do — the money is already on the customer's balance." : "Send the money back (bank transfer / cash) if not done yet, and keep the reference.";
     case "document_expiry":
       return "Renew it and upload the new copy under Documents & vehicles (set the new expiry date).";
+    case "partner_request":
+      if (p.step === "new") return "Open Admin → Courier & shop requests, check it (call them if needed) and approve or reject it.";
+      return "Nothing to do — the courier / shop sees the answer in their app.";
     case "internal_ticket":
       if (p.step === "created") return p.kind === "engineering" ? "Engineering: take it under Internal requests → Engineering queue." : "Super Admin: approve or reject it under Internal requests → Approvals.";
       return "Nothing to do — the requester sees it on their request.";
@@ -209,6 +212,7 @@ export function describe(row: OutboxRow): [string, string] {
     case "delivery_update": return ["Deliveries", DELIVERY_STEP[String(p.step)] ?? titleCase(String(p.step ?? ""))];
     case "order_refunded": return ["Payments", "Refund (money back)"];
     case "document_expiry": return ["Documents & vehicles", p.expired ? "Expired" : "Expires soon"];
+    case "partner_request": return ["Courier & shop requests", `${String(p.kind ?? "Request")}: ${({ new: "New", approved: "Approved", rejected: "Rejected", closed: "Answered" } as Record<string, string>)[String(p.step)] ?? titleCase(String(p.step ?? ""))}`];
     case "internal_ticket": return ["Internal requests", `${ITICKET_KIND[String(p.kind)] ?? "Request"}: ${ITICKET_STEP[String(p.step)] ?? titleCase(String(p.step ?? ""))}`];
     case "delivery_alert": return ["Delivery monitor", MONITOR_KIND[String(p.kind)] ?? titleCase(String(p.kind ?? "alert"))];
     case "delivery_pin_alert": return [p.app === "business" ? "Abiye Business app" : "Courier app", `Wrong PINs: ${PIN_KIND[String(p.pin)] ?? String(p.pin ?? "")}`];
@@ -504,6 +508,16 @@ function buildBody(row: OutboxRow, appUrl: string): BuiltMessage {
           line("Refunded so far", `${etb(p.refunded_total_etb)} of ${etb(p.total_etb)}`),
           line("When", addisTime(p.at)),
         ].join("\n") + orderLink,
+      };
+    case "partner_request":
+      return {
+        attachment: null,
+        text: [
+          `📨 <b>${esc(String(p.kind ?? "Request").toUpperCase())}: ${esc(({ new: "NEW", approved: "APPROVED", rejected: "REJECTED", closed: "ANSWERED" } as Record<string, string>)[String(p.step)] ?? String(p.step ?? "").toUpperCase())}</b>`,
+          "",
+          line("Request", p.number),
+          line("From", p.party === "courier" ? `Courier, User ID ${String(p.user_id ?? "")}` : `${String(p.shop ?? "Shop")}, User ID ${String(p.user_id ?? "")}`),
+        ].join("\n") + admin("/admin/requests"),
       };
     case "internal_ticket":
       return {

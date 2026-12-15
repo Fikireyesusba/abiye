@@ -21,11 +21,13 @@ export default async function BusinessProductPage({ params, searchParams }: Page
   const { id } = await params;
   const added = (await searchParams).added === "1";
   const supabase = await createSupabaseServerClient();
-  const [{ data: me }, { data }, { data: categories }] = await Promise.all([
+  const [{ data: me }, { data }, { data: categories }, { data: access }] = await Promise.all([
     supabase.rpc("partner_me"),
     supabase.rpc("merchant_products"),
     supabase.from("categories").select("id, name_en, department, parent_id").eq("is_active", true).order("sort_order"),
+    supabase.rpc("merchant_access"),
   ]);
+  const canEdit = (access as { can_manage_products?: boolean } | null)?.can_manage_products === true;
   const p = ((data ?? []) as MerchantProduct[]).find((x) => x.id === id);
   const shopId = (me as { shop_id?: string } | null)?.shop_id;
   if (!p || !shopId) notFound();
@@ -54,11 +56,12 @@ export default async function BusinessProductPage({ params, searchParams }: Page
         <p className="rounded-md bg-muted p-3 text-xs text-muted-foreground">Last change not approved: {p.last_rejected_change.note}</p>
       )}
 
-      <section className="space-y-2 rounded-xl border bg-card p-4">
+      {!canEdit && <p className="rounded-md border bg-muted/40 p-3 text-sm" data-testid="no-product-rights">Only the shop owner and agents allowed by Abiye can add or edit products. You can update stock. Ask your shop owner if you need this.</p>}
+      {canEdit && <section className="space-y-2 rounded-xl border bg-card p-4">
         <h2 className="font-medium">Photos</h2>
         <MerchantPhotos shopId={shopId} productId={p.id}
           images={p.images.map((i) => ({ id: i.id, url: publicImageUrl("product-images", i.path) ?? "", is_primary: i.is_primary, approved: i.approved }))} />
-      </section>
+      </section>}
 
       <section className="space-y-2 rounded-xl border bg-card p-4">
         <h2 className="font-medium">Stock</h2>
@@ -69,6 +72,7 @@ export default async function BusinessProductPage({ params, searchParams }: Page
         </ActionForm>
       </section>
 
+      {canEdit && <>
       <section className="space-y-2 rounded-xl border bg-card p-4">
         <h2 className="font-medium">Details</h2>
         <MerchantProductForm live={live} categories={categories ?? []} values={{
@@ -87,6 +91,7 @@ export default async function BusinessProductPage({ params, searchParams }: Page
         <ActionForm action={setMerchantProductState} hidden={{ productId: p.id, state: "removed" }} submitLabel="Remove product" variant="destructive"
           confirm="Remove this product? Customers will no longer see it." className="space-y-0" />
       </section>
+      </>}
     </div>
   );
 }

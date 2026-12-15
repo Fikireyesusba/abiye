@@ -152,11 +152,13 @@ select pg_temp.ok((select jsonb_array_length(r -> 'payments') = 1 and (r -> 'pay
 select pg_temp.login(:staff);
 select pg_temp.throws($$select public.courier_payouts_history()$$, 'forbidden', 'only couriers have a courier payment history');
 reset role;
--- 0108 the courier changes their own bank account
+-- 0108 the courier saves their own bank account (0113: only while none is on file)
+delete from public.payee_banks where party = 'courier' and ref_id = :staff2;
 select pg_temp.login(:staff2);
 select pg_temp.throws($$select public.courier_set_bank('Dashen', 'Courier Two', '12x')$$, '%invalid_request%', 'courier: bad account number refused');
 select pg_temp.ok(public.courier_set_bank('Dashen Bank', 'Courier Two', '5000 1111 2222') ->> 'account_ending' = '2222', 'courier saves their own bank account');
 select pg_temp.ok((public.courier_payouts_history() -> 'bank_on_file' ->> 'bank_name') = 'Dashen Bank', 'courier sees the new account (last 4 digits)');
+select pg_temp.throws($$select public.courier_set_bank('Other', 'Courier Two', '5000 1111 9999')$$, '%bank_locked%', '0113: then it is locked');
 select pg_temp.ok((select count(*) from public.courier_notifications where kind = 'payout' and title = 'Bank account changed' and body like '%ending 2222%') = 1,
   'courier told the bank account changed');
 reset role;
@@ -177,6 +179,7 @@ alter table public.notifications_outbox enable trigger notifications_outbox_cust
 select pg_temp.login(:outsider);
 select pg_temp.throws($$select public.merchant_set_bank('Abyssinia', 'Finance Shop', '7000111122')$$, 'forbidden', 'agents cannot change the shop bank account');
 reset role;
+delete from public.payee_banks where party = 'shop' and ref_id = '5d000000-0000-0000-0000-00000000000f';
 select pg_temp.login(:staff);
 select pg_temp.throws($$select public.merchant_set_bank('Abyssinia', 'Finance Shop', 'abc')$$, '%invalid_request%', 'owner: bad account number refused');
 select pg_temp.ok(public.merchant_set_bank('Bank of Abyssinia', 'Finance Shop PLC', '7000 1111 3333') ->> 'account_ending' = '3333', 'owner saves the shop bank account');

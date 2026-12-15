@@ -1,4 +1,4 @@
--- 0102: the shop owner manages agents; public shop pages show name / city only while the shop sells.
+-- 0102/0113: the shop owner manages agents (adding them is a request to Abiye); public shop pages show name / city only while the shop sells.
 \ir _helpers.sql
 update public.website_settings set value = value || '{"selling": true}' where key = 'marketplace';
 update public.profiles set role_id = (select id from public.admin_roles where key = 'partner') where id = :staff;
@@ -22,31 +22,20 @@ select public.admin_set_partner_owner(:staff, true);
 select pg_temp.ok((select is_owner from public.admin_partner_staff() where id = :staff), 'Super Admin: owner set, shown in the staff list');
 reset role;
 
--- adding an agent: note the email first, then the app creates that account, then link it
-insert into auth.users (id, email, created_at) values ('dddddddd-0000-0000-0000-000000000002', 'old@gmail.com', now() - interval '1 day');
+-- since 0113 agents are added by Abiye from the owner's request (99zzzzi); here the approved agent is set up directly
+insert into auth.users (id, email, created_at) values ('dddddddd-0000-0000-0000-000000000001', 'agent1@gmail.com', now());
+insert into public.profiles (id, full_name, role_id) select 'dddddddd-0000-0000-0000-000000000001', 'Agent One', id from public.admin_roles where key = 'partner';
+insert into public.partner_staff (profile_id, shop_id) values ('dddddddd-0000-0000-0000-000000000001', '5c000000-0000-0000-0000-00000000000a');
 select pg_temp.login(:staff);
 select pg_temp.ok((public.partner_me() ->> 'is_owner')::boolean, 'Business app: owner');
-select public.merchant_prepare_agent('Agent1@gmail.com', 'Agent One') as inv1 \gset
-select pg_temp.throws($$select public.merchant_prepare_agent('old@gmail.com', 'Old Account')$$, '%invalid_request%', 'an existing account cannot be added (no take-over)');
-select public.merchant_prepare_agent('agent2@gmail.com', 'Agent Two') as inv2 \gset
-reset role;
-insert into auth.users (id, email, created_at) values ('dddddddd-0000-0000-0000-000000000001', 'agent1@gmail.com', now());
-select pg_temp.login(:staff);
-select public.merchant_add_agent(:'inv1', 'dddddddd-0000-0000-0000-000000000001');
-select pg_temp.ok((select jsonb_array_length(public.merchant_team()) = 2 and public.merchant_team() -> 1 ->> 'full_name' = 'Agent One'), 'owner adds an agent; team shows both');
-select pg_temp.throws(format($$select public.merchant_add_agent(%L, 'dddddddd-0000-0000-0000-000000000001')$$, :'inv1'), '%not_found%', 'each note is used once');
-select pg_temp.throws(format($$select public.merchant_add_agent(%L, 'cccccccc-0000-0000-0000-000000000001')$$, :'inv2'), '%user_not_found%', 'a customer account cannot be linked');
-select pg_temp.throws(format($$select public.merchant_add_agent(%L, 'aaaaaaaa-0000-0000-0000-000000000005')$$, :'inv2'), '%user_not_found%', 'another shop''s staff cannot be linked');
-select pg_temp.throws(format($$select public.merchant_add_agent(%L, 'dddddddd-0000-0000-0000-000000000002')$$, :'inv2'), '%user_not_found%', 'an older account cannot be linked');
+select pg_temp.throws($$select public.merchant_prepare_agent('agent2@gmail.com', 'Agent Two')$$, '%permission denied%', 'the owner cannot create accounts directly any more');
+select pg_temp.ok((select jsonb_array_length(public.merchant_team()) = 2 and public.merchant_team() -> 1 ->> 'full_name' = 'Agent One'), 'team shows both');
 select pg_temp.throws($$select public.merchant_set_agent_active('aaaaaaaa-0000-0000-0000-000000000005', false)$$, '%not_found%', 'cannot switch off another shop''s staff');
 select pg_temp.throws($$select public.merchant_set_agent_active('aaaaaaaa-0000-0000-0000-000000000003', false)$$, '%cannot_modify_self%', 'owner cannot switch themselves off');
 select public.merchant_set_agent_active('dddddddd-0000-0000-0000-000000000001', false);
 reset role;
-select pg_temp.login(:outsider);
-select pg_temp.throws(format($$select public.merchant_add_agent(%L, 'dddddddd-0000-0000-0000-000000000001')$$, :'inv2'), '%forbidden%', 'another shop cannot use the note');
-reset role;
 select pg_temp.ok((select not is_active from public.profiles where id = 'dddddddd-0000-0000-0000-000000000001'), 'owner switches the agent off');
-select pg_temp.ok((select count(*) from public.audit_logs where action in ('shop_agent_added', 'shop_agent_deactivated', 'shop_owner_set')) >= 3, 'activity log records the team changes');
+select pg_temp.ok((select count(*) from public.audit_logs where action in ('shop_agent_deactivated', 'shop_owner_set')) >= 2, 'activity log records the team changes');
 
 -- the new agent works in the shop, but is not an owner
 select pg_temp.login(:staff);
@@ -63,7 +52,8 @@ insert into public.profiles (id, full_name, role_id) select ('dddddddd-0000-0000
   from generate_series(1, 8) g, public.admin_roles r where r.key = 'partner';
 insert into public.partner_staff (profile_id, shop_id) select ('dddddddd-0000-0000-0000-0000000001' || lpad(g::text, 2, '0'))::uuid, '5c000000-0000-0000-0000-00000000000a' from generate_series(1, 8) g;
 select pg_temp.login(:staff);
-select pg_temp.throws($$select public.merchant_prepare_agent('eleven@gmail.com', 'Eleven')$$, '%invalid_request%', 'no more than 10 active people per shop');
+select pg_temp.throws($$select public.partner_request_create('new_agent', '{"first_name":"Eleven","last_name":"Agent","phone":"+251911000011","email":"eleven@gmail.com"}', null)$$,
+  '%invalid_request%', 'no more than 10 active people per shop');
 reset role;
 
 -- public shop pages

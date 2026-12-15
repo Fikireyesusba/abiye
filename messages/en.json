@@ -176,6 +176,8 @@
     "order_expired": "The payment window for this order has closed.",
     "invalid_files": "Please upload a supported file.",
     "too_many_copies": "Too many copies requested.",
+    "bank_locked": "The bank account is locked. To change it, send a request to Abiye.",
+    "request_open": "You already have a request like this waiting for Abiye.",
     "already_reviewed": "This payment was already reviewed.",
     "note_required": "Please add a reason.",
     "invalid_decision": "Invalid decision.",

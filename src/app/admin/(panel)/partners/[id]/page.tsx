@@ -5,7 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import { ActionForm } from "@/components/admin/action-form";
 import { PageHeader, Panel, Table, Td, fieldClass } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/badge";
-import { setPartnerOwner, setShopMarketplace } from "@/lib/admin/partner-admin-actions";
+import { setAgentProductAccess, setPartnerOwner, setShopMarketplace } from "@/lib/admin/partner-admin-actions";
 import { EarningAdjust } from "@/components/admin/earning-adjust";
 import { requirePermission } from "@/lib/auth/guards";
 import { formatDateTime } from "@/lib/datetime";
@@ -118,11 +118,16 @@ export default async function PartnerShopPage({ params, searchParams }: PageProp
                   {p.is_owner && <Badge variant="accent">owner</Badge>}
                   <ActionForm action={setPartnerOwner} hidden={{ profileId: p.id, shopId: id, owner: p.is_owner ? "false" : "true" }}
                     submitLabel={p.is_owner ? "Remove owner" : "Make owner"} variant="outline" size="sm" className="space-y-0" />
+                  {!p.is_owner && (
+                    <ActionForm action={setAgentProductAccess} hidden={{ profileId: p.id, shopId: id, on: p.can_manage_products ? "false" : "true" }}
+                      submitLabel={p.can_manage_products ? "Remove product rights" : "Give product rights"} variant="outline" size="sm" className="space-y-0" />
+                  )}
+                  {!p.is_owner && p.can_manage_products && <Badge variant="info" data-testid="admin-products-badge">adds products</Badge>}
                 </li>
               ))}
             </ul>
           )}
-          <p className="mt-2 text-xs text-muted-foreground">The owner adds and switches off the shop&apos;s agents in the Business app (My shop → Team, up to 10 people).</p>
+          <p className="mt-2 text-xs text-muted-foreground">The owner asks for new agents in the Business app (they come to Courier &amp; shop requests) and switches agents off there (up to 10 people). The owner always adds products; agents only with product rights.</p>
         </Panel>
         <Panel title="Shop details">
           <ShopForm shop={{ ...s, handling_fee_etb: s.handling_fee_etb === null ? 0 : Number(s.handling_fee_etb) }}

@@ -16,7 +16,8 @@ export const metadata: Metadata = { title: "My products" };
 export default async function BusinessProductsPage({ searchParams }: PageProps<"/business/products">) {
   await requirePermission("partner.own");
   const supabase = await createSupabaseServerClient();
-  const [{ data: me }, { data, error }] = await Promise.all([supabase.rpc("partner_me"), supabase.rpc("merchant_products")]);
+  const [{ data: me }, { data, error }, { data: access }] = await Promise.all([supabase.rpc("partner_me"), supabase.rpc("merchant_products"), supabase.rpc("merchant_access")]);
+  const canEdit = (access as { can_manage_products?: boolean } | null)?.can_manage_products === true;
   const m = (me ?? {}) as { sells?: boolean; selling_live?: boolean; commission_pct?: number };
   if (!m.sells || error) {
     return <p className="rounded-xl border bg-card p-6 text-center text-muted-foreground" data-testid="not-seller">Your shop is not set up to sell on Abiye yet. Contact the Abiye office.</p>;
@@ -27,8 +28,9 @@ export default async function BusinessProductsPage({ searchParams }: PageProps<"
     <div className="space-y-4">
       <div className="flex items-center gap-3">
         <h1 className="flex-1 text-xl font-semibold">My products</h1>
-        <Button asChild size="sm"><Link href="/business/products/new" data-testid="add-product"><Plus /> Add product</Link></Button>
+        {canEdit && <Button asChild size="sm"><Link href="/business/products/new" data-testid="add-product"><Plus /> Add product</Link></Button>}
       </div>
+      {!canEdit && <p className="rounded-md border bg-muted/40 p-3 text-sm" data-testid="no-product-rights">Only the shop owner and agents allowed by Abiye can add or edit products. You can update stock. Ask your shop owner if you need this.</p>}
       {removed && <p className="rounded-md bg-success/10 p-3 text-sm" role="status">Product removed.</p>}
       {!m.selling_live && (
         <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm dark:bg-amber-950/30" data-testid="selling-soon">

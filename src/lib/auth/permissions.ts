@@ -123,6 +123,7 @@ export const ADMIN_ROUTES: ReadonlyArray<{ href: string; label: string; group: A
   { href: "/admin/delivery-monitor", label: "Delivery monitor", group: "Delivery", anyOf: ["couriers.manage", "orders.manage", "partners.manage"] },
   { href: "/admin/partners", label: "Partner shops", group: "Delivery", anyOf: ["partners.manage"] },
   { href: "/admin/documents", label: "Documents & vehicles", group: "Delivery", anyOf: ["documents.manage"] },
+  { href: "/admin/requests", label: "Courier & shop requests", group: "Delivery", anyOf: ["finance.payouts", "partners.manage", "couriers.manage"] },
   // Customers & app users (customers live under App users; staff with only customers.view land on the read-only customer list from there)
   { href: "/admin/finance", label: "Shop & courier payments", group: "Finance", anyOf: ["finance.payouts"] },
 

@@ -120,10 +120,13 @@ export async function saveMyBank(_prev: ActionResult | null, fd: FormData): Prom
   const { data, error } = await (await createSupabaseServerClient()).rpc("courier_set_bank", {
     p_bank_name: v.data.bank_name, p_account_holder: v.data.account_holder, p_account_number: v.data.account_number,
   });
-  if (error) return error.message === "invalid_request" ? fail("Check the bank details.") : dbError(error);
+  if (error) {
+    if (error.message === "bank_locked") return fail("Your bank account is locked. Send a change request to the office instead.");
+    return error.message === "invalid_request" ? fail("Check the bank details.") : dbError(error);
+  }
   revalidatePath("/courier", "layout");
   const b = data as { bank_name: string; account_ending: string };
-  return ok(`Bank account saved — payments go to ${b.bank_name} ending ${b.account_ending}.`);
+  return ok(`Bank account saved — payments go to ${b.bank_name} ending ${b.account_ending}. It is now locked; to change it later, send a request.`);
 }
 
 /** Decline an assigned delivery before pickup: back to the office; you are set off duty (turn it on again when ready). */

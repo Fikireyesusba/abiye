@@ -176,6 +176,8 @@
     "order_expired": "የዚህ ትዕዛዝ የክፍያ ጊዜ አልፏል።",
     "invalid_files": "እባክዎ የሚደገፍ ፋይል ይጫኑ።",
     "too_many_copies": "የተጠየቁት ቅጂዎች በጣም ብዙ ናቸው።",
+    "bank_locked": "የባንክ ሂሳቡ ተቆልፏል። ለመቀየር ለአቢዬ ጥያቄ ይላኩ።",
+    "request_open": "ተመሳሳይ ጥያቄ ቀድሞ ለአቢዬ ልከዋል፤ እየተጠበቀ ነው።",
     "already_reviewed": "ይህ ክፍያ አስቀድሞ ተገምግሟል።",
     "note_required": "እባክዎ ምክንያት ያክሉ።",
     "invalid_decision": "ትክክል ያልሆነ ውሳኔ።",

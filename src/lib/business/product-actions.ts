@@ -30,6 +30,7 @@ const DB_DETAIL: Record<string, string> = {
   "last photo": "A live product needs at least one approved photo. Add another photo first.",
   "too many photos": "Up to 8 photos per product.",
   fields: "Check the product details.",
+  products: "Only the shop owner and agents allowed by Abiye can add or edit products.",
 };
 function merchantError(error: { code?: string; message?: string; details?: string | null }): ActionResult {
   const d = error.details ? DB_DETAIL[error.details] : undefined;

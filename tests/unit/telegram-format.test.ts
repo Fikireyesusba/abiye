@@ -24,6 +24,14 @@ const order = {
 };
 
 describe("Telegram messages", () => {
+  it("courier & shop requests go to admin with the request number and who sent it", () => {
+    const m = buildMessage({ id: 9, event_type: "partner_request", attachment_bucket: null, attachment_path: null,
+      payload: { number: "RQ-1001", kind: "Bank account change", step: "new", party: "shop", shop: "Corner <1>", user_id: "123456" } }, "https://x").text;
+    for (const t of ["BANK ACCOUNT CHANGE: NEW", "Request: RQ-1001", "Corner &lt;1&gt;, User ID 123456", "/admin/requests", "Courier &amp; shop requests"]) expect(m).toContain(t);
+    const c = buildMessage({ id: 10, event_type: "partner_request", attachment_bucket: null, attachment_path: null,
+      payload: { number: "RQ-1002", kind: "Question", step: "closed", party: "courier", user_id: "654321" } }, "https://x").text;
+    for (const t of ["QUESTION: ANSWERED", "Courier, User ID 654321"]) expect(c).toContain(t);
+  });
   it("delivery monitor and wrong-PIN alerts", () => {
     const late = buildMessage({ id: 3, event_type: "delivery_alert", attachment_bucket: null, attachment_path: null,
       payload: { order_id: "11111111-2222-3333-4444-555555555555", order_number: "ET-7", kind: "not_picked_up", hours: 2.5, since: "2026-11-25T08:00:00Z", courier_user_id: "123456", city: "Adama" } }, "https://x").text;

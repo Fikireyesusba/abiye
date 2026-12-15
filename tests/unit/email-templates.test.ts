@@ -97,4 +97,9 @@ describe("personal discount email", () => {
     expect(e.html).toContain("ending <strong>3333</strong>");
     expect(e.html).toContain("call the Abiye office");
   });
+  it("partner request answered: number, status and note, escaped", () => {
+    const e = buildCustomerEmail({ event_type: "partner_request_decided", payload: { number: "RQ-1001", kind: "Bank account change", status: "rejected", note: "Call <us>", shop: "S" } }, ctx)!;
+    expect(e.subject).toContain("Request RQ-1001 was not approved");
+    expect(e.html).toContain("Call &lt;us&gt;");
+  });
 });

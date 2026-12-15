@@ -36,7 +36,7 @@ export default async function BusinessShopPage() {
       )}
       {(m.is_owner as unknown as boolean) && (
         <Link href="/business/team" className="flex items-center justify-between rounded-xl border bg-card p-4 text-sm hover:bg-secondary" data-testid="team-link">
-          <span><span className="font-medium">Team</span><span className="block text-xs text-muted-foreground">Add agents and switch them off (you are the owner).</span></span>
+          <span><span className="font-medium">Team</span><span className="block text-xs text-muted-foreground">Your agents: ask Abiye for a new agent or product rights, switch agents off.</span></span>
           <span aria-hidden>›</span>
         </Link>
       )}
@@ -46,6 +46,10 @@ export default async function BusinessShopPage() {
           <span aria-hidden>›</span>
         </Link>
       )}
+      <Link href="/business/requests" className="flex items-center justify-between rounded-xl border bg-card p-4 text-sm hover:bg-secondary" data-testid="requests-link">
+        <span><span className="font-medium">Requests to Abiye</span><span className="block text-xs text-muted-foreground">Questions{(m.is_owner as unknown as boolean) ? ", bank account change, new agents, product rights" : ""} — and Abiye&apos;s answers.</span></span>
+        <span aria-hidden>›</span>
+      </Link>
       {(m.sells as unknown as boolean) && m.slug && (
         <p className="rounded-xl border bg-card p-4 text-sm">Your shop page on Abiye: <a href={`${surfaceUrl("customer") ?? ""}/sellers/${m.slug}`} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline" data-testid="shop-page-link">/sellers/{m.slug}</a></p>
       )}

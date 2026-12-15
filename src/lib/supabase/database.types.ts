@@ -753,14 +753,14 @@ isOneToOne: false
                   ]
                 },"partner_staff": {
                   Row: {
-                    "created_at": string,"is_owner": boolean,"profile_id": string,"shop_id": string
+                    "can_manage_products": boolean,"created_at": string,"is_owner": boolean,"profile_id": string,"shop_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"is_owner"?: boolean,"profile_id": string,"shop_id": string
+                    "can_manage_products"?: boolean,"created_at"?: string,"is_owner"?: boolean,"profile_id": string,"shop_id": string
                   }
                   Update: {
-                    "created_at"?: string,"is_owner"?: boolean,"profile_id"?: string,"shop_id"?: string
+                    "can_manage_products"?: boolean,"created_at"?: string,"is_owner"?: boolean,"profile_id"?: string,"shop_id"?: string
                   }
                   Relationships: [
                     {
@@ -1413,6 +1413,9 @@ isOneToOne: false
 "admin_adjust_wallet":
 { Args: { "p_amount": number,"p_reason": string,"p_user_id": string }; Returns: Json
                            },
+"admin_agent_request_check":
+{ Args: { "p_id": string }; Returns: Json
+                           },
 "admin_analytics":
 { Args: { "p_bucket"?: string,"p_from": string,"p_to": string }; Returns: Json
                            },
@@ -1640,6 +1643,12 @@ isOneToOne: false
               "at_shop_at": string,"city": string,"collected_at": string,"courier_user_id": string,"delivery_fee_etb": number,"delivery_fee_full_etb": number,"order_number": string,"order_total_etb": number,"paid_at": string,"paid_out_at": string,"picked_up_at": string,"shop": string,"shop_earned_etb": number,"status": string
             }[]
                            },
+"admin_partner_request_decide":
+{ Args: { "p_approve": boolean,"p_id": string,"p_note": string,"p_user"?: string }; Returns: Json
+                           },
+"admin_partner_requests":
+{ Args: { "p_open"?: boolean }; Returns: Json
+                           },
 "admin_partner_shops":
 { Args: Record<PropertyKey, never>; Returns: {
               "address_line": string,"at_shop": number,"city": string,"collected_month": number,"handling_fee_etb": number,"id": string,"incoming": number,"is_active": boolean,"landmark": string,"last_collected_at": string,"map_url": string,"name": string,"opening_hours": string,"phone": string,"staff": string,"staff_count": number,"unpaid_etb": number,"zone_id": string
@@ -1647,7 +1656,7 @@ isOneToOne: false
                            },
 "admin_partner_staff":
 { Args: Record<PropertyKey, never>; Returns: {
-              "email": string,"full_name": string,"id": string,"is_active": boolean,"is_owner": boolean,"member_id": string,"shop": string,"shop_id": string
+              "can_manage_products": boolean,"email": string,"full_name": string,"id": string,"is_active": boolean,"is_owner": boolean,"member_id": string,"shop": string,"shop_id": string
             }[]
                            },
 "admin_payments_export":
@@ -1817,6 +1826,9 @@ isOneToOne: false
                            },
 "admin_set_pending_payment_alerts":
 { Args: { "p_on": boolean }; Returns: undefined
+                           },
+"admin_set_product_access":
+{ Args: { "p_on": boolean,"p_profile": string }; Returns: undefined
                            },
 "admin_set_receipt_archive":
 { Args: { "p_email": string }; Returns: undefined
@@ -2157,6 +2169,9 @@ isOneToOne: false
 "marketplace_public":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"merchant_access":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "merchant_add_agent":
 { Args: { "p_invite": string,"p_user": string }; Returns: undefined
                            },
@@ -2186,6 +2201,9 @@ isOneToOne: false
                            },
 "merchant_remove_image":
 { Args: { "p_image": string }; Returns: string
+                           },
+"merchant_remove_product_access":
+{ Args: { "p_profile": string }; Returns: undefined
                            },
 "merchant_set_agent_active":
 { Args: { "p_active": boolean,"p_profile": string }; Returns: undefined
@@ -2234,6 +2252,9 @@ isOneToOne: false
               "code": string,"description_am": string,"description_en": string,"discount_type": string,"discount_value": number,"ends_at": string,"min_order_etb": number,"title_am": string,"title_en": string
             }[]
                            },
+"my_partner_requests":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "my_phone_available":
 { Args: { "p_phone": string }; Returns: boolean
                            },
@@ -2261,6 +2282,9 @@ isOneToOne: false
                            },
 "partner_receive":
 { Args: { "p_courier_code": string,"p_order_id": string }; Returns: boolean
+                           },
+"partner_request_create":
+{ Args: { "p_details": Json,"p_kind": string,"p_message": string }; Returns: Json
                            },
 "payout_schedule":
 { Args: Record<PropertyKey, never>; Returns: Json

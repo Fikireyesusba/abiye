@@ -21,9 +21,10 @@ export async function saveShopBank(_prev: ActionResult | null, fd: FormData): Pr
   });
   if (error) {
     if (error.message === "forbidden") return fail("Only the shop owner can change the bank account.");
+    if (error.message === "bank_locked") return fail("The bank account is locked. Send a change request to Abiye instead.");
     return error.message === "invalid_request" ? fail("Check the bank details.") : dbError(error);
   }
   revalidatePath("/business", "layout");
   const b = data as { bank_name: string; account_ending: string };
-  return ok(`Bank account saved — Abiye pays your shop to ${b.bank_name} ending ${b.account_ending}. The shop owners get an email.`);
+  return ok(`Bank account saved — Abiye pays your shop to ${b.bank_name} ending ${b.account_ending}. The shop owners get an email. It is now locked; to change it later, send a request.`);
 }

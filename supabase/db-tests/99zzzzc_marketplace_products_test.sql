@@ -11,6 +11,8 @@ select public.admin_save_partner_shop(null, '{"name":"Piassa Pickup","zone_id":"
 select public.admin_set_partner_staff(:staff, :'shop'::uuid);
 select public.admin_set_partner_staff(:staff2, :'shop2'::uuid);
 reset role;
+-- 0113: adding products needs the owner or product rights given by Abiye
+update public.partner_staff set can_manage_products = true where profile_id in (:staff, :staff2);
 select category_id as cat from public.products where id = :charger \gset
 
 -- not a seller yet

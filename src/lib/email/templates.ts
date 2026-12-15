@@ -293,7 +293,7 @@ function spec(row: EmailRow, ctx: EmailContext): Spec | null {
         en: {
           title: `The bank account for ${esc(p.shop)} was changed.`,
           lines: [`Abiye will now pay your shop to <strong>${esc(p.bank)}</strong>, account ending <strong>${esc(p.account_ending)}</strong>.`,
-            `Changed by ${esc(p.changed_by)} in the Abiye Business app. If you did not expect this, call the Abiye office now.`],
+            `Changed by ${esc(p.changed_by)}. If you did not expect this, call the Abiye office now.`],
         },
         am: {
           title: `የ${esc(p.shop)} የባንክ ሂሳብ ተቀይሯል።`,
@@ -301,6 +301,22 @@ function spec(row: EmailRow, ctx: EmailContext): Spec | null {
             `ይህን ካልጠበቁ ወዲያውኑ ለአቢዬ ቢሮ ይደውሉ።`],
         },
       };
+    case "partner_request_decided": {
+      const st = String(p.status);
+      const en = st === "approved" ? "was approved" : st === "rejected" ? "was not approved" : "was answered";
+      const am = st === "approved" ? "ጸድቋል" : st === "rejected" ? "አልጸደቀም" : "ምላሽ አግኝቷል";
+      return {
+        subject: `Request ${esc(p.number)} ${en} / ጥያቄ ${esc(p.number)} ${am}`,
+        en: {
+          title: `Your request ${esc(p.number)} (${esc(p.kind)}) ${en}.`,
+          lines: [...(p.note ? [`Abiye: ${esc(p.note)}`] : []), "See all your requests in the Abiye Business app → Requests."],
+        },
+        am: {
+          title: `ጥያቄዎ ${esc(p.number)} ${am}።`,
+          lines: [...(p.note ? [`አቢዬ፦ ${esc(p.note)}`] : []), "ሁሉንም ጥያቄዎችዎን በአቢዬ ቢዝነስ መተግበሪያ → ጥያቄዎች ይመልከቱ።"],
+        },
+      };
+    }
     case "staff_low_stock":
     case "staff_out_of_stock": {
       const out = row.event_type === "staff_out_of_stock";
