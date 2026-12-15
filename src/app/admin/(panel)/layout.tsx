@@ -59,7 +59,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   const autoAssigned = !["manager", "super_admin"].includes(ctx.role) && ctx.permissions.has("orders.update_fulfillment");
   const queue = (tq ?? {}) as { levels?: number[]; available?: boolean; my_open?: number; latest?: AssignedTicket; now?: string };
   // Anyone who can be given tickets hears a sound when one is assigned to them.
-  const ticketWorker = (queue.levels?.length ?? 0) > 0 || ["support.manage", "queue.level_one", "queue.level_two", "queue.level_three"].some((p) => ctx.permissions.has(p as never));
+  const ticketWorker = (queue.levels?.length ?? 0) > 0 || ["support.manage", "queue.level_one", "queue.level_two", "queue.level_three", "queue.hr", "queue.finance"].some((p) => ctx.permissions.has(p as never));
 
   return (
     <AdminBadgesProvider feed={badges}>

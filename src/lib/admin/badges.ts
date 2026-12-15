@@ -66,10 +66,11 @@ export async function getAdminBadges(ctx: AdminContext): Promise<AdminBadges> {
     // Marketplace: shop products, changes and photos waiting for approval.
     has("products.approve") ? Promise.resolve(supabase.rpc("admin_product_approval_count")).then((r) => Number(r.data ?? 0), () => 0) : 0,
     // Ticket queues: open tickets in the queues this person works (L1 / L2 / L3).
-    has("queue.level_one") || has("queue.level_two") || has("queue.level_three")
+    has("queue.level_one") || has("queue.level_two") || has("queue.level_three") || has("queue.hr") || has("queue.finance")
       ? Promise.resolve(supabase.rpc("admin_ticket_counts")).then((r) => {
           const c = (r.data ?? {}) as Record<string, number | null>;
-          return (has("queue.level_one") ? Number(c.l1 ?? 0) : 0) + (has("queue.level_two") ? Number(c.l2 ?? 0) : 0) + (has("queue.level_three") ? Number(c.l3 ?? 0) : 0);
+          return (has("queue.level_one") ? Number(c.l1 ?? 0) : 0) + (has("queue.level_two") ? Number(c.l2 ?? 0) : 0) + (has("queue.level_three") ? Number(c.l3 ?? 0) : 0)
+            + (has("queue.hr") ? Number(c.l4 ?? 0) : 0) + (has("queue.finance") ? Number(c.l5 ?? 0) : 0);
         }, () => 0)
       : 0,
   ]);

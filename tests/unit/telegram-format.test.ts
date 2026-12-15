@@ -40,6 +40,14 @@ describe("Telegram messages", () => {
       payload: { ticket_id: "x", number: "T-1051", category: "team", subject: "New agent", source: "shop", customer: "Owner", shop: "Corner", request: "New shop agent", user_id: "1", details: "d" } }, "").text;
     for (const t of ["NEW SUPPORT TICKET", "Topic: Team / agents", "Shop user: Owner", "Shop: Corner", "Request: New shop agent"]) expect(shopNew).toContain(t);
   });
+  it("ticket moved to HR / Finance: queue names, not levels", () => {
+    const m = buildMessage({ id: 13, event_type: "ticket_level", attachment_bucket: null, attachment_path: null,
+      payload: { ticket_id: "t", number: "T-1060", subject: "Payslip", from_level: 1, to_level: 5, from_queue: "L1", to_queue: "Finance", source: "customer", by: "Sara", note: "n" } }, "").text;
+    for (const t of ["TICKET MOVED: L1 → Finance", "Finance: take the ticket"]) expect(m).toContain(t);
+    const old = buildMessage({ id: 14, event_type: "ticket_level", attachment_bucket: null, attachment_path: null,
+      payload: { number: "T-1061", from_level: 4, to_level: 1, source: "system", note: "n" } }, "").text;
+    for (const t of ["TICKET MOVED: HR → L1", "From: Abiye (automatic)"]) expect(old).toContain(t);
+  });
   it("delivery monitor and wrong-PIN alerts", () => {
     const late = buildMessage({ id: 3, event_type: "delivery_alert", attachment_bucket: null, attachment_path: null,
       payload: { order_id: "11111111-2222-3333-4444-555555555555", order_number: "ET-7", kind: "not_picked_up", hours: 2.5, since: "2026-11-25T08:00:00Z", courier_user_id: "123456", city: "Adama" } }, "https://x").text;

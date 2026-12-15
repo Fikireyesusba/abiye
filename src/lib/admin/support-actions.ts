@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requirePermission } from "@/lib/auth/guards";
+import { isEscalation, QUEUE_SHORT } from "@/lib/tickets/queues";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { TICKET_STATUSES } from "@/lib/support/topics";
 import { dispatchSoon } from "@/lib/telegram/dispatch";
@@ -10,7 +11,7 @@ import { dbError, fail, ok, type ActionResult } from "./result";
 
 /** Staff: change status / assignee and/or write to the customer (or an internal note). */
 export async function updateTicket(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("support.manage", "queue.level_one", "queue.level_two", "queue.level_three"); // the database checks the ticket's level
+  await requirePermission("support.manage", "queue.level_one", "queue.level_two", "queue.level_three", "queue.hr", "queue.finance"); // the database checks the ticket's level
   const parsed = z.object({
     ticketId: z.guid(),
     status: z.enum(TICKET_STATUSES).optional(),
@@ -37,9 +38,9 @@ export async function updateTicket(_prev: ActionResult | null, fd: FormData): Pr
 
 /** Move a ticket to another queue: L1 (first line) → L2 (Engineering) → L3 (Super Admin), or back down. */
 export async function moveTicket(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("support.manage", "queue.level_one", "queue.level_two", "queue.level_three");
+  await requirePermission("support.manage", "queue.level_one", "queue.level_two", "queue.level_three", "queue.hr", "queue.finance");
   const v = z.object({
-    ticketId: z.guid(), level: z.coerce.number().int().min(1).max(3), from: z.coerce.number().int().min(1).max(3).optional().catch(undefined),
+    ticketId: z.guid(), level: z.coerce.number().int().min(1).max(5), from: z.coerce.number().int().min(1).max(5).optional().catch(undefined),
     note: z.string().trim().max(1000).optional(),
     done: z.string().trim().max(400).optional(), expected: z.string().trim().max(400).optional(), steps: z.string().trim().max(150).optional(),
   }).safeParse({ ticketId: fd.get("ticketId"), level: fd.get("level"), from: fd.get("from") ?? undefined, note: fd.get("note") ?? undefined,
@@ -48,7 +49,7 @@ export async function moveTicket(_prev: ActionResult | null, fd: FormData): Prom
   const d = v.data;
   let note = d.note ?? "";
   // Escalating (to a higher level): the escalation template — what was done, and what is expected (why escalate).
-  if (d.from !== undefined && d.level > d.from) {
+  if (d.from !== undefined && isEscalation(d.from, d.level)) {
     if ((d.done ?? "").length < 10) return fail("Troubleshooting already done: at least 10 characters.");
     if ((d.expected ?? "").length < 10) return fail("What is expected / why escalate: at least 10 characters.");
     note = `ESCALATION\nTroubleshooting already done: ${d.done}\nExpected from L${d.level} (why escalate): ${d.expected}` + (d.steps ? `\nSteps / who is affected: ${d.steps}` : "");
@@ -59,12 +60,12 @@ export async function moveTicket(_prev: ActionResult | null, fd: FormData): Prom
   dispatchSoon();
   revalidatePath(`/admin/support/${d.ticketId}`);
   revalidatePath("/admin", "layout");
-  return ok(`Moved to L${d.level}.`);
+  return ok(`Moved to ${QUEUE_SHORT[d.level]}.`);
 }
 
 /** Change a ticket's priority (P1–P4). */
 export async function setTicketPriority(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("support.manage", "queue.level_one", "queue.level_two", "queue.level_three");
+  await requirePermission("support.manage", "queue.level_one", "queue.level_two", "queue.level_three", "queue.hr", "queue.finance");
   const v = z.object({ ticketId: z.guid(), priority: z.coerce.number().int().min(1).max(4) }).safeParse({ ticketId: fd.get("ticketId"), priority: fd.get("priority") });
   if (!v.success) return fail("Choose P1–P4.");
   const { error } = await (await createSupabaseServerClient()).rpc("admin_ticket_set_priority", { p_ticket_id: v.data.ticketId, p_priority: v.data.priority });
@@ -91,7 +92,7 @@ export async function clearTickets(_prev: ActionResult | null, fd: FormData): Pr
 
 /** Ticket chat (staff): messages after `after`, internal notes included. */
 export async function staffChatPoll(ticketId: string, after: number): Promise<ChatState | null> {
-  await requirePermission("support.view", "queue.level_one", "queue.level_two", "queue.level_three");
+  await requirePermission("support.view", "queue.level_one", "queue.level_two", "queue.level_three", "queue.hr", "queue.finance");
   if (!z.guid().safeParse(ticketId).success) return null;
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.rpc("admin_ticket_chat", { p_ticket_id: ticketId, p_after: Math.max(0, Math.floor(after || 0)) });
@@ -101,7 +102,7 @@ export async function staffChatPoll(ticketId: string, after: number): Promise<Ch
 
 /** Ticket chat (staff): a message to the courier / shop, or an internal note. */
 export async function staffChatSend(ticketId: string, body: string, internal: boolean): Promise<ChatSendResult> {
-  await requirePermission("support.manage", "queue.level_one", "queue.level_two", "queue.level_three"); // the database checks the ticket's level
+  await requirePermission("support.manage", "queue.level_one", "queue.level_two", "queue.level_three", "queue.hr", "queue.finance"); // the database checks the ticket's level
   const v = z.object({ ticketId: z.guid(), body: z.string().trim().min(1, "Write a message.").max(3000, "At most 3000 characters.") }).safeParse({ ticketId, body });
   if (!v.success) return { ok: false, error: v.error.issues[0]?.message ?? "Write a message." };
   const supabase = await createSupabaseServerClient();

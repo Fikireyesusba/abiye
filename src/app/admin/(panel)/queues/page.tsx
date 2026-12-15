@@ -19,12 +19,14 @@ const LEVELS = [
   { key: "1", label: "L1 — first line", about: "Every new ticket from customers, couriers and shops starts here. Answer it, or move it to L2 (Engineering) when it needs a fix." },
   { key: "2", label: "L2 — Engineering", about: "Tickets L1 moved here: bugs, app or data problems. Fix and answer, move to L3 (Super Admin) for a decision, or back to L1." },
   { key: "3", label: "L3 — Super Admin", about: "Tickets that need a Super Admin decision. Answer them or send them back to L2 / L1." },
+  { key: "4", label: "HR", about: "Staff, courier and shop identity matters. Abiye opens a ticket here automatically when an ID, licence or document expires within 30 days (or has expired); it resolves itself once the new expiry date is saved." },
+  { key: "5", label: "Finance", about: "Payments, payouts, bank details and billing questions moved here from the other queues." },
 ] as const;
-const SOURCE: Record<string, string> = { customer: "Customer", courier: "Courier", shop: "Shop" };
+const SOURCE: Record<string, string> = { customer: "Customer", courier: "Courier", shop: "Shop", system: "Automatic" };
 
 export default async function TicketQueuesPage({ searchParams }: PageProps<"/admin/queues">) {
-  const ctx = await requirePermission("support.view", "queue.level_one", "queue.level_two", "queue.level_three", "queue.manage");
-  const canSee = ["support.view", "queue.level_one", "queue.level_two", "queue.level_three"].some((p) => ctx.permissions.has(p as never));
+  const ctx = await requirePermission("support.view", "queue.level_one", "queue.level_two", "queue.level_three", "queue.hr", "queue.finance", "queue.manage");
+  const canSee = ["support.view", "queue.level_one", "queue.level_two", "queue.level_three", "queue.hr", "queue.finance"].some((p) => ctx.permissions.has(p as never));
   if (!canSee) redirect("/admin/queues/members");
   const sp = await searchParams;
   const q = (first(sp.q) ?? "").trim().slice(0, 60);
@@ -34,7 +36,9 @@ export default async function TicketQueuesPage({ searchParams }: PageProps<"/adm
   const c = (counts ?? {}) as Record<string, number | null>;
   // Same rule as the database: support / L1 / L3 people see every level; Engineering (L2) sees L2 and L3.
   const seeAll = ctx.permissions.has("support.view") || ctx.permissions.has("queue.level_one") || ctx.permissions.has("queue.level_three");
-  const levels = LEVELS.filter((l) => seeAll || (l.key !== "1" && ctx.permissions.has("queue.level_two")));
+  // HR / Finance: only their own permission.
+  const levels = LEVELS.filter((l) => l.key === "4" ? ctx.permissions.has("queue.hr") : l.key === "5" ? ctx.permissions.has("queue.finance")
+    : seeAll || (l.key !== "1" && ctx.permissions.has("queue.level_two")));
   const tabs = levels.map((l) => ({ key: l.key, label: l.label, count: c[`l${l.key}`] ?? undefined, alert: true }));
   const level = pickTab(tabs, sp.level);
   const st = first(sp.state);

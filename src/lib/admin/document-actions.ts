@@ -14,10 +14,10 @@ const DOC_TYPES = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": 
 const MAX = 10 * 1024 * 1024;
 const day = z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]);
 const KINDS = ["fayda", "passport", "contract", "driving_licence", "cv", "certificate", "guarantee", "medical", "photo",
-  "libre", "insurance", "inspection", "purchase", "other"] as const;
+  "libre", "insurance", "inspection", "purchase", "other", "business_licence", "tin_certificate", "trade_registration", "owner_id"] as const;
 
 /**
- * Upload an employee or vehicle document (documents.manage). Checked by content (PDF / JPG / PNG / WEBP, max 10 MB),
+ * Upload an employee, vehicle or partner shop document (documents.manage). Checked by content (PDF / JPG / PNG / WEBP, max 10 MB),
  * virus-scanned, stored in the private bucket under a server-made name, then recorded in the database.
  */
 export async function uploadDocument(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
@@ -25,6 +25,7 @@ export async function uploadDocument(_prev: ActionResult | null, fd: FormData): 
   const v = z.object({
     profileId: z.union([z.literal(""), z.guid()]).default(""),
     vehicleId: z.union([z.literal(""), z.guid()]).default(""),
+    shopId: z.union([z.literal(""), z.guid()]).default(""),
     kind: z.enum(KINDS, { message: "Choose the document type." }),
     title: z.string().trim().min(1, "Give the document a name.").max(120),
     issued_on: day, expires_on: day,
@@ -32,7 +33,7 @@ export async function uploadDocument(_prev: ActionResult | null, fd: FormData): 
   }).safeParse(formObject(fd));
   if (!v.success) return fail(v.error.issues[0]?.message ?? "Check the details.");
   const d = v.data;
-  if (!d.profileId === !d.vehicleId) return fail("Invalid request.");
+  if ([d.profileId, d.vehicleId, d.shopId].filter(Boolean).length !== 1) return fail("Invalid request.");
   if (!(await rateLimitAll([[`doc-upload:${ctx.userId}`, 60, 3600]]))) return fail("Too many uploads. Please wait a while.");
   const file = fd.get("file");
   if (!(file instanceof File) || file.size === 0) return fail("Choose a file.");
@@ -44,14 +45,14 @@ export async function uploadDocument(_prev: ActionResult | null, fd: FormData): 
   if (scan === "upload_rejected") return fail("This file was blocked by the virus scan and was not stored.");
   if (scan === "scan_too_large") return fail("The file is too large for the virus scan. Please upload a smaller file.");
   if (scan === "scan_unavailable") return fail("The virus scan is not available right now. Please try again later.");
-  const folder = d.profileId ? `staff/${d.profileId}` : `vehicle/${d.vehicleId}`;
+  const folder = d.profileId ? `staff/${d.profileId}` : d.vehicleId ? `vehicle/${d.vehicleId}` : `shop/${d.shopId}`;
   const path = `${folder}/${crypto.randomUUID()}.${DOC_TYPES[type as keyof typeof DOC_TYPES]}`;
   // Stored with the secret key only after the permission, rate-limit, content and virus checks above.
   const store = getSupabaseAdmin().storage.from("staff-documents");
   const { error: upErr } = await store.upload(path, new Blob([bytes], { type }), { contentType: type });
   if (upErr) return fail("Could not store the file. Please try again.");
   const { error } = await (await createSupabaseServerClient()).rpc("admin_add_document", {
-    p: { profile_id: d.profileId || null, vehicle_id: d.vehicleId || null, kind: d.kind, title: d.title, file_path: path, mime: type,
+    p: { profile_id: d.profileId || null, vehicle_id: d.vehicleId || null, shop_id: d.shopId || null, kind: d.kind, title: d.title, file_path: path, mime: type,
          size_bytes: bytes.length, issued_on: d.issued_on, expires_on: d.expires_on, notes: d.notes },
   });
   if (error) {

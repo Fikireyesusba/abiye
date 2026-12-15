@@ -311,14 +311,14 @@ isOneToOne: false
                   ]
                 },"documents": {
                   Row: {
-                    "created_at": string,"expires_on": string | null,"file_path": string,"id": string,"issued_on": string | null,"kind": string,"mime": string,"notes": string | null,"profile_id": string | null,"size_bytes": number,"title": string,"uploaded_by": string | null,"vehicle_id": string | null
+                    "created_at": string,"expires_on": string | null,"file_path": string,"id": string,"issued_on": string | null,"kind": string,"mime": string,"notes": string | null,"profile_id": string | null,"shop_id": string | null,"size_bytes": number,"title": string,"uploaded_by": string | null,"vehicle_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"expires_on"?: string | null,"file_path": string,"id"?: string,"issued_on"?: string | null,"kind": string,"mime": string,"notes"?: string | null,"profile_id"?: string | null,"size_bytes": number,"title": string,"uploaded_by"?: string | null,"vehicle_id"?: string | null
+                    "created_at"?: string,"expires_on"?: string | null,"file_path": string,"id"?: string,"issued_on"?: string | null,"kind": string,"mime": string,"notes"?: string | null,"profile_id"?: string | null,"shop_id"?: string | null,"size_bytes": number,"title": string,"uploaded_by"?: string | null,"vehicle_id"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"expires_on"?: string | null,"file_path"?: string,"id"?: string,"issued_on"?: string | null,"kind"?: string,"mime"?: string,"notes"?: string | null,"profile_id"?: string | null,"size_bytes"?: number,"title"?: string,"uploaded_by"?: string | null,"vehicle_id"?: string | null
+                    "created_at"?: string,"expires_on"?: string | null,"file_path"?: string,"id"?: string,"issued_on"?: string | null,"kind"?: string,"mime"?: string,"notes"?: string | null,"profile_id"?: string | null,"shop_id"?: string | null,"size_bytes"?: number,"title"?: string,"uploaded_by"?: string | null,"vehicle_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -326,6 +326,12 @@ isOneToOne: false
       columns: ["profile_id"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "documents_shop_id_fkey"
+      columns: ["shop_id"]
+isOneToOne: false
+      referencedRelation: "partner_shops"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "documents_vehicle_id_fkey"
@@ -1199,16 +1205,36 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
-                },"staff_hr": {
+                },"shop_legal": {
                   Row: {
-                    "address": string | null,"city": string | null,"emergency_name": string | null,"emergency_phone": string | null,"fayda_number": string | null,"job_title": string | null,"notes": string | null,"passport_number": string | null,"profile_id": string,"start_date": string | null,"updated_at": string,"updated_by": string | null
+                    "business_licence_number": string | null,"licence_expiry": string | null,"licence_issued_on": string | null,"notes": string | null,"owner_address": string | null,"owner_date_of_birth": string | null,"owner_full_name": string | null,"owner_id_expiry": string | null,"owner_id_number": string | null,"owner_id_type": string | null,"owner_phone": string | null,"shop_id": string,"tin_number": string | null,"trade_name": string | null,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"city"?: string | null,"emergency_name"?: string | null,"emergency_phone"?: string | null,"fayda_number"?: string | null,"job_title"?: string | null,"notes"?: string | null,"passport_number"?: string | null,"profile_id": string,"start_date"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                    "business_licence_number"?: string | null,"licence_expiry"?: string | null,"licence_issued_on"?: string | null,"notes"?: string | null,"owner_address"?: string | null,"owner_date_of_birth"?: string | null,"owner_full_name"?: string | null,"owner_id_expiry"?: string | null,"owner_id_number"?: string | null,"owner_id_type"?: string | null,"owner_phone"?: string | null,"shop_id": string,"tin_number"?: string | null,"trade_name"?: string | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "address"?: string | null,"city"?: string | null,"emergency_name"?: string | null,"emergency_phone"?: string | null,"fayda_number"?: string | null,"job_title"?: string | null,"notes"?: string | null,"passport_number"?: string | null,"profile_id"?: string,"start_date"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                    "business_licence_number"?: string | null,"licence_expiry"?: string | null,"licence_issued_on"?: string | null,"notes"?: string | null,"owner_address"?: string | null,"owner_date_of_birth"?: string | null,"owner_full_name"?: string | null,"owner_id_expiry"?: string | null,"owner_id_number"?: string | null,"owner_id_type"?: string | null,"owner_phone"?: string | null,"shop_id"?: string,"tin_number"?: string | null,"trade_name"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "shop_legal_shop_id_fkey"
+      columns: ["shop_id"]
+isOneToOne: true
+      referencedRelation: "partner_shops"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"staff_hr": {
+                  Row: {
+                    "address": string | null,"city": string | null,"date_of_birth": string | null,"emergency_name": string | null,"emergency_phone": string | null,"fayda_expiry": string | null,"fayda_number": string | null,"job_title": string | null,"nationality": string | null,"notes": string | null,"passport_expiry": string | null,"passport_number": string | null,"profile_id": string,"start_date": string | null,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address"?: string | null,"city"?: string | null,"date_of_birth"?: string | null,"emergency_name"?: string | null,"emergency_phone"?: string | null,"fayda_expiry"?: string | null,"fayda_number"?: string | null,"job_title"?: string | null,"nationality"?: string | null,"notes"?: string | null,"passport_expiry"?: string | null,"passport_number"?: string | null,"profile_id": string,"start_date"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "address"?: string | null,"city"?: string | null,"date_of_birth"?: string | null,"emergency_name"?: string | null,"emergency_phone"?: string | null,"fayda_expiry"?: string | null,"fayda_number"?: string | null,"job_title"?: string | null,"nationality"?: string | null,"notes"?: string | null,"passport_expiry"?: string | null,"passport_number"?: string | null,"profile_id"?: string,"start_date"?: string | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -1275,17 +1301,29 @@ isOneToOne: false
                   ]
                 },"support_tickets": {
                   Row: {
-                    "assigned_at": string | null,"assigned_by": string | null,"assigned_to": string | null,"category": string,"closed_at": string | null,"created_at": string,"details": string,"id": string,"impact": string,"last_message_at": string,"level": number,"level_changed_at": string | null,"order_id": string | null,"order_number": string | null,"priority": number,"priority_set_by": string | null,"rated_at": string | null,"rating": number | null,"rating_comment": string | null,"reminders_sent": number,"request_kind": string | null,"request_status": string | null,"resolved_at": string | null,"shop_id": string | null,"source": string,"status": string,"subject": string,"ticket_number": string,"updated_at": string,"user_id": string,"waiting_since": string | null
+                    "about_profile": string | null,"about_shop": string | null,"assigned_at": string | null,"assigned_by": string | null,"assigned_to": string | null,"category": string,"closed_at": string | null,"created_at": string,"details": string,"id": string,"impact": string,"last_message_at": string,"level": number,"level_changed_at": string | null,"order_id": string | null,"order_number": string | null,"priority": number,"priority_set_by": string | null,"rated_at": string | null,"rating": number | null,"rating_comment": string | null,"reminders_sent": number,"request_kind": string | null,"request_status": string | null,"resolved_at": string | null,"shop_id": string | null,"source": string,"status": string,"subject": string,"ticket_number": string,"updated_at": string,"user_id": string | null,"waiting_since": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "assigned_at"?: string | null,"assigned_by"?: string | null,"assigned_to"?: string | null,"category": string,"closed_at"?: string | null,"created_at"?: string,"details": string,"id"?: string,"impact"?: string,"last_message_at"?: string,"level"?: number,"level_changed_at"?: string | null,"order_id"?: string | null,"order_number"?: string | null,"priority"?: number,"priority_set_by"?: string | null,"rated_at"?: string | null,"rating"?: number | null,"rating_comment"?: string | null,"reminders_sent"?: number,"request_kind"?: string | null,"request_status"?: string | null,"resolved_at"?: string | null,"shop_id"?: string | null,"source"?: string,"status"?: string,"subject": string,"ticket_number"?: string,"updated_at"?: string,"user_id": string,"waiting_since"?: string | null
+                    "about_profile"?: string | null,"about_shop"?: string | null,"assigned_at"?: string | null,"assigned_by"?: string | null,"assigned_to"?: string | null,"category": string,"closed_at"?: string | null,"created_at"?: string,"details": string,"id"?: string,"impact"?: string,"last_message_at"?: string,"level"?: number,"level_changed_at"?: string | null,"order_id"?: string | null,"order_number"?: string | null,"priority"?: number,"priority_set_by"?: string | null,"rated_at"?: string | null,"rating"?: number | null,"rating_comment"?: string | null,"reminders_sent"?: number,"request_kind"?: string | null,"request_status"?: string | null,"resolved_at"?: string | null,"shop_id"?: string | null,"source"?: string,"status"?: string,"subject": string,"ticket_number"?: string,"updated_at"?: string,"user_id"?: string | null,"waiting_since"?: string | null
                   }
                   Update: {
-                    "assigned_at"?: string | null,"assigned_by"?: string | null,"assigned_to"?: string | null,"category"?: string,"closed_at"?: string | null,"created_at"?: string,"details"?: string,"id"?: string,"impact"?: string,"last_message_at"?: string,"level"?: number,"level_changed_at"?: string | null,"order_id"?: string | null,"order_number"?: string | null,"priority"?: number,"priority_set_by"?: string | null,"rated_at"?: string | null,"rating"?: number | null,"rating_comment"?: string | null,"reminders_sent"?: number,"request_kind"?: string | null,"request_status"?: string | null,"resolved_at"?: string | null,"shop_id"?: string | null,"source"?: string,"status"?: string,"subject"?: string,"ticket_number"?: string,"updated_at"?: string,"user_id"?: string,"waiting_since"?: string | null
+                    "about_profile"?: string | null,"about_shop"?: string | null,"assigned_at"?: string | null,"assigned_by"?: string | null,"assigned_to"?: string | null,"category"?: string,"closed_at"?: string | null,"created_at"?: string,"details"?: string,"id"?: string,"impact"?: string,"last_message_at"?: string,"level"?: number,"level_changed_at"?: string | null,"order_id"?: string | null,"order_number"?: string | null,"priority"?: number,"priority_set_by"?: string | null,"rated_at"?: string | null,"rating"?: number | null,"rating_comment"?: string | null,"reminders_sent"?: number,"request_kind"?: string | null,"request_status"?: string | null,"resolved_at"?: string | null,"shop_id"?: string | null,"source"?: string,"status"?: string,"subject"?: string,"ticket_number"?: string,"updated_at"?: string,"user_id"?: string | null,"waiting_since"?: string | null
                   }
                   Relationships: [
                     {
+      foreignKeyName: "support_tickets_about_profile_fkey"
+      columns: ["about_profile"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "support_tickets_about_shop_fkey"
+      columns: ["about_shop"]
+isOneToOne: false
+      referencedRelation: "partner_shops"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "support_tickets_assigned_to_fkey"
       columns: ["assigned_to"]
 isOneToOne: false
@@ -1550,6 +1588,9 @@ isOneToOne: false
               "action": string,"actor_name": string,"at": string,"details": Json,"kind": string,"reference": string
             }[]
                            },
+"admin_customer_identity":
+{ Args: { "p_user_id": string }; Returns: Json
+                           },
 "admin_dashboard_stats":
 { Args: { "p_days"?: number }; Returns: Json
                            },
@@ -1796,6 +1837,9 @@ isOneToOne: false
                            },
 "admin_save_role":
 { Args: { "p_description": string,"p_name": string,"p_permissions": (string)[],"p_role_id": number }; Returns: number
+                           },
+"admin_save_shop_legal":
+{ Args: { "p": Json,"p_shop": string }; Returns: undefined
                            },
 "admin_save_staff_hr":
 { Args: { "p": Json,"p_profile": string }; Returns: undefined
@@ -2206,11 +2250,17 @@ isOneToOne: false
 "customer_create_ticket":
 { Args: { "p_category": string,"p_details": string,"p_order_number": string,"p_subject": string }; Returns: Json
                            },
+"customer_identity":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "customer_rate_ticket":
 { Args: { "p_comment"?: string,"p_rating": number,"p_ticket_id": string }; Returns: undefined
                            },
 "customer_reply_ticket":
 { Args: { "p_body": string,"p_ticket_id": string }; Returns: undefined
+                           },
+"customer_save_identity":
+{ Args: { "p": Json }; Returns: undefined
                            },
 "customer_ticket_chat":
 { Args: { "p_after"?: number,"p_ticket_id": string }; Returns: Json

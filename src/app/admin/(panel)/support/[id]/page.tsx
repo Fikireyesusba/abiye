@@ -19,6 +19,7 @@ import { requirePermission } from "@/lib/auth/guards";
 import { formatDateTime } from "@/lib/datetime";
 import { REQUEST_LABEL, REQUEST_STATUS, TOPIC_LABEL } from "@/lib/requests/topics";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { QUEUE_NAME as LEVEL_NAME } from "@/lib/tickets/queues";
 
 export const metadata: Metadata = { title: "Ticket" };
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -26,32 +27,41 @@ const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 type Bank = { bank_name?: string; account_holder?: string; account_number?: string; account_ending?: string } | null;
 type AdminTicket = {
   ticket: {
-    id: string; ticket_number: string; subject: string; details: string; category: string; status: string; level: number; source: "customer" | "courier" | "shop";
+    id: string; ticket_number: string; subject: string; details: string; category: string; status: string; level: number; source: "customer" | "courier" | "shop" | "system";
     user_id: string; order_id: string | null; order_number: string | null; assigned_to: string | null; rating: number | null; rating_comment: string | null;
     created_at: string; resolved_at: string | null; closed_at: string | null; level_changed_at: string | null;
     priority: number; impact: string; priority_set_by: string | null; waiting_since: string | null;
   };
   requester: { name: string | null; member_id: string | null; email: string | null; phone: string | null; is_owner: boolean | null };
   shop: { id: string; name: string } | null;
+  about: { profile_id?: string; name?: string; member_id?: string; role?: string; shop_id?: string; shop?: string } | null;
   assigned_name: string | null;
   messages: { id: number; from_staff: boolean; internal: boolean; body: string; created_at: string; author: string | null }[];
   request: { kind: string; status: string; details: Record<string, unknown>; current_bank: Bank; decided_by: string | null; decided_at: string | null; note: string | null; can_decide: boolean; needs: string } | null;
   can_write: boolean;
   staff: { id: string; name: string }[] | null;
 };
-const LEVEL_NAME: Record<number, string> = { 1: "L1 — first line", 2: "L2 — Engineering", 3: "L3 — Super Admin" };
-const SOURCE: Record<string, string> = { customer: "Customer", courier: "Courier", shop: "Shop user" };
+const SOURCE: Record<string, string> = { customer: "Customer", courier: "Courier", shop: "Shop user", system: "About" };
 const NEEDS: Record<string, string> = { "finance.payouts": "the finance team (Shop & courier payments)", "partners.manage": "partner shops staff" };
 const bankLine = (b: Bank) => (b ? `${b.bank_name ?? ""} · ${b.account_holder ?? ""} · ${b.account_number ?? `ending ${b.account_ending ?? ""}`}` : "none");
 
 export default async function SupportTicketAdminPage({ params }: PageProps<"/admin/support/[id]">) {
-  await requirePermission("support.view", "queue.level_one", "queue.level_two", "queue.level_three");
+  await requirePermission("support.view", "queue.level_one", "queue.level_two", "queue.level_three", "queue.hr", "queue.finance");
   const { id } = await params;
   if (!GUID.test(id)) notFound();
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.rpc("admin_ticket", { p_ticket_id: id });
   if (error || !data) notFound();
-  const { ticket: k, requester: who, shop, request: rq, can_write: canWrite, staff } = data as unknown as AdminTicket;
+  const { ticket: k, requester: who, shop, request: rq, can_write: canWrite, staff, about } = data as unknown as AdminTicket;
+  const system = k.source === "system";
+  // Automatic (HR) tickets: who / which shop the expiring document belongs to, with a link to their documents.
+  const aboutLine = about ? (
+    <span data-testid="ticket-about">
+      {about.profile_id ? <Link href={`/admin/documents/staff/${about.profile_id}`} className="font-medium text-primary hover:underline">{about.name}</Link> : null}
+      {about.shop_id ? <>{about.profile_id ? " · " : ""}<Link href={`/admin/documents/shops/${about.shop_id}`} className="font-medium text-primary hover:underline">{about.shop}</Link></> : null}
+      {about.member_id && <span className="ml-1"><UserIdLink id={about.member_id} /></span>}
+    </span>
+  ) : <span className="text-muted-foreground">—</span>;
   // Every ticket (customer, courier, shop) is one live chat with the requester, below the ticket template.
   const chat = (await supabase.rpc("admin_ticket_chat", { p_ticket_id: id, p_after: 0 })).data as unknown as ChatState | null;
   const topic = TICKET_TOPIC[k.category] ?? TOPIC_LABEL[k.category] ?? k.category;
@@ -68,7 +78,7 @@ export default async function SupportTicketAdminPage({ params }: PageProps<"/adm
             priorityText={`${PRIORITY_TEXT[k.priority] ?? ""} — ${k.priority_set_by ? "set by staff" : `automatic (${IMPACT_LABEL[k.impact as Impact] ?? k.impact})`}`}
             status={<Badge variant={TICKET_VARIANT[k.status] ?? "secondary"}>{TICKET_LABEL[k.status] ?? k.status}</Badge>}
             rows={[
-              { label: SOURCE[k.source], testId: "template-requester", value: <>
+              system ? { label: "About", testId: "template-requester", value: aboutLine } : { label: SOURCE[k.source], testId: "template-requester", value: <>
                 {k.source === "customer" ? <Link href={`/admin/customers/${k.user_id}`} className="font-medium text-primary hover:underline">{who.name || who.email}</Link> : <span className="font-medium">{who.name}</span>}
                 {shop && <> · <Link href={`/admin/partners/${shop.id}`} className="text-primary hover:underline">{shop.name}</Link>{who.is_owner ? " (owner)" : ""}</>}
                 <span className="ml-1"><UserIdLink id={who.member_id} /></span>
@@ -123,7 +133,7 @@ export default async function SupportTicketAdminPage({ params }: PageProps<"/adm
           )}
           {chat && (
             <TicketChat ticketId={k.id} initial={chat} side="staff" poll={staffChatPoll} send={staffChatSend}
-              placeholder={`Write to the ${SOURCE[k.source].toLowerCase()}… (they see it within seconds, with a red dot)`} />
+              placeholder={system ? "Internal note (automatic ticket — staff only)" : `Write to the ${SOURCE[k.source].toLowerCase()}… (they see it within seconds, with a red dot)`} />
           )}
           {canWrite ? (
             <>
@@ -165,6 +175,12 @@ export default async function SupportTicketAdminPage({ params }: PageProps<"/adm
           ) : <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground" data-testid="read-only">This ticket is in {LEVEL_NAME[k.level]}. Only people of that queue answer it.</p>}
         </div>
         <div className="space-y-4">
+          {system ? (
+            <Panel title="Automatic ticket">
+              <p className="text-sm" data-testid="system-ticket-note">Opened by Abiye because a document expires. {aboutLine}</p>
+              <p className="mt-2 text-xs text-muted-foreground">Upload the renewed document and save the new expiry date — the ticket then resolves itself. Notes here stay internal.</p>
+            </Panel>
+          ) : (
           <Panel title={SOURCE[k.source]}>
             <dl className="space-y-1 text-sm">
               <div>{k.source === "customer" ? <Link href={`/admin/customers/${k.user_id}`} className="font-medium text-primary hover:underline">{who.name || who.email}</Link> : <span className="font-medium">{who.name}</span>}</div>
@@ -175,6 +191,7 @@ export default async function SupportTicketAdminPage({ params }: PageProps<"/adm
               {who.member_id && <Link href={`/admin/activity?q=${who.member_id}`} className="text-xs text-primary hover:underline">Their activity</Link>}
             </dl>
           </Panel>
+          )}
           <Panel title="Details">
             <dl className="space-y-1 text-sm">
               <div>Queue: {LEVEL_NAME[k.level]}{k.level_changed_at && <span className="block text-xs text-muted-foreground">moved {formatDateTime(k.level_changed_at, "en")}</span>}</div>

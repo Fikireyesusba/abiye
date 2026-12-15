@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { getTranslations } from "next-intl/server";
-import { ArrowLeft, Bell, ChevronRight, FileText, LogOut, MapPin, Palette, ShieldCheck, Smartphone, UserRound } from "lucide-react";
+import { ArrowLeft, Bell, ChevronRight, FileText, IdCard, LogOut, MapPin, Palette, ShieldCheck, Smartphone, UserRound } from "lucide-react";
 import { ThemePicker } from "@/components/theme/theme";
 import { signOutCustomer } from "@/lib/account/actions";
 import { getCustomerAccount, requireCustomer } from "@/lib/account/session";
 import { THEME_COOKIE, themeFromCookie } from "@/lib/theme";
 import pkg from "../../../../../package.json";
 import { loginLabel } from "@/lib/account/phone-login";
+import { getSiteSettings } from "@/lib/catalog/settings";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("profile");
@@ -33,7 +34,7 @@ function Row({ href, icon: Icon, label, hint }: { href: string; icon: typeof Bel
 /** Profile: who you are, settings (theme, saved address) and the legal pages. Notifications are in the side menu. */
 export default async function ProfilePage() {
   const user = await requireCustomer("/account/profile");
-  const [t, account, jar] = await Promise.all([getTranslations("profile"), getCustomerAccount(user.id), cookies()]);
+  const [t, account, jar, settings] = await Promise.all([getTranslations("profile"), getCustomerAccount(user.id), cookies(), getSiteSettings()]);
   const name = account?.full_name || loginLabel(user.email);
   const initials = name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   return (
@@ -54,6 +55,7 @@ export default async function ProfilePage() {
       <section className="mb-4 overflow-hidden rounded-2xl border bg-card">
         <ul className="divide-y">
           <Row href="/account/details" icon={UserRound} label={t("personalDetails")} hint={account?.phone ?? undefined} />
+          {settings.services.customer_id && <Row href="/account/identity" icon={IdCard} label={t("identity")} hint={t("identityHint")} />}
           <li className="px-4 py-4">
             <div className="mb-3 flex items-center gap-4"><Palette className="size-5 text-muted-foreground" aria-hidden /><span>{t("theme")}</span></div>
             <ThemePicker initial={themeFromCookie(jar.get(THEME_COOKIE)?.value)} />

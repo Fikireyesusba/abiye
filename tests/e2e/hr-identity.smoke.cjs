@@ -1,0 +1,119 @@
+/**
+ * HR + Finance queues and identity (0121): the Super Admin saves a person's HR details (Fayda with expiry), a partner
+ * shop's business licence and owner; expiring items open automatic HR tickets that show who / what; a ticket moves
+ * from L1 to Finance; the customer ID switch is off (no ID page) and on (customer saves an ID, staff see it).
+ *   NODE_PATH=$(npm root -g):$(pwd)/node_modules node --env-file=.env.local tests/e2e/hr-identity.smoke.cjs
+ */
+const { chromium } = require("playwright");
+const { execSync } = require("child_process");
+const { adminLogin } = require("./_admin.cjs");
+const { ensureCustomer, loginCustomer } = require("./_customer.cjs");
+
+const B = process.env.BASE_URL ?? "http://localhost:3100";
+const DB = "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
+const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }).toString().trim().split("\n").pop() ?? "";
+const results = [];
+const check = (ok, msg) => results.push(`${ok ? "ok  " : "FAIL"} - ${msg}`);
+const RUN = Date.now().toString(36);
+const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text("${text}")`, { timeout: 20000 });
+const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+
+(async () => {
+  sql("delete from rate_limits; update website_settings set value = value || '{\"customer_id\": false}' where key = 'services'");
+  const pid = await ensureCustomer(`hrperson-${RUN}@example.com`, "HrPerson2026x");
+  sql(`insert into profiles (id, full_name, role_id) values ('${pid}', 'Hr Person ${RUN}', (select id from admin_roles where key = 'staff'))`);
+  const shop = sql(`insert into partner_shops (name, zone_id, address_line, phone) values ('HR Shop ${RUN}', (select id from delivery_zones order by sort_order limit 1), 'Bole 1', '+251911000777') returning id`);
+  const buyerMail = `hrbuyer-${RUN}@example.com`;
+  const buyer = await ensureCustomer(buyerMail, "HrBuyer2026xx");
+  const b = await chromium.launch();
+  try {
+    const o = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
+    o.on("dialog", (d) => d.accept());
+    await adminLogin(o, B, "owner@abiye.local", process.env.ADMIN_E2E_PASSWORD ?? "LocalDevOwner2026");
+
+    // ---- HR details: an ID number is required; Fayda with an expiry date
+    await o.goto(`${B}/admin/staff/${pid}`);
+    await o.click("[data-testid=hr-form] [data-testid=edit-unlock]");
+    await o.click("[data-testid=hr-form] button:has-text('Save HR details')");
+    await toast(o, "Enter the Fayda number or the passport number");
+    check(true, "HR details: an ID number is required");
+    await o.fill("[data-testid=hr-fayda]", "123456789012");
+    await o.fill("[data-testid=hr-fayda-expiry]", day(12));
+    await o.click("[data-testid=hr-form] button:has-text('Save HR details')");
+    await toast(o, "HR details saved");
+    check(sql(`select fayda_expiry from staff_hr where profile_id = '${pid}'`) === day(12), "Fayda number and expiry saved");
+
+    // ---- shop: business licence + owner
+    await o.goto(`${B}/admin/partners/${shop}`);
+    const f = o.locator("[data-testid=shop-legal-form]");
+    await f.locator("[data-testid=edit-unlock]").click();
+    await f.locator("[data-testid=licence-number]").fill("AA/14/999");
+    await f.locator("[data-testid=licence-expiry]").fill(day(-2));
+    await f.locator("input[name=owner_full_name]").fill("Almaz Owner");
+    await f.locator("select[name=owner_id_type]").selectOption("passport");
+    await f.locator("input[name=owner_id_number]").fill("ep7654321");
+    await f.locator("button:has-text('Save licence')").click();
+    await toast(o, "Business licence and owner details saved");
+    check(sql(`select business_licence_number || ' ' || owner_id_number from shop_legal where shop_id = '${shop}'`) === "AA/14/999 EP7654321", "shop licence and owner saved");
+    await o.click("[data-testid=shop-documents-link]");
+    await o.waitForSelector("[data-testid=shop-legal-summary]");
+    check((await o.locator("[data-testid=shop-legal-summary]").innerText()).includes("AA/14/999"), "shop documents page shows the licence");
+    await o.goto(`${B}/admin/documents?tab=shops`);
+    check(await o.locator(`[data-testid=doc-shop-row]:has-text("HR Shop ${RUN}")`).count() === 1, "Documents → Partner shops lists the shop");
+
+    // ---- automatic HR tickets
+    sql("select private.expiry_ticket_scan()");
+    const tf = sql(`select id from support_tickets where source = 'system' and about_profile = '${pid}'`);
+    const ts = sql(`select id from support_tickets where source = 'system' and about_shop = '${shop}' and subject like 'Expired: Business licence%'`);
+    check(tf.length === 36 && ts.length === 36, "HR tickets opened: the person's Fayda and the shop's expired licence");
+    await o.goto(`${B}/admin/queues?level=4`);
+    check((await o.locator("[data-testid=queue-about]").innerText()).includes("automatically"), "HR queue tab with its explanation");
+    check(await o.locator(`[data-testid=queue-ticket][data-source=system]:has-text("Hr Person ${RUN}")`).count() === 1, "HR queue lists the automatic ticket");
+    await o.goto(`${B}/admin/support/${tf}`);
+    check((await o.locator("[data-testid=template-description]").innerText()).includes("Fayda (national ID) of Hr Person"), "ticket says which document of whom");
+    check((await o.locator("[data-testid=ticket-about]").first().innerText()).includes(`Hr Person ${RUN}`), "ticket shows who it is about");
+    sql(`update staff_hr set fayda_expiry = '${day(900)}' where profile_id = '${pid}'; select private.expiry_ticket_scan();`);
+    check(sql(`select status from support_tickets where id = '${tf}'`) === "resolved", "renewed: the HR ticket resolves itself");
+
+    // ---- move a customer ticket from L1 to Finance
+    const t = sql(`insert into support_tickets (user_id, category, subject, details) values ('${buyer}', 'payment', 'Refund ${RUN}', 'Where is my refund for last week?') returning id`);
+    await o.goto(`${B}/admin/support/${t}`);
+    await o.selectOption("[data-testid=move-level]", "5");
+    check(await o.locator("[data-testid=escalation-template]").count() === 0, "to Finance: a transfer note, not the escalation template");
+    await o.fill("[data-testid=move-note]", "Refund question for Finance");
+    await o.click("button:has-text('Move ticket')");
+    await toast(o, "Moved to Finance");
+    check(sql(`select level from support_tickets where id = '${t}'`) === "5", "ticket in the Finance queue");
+
+    // ---- customer ID: off → no page; on → saved and shown to staff
+    const c = await (await b.newContext({ viewport: { width: 420, height: 900 } })).newPage();
+    await loginCustomer(c, B, buyerMail, "HrBuyer2026xx");
+    await c.goto(`${B}/account/profile`);
+    check(await c.locator("a[href='/account/identity']").count() === 0, "switch off: no ID section on the profile");
+    await o.goto(`${B}/admin/services`);
+    await o.click("[data-testid=edit-unlock]");
+    await o.check("#svc-customer_id");
+    await o.click("button:has-text('Save')");
+    await o.waitForTimeout(1500);
+    check(sql("select value ->> 'customer_id' from website_settings where key = 'services'") === "true", "Manage services: Customer ID switched on");
+    await c.goto(`${B}/account/profile`);
+    await c.click("a[href='/account/identity']");
+    await c.waitForSelector("[data-testid=identity-form]");
+    await c.selectOption("select[name=id_type]", "passport");
+    await c.fill("input[name=id_number]", "ep1122334");
+    await c.click("[data-testid=identity-form] button[type=submit]");
+    await c.waitForSelector("[data-testid=identity-form] [role=status]");
+    await o.goto(`${B}/admin/customers/${buyer}`);
+    check((await o.locator("[data-testid=customer-id]").innerText()).includes("EP1122334"), "staff see the customer's ID");
+  } catch (err) {
+    check(false, `crashed: ${err.message.split("\n")[0]}`);
+  } finally {
+    await b.close();
+    sql(`update website_settings set value = value || '{"customer_id": false}' where key = 'services';
+         update profiles set is_active = false where id = '${pid}'; update partner_shops set is_active = false where id = '${shop}'`);
+  }
+  console.log(results.join("\n"));
+  const failed = results.filter((r) => r.startsWith("FAIL")).length;
+  console.log(`\n${results.length - failed}/${results.length} passed`);
+  process.exit(failed ? 1 : 0);
+})();

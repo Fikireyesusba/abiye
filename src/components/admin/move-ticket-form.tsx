@@ -3,23 +3,22 @@ import { useState } from "react";
 import { ActionForm } from "@/components/admin/action-form";
 import { fieldClass } from "@/components/admin/ui";
 import { moveTicket } from "@/lib/admin/support-actions";
-
-const LEVEL_NAME: Record<number, string> = { 1: "L1 — first line", 2: "L2 — Engineering", 3: "L3 — Super Admin" };
+import { isEscalation, QUEUE_LEVELS, QUEUE_NAME as LEVEL_NAME } from "@/lib/tickets/queues";
 
 /**
  * Move a ticket to another queue. Escalating (to a higher level) uses the escalation template:
  * troubleshooting already done + what is expected from the next level (why escalate) + optional steps / impact.
- * Moving back down only needs a short note.
+ * Moving back down, or to / from HR and Finance, only needs a short note.
  */
 export function MoveTicketForm({ ticketId, level }: { ticketId: string; level: number }) {
-  const [to, setTo] = useState(level < 3 ? level + 1 : 2);
-  const up = to > level;
+  const [to, setTo] = useState(level < 3 ? level + 1 : level === 3 ? 2 : 1);
+  const up = isEscalation(level, to);
   return (
     <div data-testid="move-ticket">
       <ActionForm action={moveTicket} hidden={{ ticketId, from: String(level) }} submitLabel={up ? "Escalate ticket" : "Move ticket"} locked={false} className="space-y-3">
         <label className="block text-sm">To
           <select name="level" required value={to} onChange={(e) => setTo(Number(e.target.value))} className={`${fieldClass} mt-1 block w-auto`} data-testid="move-level">
-            {[1, 2, 3].filter((l) => l !== level).map((l) => <option key={l} value={l}>{l > level ? "Escalate to " : "Back to "}{LEVEL_NAME[l]}</option>)}
+            {QUEUE_LEVELS.filter((l) => l !== level).map((l) => <option key={l} value={l}>{isEscalation(level, l) ? "Escalate to " : l > 3 || level > 3 ? "Transfer to " : "Back to "}{LEVEL_NAME[l]}</option>)}
           </select>
         </label>
         {up ? (
@@ -36,7 +35,7 @@ export function MoveTicketForm({ ticketId, level }: { ticketId: string; level: n
           </div>
         ) : (
           <label className="block text-sm">Why (staff only)
-            <textarea name="note" required minLength={3} maxLength={1000} rows={2} placeholder="What was done and why it goes back" className={`${fieldClass} mt-1`} data-testid="move-note" />
+            <textarea name="note" required minLength={3} maxLength={1000} rows={2} placeholder={to > 3 ? "What HR / Finance should do and why" : "What was done and why it goes back"} className={`${fieldClass} mt-1`} data-testid="move-note" />
           </label>
         )}
       </ActionForm>

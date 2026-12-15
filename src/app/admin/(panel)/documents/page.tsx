@@ -11,21 +11,25 @@ export const metadata: Metadata = { title: "Documents & vehicles" };
 const ITEM: Record<string, string> = {
   document: "Document", vehicle_insurance: "Vehicle insurance", vehicle_inspection: "Annual inspection (Bolo)",
   courier_licence: "Courier's driving licence", courier_insurance: "Courier's own vehicle insurance",
+  fayda: "Fayda (national ID)", passport: "Passport", shop_licence: "Shop business licence", shop_owner_id: "Shop owner's ID",
 };
 
 /** Employee documents, the vehicle register (cars, motorcycles…) with their documents, and what expires soon. */
 export default async function DocumentsPage({ searchParams }: PageProps<"/admin/documents">) {
   await requirePermission("documents.manage");
   const supabase = await createSupabaseServerClient();
-  const [{ data: staff }, { data: docs }, { data: vehicles }, { data: expiring }] = await Promise.all([
+  const [{ data: staff }, { data: docs }, { data: vehicles }, { data: expiring }, { data: shops }, { data: legal }] = await Promise.all([
     supabase.from("profiles").select("id, full_name, is_active, member:customer_accounts(member_id), role:admin_roles(key, name)").is("removed_at", null).order("full_name"),
-    supabase.from("documents").select("profile_id, vehicle_id, expires_on"),
+    supabase.from("documents").select("profile_id, vehicle_id, shop_id, expires_on"),
     supabase.from("vehicles").select("*, rider:profiles(full_name)").order("status").order("plate_number"),
     supabase.rpc("admin_expiring", { p_days: 60 }),
+    supabase.from("partner_shops").select("id, name, is_active").order("name"),
+    supabase.from("shop_legal").select("shop_id, business_licence_number, licence_expiry, owner_id_expiry"),
   ]);
+  const legalOf = new Map((legal ?? []).map((l) => [l.shop_id, l]));
   const count = new Map<string, { n: number; soon: number }>();
   for (const d of docs ?? []) {
-    const k = d.profile_id ?? d.vehicle_id ?? "";
+    const k = d.profile_id ?? d.vehicle_id ?? d.shop_id ?? "";
     const c = count.get(k) ?? { n: 0, soon: 0 };
     c.n++;
     if ((daysLeft(d.expires_on) ?? 999) <= 30) c.soon++;
@@ -34,6 +38,7 @@ export default async function DocumentsPage({ searchParams }: PageProps<"/admin/
   const soon = (expiring ?? []).filter((e) => (daysLeft(e.expires_on) ?? 999) <= 30).length;
   const TABS = [
     { key: "staff", label: "Employees", count: (staff ?? []).length },
+    { key: "shops", label: "Partner shops", count: (shops ?? []).length },
     { key: "vehicles", label: "Vehicles", count: (vehicles ?? []).length },
     { key: "expiring", label: "Expiring", count: soon, alert: true },
     { key: "add", label: "Add vehicle" },
@@ -43,7 +48,7 @@ export default async function DocumentsPage({ searchParams }: PageProps<"/admin/
 
   return (
     <>
-      <PageHeader title="Documents & vehicles" description="Private documents of every employee and vehicle (only people with this section can open them; links last 5 minutes). Expiry alerts go to the security Telegram group 30 days before." />
+      <PageHeader title="Documents & vehicles" description="Private documents of every employee and vehicle (only people with this section can open them; links last 5 minutes). 30 days before something expires, HR gets an automatic ticket (Ticket queues → HR) and the security Telegram group an alert." />
       <SubTabs base="/admin/documents" tabs={TABS} active={tab} />
 
       {tab === "staff" && (
@@ -57,6 +62,23 @@ export default async function DocumentsPage({ searchParams }: PageProps<"/admin/
                 <Td>{(s.role as { name?: string } | null)?.name ?? "—"}</Td>
                 <Td className="tabular-nums">{c?.n ?? 0}</Td>
                 <Td className={`tabular-nums ${c?.soon ? "font-semibold text-destructive" : ""}`}>{c?.soon ?? 0}</Td>
+              </tr>
+            );
+          })}
+        </Table>
+      )}
+
+      {tab === "shops" && (
+        <Table scroll head={["Shop", "Business licence", "Licence expires", "Owner's ID expires", "Documents"]} empty="No partner shops yet.">
+          {(shops ?? []).map((s) => {
+            const l = legalOf.get(s.id);
+            return (
+              <tr key={s.id} data-testid="doc-shop-row">
+                <Td><Link href={`/admin/documents/shops/${s.id}`} className="font-medium text-primary hover:underline">{s.name}</Link>{!s.is_active && <Badge variant="secondary" className="ml-2">closed</Badge>}</Td>
+                <Td className="font-mono text-xs">{l?.business_licence_number ?? "—"}</Td>
+                <Td className="text-xs"><ExpiryBadge date={l?.licence_expiry ?? null} /></Td>
+                <Td className="text-xs"><ExpiryBadge date={l?.owner_id_expiry ?? null} /></Td>
+                <Td className="tabular-nums">{count.get(s.id)?.n ?? 0}</Td>
               </tr>
             );
           })}
@@ -93,7 +115,7 @@ export default async function DocumentsPage({ searchParams }: PageProps<"/admin/
               ))}
             </ul>
           )}
-          <p className="mt-3 text-xs text-muted-foreground">Includes documents with an expiry date, vehicle insurance and annual inspection (Bolo), and couriers&apos; driving licences and own-vehicle insurance (Couriers & delivery).</p>
+          <p className="mt-3 text-xs text-muted-foreground">Includes documents with an expiry date, Fayda and passport expiry dates (HR details), vehicle insurance and annual inspection (Bolo), couriers&apos; driving licences and own-vehicle insurance (Couriers & delivery), and partner shops&apos; business licences and owners&apos; IDs.</p>
         </Panel>
       )}
 

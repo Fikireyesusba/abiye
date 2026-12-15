@@ -27,7 +27,7 @@ select pg_temp.throws($$select public.admin_update_staff_details('aaaaaaaa-0000-
 select pg_temp.throws($$select public.admin_remove_staff('aaaaaaaa-0000-0000-0000-000000000002')$$, 'forbidden%', 'cannot delete internal staff');
 select pg_temp.throws($$select public.admin_sign_out_user('aaaaaaaa-0000-0000-0000-000000000001')$$, 'forbidden%', 'cannot sign out internal staff');
 select public.admin_sign_out_user(:customer);
-select public.admin_save_staff_hr(:staff2, '{"job_title": "Courier"}');
+select public.admin_save_staff_hr(:staff2, '{"job_title": "Courier", "fayda_number": "123456789012"}');
 select public.admin_update_courier(:staff2, '{"vehicle": "bicycle"}');
 select public.admin_set_duty(:staff2, true);
 select public.admin_app_user_set_cities(:staff2, array['40000000-0000-0000-0000-000000000001'::uuid]);

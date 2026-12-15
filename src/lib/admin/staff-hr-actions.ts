@@ -11,6 +11,10 @@ const schema = z.object({
   start_date: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]),
   fayda_number: z.string().trim().regex(/^(\d{12,16})?$/, "Fayda number: 12 to 16 digits."),
   passport_number: z.string().trim().toUpperCase().regex(/^([A-Z0-9]{6,12})?$/, "Passport number: 6 to 12 letters or digits."),
+  fayda_expiry: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]),
+  passport_expiry: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]),
+  date_of_birth: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]),
+  nationality: z.string().trim().max(60),
   address: z.string().trim().max(300),
   city: z.string().trim().max(80),
   emergency_name: z.string().trim().max(120),
@@ -25,6 +29,7 @@ export async function saveStaffHr(_prev: ActionResult | null, fd: FormData): Pro
   const v = schema.safeParse(formObject(fd));
   if (!v.success) return fail(v.error.issues[0]?.message ?? "Check the details.");
   const { profileId, ...d } = v.data;
+  if (!d.fayda_number && !d.passport_number) return fail("Enter the Fayda number or the passport number.");
   const { error } = await (await createSupabaseServerClient()).rpc("admin_save_staff_hr", {
     p_profile: profileId,
     p: { ...d, emergency_phone: d.emergency_phone ? `+251${d.emergency_phone.replace(/^(\+251|0)/, "")}` : "" },

@@ -10,7 +10,7 @@ const longText = z.object({ en: z.string().max(30000), am: z.string().max(30000)
 const optionalUrl = z.url({ protocol: /^https$/ }).nullable();
 
 /** Customer services that can be switched off (Admin → Manage services). */
-export const SERVICE_KEYS = ["shop", "printing", "wallet", "reviews", "signup"] as const;
+export const SERVICE_KEYS = ["shop", "printing", "wallet", "reviews", "signup", "customer_id"] as const;
 export type ServiceKey = (typeof SERVICE_KEYS)[number];
 
 export const settingsSchemas = {
@@ -20,6 +20,8 @@ export const settingsSchemas = {
     wallet: z.boolean().default(true),
     reviews: z.boolean().default(true),
     signup: z.boolean().default(true),
+    // Optional ID (Fayda / passport) on the customer profile: off until switched on.
+    customer_id: z.boolean().default(false),
     note: localized.default({ en: "", am: "" }),
   }),
   business: z.object({

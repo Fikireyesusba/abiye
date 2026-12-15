@@ -16,6 +16,7 @@ const INFO: Record<ServiceKey, { label: string; off: string }> = {
   wallet: { label: "Wallet (shop balance)", off: "No top-ups and no paying with the balance. Existing balances are kept." },
   reviews: { label: "Product reviews", off: "Customers cannot write new reviews. Approved reviews stay visible." },
   signup: { label: "New accounts (sign-up)", off: "Nobody can create a new customer account. Existing customers can still sign in." },
+  customer_id: { label: "Customer ID (Fayda / passport) — optional", off: "Customers give only name, email, phone and optional basic details. When on, their Profile shows an optional ID section (Fayda or passport number, expiry, date of birth); staff see it on the customer page." },
 };
 
 /** Switch customer services on / off. The database refuses a switched-off service; customers see "temporarily unavailable". */

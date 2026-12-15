@@ -13,7 +13,11 @@ export const VEHICLE_KINDS: [string, string][] = [
   ["libre", "Libre (registration book)"], ["insurance", "Insurance certificate"], ["inspection", "Annual inspection (Bolo)"],
   ["purchase", "Purchase / ownership"], ["photo", "Photo"], ["other", "Other"],
 ];
-export const KIND_LABEL: Record<string, string> = Object.fromEntries([...STAFF_KINDS, ...VEHICLE_KINDS]);
+export const SHOP_KINDS: [string, string][] = [
+  ["business_licence", "Business licence"], ["tin_certificate", "TIN certificate"], ["trade_registration", "Trade registration"],
+  ["owner_id", "Owner's ID (Fayda / passport)"], ["contract", "Contract with Abiye"], ["photo", "Photo"], ["other", "Other"],
+];
+export const KIND_LABEL: Record<string, string> = Object.fromEntries([...STAFF_KINDS, ...VEHICLE_KINDS, ...SHOP_KINDS]);
 export const VEHICLE_TYPE: Record<string, string> = { motorcycle: "Motorcycle", car: "Car", bicycle: "Bicycle", three_wheeler: "Three-wheeler (Bajaj)" };
 
 /** Days until a date (negative = past). */
@@ -30,7 +34,7 @@ type Doc = { id: string; kind: string; title: string; file_path: string; mime: s
 
 /** Documents with short-lived (5 minute) private links, upload form and delete. */
 export async function DocumentList({ supabase, docs, target, kinds }: {
-  supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>; docs: Doc[]; target: { profileId?: string; vehicleId?: string }; kinds: [string, string][];
+  supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>; docs: Doc[]; target: { profileId?: string; vehicleId?: string; shopId?: string }; kinds: [string, string][];
 }) {
   const links = await Promise.all(docs.map(async (d) => (await supabase.storage.from("staff-documents").createSignedUrl(d.file_path, 300)).data?.signedUrl ?? null));
   return (
@@ -49,11 +53,11 @@ export async function DocumentList({ supabase, docs, target, kinds }: {
           ))}
         </ul>
       )}
-      <ActionForm action={uploadDocument} hidden={{ profileId: target.profileId ?? "", vehicleId: target.vehicleId ?? "" }} submitLabel="Upload document" resetOnSuccess className="grid gap-3 rounded-lg border bg-muted/30 p-3 sm:grid-cols-2">
+      <ActionForm action={uploadDocument} hidden={{ profileId: target.profileId ?? "", vehicleId: target.vehicleId ?? "", shopId: target.shopId ?? "" }} submitLabel="Upload document" resetOnSuccess className="grid gap-3 rounded-lg border bg-muted/30 p-3 sm:grid-cols-2">
         <Field label="Type"><select name="kind" required defaultValue="" className={fieldClass}><option value="">Choose…</option>{kinds.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
         <Field label="Name"><input name="title" required maxLength={120} placeholder="e.g. Fayda card (front and back)" className={fieldClass} /></Field>
         <Field label="Issued (optional)"><input name="issued_on" type="date" className={fieldClass} /></Field>
-        <Field label="Expires (optional)" hint="Grafana alerts 30 days before (Abiye Monitoring group)."><input name="expires_on" type="date" className={fieldClass} /></Field>
+        <Field label="Expires (optional)" hint="30 days before: an HR ticket and a Telegram alert."><input name="expires_on" type="date" className={fieldClass} /></Field>
         <Field label="File (PDF, JPG, PNG or WEBP, max 10 MB)" className="sm:col-span-2"><input name="file" type="file" required accept="application/pdf,image/jpeg,image/png,image/webp" className={fieldClass} aria-label="Document file" /></Field>
         <Field label="Notes (optional)" className="sm:col-span-2"><input name="notes" maxLength={500} className={fieldClass} /></Field>
       </ActionForm>

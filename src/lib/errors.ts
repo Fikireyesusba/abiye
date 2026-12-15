@@ -10,7 +10,7 @@ export const APP_ERROR_CODES = [
   "printing_job_not_found", "printing_job_not_payable", "pickup_unavailable", "delivery_unavailable",
   "invalid_delivery_zone", "invalid_address", "invalid_instructions", "no_bank_account",
   "order_not_found", "payment_already_pending", "payment_not_allowed", "order_expired",
-  "invalid_files", "too_many_copies", "already_reviewed", "note_required", "queue_not_member", "queue_no_access", "invalid_decision",
+  "invalid_files", "too_many_copies", "already_reviewed", "note_required", "id_number_required", "queue_not_member", "queue_no_access", "invalid_decision",
   "invalid_transition", "invalid_assignee", "invalid_reason", "insufficient_stock", "invalid_page_count",
   "no_price_rule", "invalid_amount", "cancel_order_instead", "invalid_role", "cannot_modify_self",
   "last_super_admin", "super_admin_exists", "user_not_found", "invalid_parent_category",

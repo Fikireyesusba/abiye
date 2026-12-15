@@ -11,6 +11,7 @@ import { requirePermission } from "@/lib/auth/guards";
 import { formatDateTime } from "@/lib/datetime";
 import { formatETB, toSantim } from "@/lib/money";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { ShopLegalForm } from "@/components/admin/shop-legal-form";
 import { ShopForm } from "../shop-form";
 
 export const metadata: Metadata = { title: "Partner shop" };
@@ -25,7 +26,7 @@ export default async function PartnerShopPage({ params, searchParams }: PageProp
   const { data: all } = await supabase.rpc("admin_partner_shops");
   const s = (all ?? []).find((x) => x.id === id);
   if (!s) notFound();
-  const [{ data: earnings }, { data: payouts }, { data: open }, { data: zones }, { data: market }, { data: settings }, { count: liveProducts }, { data: staffRows }] = await Promise.all([
+  const [{ data: earnings }, { data: payouts }, { data: open }, { data: zones }, { data: market }, { data: settings }, { count: liveProducts }, { data: staffRows }, { data: legal }] = await Promise.all([
     supabase.from("partner_earnings").select("id, order_id, order_number, amount_etb, earned_at, payout_id, kind, reason").eq("shop_id", id).order("earned_at", { ascending: false }).limit(200),
     supabase.from("partner_payouts").select("id, amount_etb, orders, reference, note, paid_at").eq("shop_id", id).order("paid_at", { ascending: false }).limit(50),
     supabase.from("orders").select("id, order_number, status, at_shop_at").eq("partner_shop_id", id).eq("payment_status", "verified")
@@ -35,6 +36,7 @@ export default async function PartnerShopPage({ params, searchParams }: PageProp
     supabase.from("website_settings").select("value").eq("key", "marketplace").maybeSingle(),
     supabase.from("products").select("id", { count: "exact", head: true }).eq("shop_id", id).eq("status", "active"),
     supabase.rpc("admin_partner_staff"),
+    supabase.from("shop_legal").select("*").eq("shop_id", id).maybeSingle(),
   ]);
   const team = (staffRows ?? []).filter((p) => p.shop_id === id);
   const defaultPct = Number((settings?.value as { commission_pct?: number } | null)?.commission_pct ?? 0);
@@ -135,6 +137,11 @@ export default async function PartnerShopPage({ params, searchParams }: PageProp
         <Panel title="Shop details">
           <ShopForm shop={{ ...s, handling_fee_etb: s.handling_fee_etb === null ? 0 : Number(s.handling_fee_etb) }}
             zones={(zones ?? []).map((z) => ({ ...z, fee_etb: Number(z.fee_etb) }))} />
+        </Panel>
+        <Panel title="Business licence & owner" actions={ctx.permissions.has("documents.manage")
+          ? <Link href={`/admin/documents/shops/${id}`} className="text-sm text-primary hover:underline" data-testid="shop-documents-link">Documents</Link> : undefined}>
+          <ShopLegalForm shopId={id} legal={legal} />
+          <p className="mt-2 text-xs text-muted-foreground">The owner&apos;s and agents&apos; own ID details are under App users → the person → HR details.</p>
         </Panel>
         </div>
       </div>

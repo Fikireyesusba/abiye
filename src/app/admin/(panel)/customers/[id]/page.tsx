@@ -42,6 +42,9 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
   // Account management (details, password, access, wallet corrections, delete) lives in App users.
   const canManage = ctx.permissions.has("app_users.manage");
   const { data: person } = await supabase.from("customer_accounts").select("date_of_birth, sex").eq("id", id).maybeSingle();
+  // Optional customer ID (only filled while Manage services → Customer ID is on).
+  const { data: idRaw } = await supabase.rpc("admin_customer_identity", { p_user_id: id });
+  const idDoc = idRaw as { id_type: string; id_number: string; id_expiry: string | null } | null;
   const canPromo = ctx.permissions.has("promotions.manage") && !c.deactivated_at;
   const [{ data: codes }, { data: personal }] = canPromo
     ? await Promise.all([
@@ -98,6 +101,7 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
               <div><dt className="text-muted-foreground">Phone</dt><dd>{c.phone ? <a href={`tel:${c.phone}`} className="text-primary">{formatEthiopianPhone(c.phone)}</a> : "—"}</dd></div>
               <div><dt className="text-muted-foreground">Date of birth</dt><dd>{person?.date_of_birth ? `${person.date_of_birth} (${ageFrom(person.date_of_birth)} years)` : "—"}</dd></div>
               <div><dt className="text-muted-foreground">Sex</dt><dd>{person?.sex === "female" ? "Female" : person?.sex === "male" ? "Male" : "—"}</dd></div>
+              {idDoc && <div data-testid="customer-id"><dt className="text-muted-foreground">{idDoc.id_type === "fayda" ? "Fayda" : "Passport"}</dt><dd className="font-mono">{idDoc.id_number}{idDoc.id_expiry ? <span className="font-sans text-muted-foreground"> · expires {idDoc.id_expiry}</span> : null}</dd></div>}
               <div><dt className="text-muted-foreground">Last sign-in</dt><dd>{c.last_sign_in_at ? formatDateTime(c.last_sign_in_at, "en") : "never"}</dd></div>
             </dl>
             {canManage && !c.is_staff && (

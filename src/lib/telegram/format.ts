@@ -6,6 +6,7 @@ import type { OrderBreakdown } from "@/lib/orders/breakdown";
  */
 import { actionLabel, entityLabel } from "@/lib/admin/activity";
 import { APP_TIME_LABEL, zoneStamp } from "@/lib/datetime";
+import { QUEUE_SHORT } from "@/lib/tickets/queues";
 export function esc(value: unknown): string {
   return String(value ?? "")
     .replace(/&/g, "&amp;")
@@ -14,6 +15,8 @@ export function esc(value: unknown): string {
     .replace(/"/g, "&quot;");
 }
 
+/** Queue name for a ticket level (L1–L3, HR, Finance); older payloads carry only the number. */
+const queue = (level: unknown, name?: unknown) => String(name ?? QUEUE_SHORT[Number(level)] ?? `L${String(level ?? "")}`);
 const etb = (n: unknown) => `${Number(n ?? 0).toLocaleString("en-US", { maximumFractionDigits: 2 })} ETB`;
 const phone = (p: unknown) => {
   const s = String(p ?? "");
@@ -140,7 +143,8 @@ export function suggestedAction(row: OutboxRow): string | null {
     case "support_ticket":
       return "L1: assign the ticket and answer it under Ticket queues (move it to L2 if Engineering must fix something).";
     case "ticket_level":
-      return Number(p.to_level) > Number(p.from_level) ? `L${String(p.to_level)}: take the ticket under Ticket queues and answer it.` : `L${String(p.to_level)}: the ticket is back with you under Ticket queues.`;
+      return Number(p.to_level) > 3 || Number(p.from_level) > 3 ? `${queue(p.to_level, p.to_queue)}: take the ticket under Ticket queues.`
+        : Number(p.to_level) > Number(p.from_level) ? `L${String(p.to_level)}: take the ticket under Ticket queues and answer it.` : `L${String(p.to_level)}: the ticket is back with you under Ticket queues.`;
     case "support_reply":
       return "Answer the customer under Support tickets.";
     case "support_rating":
@@ -223,7 +227,7 @@ export function describe(row: OutboxRow): [string, string] {
     case "support_test": return ["Support group", "Test message"];
     case "delivery_test": return ["Delivery group", "Test message"];
     case "support_ticket": return ["Support", "New ticket"];
-    case "ticket_level": return ["Ticket queues", `Moved to L${String(p.to_level ?? "")}`];
+    case "ticket_level": return ["Ticket queues", `Moved to ${queue(p.to_level, p.to_queue)}`];
     case "support_reply": return ["Support", "Customer replied"];
     case "support_rating": return ["Support", "Ticket rated"];
     case "printing_document": return ["Printing", p.stage === "payment_submitted" ? "Document (payment submitted)" : "Document to print (paid)"];
@@ -753,11 +757,11 @@ function buildBody(row: OutboxRow, appUrl: string): BuiltMessage {
       return {
         attachment: null,
         text: [
-          `${Number(p.to_level) > Number(p.from_level) ? "⬆️" : "⬇️"} <b>TICKET MOVED: L${esc(String(p.from_level ?? ""))} → L${esc(String(p.to_level ?? ""))}</b>`,
+          `${Number(p.to_level) > 3 || Number(p.from_level) > 3 ? "➡️" : Number(p.to_level) > Number(p.from_level) ? "⬆️" : "⬇️"} <b>TICKET MOVED: ${esc(queue(p.from_level, p.from_queue))} → ${esc(queue(p.to_level, p.to_queue))}</b>`,
           "",
           line("Ticket", p.number),
           line("Subject", p.subject),
-          line("From", p.source === "courier" ? "Courier" : p.source === "shop" ? "Shop" : "Customer"),
+          line("From", p.source === "courier" ? "Courier" : p.source === "shop" ? "Shop" : p.source === "system" ? "Abiye (automatic)" : "Customer"),
           line("User ID", p.user_id ?? "—"),
           line("Moved by", p.by ?? "—"),
           "",

@@ -9,11 +9,12 @@ import { requirePermission } from "@/lib/auth/guards";
 import { formatDateTime } from "@/lib/datetime";
 import { setQueueMember } from "@/lib/admin/queue-actions";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { QUEUE_LEVELS, QUEUE_SHORT } from "@/lib/tickets/queues";
 
 export const metadata: Metadata = { title: "Queue members" };
-const LEVEL = { 1: "L1", 2: "L2", 3: "L3" } as const;
+const LEVEL = QUEUE_SHORT;
 
-/** Super Admin (queue.manage): who receives L1 / L2 / L3 tickets automatically, and who is available right now. */
+/** Super Admin (queue.manage): who receives L1 / L2 / L3 / HR / Finance tickets automatically, and who is available right now. */
 export default async function QueueMembersPage() {
   await requirePermission("queue.manage");
   const supabase = await createSupabaseServerClient();
@@ -24,9 +25,9 @@ export default async function QueueMembersPage() {
     <>
       <Link href="/admin/queues" className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> Ticket queues</Link>
       <PageHeader title="Queue members"
-        description="Only members of a queue receive its tickets. A member switches “Available for tickets” on in the top bar; each new ticket goes to the available member idle the longest. With nobody available, tickets wait in the queue. People can only join a level they have the permission for (L1: support or queue L1; L2: queue L2; L3: queue L3 — set under Permissions)." />
+        description="Only members of a queue receive its tickets. A member switches “Available for tickets” on in the top bar; each new ticket goes to the available member idle the longest. With nobody available, tickets wait in the queue. People can only join a level they have the permission for (L1: support or queue L1; L2: queue L2; L3: queue L3; HR: queue HR; Finance: queue Finance — set under Permissions)." />
       <p className="mb-3 flex flex-wrap gap-2 text-sm" data-testid="queue-available-now">
-        {[1, 2, 3].map((l) => <Badge key={l} variant={availableIn(l) > 0 ? "success" : "secondary"}>{LEVEL[l as 1 | 2 | 3]}: {availableIn(l)} available now</Badge>)}
+        {QUEUE_LEVELS.map((l) => <Badge key={l} variant={availableIn(l) > 0 ? "success" : "secondary"}>{LEVEL[l]}: {availableIn(l)} available now</Badge>)}
       </p>
       <Table scroll head={["Person", "Queues", "Status", "Idle since", "Open tickets"]} empty="Nobody can work tickets yet. Give people a queue permission first (Permissions).">
         {rows.map((r) => {
@@ -36,13 +37,13 @@ export default async function QueueMembersPage() {
               <Td><span className="font-medium">{r.full_name}</span><span className="block text-xs text-muted-foreground">{r.role_name}</span><UserIdLink id={r.user_id} /></Td>
               <Td>
                 <div className="flex flex-wrap gap-2">
-                  {[1, 2, 3].map((l) => {
+                  {QUEUE_LEVELS.map((l) => {
                     const member = r.levels.includes(l);
                     const allowed = r.allowed.includes(l);
                     if (!member && !allowed) return null;
                     return (
                       <ActionForm key={l} action={setQueueMember} hidden={{ profileId: r.profile_id, level: String(l), member: member ? "false" : "true" }} locked={false}
-                        submitLabel={member ? `✓ ${LEVEL[l as 1 | 2 | 3]} — remove` : `Add to ${LEVEL[l as 1 | 2 | 3]}`} variant={member ? "secondary" : "outline"} size="sm" className="space-y-0" />
+                        submitLabel={member ? `✓ ${LEVEL[l]} — remove` : `Add to ${LEVEL[l]}`} variant={member ? "secondary" : "outline"} size="sm" className="space-y-0" />
                     );
                   })}
                 </div>
