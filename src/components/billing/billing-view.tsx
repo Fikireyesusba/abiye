@@ -1,0 +1,75 @@
+import { Badge } from "@/components/ui/badge";
+import { formatETB, toSantim } from "@/lib/money";
+
+export const etb = (n: number | string | null | undefined) => formatETB(toSantim(Number(n ?? 0)));
+/** "2026-11-30" → "30 Nov 2026" (a calendar day, no time zone shift). */
+export const day = (d: string | null | undefined) => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "—");
+export const monthName = (m: string) => new Date(`${m}-01T12:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+
+export type LicencePerson = { id: number; user_id: string; name: string; kind: "free" | "paid"; starts_on: string; ends_on: string | null; is_owner: boolean; note: string | null };
+export type LicenceLine = { user_id: string; name: string; kind: "free" | "paid"; from: string; to: string; days: number; amount_etb: number };
+export type Statement = {
+  month: string; orders: number; sales_etb: number; commission_etb: number; shop_share_etb: number;
+  licence_billed: boolean; licence_etb: number; licence_lines: LicenceLine[];
+};
+
+/** Who uses the shop's licences: the free user and each extra (paid) user, since when, until when. */
+export function LicencePeople({ people, price }: { people: LicencePerson[]; price: number | null }) {
+  if (!people.length) return <p className="text-sm text-muted-foreground">No users yet.</p>;
+  return (
+    <ul className="divide-y text-sm" data-testid="licence-people">
+      {people.map((p) => (
+        <li key={p.id} className="flex flex-wrap items-center gap-2 py-2" data-testid="licence" data-kind={p.kind} data-open={p.ends_on ? "false" : "true"}>
+          <span className="min-w-0 flex-1">
+            <span className="font-medium">{p.name}</span>{p.is_owner && <span className="text-xs text-muted-foreground"> (owner)</span>}
+            <span className="block text-xs text-muted-foreground">User ID {p.user_id} · from {day(p.starts_on)}{p.ends_on ? ` to ${day(p.ends_on)}` : ""}</span>
+          </span>
+          {p.kind === "free" ? <Badge variant="success">Free user</Badge>
+            : <Badge variant={p.ends_on ? "outline" : "warning"}>Extra licence{price !== null ? ` · ${etb(price)} / month` : ""}</Badge>}
+          {p.ends_on && <Badge variant="outline">ended</Badge>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Month by month: sales, Abiye's commission, licences (billed, or the estimate so far). */
+export function Statements({ months }: { months: Statement[] }) {
+  return (
+    <div className="space-y-2" data-testid="statements">
+      {months.map((m, i) => (
+        <details key={m.month} className="rounded-lg border p-3 text-sm" open={i === 0} data-testid="statement" data-month={m.month}>
+          <summary className="flex cursor-pointer flex-wrap items-center gap-x-4 gap-y-1">
+            <span className="font-medium">{monthName(m.month)}</span>
+            <span>Sales {etb(m.sales_etb)}</span>
+            <span>Commission {etb(m.commission_etb)}</span>
+            <span data-testid="statement-licence">Licences {etb(m.licence_etb)}</span>
+            <Badge variant={m.licence_billed ? "success" : "secondary"} className="ml-auto">{m.licence_billed ? "Billed" : i === 0 ? "So far" : "Not billed yet"}</Badge>
+          </summary>
+          <dl className="mt-3 grid gap-1 sm:grid-cols-[14rem_1fr]">
+            <dt className="text-muted-foreground">Orders handed over</dt><dd>{m.orders}</dd>
+            <dt className="text-muted-foreground">Sales (customers paid)</dt><dd>{etb(m.sales_etb)}</dd>
+            <dt className="text-muted-foreground">Abiye&apos;s commission</dt><dd>{etb(m.commission_etb)}</dd>
+            <dt className="text-muted-foreground">Shop&apos;s share of the sales</dt><dd>{etb(m.shop_share_etb)}</dd>
+            <dt className="text-muted-foreground">User licences</dt><dd>{etb(m.licence_etb)} <span className="text-xs text-muted-foreground">(taken from the next payment)</span></dd>
+          </dl>
+          {m.licence_lines.length > 0 && (
+            <table className="mt-3 w-full text-xs">
+              <thead><tr className="text-left text-muted-foreground"><th className="py-1">User</th><th>Licence</th><th>Days</th><th className="text-right">Amount</th></tr></thead>
+              <tbody>
+                {m.licence_lines.map((l) => (
+                  <tr key={`${l.user_id}-${l.from}`} className="border-t">
+                    <td className="py-1">{l.name} <span className="text-muted-foreground">({l.user_id})</span></td>
+                    <td>{l.kind === "free" ? "Free" : "Extra"}</td>
+                    <td>{l.days} ({day(l.from)} – {day(l.to)})</td>
+                    <td className="text-right">{etb(l.amount_etb)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </details>
+      ))}
+    </div>
+  );
+}

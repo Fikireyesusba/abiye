@@ -9,7 +9,7 @@ import { dbError, fail, ok, type ActionResult } from "./result";
 
 /** Staff: change status / assignee and/or write to the customer (or an internal note). */
 export async function updateTicket(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("support.manage");
+  await requirePermission("support.manage", "queue.level_one", "queue.level_two", "queue.level_three"); // the database checks the ticket's level
   const parsed = z.object({
     ticketId: z.guid(),
     status: z.enum(TICKET_STATUSES).optional(),
@@ -31,7 +31,21 @@ export async function updateTicket(_prev: ActionResult | null, fd: FormData): Pr
   dispatchSoon(); // email + phone notification to the customer
   revalidatePath(`/admin/support/${d.ticketId}`);
   revalidatePath("/admin", "layout");
-  return ok(d.message ? (d.internal ? "Internal note saved." : "Reply sent to the customer.") : "Ticket updated.");
+  return ok(d.message ? (d.internal ? "Internal note saved." : "Reply sent.") : "Ticket updated.");
+}
+
+/** Move a ticket to another queue: L1 (first line) → L2 (Engineering) → L3 (Super Admin), or back down. */
+export async function moveTicket(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  await requirePermission("support.manage", "queue.level_one", "queue.level_two", "queue.level_three");
+  const v = z.object({ ticketId: z.guid(), level: z.coerce.number().int().min(1).max(3), note: z.string().trim().min(3, "Say why (at least 3 characters).").max(1000) })
+    .safeParse({ ticketId: fd.get("ticketId"), level: fd.get("level"), note: fd.get("note") ?? "" });
+  if (!v.success) return fail(v.error.issues[0]?.message ?? "Invalid request.");
+  const { error } = await (await createSupabaseServerClient()).rpc("admin_ticket_move", { p_ticket_id: v.data.ticketId, p_level: v.data.level, p_note: v.data.note });
+  if (error) return error.message === "note_required" ? fail("Say why (at least 3 characters).") : dbError(error);
+  dispatchSoon();
+  revalidatePath(`/admin/support/${v.data.ticketId}`);
+  revalidatePath("/admin", "layout");
+  return ok(`Moved to L${v.data.level}.`);
 }
 
 /** Delete closed / resolved tickets opened in a date range — only after they were exported (checked by the database). */

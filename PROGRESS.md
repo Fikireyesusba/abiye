@@ -5,6 +5,21 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Ticket queues L1/L2/L3, shop licences + Billing, product IDs (requested 2026-12-15)
+- ⏳ Owner runs in the Supabase SQL Editor, in order: `20261225000114_ticket_queues.sql`, then `20261226000115_shop_licences_billing.sql`.
+- Migration `20261225000114_ticket_queues.sql` (requests become tickets):
+  - `support_tickets` gets `source` (customer / courier / shop), `shop_id`, `level` 1–3 (all new tickets start in L1), `level_changed_at`, `request_kind` (bank_change / new_agent / product_access), `request_status`. Request details live in `private.ticket_requests`; the old `private.partner_requests` rows are moved into tickets and the 0113 request table/functions dropped.
+  - Permissions `queue.level_one` (given to roles with `support.manage`), `queue.level_two` (engineering + super admin), `queue.level_three` (super admin). Staff read a ticket via `private.ticket_readable(level)`, write via `ticket_writable(level)`.
+  - `admin_ticket_move(id, level, note)`: escalate / send back with a required staff note (internal message, unassigned, reopened), audit `ticket_escalated` / `ticket_moved_down`, Telegram `ticket_level` → security group. `admin_ticket_queue`, `admin_ticket_counts` (menu badge), `admin_ticket` (full page data; bank numbers only for deciders).
+  - Courier / shop: `partner_ticket_create` (topic, subject, details, optional request; max 10 a day, 5 open), `partner_tickets`, `partner_ticket`, `partner_ticket_reply` (no internal notes shown). Answers reach them by courier notification / email `partner_ticket_update`.
+  - Decisions inside the ticket: `admin_ticket_decide` — bank changes need `finance.payouts` (Finance only), agents + product rights `partners.manage`.
+- Migration `20261226000115_shop_licences_billing.sql`:
+  - 1 free user per shop (the owner; moves to the oldest user if the owner leaves); every other active user is a paid licence. `private.shop_licences` kept in sync by triggers on `partner_staff` and `profiles`. Users existing at migration time pay from the 1st of next month.
+  - Price per shop per month in `private.shop_billing` (not set = no charge), set by `billing.manage` (given to roles with `finance.payouts`). Charge is pro-rata by day; `bill_shop_licences()` (cron, service role) bills last month once per shop as a negative `partner_earnings` row (kind `licence`) → taken from the next shop payout.
+  - `admin_billing(month)`, `admin_shop_billing(shop)`, `merchant_billing()` (owner only): sales, commission, shop share, licence charges per month and who holds an extra licence. `merchant_team` shows each person's licence; `merchant_products` returns the product `sku`.
+- UI: Admin → Ticket queues (`/admin/queues`, L1/L2/L3 tabs; old `/admin/requests` redirects), ticket page with request panel + "Move to another queue"; Admin → Billing (+ per shop, linked from the partner shop page); courier + Business "Help & tickets" (new ticket, ticket view, replies); Business → Billing (owner) and licence badges on Team; product ID (`S-…`) shown on Business product pages. Cron `expire-orders` also bills licences.
+- Tests: `99zzzzi_partner_requests_test.sql` rewritten for tickets/queues, new `99zzzzj_shop_billing_test.sql`; e2e courier (ticket, finance approval, L1→L2 move), marketplace (agent ticket, licence price, badges, owner-only Billing).
+
 ## Locked bank accounts, requests to Abiye, agent requests, product rights (requested 2026-12-15)
 - Migration `20261224000113_partner_requests.sql`:
   - Bank lock: trigger `payee_banks_locked` — once saved, a courier / shop (any signed-in user without `finance.payouts`) cannot change `payee_banks` (`bank_locked`). First save still works.

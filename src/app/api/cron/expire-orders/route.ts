@@ -21,6 +21,9 @@ export async function GET(request: Request) {
   const push = Number(data) > 0 ? await dispatchCustomerPush(50) : null;
   // Support tickets waiting 48 h for the customer's answer are closed (also done when the support pages open).
   const { data: closed } = await getSupabaseAdmin().rpc("close_stale_tickets");
-  await recordCronRun("expire-orders", true, { expired: data, tickets_closed: closed ?? 0 });
-  return NextResponse.json({ expired: data, emails, push, tickets_closed: closed ?? 0 });
+  // Shop user licences: last month is billed once (taken from each shop's next payment).
+  const { data: billed, error: billError } = await getSupabaseAdmin().rpc("bill_shop_licences");
+  if (billError) console.error("[cron] bill_shop_licences failed:", billError.message);
+  await recordCronRun("expire-orders", true, { expired: data, tickets_closed: closed ?? 0, shops_billed: billed ?? 0 });
+  return NextResponse.json({ expired: data, emails, push, tickets_closed: closed ?? 0, shops_billed: billed ?? 0 });
 }

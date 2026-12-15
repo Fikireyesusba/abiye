@@ -109,6 +109,9 @@ export default async function PartnerShopPage({ params, searchParams }: PageProp
           {market?.sells && <p className="mt-3 text-xs text-muted-foreground" data-testid="shop-live-products">{liveProducts ?? 0} products live.</p>}
         </Panel>
         <Panel title="Team">
+          {ctx.permissions.has("billing.manage") && (
+            <p className="mb-2 text-xs text-muted-foreground">1 user is free; extra users pay a monthly licence. <Link href={`/admin/billing/${id}`} className="font-medium text-foreground underline" data-testid="shop-billing-link">Billing ›</Link></p>
+          )}
           {team.length === 0 ? <p className="text-sm text-muted-foreground">No staff linked yet (App users → Shop users).</p> : (
             <ul className="divide-y text-sm" data-testid="shop-team">
               {team.map((p) => (

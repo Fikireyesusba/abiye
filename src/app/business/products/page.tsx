@@ -52,6 +52,7 @@ export default async function BusinessProductsPage({ searchParams }: PageProps<"
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{p.name_en}</span>
+                    {p.sku && <span className="block font-mono text-[11px] text-muted-foreground" data-testid="product-sku">ID {p.sku}</span>}
                     <span className="block text-xs text-muted-foreground">{formatETB(toSantim(Number(p.sale_price_etb ?? p.price_etb)))} · {p.stock_quantity} in stock</span>
                     <span className="mt-1 flex flex-wrap gap-1">{productBadge(p)}{p.change && <Badge variant="outline">change waiting</Badge>}</span>
                   </span>

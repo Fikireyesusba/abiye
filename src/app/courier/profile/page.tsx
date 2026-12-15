@@ -58,7 +58,7 @@ export default async function CourierProfilePage() {
         )}
       </section>
       <Link href="/courier/requests" className="flex items-center gap-2 rounded-xl border bg-card p-4 text-sm hover:bg-muted/40" data-testid="requests-link">
-        <MessageSquare className="size-4 text-muted-foreground" aria-hidden /> Requests to the office (bank change, questions)
+        <MessageSquare className="size-4 text-muted-foreground" aria-hidden /> Help &amp; tickets (questions, bank change)
       </Link>
       <Link href="/admin/password" className="flex items-center gap-2 rounded-xl border bg-card p-4 text-sm hover:bg-muted/40">
         <KeyRound className="size-4 text-muted-foreground" aria-hidden /> Change password

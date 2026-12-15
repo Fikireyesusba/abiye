@@ -26,11 +26,19 @@ const order = {
 describe("Telegram messages", () => {
   it("courier & shop requests go to admin with the request number and who sent it", () => {
     const m = buildMessage({ id: 9, event_type: "partner_request", attachment_bucket: null, attachment_path: null,
-      payload: { number: "RQ-1001", kind: "Bank account change", step: "new", party: "shop", shop: "Corner <1>", user_id: "123456" } }, "https://x").text;
-    for (const t of ["BANK ACCOUNT CHANGE: NEW", "Request: RQ-1001", "Corner &lt;1&gt;, User ID 123456", "/admin/requests", "Courier &amp; shop requests"]) expect(m).toContain(t);
+      payload: { number: "T-1001", kind: "Bank account change", step: "approved", party: "shop", shop: "Corner <1>", user_id: "123456", ticket_id: "11111111-2222-3333-4444-555555555555" } }, "https://x").text;
+    for (const t of ["BANK ACCOUNT CHANGE: APPROVED", "Request: T-1001", "Corner &lt;1&gt;, User ID 123456", "/admin/support/11111111-2222-3333-4444-555555555555"]) expect(m).toContain(t);
     const c = buildMessage({ id: 10, event_type: "partner_request", attachment_bucket: null, attachment_path: null,
       payload: { number: "RQ-1002", kind: "Question", step: "closed", party: "courier", user_id: "654321" } }, "https://x").text;
     for (const t of ["QUESTION: ANSWERED", "Courier, User ID 654321"]) expect(c).toContain(t);
+  });
+  it("ticket moved between queues: levels, who moved it and why (escaped), link to the ticket", () => {
+    const m = buildMessage({ id: 11, event_type: "ticket_level", attachment_bucket: null, attachment_path: null,
+      payload: { ticket_id: "11111111-2222-3333-4444-555555555555", number: "T-1050", subject: "App crashes", from_level: 1, to_level: 2, source: "shop", user_id: "222333", by: "Sara", note: "Fails on <Android>" } }, "https://x").text;
+    for (const t of ["TICKET MOVED: L1 → L2", "Ticket: T-1050", "From: Shop", "Moved by: Sara", "Fails on &lt;Android&gt;", "/admin/support/11111111", "L2: take the ticket"]) expect(m).toContain(t);
+    const shopNew = buildMessage({ id: 12, event_type: "support_ticket", attachment_bucket: null, attachment_path: null,
+      payload: { ticket_id: "x", number: "T-1051", category: "team", subject: "New agent", source: "shop", customer: "Owner", shop: "Corner", request: "New shop agent", user_id: "1", details: "d" } }, "").text;
+    for (const t of ["NEW SUPPORT TICKET", "Topic: Team / agents", "Shop user: Owner", "Shop: Corner", "Request: New shop agent"]) expect(shopNew).toContain(t);
   });
   it("delivery monitor and wrong-PIN alerts", () => {
     const late = buildMessage({ id: 3, event_type: "delivery_alert", attachment_bucket: null, attachment_path: null,

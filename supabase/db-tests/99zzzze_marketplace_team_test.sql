@@ -52,7 +52,7 @@ insert into public.profiles (id, full_name, role_id) select ('dddddddd-0000-0000
   from generate_series(1, 8) g, public.admin_roles r where r.key = 'partner';
 insert into public.partner_staff (profile_id, shop_id) select ('dddddddd-0000-0000-0000-0000000001' || lpad(g::text, 2, '0'))::uuid, '5c000000-0000-0000-0000-00000000000a' from generate_series(1, 8) g;
 select pg_temp.login(:staff);
-select pg_temp.throws($$select public.partner_request_create('new_agent', '{"first_name":"Eleven","last_name":"Agent","phone":"+251911000011","email":"eleven@gmail.com"}', null)$$,
+select pg_temp.throws($$select public.partner_ticket_create('team', '', '', 'new_agent', '{"first_name":"Eleven","last_name":"Agent","phone":"+251911000011","email":"eleven@gmail.com"}')$$,
   '%invalid_request%', 'no more than 10 active people per shop');
 reset role;
 

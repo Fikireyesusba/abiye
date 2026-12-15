@@ -37,7 +37,10 @@ export default async function BusinessProductPage({ params, searchParams }: Page
     <div className="space-y-4">
       <Link href="/business/products" className="inline-flex items-center gap-1 text-sm text-muted-foreground"><ArrowLeft className="size-4" aria-hidden /> My products</Link>
       <div className="flex items-start gap-2">
-        <h1 className="flex-1 text-xl font-semibold">{p.name_en}</h1>
+        <div className="flex-1">
+          <h1 className="text-xl font-semibold">{p.name_en}</h1>
+          {p.sku && <p className="font-mono text-xs text-muted-foreground" data-testid="product-sku">Product ID {p.sku} · linked to your shop</p>}
+        </div>
         <span data-testid="product-state">{productBadge(p)}</span>
       </div>
       {added && <p className="rounded-md bg-success/10 p-3 text-sm" role="status">Sent to Abiye for approval. Add photos below — customers see the product once it is approved.</p>}

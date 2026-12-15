@@ -15,12 +15,15 @@ export const metadata: Metadata = { title: "Team" };
 type Person = {
   id: string; member_id: string; full_name: string; email: string; phone: string | null; is_owner: boolean; is_active: boolean;
   last_sign_in_at: string | null; is_me: boolean; can_manage_products: boolean; product_request_open: boolean;
+  licence: { kind: "free" | "paid"; starts_on: string } | null;
 };
 
 /** The shop owner's team (max 10 active). New agents and product rights are requests to Abiye; the owner can switch agents off. */
 export default async function BusinessTeamPage() {
   await requirePermission("partner.own");
-  const { data, error } = await (await createSupabaseServerClient()).rpc("merchant_team");
+  const supabase = await createSupabaseServerClient();
+  const [{ data, error }, { data: lp }] = await Promise.all([supabase.rpc("merchant_team"), supabase.rpc("merchant_licence_price")]);
+  const price = (lp as { price_etb: number | null } | null)?.price_etb ?? null;
   const back = <Link href="/business/shop" className="inline-flex items-center gap-1 text-sm text-muted-foreground"><ArrowLeft className="size-4" aria-hidden /> My shop</Link>;
   if (error) {
     return <div className="space-y-4">{back}<p className="rounded-xl border bg-card p-6 text-center text-muted-foreground" data-testid="not-owner">Only the shop owner can manage the team. Ask your owner or the Abiye office.</p></div>;
@@ -31,6 +34,9 @@ export default async function BusinessTeamPage() {
     <div className="space-y-5">
       {back}
       <h1 className="text-xl font-semibold">Team <span className="text-sm font-normal text-muted-foreground">({active} of 10 active)</span></h1>
+      <p className="rounded-xl border bg-card p-3 text-xs text-muted-foreground" data-testid="licence-note">
+        1 user is free (the owner). Each extra active user is a paid licence{price !== null ? ` of ${Number(price)} ETB per month` : ""}, counted by the day and taken from your next payment. Switching someone off stops their licence. <Link href="/business/billing" className="text-primary">Billing ›</Link>
+      </p>
       <ul className="divide-y rounded-xl border bg-card text-sm" data-testid="team-list">
         {people.map((p) => (
           <li key={p.id} className="space-y-2 px-4 py-3" data-testid="team-member">
@@ -42,6 +48,7 @@ export default async function BusinessTeamPage() {
               </span>
               {p.is_owner ? <Badge variant="accent">owner</Badge> : p.is_active ? <Badge variant="success">active</Badge> : <Badge variant="secondary">off</Badge>}
               {!p.is_owner && p.can_manage_products && <Badge variant="info" data-testid="products-badge">adds products</Badge>}
+              {p.licence && <Badge variant={p.licence.kind === "free" ? "outline" : "warning"} data-testid="licence-badge">{p.licence.kind === "free" ? "free user" : "extra licence"}</Badge>}
             </div>
             {!p.is_owner && (
               <div className="flex flex-wrap gap-2">
@@ -63,7 +70,7 @@ export default async function BusinessTeamPage() {
       </ul>
       <section className="space-y-3 rounded-xl border bg-card p-4" data-testid="agent-request">
         <h2 className="text-sm font-medium">Request a new agent</h2>
-        <p className="text-xs text-muted-foreground">Abiye checks the details (they may call the agent), creates the account and gives the agent their sign-in details. You see the answer under Requests.</p>
+        <p className="text-xs text-muted-foreground">Abiye checks the details (they may call the agent), creates the account and gives the agent their sign-in details. You see the answer under Help &amp; tickets. The new agent is an extra licence{price !== null ? ` (${Number(price)} ETB per month)` : ""} from the day the account is made.</p>
         <ActionForm action={requestNewAgent} submitLabel="Send request to Abiye" className="space-y-3" resetOnSuccess locked={false}>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block text-sm">First name<input name="first_name" required maxLength={60} autoComplete="off" className={`${fieldClass} mt-1`} /></label>

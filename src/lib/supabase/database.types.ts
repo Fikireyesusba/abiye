@@ -1263,14 +1263,14 @@ isOneToOne: false
                   ]
                 },"support_tickets": {
                   Row: {
-                    "assigned_to": string | null,"category": string,"closed_at": string | null,"created_at": string,"details": string,"id": string,"last_message_at": string,"order_id": string | null,"order_number": string | null,"rated_at": string | null,"rating": number | null,"rating_comment": string | null,"resolved_at": string | null,"status": string,"subject": string,"ticket_number": string,"updated_at": string,"user_id": string
+                    "assigned_to": string | null,"category": string,"closed_at": string | null,"created_at": string,"details": string,"id": string,"last_message_at": string,"level": number,"level_changed_at": string | null,"order_id": string | null,"order_number": string | null,"rated_at": string | null,"rating": number | null,"rating_comment": string | null,"request_kind": string | null,"request_status": string | null,"resolved_at": string | null,"shop_id": string | null,"source": string,"status": string,"subject": string,"ticket_number": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "assigned_to"?: string | null,"category": string,"closed_at"?: string | null,"created_at"?: string,"details": string,"id"?: string,"last_message_at"?: string,"order_id"?: string | null,"order_number"?: string | null,"rated_at"?: string | null,"rating"?: number | null,"rating_comment"?: string | null,"resolved_at"?: string | null,"status"?: string,"subject": string,"ticket_number"?: string,"updated_at"?: string,"user_id": string
+                    "assigned_to"?: string | null,"category": string,"closed_at"?: string | null,"created_at"?: string,"details": string,"id"?: string,"last_message_at"?: string,"level"?: number,"level_changed_at"?: string | null,"order_id"?: string | null,"order_number"?: string | null,"rated_at"?: string | null,"rating"?: number | null,"rating_comment"?: string | null,"request_kind"?: string | null,"request_status"?: string | null,"resolved_at"?: string | null,"shop_id"?: string | null,"source"?: string,"status"?: string,"subject": string,"ticket_number"?: string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "assigned_to"?: string | null,"category"?: string,"closed_at"?: string | null,"created_at"?: string,"details"?: string,"id"?: string,"last_message_at"?: string,"order_id"?: string | null,"order_number"?: string | null,"rated_at"?: string | null,"rating"?: number | null,"rating_comment"?: string | null,"resolved_at"?: string | null,"status"?: string,"subject"?: string,"ticket_number"?: string,"updated_at"?: string,"user_id"?: string
+                    "assigned_to"?: string | null,"category"?: string,"closed_at"?: string | null,"created_at"?: string,"details"?: string,"id"?: string,"last_message_at"?: string,"level"?: number,"level_changed_at"?: string | null,"order_id"?: string | null,"order_number"?: string | null,"rated_at"?: string | null,"rating"?: number | null,"rating_comment"?: string | null,"request_kind"?: string | null,"request_status"?: string | null,"resolved_at"?: string | null,"shop_id"?: string | null,"source"?: string,"status"?: string,"subject"?: string,"ticket_number"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -1284,6 +1284,12 @@ isOneToOne: false
       columns: ["order_id"]
 isOneToOne: false
       referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "support_tickets_shop_id_fkey"
+      columns: ["shop_id"]
+isOneToOne: false
+      referencedRelation: "partner_shops"
       referencedColumns: ["id"]
     }
                   ]
@@ -1413,8 +1419,8 @@ isOneToOne: false
 "admin_adjust_wallet":
 { Args: { "p_amount": number,"p_reason": string,"p_user_id": string }; Returns: Json
                            },
-"admin_agent_request_check":
-{ Args: { "p_id": string }; Returns: Json
+"admin_agent_ticket_check":
+{ Args: { "p_ticket_id": string }; Returns: Json
                            },
 "admin_analytics":
 { Args: { "p_bucket"?: string,"p_from": string,"p_to": string }; Returns: Json
@@ -1473,6 +1479,12 @@ isOneToOne: false
                            },
 "admin_auto_assign_courier":
 { Args: { "p_order_id": string }; Returns: string
+                           },
+"admin_bill_shop_month":
+{ Args: { "p_month": string,"p_shop": string }; Returns: number
+                           },
+"admin_billing":
+{ Args: { "p_month"?: string }; Returns: Json
                            },
 "admin_block_email":
 { Args: { "p_email": string,"p_reason": string }; Returns: Json
@@ -1643,12 +1655,6 @@ isOneToOne: false
               "at_shop_at": string,"city": string,"collected_at": string,"courier_user_id": string,"delivery_fee_etb": number,"delivery_fee_full_etb": number,"order_number": string,"order_total_etb": number,"paid_at": string,"paid_out_at": string,"picked_up_at": string,"shop": string,"shop_earned_etb": number,"status": string
             }[]
                            },
-"admin_partner_request_decide":
-{ Args: { "p_approve": boolean,"p_id": string,"p_note": string,"p_user"?: string }; Returns: Json
-                           },
-"admin_partner_requests":
-{ Args: { "p_open"?: boolean }; Returns: Json
-                           },
 "admin_partner_shops":
 { Args: Record<PropertyKey, never>; Returns: {
               "address_line": string,"at_shop": number,"city": string,"collected_month": number,"handling_fee_etb": number,"id": string,"incoming": number,"is_active": boolean,"landmark": string,"last_collected_at": string,"map_url": string,"name": string,"opening_hours": string,"phone": string,"staff": string,"staff_count": number,"unpaid_etb": number,"zone_id": string
@@ -1809,6 +1815,9 @@ isOneToOne: false
 "admin_set_grafana_alerts":
 { Args: { "p_on": boolean }; Returns: undefined
                            },
+"admin_set_licence_price":
+{ Args: { "p_price": number,"p_shop": string }; Returns: undefined
+                           },
 "admin_set_marketplace_options":
 { Args: { "p_extra_stop_pct": number,"p_selling": boolean }; Returns: undefined
                            },
@@ -1850,6 +1859,9 @@ isOneToOne: false
                            },
 "admin_set_trip_pay":
 { Args: { "p": Json }; Returns: undefined
+                           },
+"admin_shop_billing":
+{ Args: { "p_shop": string }; Returns: Json
                            },
 "admin_sign_out_user":
 { Args: { "p_user_id": string }; Returns: number
@@ -1896,6 +1908,23 @@ isOneToOne: false
 "admin_temporary_password":
 { Args: { "p_user_id": string }; Returns: string
                            },
+"admin_ticket":
+{ Args: { "p_ticket_id": string }; Returns: Json
+                           },
+"admin_ticket_counts":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_ticket_decide":
+{ Args: { "p_approve": boolean,"p_note": string,"p_ticket_id": string,"p_user"?: string }; Returns: Json
+                           },
+"admin_ticket_move":
+{ Args: { "p_level": number,"p_note": string,"p_ticket_id": string }; Returns: undefined
+                           },
+"admin_ticket_queue":
+{ Args: { "p_level": number,"p_search"?: string,"p_state"?: string }; Returns: {
+              "assigned_name": string,"category": string,"created_at": string,"id": string,"last_message_at": string,"level_changed_at": string,"member_id": string,"request_kind": string,"request_status": string,"requester": string,"shop": string,"source": string,"status": string,"subject": string,"ticket_number": string,"waiting_on_us": boolean
+            }[]
+                           },
 "admin_ticket_update":
 { Args: { "p_assignee"?: string,"p_note"?: string,"p_status": string,"p_ticket": string }; Returns: undefined
                            },
@@ -1941,6 +1970,9 @@ isOneToOne: false
                            },
 "approve_invited_customer":
 { Args: { "p_user_id": string }; Returns: undefined
+                           },
+"bill_shop_licences":
+{ Args: Record<PropertyKey, never>; Returns: number
                            },
 "bootstrap_super_admin":
 { Args: { "p_full_name": string,"p_user_id": string }; Returns: undefined
@@ -2178,8 +2210,14 @@ isOneToOne: false
 "merchant_add_image":
 { Args: { "p_path": string,"p_product": string }; Returns: string
                            },
+"merchant_billing":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "merchant_create_product":
 { Args: { "p": Json,"p_stock": number }; Returns: string
+                           },
+"merchant_licence_price":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "merchant_part_handover":
 { Args: { "p_code": string,"p_part": string }; Returns: boolean
@@ -2252,9 +2290,6 @@ isOneToOne: false
               "code": string,"description_am": string,"description_en": string,"discount_type": string,"discount_value": number,"ends_at": string,"min_order_etb": number,"title_am": string,"title_en": string
             }[]
                            },
-"my_partner_requests":
-{ Args: Record<PropertyKey, never>; Returns: Json
-                           },
 "my_phone_available":
 { Args: { "p_phone": string }; Returns: boolean
                            },
@@ -2283,8 +2318,17 @@ isOneToOne: false
 "partner_receive":
 { Args: { "p_courier_code": string,"p_order_id": string }; Returns: boolean
                            },
-"partner_request_create":
-{ Args: { "p_details": Json,"p_kind": string,"p_message": string }; Returns: Json
+"partner_ticket":
+{ Args: { "p_ticket_id": string }; Returns: Json
+                           },
+"partner_ticket_create":
+{ Args: { "p_category": string,"p_details": string,"p_request"?: Json,"p_request_kind"?: string,"p_subject": string }; Returns: Json
+                           },
+"partner_ticket_reply":
+{ Args: { "p_body": string,"p_ticket_id": string }; Returns: undefined
+                           },
+"partner_tickets":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "payout_schedule":
 { Args: Record<PropertyKey, never>; Returns: Json

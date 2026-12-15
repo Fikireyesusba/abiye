@@ -301,6 +301,21 @@ function spec(row: EmailRow, ctx: EmailContext): Spec | null {
             `ይህን ካልጠበቁ ወዲያውኑ ለአቢዬ ቢሮ ይደውሉ።`],
         },
       };
+    case "partner_ticket_update": {
+      const st = String(p.status ?? "");
+      const en = ({ open: "open", in_progress: "being worked on", waiting_customer: "waiting for your answer", resolved: "resolved", closed: "closed" } as Record<string, string>)[st] ?? st;
+      return {
+        subject: `Ticket ${esc(p.number)}: ${p.message ? "new answer from Abiye" : esc(en)} / ቲኬት ${esc(p.number)}`,
+        en: {
+          title: `Your ticket ${esc(p.number)} (${esc(p.subject)}) is ${esc(en)}.`,
+          lines: [...(p.message ? [`Abiye: ${esc(p.message)}`] : []), "Answer it in the Abiye Business app → Help & tickets."],
+        },
+        am: {
+          title: `ቲኬትዎ ${esc(p.number)} (${esc(p.subject)}) ተዘምኗል።`,
+          lines: [...(p.message ? [`አቢዬ፦ ${esc(p.message)}`] : []), "በአቢዬ ቢዝነስ መተግበሪያ → እገዛ እና ቲኬቶች ይመልሱ።"],
+        },
+      };
+    }
     case "partner_request_decided": {
       const st = String(p.status);
       const en = st === "approved" ? "was approved" : st === "rejected" ? "was not approved" : "was answered";

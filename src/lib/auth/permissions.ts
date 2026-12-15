@@ -50,6 +50,10 @@ export const PERMISSIONS = [
   "app_users.manage",
   "products.approve",
   "finance.payouts",
+  "queue.level_one",
+  "queue.level_two",
+  "queue.level_three",
+  "billing.manage",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -123,9 +127,9 @@ export const ADMIN_ROUTES: ReadonlyArray<{ href: string; label: string; group: A
   { href: "/admin/delivery-monitor", label: "Delivery monitor", group: "Delivery", anyOf: ["couriers.manage", "orders.manage", "partners.manage"] },
   { href: "/admin/partners", label: "Partner shops", group: "Delivery", anyOf: ["partners.manage"] },
   { href: "/admin/documents", label: "Documents & vehicles", group: "Delivery", anyOf: ["documents.manage"] },
-  { href: "/admin/requests", label: "Courier & shop requests", group: "Delivery", anyOf: ["finance.payouts", "partners.manage", "couriers.manage"] },
   // Customers & app users (customers live under App users; staff with only customers.view land on the read-only customer list from there)
   { href: "/admin/finance", label: "Shop & courier payments", group: "Finance", anyOf: ["finance.payouts"] },
+  { href: "/admin/billing", label: "Billing (commission & licences)", group: "Finance", anyOf: ["billing.manage"] },
 
   { href: "/admin/app-users", label: "App users", group: "Customers & app users", anyOf: ["app_users.manage", "customers.view"] },
   { href: "/admin/approvals", label: "Account approvals", group: "Customers & app users", anyOf: ["customers.approve"] },
@@ -136,6 +140,7 @@ export const ADMIN_ROUTES: ReadonlyArray<{ href: string; label: string; group: A
   { href: "/admin/duty", label: "Duty board", group: "Staff", anyOf: ["staff.duty_manage"] },
   { href: "/admin/performance", label: "Staff performance", group: "Staff", anyOf: ["kpi.view"] },
   // Support
+  { href: "/admin/queues", label: "Ticket queues (L1 / L2 / L3)", group: "Support", anyOf: ["support.view", "queue.level_one", "queue.level_two", "queue.level_three"] },
   { href: "/admin/support", label: "Support tickets", group: "Support", anyOf: ["support.view"] },
   { href: "/admin/internal-tickets", label: "Internal requests", group: "Support", anyOf: ["internal_tickets.create", "internal_tickets.engineering"] },
   // Reports

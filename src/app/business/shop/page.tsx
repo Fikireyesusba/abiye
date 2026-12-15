@@ -46,8 +46,14 @@ export default async function BusinessShopPage() {
           <span aria-hidden>›</span>
         </Link>
       )}
+      {(m.is_owner as unknown as boolean) && (
+        <Link href="/business/billing" className="flex items-center justify-between rounded-xl border bg-card p-4 text-sm hover:bg-secondary" data-testid="billing-link">
+          <span><span className="font-medium">Billing</span><span className="block text-xs text-muted-foreground">Commission, user licences (1 free user, extra users paid) and monthly statements.</span></span>
+          <span aria-hidden>›</span>
+        </Link>
+      )}
       <Link href="/business/requests" className="flex items-center justify-between rounded-xl border bg-card p-4 text-sm hover:bg-secondary" data-testid="requests-link">
-        <span><span className="font-medium">Requests to Abiye</span><span className="block text-xs text-muted-foreground">Questions{(m.is_owner as unknown as boolean) ? ", bank account change, new agents, product rights" : ""} — and Abiye&apos;s answers.</span></span>
+        <span><span className="font-medium">Help &amp; tickets</span><span className="block text-xs text-muted-foreground">Questions{(m.is_owner as unknown as boolean) ? ", bank account change, new agents, product rights" : ""} — and Abiye&apos;s answers.</span></span>
         <span aria-hidden>›</span>
       </Link>
       {(m.sells as unknown as boolean) && m.slug && (

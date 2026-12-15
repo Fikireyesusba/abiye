@@ -49,6 +49,8 @@ export const PERMISSION_LABEL: Record<string, string> = {
   "support.view": "See support tickets", "support.manage": "Answer support tickets", "kpi.view": "Staff performance", "kpi.manage": "Set staff targets",
   "couriers.manage": "Couriers & delivery", "partners.manage": "Partner shops", "documents.manage": "Documents & vehicles", "refunds.manage": "Refunds & earning adjustments",
   "internal_tickets.engineering": "Engineering queue",
+  "queue.level_one": "L1 ticket queue (customers, couriers, shops)", "queue.level_two": "L2 ticket queue (Engineering)", "queue.level_three": "L3 ticket queue (Super Admin)",
+  "billing.manage": "Billing: shop licence prices and statements",
   "staff.duty_manage": "See and change staff / courier duty",
   "app_users.manage": "App users (customers, couriers, shop users)",
 };

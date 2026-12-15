@@ -138,7 +138,9 @@ export function suggestedAction(row: OutboxRow): string | null {
     case "notification_copy":
       return p.status === "dead" ? "The message could not be delivered — contact the customer another way (Support or phone)." : null;
     case "support_ticket":
-      return "Assign the ticket and answer the customer under Support tickets.";
+      return "L1: assign the ticket and answer it under Ticket queues (move it to L2 if Engineering must fix something).";
+    case "ticket_level":
+      return Number(p.to_level) > Number(p.from_level) ? `L${String(p.to_level)}: take the ticket under Ticket queues and answer it.` : `L${String(p.to_level)}: the ticket is back with you under Ticket queues.`;
     case "support_reply":
       return "Answer the customer under Support tickets.";
     case "support_rating":
@@ -183,6 +185,7 @@ const PRINT_STEP: Record<string, string> = {
 const SUPPORT_TOPIC: Record<string, string> = {
   order: "An order", payment: "A payment", delivery: "Delivery or pickup", printing: "Printing service", wallet: "My balance",
   account: "My account", product: "A product", app: "Website or app problem", other: "Other",
+  bank: "Bank account", team: "Team / agents", earnings: "Earnings & payments",
 };
 const titleCase = (s: string) => s.replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase());
 
@@ -220,6 +223,7 @@ export function describe(row: OutboxRow): [string, string] {
     case "support_test": return ["Support group", "Test message"];
     case "delivery_test": return ["Delivery group", "Test message"];
     case "support_ticket": return ["Support", "New ticket"];
+    case "ticket_level": return ["Ticket queues", `Moved to L${String(p.to_level ?? "")}`];
     case "support_reply": return ["Support", "Customer replied"];
     case "support_rating": return ["Support", "Ticket rated"];
     case "printing_document": return ["Printing", p.stage === "payment_submitted" ? "Document (payment submitted)" : "Document to print (paid)"];
@@ -517,7 +521,7 @@ function buildBody(row: OutboxRow, appUrl: string): BuiltMessage {
           "",
           line("Request", p.number),
           line("From", p.party === "courier" ? `Courier, User ID ${String(p.user_id ?? "")}` : `${String(p.shop ?? "Shop")}, User ID ${String(p.user_id ?? "")}`),
-        ].join("\n") + admin("/admin/requests"),
+        ].join("\n") + (p.ticket_id ? admin(`/admin/support/${String(p.ticket_id)}`) : admin("/admin/queues")),
       };
     case "internal_ticket":
       return {
@@ -730,19 +734,36 @@ function buildBody(row: OutboxRow, appUrl: string): BuiltMessage {
       return {
         attachment: null,
         text: [
-          isNew ? "🆘 <b>NEW SUPPORT TICKET</b>" : "💬 <b>CUSTOMER REPLIED</b>",
+          isNew ? "🆘 <b>NEW SUPPORT TICKET</b>" : `💬 <b>${p.source === "courier" ? "COURIER" : p.source === "shop" ? "SHOP" : "CUSTOMER"} REPLIED</b>`,
           "",
           line("Ticket", p.number),
           ...(isNew ? [line("Topic", SUPPORT_TOPIC[String(p.category)] ?? p.category)] : []),
           line("Subject", p.subject),
           ...(p.order_number ? [line("Order", p.order_number)] : []),
-          line("Customer", [p.customer, p.email].filter(Boolean).join(" · ") || "—"),
+          line(p.source === "courier" ? "Courier" : p.source === "shop" ? "Shop user" : "Customer", [p.customer, p.email].filter(Boolean).join(" · ") || "—"),
+          ...(p.shop ? [line("Shop", p.shop)] : []),
+          ...(p.request ? [line("Request", p.request)] : []),
           line("User ID", p.user_id ?? "—"),
           "",
           esc(short(isNew ? p.details : p.message, 1500)),
         ].join("\n") + (p.ticket_id ? admin(`/admin/support/${p.ticket_id}`) : ""),
       };
     }
+    case "ticket_level":
+      return {
+        attachment: null,
+        text: [
+          `${Number(p.to_level) > Number(p.from_level) ? "⬆️" : "⬇️"} <b>TICKET MOVED: L${esc(String(p.from_level ?? ""))} → L${esc(String(p.to_level ?? ""))}</b>`,
+          "",
+          line("Ticket", p.number),
+          line("Subject", p.subject),
+          line("From", p.source === "courier" ? "Courier" : p.source === "shop" ? "Shop" : "Customer"),
+          line("User ID", p.user_id ?? "—"),
+          line("Moved by", p.by ?? "—"),
+          "",
+          esc(short(p.note, 1000)),
+        ].join("\n") + (p.ticket_id ? admin(`/admin/support/${String(p.ticket_id)}`) : ""),
+      };
     case "support_rating": {
       const n = Math.max(1, Math.min(5, Number(p.rating) || 0));
       return {

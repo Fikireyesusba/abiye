@@ -208,10 +208,12 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     await toast(s, "sent to Abiye");
     check(sql(`select count(*) from partner_staff where shop_id = '${shop}'`) === "1", "owner's agent request does not create anyone yet");
     await s.goto(`${B}/business/requests`);
-    check((await s.locator("[data-testid=request]").first().getAttribute("data-status")) === "open", "owner sees the agent request waiting under Requests");
-    await o.goto(`${B}/admin/requests`);
-    const ar = o.locator(`[data-testid=admin-request][data-kind=new_agent]:has-text("${agentEmail}")`);
-    check((await ar.innerText()).includes("+251912345678"), "Admin → Courier & shop requests: the agent's name, phone and email");
+    check((await s.locator("[data-testid=request]").first().getAttribute("data-status")) === "pending", "owner sees the agent request waiting under Help & tickets");
+    const agentTicket = sql(`select id from support_tickets where shop_id = '${shop}' and request_kind = 'new_agent' order by created_at desc limit 1`);
+    await o.goto(`${B}/admin/support/${agentTicket}`);
+    const ar = o.locator(`[data-testid=ticket-request][data-kind=new_agent]`);
+    check((await ar.innerText()).includes(agentEmail), "Admin ticket: the agent request is in the ticket");
+    check((await ar.innerText()).includes("+251912345678"), "Admin ticket: the agent's name, phone and email");
     await ar.locator("button:has-text('Approve — create the account')").click();
     const msg = await (await toast(o, "Agent account created")).innerText();
     const pw = (msg.match(/shown once\): (\S+)/) ?? [])[1];
@@ -224,8 +226,19 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     check(await ag.locator("[data-testid=not-owner]").count() === 1, "agent cannot manage the team");
     await ag.goto(`${B}/business/products`);
     check(await ag.locator("[data-testid=no-product-rights]").count() === 1, "agent without product rights cannot add products");
+    // licences: the owner is the free user, the new agent needs an extra licence (price set by Finance)
+    await o.goto(`${B}/admin/billing/${shop}`);
+    await o.fill("[data-testid=licence-price] input[name=price]", "300");
+    await o.click("[data-testid=licence-price] button:has-text('Save price')");
+    await toast(o, "saved");
+    check(sql(`select string_agg(kind, ',' order by kind) from private.shop_licences where shop_id = '${shop}' and ends_on is null`) === "free,paid", "licences: owner free, agent paid");
+    await ag.goto(`${B}/business/billing`);
+    check(await ag.locator("[data-testid=not-owner]").count() === 1, "agent cannot see Billing");
+    await s.goto(`${B}/business/billing`);
+    check((await s.locator("[data-testid=billing-plan]").innerText()).includes("300"), "owner sees the licence price under Billing");
     s.on("dialog", (d) => d.accept());
     await s.goto(`${B}/business/team`);
+    check(await s.locator("[data-testid=licence-badge]:has-text('extra licence')").count() === 1, "Team shows which user has an extra licence");
     await s.locator(`[data-testid=team-member]:has-text("Agent ${RUN}") button:has-text('Switch off')`).click();
     await toast(s, "Switched off");
     check(sql(`select is_active::text from profiles p join auth.users u on u.id = p.id where u.email = '${agentEmail}'`) === "false", "owner switches the agent off");
