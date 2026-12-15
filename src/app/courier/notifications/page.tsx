@@ -8,11 +8,11 @@ import { MarkRead } from "./mark-read";
 
 export const metadata: Metadata = { title: "Notifications" };
 
-/** New deliveries, deliveries taken back and payments — newest first; opening the page marks them read. */
+/** New deliveries, deliveries taken back, payments and ticket answers (one per ticket, opens its chat) — newest first; opening the page marks them read. */
 export default async function CourierNotificationsPage() {
   const ctx = await requirePermission("deliveries.own");
   const { data } = await (await createSupabaseServerClient()).from("courier_notifications")
-    .select("id, kind, title, body, order_id, created_at, read_at").eq("courier_id", ctx.userId).order("id", { ascending: false }).limit(50);
+    .select("id, kind, title, body, order_id, ticket_id, created_at, read_at").eq("courier_id", ctx.userId).order("id", { ascending: false }).limit(50);
   const rows = data ?? [];
   return (
     <div className="space-y-4">
@@ -29,6 +29,7 @@ export default async function CourierNotificationsPage() {
                 <p className="text-xs text-muted-foreground">{formatDateTime(n.created_at, "en")}</p>
               </div>
               {(n.kind === "assigned" || n.kind === "available" || n.kind === "cancelled") && <Link href="/courier" className="self-center text-sm text-primary underline">Open</Link>}
+              {n.ticket_id && <Link href={`/courier/requests/${n.ticket_id}`} className="self-center text-sm text-primary underline" data-testid="open-chat">Open chat</Link>}
             </li>
           ))}
         </ul>

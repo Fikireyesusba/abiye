@@ -309,6 +309,37 @@ async function tryLogin(page, base, email, password) {
     await o.click("[data-testid=move-ticket] button:has-text('Move ticket')");
     await toast(o, "Moved to L2");
     check(sql(`select level || ':' || status || ':' || (select count(*) from support_ticket_messages m where m.ticket_id = t.id and m.internal and m.body like 'Moved from L1 to L2%') from support_tickets t where id = '${bankTicket}'`) === "2:open:1", "L1 escalates the ticket to L2 (Engineering) with an internal note");
+    // one chat per ticket: staff and courier write in the same thread; one notification per ticket, not per message
+    const chatNotes = () => sql(`select count(*) from courier_notifications where ticket_id = '${bankTicket}'`);
+    const notesBefore = Number(chatNotes());
+    await o.fill("[data-testid=chat-input]", "Please confirm the new account holder name");
+    await o.click("[data-testid=chat-send]");
+    await o.waitForSelector("[data-testid=chat-message][data-from=staff]:has-text('confirm the new account holder')");
+    await o.fill("[data-testid=chat-input]", "Is it the same as on your ID?");
+    await o.press("[data-testid=chat-input]", "Enter");
+    await o.waitForSelector("[data-testid=chat-message][data-from=staff]:has-text('same as on your ID')");
+    await o.check("[data-testid=chat-internal]");
+    await o.fill("[data-testid=chat-input]", "Staff only: compare with the HR file");
+    await o.click("[data-testid=chat-send]");
+    await o.waitForSelector("[data-testid=chat-message][data-internal=true]:has-text('compare with the HR file')");
+    // (the approval answer was still unread, so the same notification now counts 3)
+    check(Number(chatNotes()) <= notesBefore + 1 && sql(`select count(*) from courier_notifications where ticket_id = '${bankTicket}' and read_at is null`) === "1"
+      && / new messages$/.test(sql(`select title from courier_notifications where ticket_id = '${bankTicket}' order by id desc limit 1`)),
+      "more answers = still one unread courier notification for the ticket (\"n new messages\"), not one per message");
+    await c.goto(`${U("courier")}/courier/notifications`);
+    await c.click("[data-testid=open-chat]");
+    await c.waitForURL(new RegExp(`/courier/requests/${bankTicket}`));
+    const cchat = await c.locator("[data-testid=chat-messages]").innerText();
+    check(cchat.includes("confirm the new account holder") && cchat.includes("same as on your ID") && !cchat.includes("HR file"),
+      "courier: the notification opens the ticket chat with both answers (no internal note)");
+    check((await c.locator("[data-testid=chat-handler]").innerText()).startsWith("Chat with Abiye"), "courier sees who is handling the chat");
+    await c.fill("[data-testid=chat-input]", "Yes, exactly as on my ID card");
+    await c.press("[data-testid=chat-input]", "Enter");
+    await c.waitForSelector("[data-testid=chat-message]:has-text('exactly as on my ID card')");
+    await o.waitForSelector("[data-testid=chat-message][data-from=partner]:has-text('exactly as on my ID card')", { timeout: 20000 });
+    check(true, "the courier's reply appears in the staff chat by itself within seconds");
+    check(sql(`select count(*) from courier_notifications where ticket_id = '${bankTicket}' and read_at is null`) === "0", "opening the chat marks the ticket notification read");
+    await c.goto(`${U("courier")}/courier/requests`);
     await c.reload();
     check((await c.locator("[data-testid=request]").first().getAttribute("data-status")) === "approved", "courier app: sees the request approved");
     await o.goto(`${U("ops")}/admin/couriers/${courierId}`);

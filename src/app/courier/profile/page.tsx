@@ -17,7 +17,7 @@ const VEHICLE: Record<string, string> = { on_foot: "On foot", bicycle: "Bicycle"
 export default async function CourierProfilePage() {
   await requirePermission("deliveries.own");
   const supabase = await createSupabaseServerClient();
-  const [{ data }, { data: hist }] = await Promise.all([supabase.rpc("courier_me"), supabase.rpc("courier_payouts_history")]);
+  const [{ data }, { data: hist }, { data: unread }] = await Promise.all([supabase.rpc("courier_me"), supabase.rpc("courier_payouts_history"), supabase.rpc("partner_ticket_unread")]);
   const bank = (hist as { bank_on_file?: { bank_name: string; account_holder: string; account_ending: string } | null } | null)?.bank_on_file ?? null;
   const me = (data ?? {}) as Record<string, string | number | null>;
   const env = getServerEnv();
@@ -59,6 +59,7 @@ export default async function CourierProfilePage() {
       </section>
       <Link href="/courier/requests" className="flex items-center gap-2 rounded-xl border bg-card p-4 text-sm hover:bg-muted/40" data-testid="requests-link">
         <MessageSquare className="size-4 text-muted-foreground" aria-hidden /> Help &amp; tickets (questions, bank change)
+        {(unread ?? 0) > 0 && <span className="ml-auto rounded-full bg-destructive px-2 py-0.5 text-xs font-semibold text-white" data-testid="tickets-unread">{unread} new</span>}
       </Link>
       <Link href="/admin/password" className="flex items-center gap-2 rounded-xl border bg-card p-4 text-sm hover:bg-muted/40">
         <KeyRound className="size-4 text-muted-foreground" aria-hidden /> Change password

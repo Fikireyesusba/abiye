@@ -32,7 +32,7 @@ export async function setQueueMember(_prev: ActionResult | null, fd: FormData): 
   return ok(d.member === "true" ? `Added to L${d.level}.` : `Removed from L${d.level}.`);
 }
 
-export type AssignedTicket = { id: string; number: string; subject: string; level: number; at: string } | null;
+export type AssignedTicket = { id: string; number: string; subject: string; level: number; at: string; kind?: "assigned" | "message" } | null;
 
 /** The newest open ticket assigned to me (the admin portal checks it every 15 s to ring). */
 export async function myLatestAssignedTicket(): Promise<AssignedTicket> {

@@ -5,6 +5,7 @@ import { requirePermission } from "@/lib/auth/guards";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { TICKET_STATUSES } from "@/lib/support/topics";
 import { dispatchSoon } from "@/lib/telegram/dispatch";
+import type { ChatSendResult, ChatState } from "@/lib/tickets/chat";
 import { dbError, fail, ok, type ActionResult } from "./result";
 
 /** Staff: change status / assignee and/or write to the customer (or an internal note). */
@@ -61,4 +62,29 @@ export async function clearTickets(_prev: ActionResult | null, fd: FormData): Pr
   revalidatePath("/admin/support");
   revalidatePath("/admin/exports");
   return ok(`Cleared ${data ?? 0} closed ticket(s).`);
+}
+
+/** Ticket chat (staff): messages after `after`, internal notes included. */
+export async function staffChatPoll(ticketId: string, after: number): Promise<ChatState | null> {
+  await requirePermission("support.view", "queue.level_one", "queue.level_two", "queue.level_three");
+  if (!z.guid().safeParse(ticketId).success) return null;
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("admin_ticket_chat", { p_ticket_id: ticketId, p_after: Math.max(0, Math.floor(after || 0)) });
+  if (error || !data) return null;
+  return data as unknown as ChatState;
+}
+
+/** Ticket chat (staff): a message to the courier / shop, or an internal note. */
+export async function staffChatSend(ticketId: string, body: string, internal: boolean): Promise<ChatSendResult> {
+  await requirePermission("support.manage", "queue.level_one", "queue.level_two", "queue.level_three"); // the database checks the ticket's level
+  const v = z.object({ ticketId: z.guid(), body: z.string().trim().min(1, "Write a message.").max(3000, "At most 3000 characters.") }).safeParse({ ticketId, body });
+  if (!v.success) return { ok: false, error: v.error.issues[0]?.message ?? "Write a message." };
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("admin_update_ticket", { p_ticket_id: v.data.ticketId, p_message: v.data.body, p_internal: internal === true });
+  if (error) {
+    const r = dbError(error);
+    return { ok: false, error: r.ok ? "Could not send." : r.error };
+  }
+  dispatchSoon();
+  return { ok: true };
 }

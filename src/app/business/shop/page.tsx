@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "My shop" };
 export default async function BusinessShopPage() {
   await requirePermission("partner.own");
   const supabase = await createSupabaseServerClient();
-  const [{ data }, { data: tg }, bot] = await Promise.all([supabase.rpc("partner_me"), supabase.rpc("merchant_telegram_status"), shopsBotUsername(), ensureShopsWebhook()]);
+  const [{ data }, { data: tg }, bot, , { data: unread }] = await Promise.all([supabase.rpc("partner_me"), supabase.rpc("merchant_telegram_status"), shopsBotUsername(), ensureShopsWebhook(), supabase.rpc("partner_ticket_unread")]);
   const m = (data ?? {}) as Record<string, string | number | null>;
   const rows: [string, React.ReactNode][] = [
     ["Shop", m.shop], ["City", m.city], ["Address", m.address_line], ["Landmark", m.landmark], ["Phone", m.phone],
@@ -54,7 +54,7 @@ export default async function BusinessShopPage() {
       )}
       <Link href="/business/requests" className="flex items-center justify-between rounded-xl border bg-card p-4 text-sm hover:bg-secondary" data-testid="requests-link">
         <span><span className="font-medium">Help &amp; tickets</span><span className="block text-xs text-muted-foreground">Questions{(m.is_owner as unknown as boolean) ? ", bank account change, new agents, product rights" : ""} — and Abiye&apos;s answers.</span></span>
-        <span aria-hidden>›</span>
+        {(unread ?? 0) > 0 ? <span className="rounded-full bg-destructive px-2 py-0.5 text-xs font-semibold text-white" data-testid="tickets-unread">{unread} new</span> : <span aria-hidden>›</span>}
       </Link>
       {(m.sells as unknown as boolean) && m.slug && (
         <p className="rounded-xl border bg-card p-4 text-sm">Your shop page on Abiye: <a href={`${surfaceUrl("customer") ?? ""}/sellers/${m.slug}`} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline" data-testid="shop-page-link">/sellers/{m.slug}</a></p>

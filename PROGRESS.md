@@ -5,6 +5,16 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## One chat per courier / shop ticket (requested 2026-12-15)
+- ⏳ Owner runs `20261229000118_ticket_chat.sql` in the Supabase SQL Editor.
+- Migration `20261229000118_ticket_chat.sql`:
+  - `private.ticket_reads` (last message id read, per ticket + person); `private.ticket_unread`, `ticket_mark_read`.
+  - `ticket_notify` for couriers / shops: ONE courier notification per ticket (`courier_notifications.ticket_id`, updated "n new messages" while unread); shop: ONE email until the chat is read. Customers unchanged (email per answer).
+  - `partner_ticket_chat(id, after)` (new messages + status + handler "Abiye · first name"; marks read), `partner_ticket_unread()`, `partner_tickets()` + `unread`; `partner_ticket_reply` marks read, allows 60/h, and the support Telegram group gets the message only while nobody holds the ticket.
+  - `admin_ticket_chat(id, after)` (with internal notes). `my_ticket_queue().latest` also = newest message from the requester on a ticket I hold (`kind` assigned | message) → the 0117 ringer says "New message on your ticket".
+- UI: `src/components/tickets/ticket-chat.tsx` (bubbles, checks every 5 s, Enter to send, staff internal-note switch) on courier `/courier/requests/[id]`, Business `/business/requests/[id]` and admin ticket page for courier / shop tickets (there the old message box is replaced; panel "Status & assignee" stays). Unread badges on the ticket lists and "Help & tickets" links; courier notification "Open chat".
+- Tests: new `99zzzzl_ticket_chat_test.sql`; e2e `courier.smoke.cjs` chat steps (staff ↔ courier, one notification, internal note hidden, live update).
+
 ## Sound alert when a ticket is assigned (requested 2026-12-15)
 - ✅ Owner ran `20261228000117_ticket_assigned_alert.sql` in production (check true, 2026-12-15).
 - Migration `20261228000117_ticket_assigned_alert.sql`: `support_tickets.assigned_at` + `assigned_by` (trigger `support_tickets_assigned_at`, any assignment: automatic, moved, by a colleague). `my_ticket_queue()` adds `now` and `latest` (newest open ticket assigned to me, not ones I took myself).

@@ -163,14 +163,14 @@ isOneToOne: false
                   ]
                 },"courier_notifications": {
                   Row: {
-                    "body": string | null,"courier_id": string,"created_at": string,"id": number,"kind": string,"order_id": string | null,"read_at": string | null,"title": string
+                    "body": string | null,"courier_id": string,"created_at": string,"id": number,"kind": string,"order_id": string | null,"read_at": string | null,"ticket_id": string | null,"title": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "body"?: string | null,"courier_id": string,"created_at"?: string,"id"?: never,"kind": string,"order_id"?: string | null,"read_at"?: string | null,"title": string
+                    "body"?: string | null,"courier_id": string,"created_at"?: string,"id"?: never,"kind": string,"order_id"?: string | null,"read_at"?: string | null,"ticket_id"?: string | null,"title": string
                   }
                   Update: {
-                    "body"?: string | null,"courier_id"?: string,"created_at"?: string,"id"?: never,"kind"?: string,"order_id"?: string | null,"read_at"?: string | null,"title"?: string
+                    "body"?: string | null,"courier_id"?: string,"created_at"?: string,"id"?: never,"kind"?: string,"order_id"?: string | null,"read_at"?: string | null,"ticket_id"?: string | null,"title"?: string
                   }
                   Relationships: [
                     {
@@ -184,6 +184,12 @@ isOneToOne: false
       columns: ["order_id"]
 isOneToOne: false
       referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "courier_notifications_ticket_id_fkey"
+      columns: ["ticket_id"]
+isOneToOne: false
+      referencedRelation: "support_tickets"
       referencedColumns: ["id"]
     }
                   ]
@@ -1916,6 +1922,9 @@ isOneToOne: false
 "admin_ticket":
 { Args: { "p_ticket_id": string }; Returns: Json
                            },
+"admin_ticket_chat":
+{ Args: { "p_after"?: number,"p_ticket_id": string }; Returns: Json
+                           },
 "admin_ticket_counts":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -2329,11 +2338,17 @@ isOneToOne: false
 "partner_ticket":
 { Args: { "p_ticket_id": string }; Returns: Json
                            },
+"partner_ticket_chat":
+{ Args: { "p_after"?: number,"p_ticket_id": string }; Returns: Json
+                           },
 "partner_ticket_create":
 { Args: { "p_category": string,"p_details": string,"p_request"?: Json,"p_request_kind"?: string,"p_subject": string }; Returns: Json
                            },
 "partner_ticket_reply":
 { Args: { "p_body": string,"p_ticket_id": string }; Returns: undefined
+                           },
+"partner_ticket_unread":
+{ Args: Record<PropertyKey, never>; Returns: number
                            },
 "partner_tickets":
 { Args: Record<PropertyKey, never>; Returns: Json

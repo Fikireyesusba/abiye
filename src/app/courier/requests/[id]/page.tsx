@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PartnerTicketView, type PartnerTicket } from "@/components/requests/partner-requests";
+import type { ChatState } from "@/lib/tickets/chat";
 import { requirePermission } from "@/lib/auth/guards";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -12,12 +13,15 @@ export default async function CourierTicketPage({ params }: PageProps<"/courier/
   await requirePermission("deliveries.own");
   const { id } = await params;
   if (!GUID.test(id)) notFound();
-  const { data, error } = await (await createSupabaseServerClient()).rpc("partner_ticket", { p_ticket_id: id });
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("partner_ticket", { p_ticket_id: id });
   if (error || !data) notFound();
+  // Opening the chat marks it read (and the courier's ticket notification).
+  const { data: chat } = await supabase.rpc("partner_ticket_chat", { p_ticket_id: id, p_after: 0 });
   return (
     <div className="space-y-5">
       <Link href="/courier/requests" className="text-sm text-primary">← Help & tickets</Link>
-      <PartnerTicketView t={data as unknown as PartnerTicket} />
+      <PartnerTicketView t={data as unknown as PartnerTicket} chat={(chat ?? { status: "open", messages: [] }) as unknown as ChatState} />
     </div>
   );
 }

@@ -7,7 +7,9 @@ import { PageHeader, Panel, fieldClass } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/badge";
 import { UserIdLink } from "@/components/admin/user-id";
 import { decideTicketRequest } from "@/lib/admin/request-actions";
-import { moveTicket, updateTicket } from "@/lib/admin/support-actions";
+import { moveTicket, staffChatPoll, staffChatSend, updateTicket } from "@/lib/admin/support-actions";
+import { TicketChat } from "@/components/tickets/ticket-chat";
+import type { ChatState } from "@/lib/tickets/chat";
 import { TICKET_LABEL, TICKET_TOPIC, TICKET_VARIANT } from "@/lib/admin/support";
 import { requirePermission } from "@/lib/auth/guards";
 import { formatDateTime } from "@/lib/datetime";
@@ -42,9 +44,13 @@ export default async function SupportTicketAdminPage({ params }: PageProps<"/adm
   await requirePermission("support.view", "queue.level_one", "queue.level_two", "queue.level_three");
   const { id } = await params;
   if (!GUID.test(id)) notFound();
-  const { data, error } = await (await createSupabaseServerClient()).rpc("admin_ticket", { p_ticket_id: id });
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("admin_ticket", { p_ticket_id: id });
   if (error || !data) notFound();
   const { ticket: k, requester: who, shop, request: rq, messages, can_write: canWrite, staff } = data as unknown as AdminTicket;
+  // Courier / shop tickets are one live chat with the requester.
+  const isChat = k.source !== "customer";
+  const chat = isChat ? ((await supabase.rpc("admin_ticket_chat", { p_ticket_id: id, p_after: 0 })).data as unknown as ChatState | null) : null;
   const d = rq?.details ?? {};
   const rs = rq ? REQUEST_STATUS[rq.status] : null;
   return (
@@ -99,6 +105,11 @@ export default async function SupportTicketAdminPage({ params }: PageProps<"/adm
               </div>
             </Panel>
           )}
+          {isChat && chat ? (
+            <TicketChat ticketId={k.id} initial={chat} side="staff" poll={staffChatPoll} send={staffChatSend}
+              placeholder={`Write to the ${SOURCE[k.source].toLowerCase()}… (they see it in their app within seconds)`}
+              opening={{ body: k.details, at: k.created_at, author: `${who.name ?? SOURCE[k.source]}${shop ? ` (${shop.name})` : ""}` }} />
+          ) : (
           <Panel title="Conversation">
             <ol className="space-y-3" data-testid="ticket-messages">
               {messages.length === 0 && <li className="text-sm text-muted-foreground">No messages yet.</li>}
@@ -113,14 +124,17 @@ export default async function SupportTicketAdminPage({ params }: PageProps<"/adm
               ))}
             </ol>
           </Panel>
+          )}
           {canWrite ? (
             <>
-              <Panel title="Answer or update">
+              <Panel title={isChat ? "Status & assignee" : "Answer or update"}>
                 <ActionForm action={updateTicket} hidden={{ ticketId: k.id }} submitLabel="Save" locked={false} resetOnSuccess className="space-y-3">
+                  {!isChat && <>
                   <label className="block text-sm">Message
                     <textarea name="message" rows={4} maxLength={3000} placeholder={`Write to the ${SOURCE[k.source].toLowerCase()} (they are told by ${k.source === "courier" ? "a notification in the courier app" : "email"})…`} className={`${fieldClass} mt-1 h-auto py-2`} />
                   </label>
                   <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="internal" className="size-4 accent-[var(--primary)]" /> Internal note (only staff see it)</label>
+                  </>}
                   <div className="flex flex-wrap gap-3">
                     <label className="text-sm">Status
                       <select name="status" defaultValue="" className={`${fieldClass} mt-1 block w-auto`}>

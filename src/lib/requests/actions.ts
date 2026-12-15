@@ -6,6 +6,7 @@ import { dbError, fail, formObject, ok, type ActionResult } from "@/lib/admin/re
 import { rateLimitAll } from "@/lib/security/rate-limit";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { normalizeEthiopianPhone } from "@/lib/validation/phone";
+import type { ChatSendResult, ChatState } from "@/lib/tickets/chat";
 import { COURIER_TOPICS, SHOP_TOPICS } from "./topics";
 
 /**
@@ -122,4 +123,27 @@ export async function removeProductAccess(_prev: ActionResult | null, fd: FormDa
   if (error) return MESSAGES[error.message] ? fail(MESSAGES[error.message]) : dbError(error);
   revalidatePath("/business", "layout");
   return ok("Product rights removed — they can no longer add or edit products.");
+}
+
+/** Chat: messages after `after` (marks the chat read). */
+export async function partnerChatPoll(ticketId: string, after: number): Promise<ChatState | null> {
+  await requirePermission("deliveries.own", "partner.own");
+  if (!z.guid().safeParse(ticketId).success) return null;
+  const { data, error } = await (await createSupabaseServerClient()).rpc("partner_ticket_chat", { p_ticket_id: ticketId, p_after: Math.max(0, Math.floor(after || 0)) });
+  if (error || !data) return null;
+  return data as unknown as ChatState;
+}
+
+/** Chat: write to Abiye. */
+export async function partnerChatSend(ticketId: string, body: string): Promise<ChatSendResult> {
+  const ctx = await requirePermission("deliveries.own", "partner.own");
+  const v = z.object({ ticketId: z.guid(), body: z.string().trim().min(1, "Write a message.").max(3000, "At most 3000 characters.") }).safeParse({ ticketId, body });
+  if (!v.success) return { ok: false, error: v.error.issues[0]?.message ?? "Write a message." };
+  if (!(await rateLimitAll([[`partner-ticket-reply:${ctx.userId}`, 60, 3600]]))) return { ok: false, error: "Too many messages. Please wait a while." };
+  const { error } = await (await createSupabaseServerClient()).rpc("partner_ticket_reply", { p_ticket_id: v.data.ticketId, p_body: v.data.body });
+  if (error) {
+    const r = ticketError(error);
+    return { ok: false, error: r.ok ? "Could not send." : r.error };
+  }
+  return { ok: true };
 }

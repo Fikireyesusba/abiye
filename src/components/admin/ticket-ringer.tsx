@@ -29,7 +29,8 @@ function chime(ctx: AudioContext) {
 }
 
 /**
- * Rings and shows a banner when a ticket is assigned to me (automatically or by a colleague). Checks every 15 s,
+ * Rings and shows a banner when a ticket is assigned to me (automatically or by a colleague), or when the person
+ * who opened a ticket I hold writes in its chat. Checks every 15 s,
  * also while the tab is in the background (the tab title blinks). Stops when the ticket is opened or the banner closed.
  */
 export function TicketRinger({ userId, initial, serverNow }: { userId: string; initial: AssignedTicket; /** Server clock when the page was made. */ serverNow: number }) {
@@ -81,7 +82,7 @@ export function TicketRinger({ userId, initial, serverNow }: { userId: string; i
     ring();
     const started = Date.now();
     const bell = window.setInterval(() => { if (Date.now() - started < RING_FOR_MS) ring(); }, RING_MS);
-    const blink = window.setInterval(() => { on = !on; document.title = on ? `🔔 New ticket ${ticket.number}` : title; }, 1000);
+    const blink = window.setInterval(() => { on = !on; document.title = on ? `🔔 ${ticket.kind === "message" ? "New message" : "New ticket"} ${ticket.number}` : title; }, 1000);
     return () => { window.clearInterval(bell); window.clearInterval(blink); document.title = title; };
   }, [ticket]);
 
@@ -92,7 +93,7 @@ export function TicketRinger({ userId, initial, serverNow }: { userId: string; i
       className="fixed top-20 right-4 z-50 flex w-[min(24rem,calc(100vw-2rem))] items-start gap-3 rounded-xl border border-info/40 bg-card p-4 shadow-xl">
       <BellRing className="mt-0.5 size-6 shrink-0 animate-pulse text-info" aria-hidden />
       <button type="button" className="min-w-0 flex-1 text-left" onClick={() => { seen(); router.push(`/admin/support/${ticket.id}`); }}>
-        <span className="block font-semibold">New ticket assigned to you</span>
+        <span className="block font-semibold">{ticket.kind === "message" ? "New message on your ticket" : "New ticket assigned to you"}</span>
         <span className="block truncate text-sm">{ticket.number} · L{ticket.level} · {ticket.subject}</span>
         <span className="block text-xs text-muted-foreground">Click to open it.</span>
       </button>

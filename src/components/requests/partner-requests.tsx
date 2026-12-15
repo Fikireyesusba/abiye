@@ -3,13 +3,14 @@ import { ActionForm } from "@/components/admin/action-form";
 import { Field, fieldClass } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/badge";
 import { formatDateTime } from "@/lib/datetime";
-import { createPartnerTicket, replyPartnerTicket, requestBankChange } from "@/lib/requests/actions";
+import { TicketChat } from "@/components/tickets/ticket-chat";
+import { createPartnerTicket, partnerChatPoll, partnerChatSend, requestBankChange } from "@/lib/requests/actions";
+import type { ChatState } from "@/lib/tickets/chat";
 import { REQUEST_LABEL, REQUEST_STATUS, TICKET_STATUS, TOPIC_LABEL } from "@/lib/requests/topics";
-import { cn } from "@/lib/utils";
 
 export type PartnerTicketRow = {
   id: string; number: string; category: string; subject: string; status: string; request_kind: string | null; request_status: string | null;
-  created_at: string; last_message_at: string; by: string | null; mine: boolean; answered: boolean;
+  created_at: string; last_message_at: string; by: string | null; mine: boolean; answered: boolean; unread?: number;
 };
 
 export type PartnerTicket = {
@@ -32,6 +33,7 @@ export function PartnerTicketList({ tickets, base, showBy }: { tickets: PartnerT
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-xs">{t.number}</span>
                 <span className="font-medium">{t.subject}</span>
+                {(t.unread ?? 0) > 0 && <span className="rounded-full bg-destructive px-2 py-0.5 text-[11px] font-semibold text-white" data-testid="ticket-unread">{t.unread} new</span>}
                 <Badge variant={s.variant} className="ml-auto">{s.label}</Badge>
               </div>
               <p className="text-xs text-muted-foreground">
@@ -63,8 +65,8 @@ export function NewTicketForm({ topics }: { topics: readonly string[] }) {
   );
 }
 
-/** One ticket: what was asked, the request's state and the conversation, plus a reply box. */
-export function PartnerTicketView({ t }: { t: PartnerTicket }) {
+/** One ticket: what was asked, the request's state, and ONE chat with the staff member handling it. */
+export function PartnerTicketView({ t, chat }: { t: PartnerTicket; chat: ChatState }) {
   const s = TICKET_STATUS[t.status] ?? TICKET_STATUS.open;
   const r = t.request ? REQUEST_STATUS[t.request.status] : null;
   const d = t.request?.details ?? {};
@@ -86,20 +88,8 @@ export function PartnerTicketView({ t }: { t: PartnerTicket }) {
           {t.request.kind === "product_access" && <p>{String(d.name ?? "Agent")} may add and edit products</p>}
         </section>
       )}
-      <ol className="space-y-3" data-testid="ticket-messages">
-        <li className="rounded-lg border bg-card p-3 text-sm"><p className="whitespace-pre-wrap">{t.details}</p></li>
-        {t.messages.map((m) => (
-          <li key={m.id} className={cn("rounded-lg border p-3 text-sm", m.from_staff ? "bg-primary/5" : "bg-card")} data-testid={m.from_staff ? "staff-message" : "my-message"}>
-            <p className="mb-1 text-xs text-muted-foreground">{m.from_staff ? "Abiye" : m.author ?? "You"} · {formatDateTime(m.created_at, "en")}</p>
-            <p className="whitespace-pre-wrap">{m.body}</p>
-          </li>
-        ))}
-      </ol>
-      {t.status !== "closed" ? (
-        <ActionForm action={replyPartnerTicket} hidden={{ ticketId: t.id }} submitLabel="Send message" locked={false} resetOnSuccess className="space-y-2">
-          <textarea name="body" required maxLength={3000} rows={3} placeholder="Write to Abiye…" className={fieldClass} aria-label="Message" data-testid="ticket-reply" />
-        </ActionForm>
-      ) : <p className="text-sm text-muted-foreground">This ticket is closed. Open a new one if you still need help.</p>}
+      <TicketChat ticketId={t.id} initial={chat} side="partner" poll={partnerChatPoll} send={partnerChatSend} placeholder="Write to Abiye…"
+        opening={{ body: t.details, at: t.created_at, author: t.mine ? "You" : t.by }} />
     </div>
   );
 }
