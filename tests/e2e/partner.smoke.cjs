@@ -234,7 +234,6 @@ const ZONE = "40000000-0000-0000-0000-000000000001";
     await biz.click("[data-testid=payment-history] summary");
     check((await biz.locator("[data-testid=payment-history]").innerText()).includes(orderNo), "Business app: owner sees which orders the payment covered");
     // the owner changes the shop's bank account; owners are emailed; Finance flags it until checked
-    await biz.locator("[data-testid=shop-bank] summary").click();
     await biz.fill("[data-testid=shop-bank] input[name=bank_name]", "Bank of Abyssinia");
     await biz.fill("[data-testid=shop-bank] input[name=account_holder]", `${shopName} PLC`);
     await biz.fill("[data-testid=shop-bank] input[name=account_number]", "7000 1111 3333");

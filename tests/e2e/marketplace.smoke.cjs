@@ -29,7 +29,7 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   const clerkEmail = `seller-${RUN}@example.com`;
   const clerk = await ensureCustomer(clerkEmail, "SellerE2E2026x");
   sql(`insert into profiles (id, full_name, role_id) select '${clerk}', 'Seller ${RUN}', id from admin_roles where key = 'partner'`);
-  sql(`insert into partner_staff (profile_id, shop_id) values ('${clerk}', '${shop}')`);
+  sql(`insert into partner_staff (profile_id, shop_id, can_manage_products) values ('${clerk}', '${shop}', true)`);
   const img = path.join(os.tmpdir(), `mk-${RUN}.png`);
   fs.writeFileSync(img, PNG);
   const b = await chromium.launch();
