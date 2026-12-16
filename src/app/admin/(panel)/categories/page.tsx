@@ -5,7 +5,7 @@ import { Field, PageHeader, Panel, SubTabs, fieldClass, pickTab } from "@/compon
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { deleteCategory, deleteDepartment, saveCategory, saveDepartment } from "@/lib/admin/catalog-actions";
-import { amOnly } from "@/lib/admin/result";
+import { amOnly } from "@/lib/admin/am-only";
 import { requirePermission } from "@/lib/auth/guards";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 

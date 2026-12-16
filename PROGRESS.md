@@ -9,8 +9,8 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - No SQL needed (the `*_am` columns were kept). Optional **Name (Amharic)** / **Description (Amharic)** boxes next to the English ones: products (Admin → Products → edit / new), categories, departments (Amharic name now optional too) and delivery cities (Couriers & delivery → cities). The category and department lists show the Amharic name under the English one.
 - Empty box → the English text is saved there and shown in Amharic mode (`formObject`); the form shows the box empty again when it only holds that English copy (`amOnly()` in `src/lib/admin/result.ts`), so a later English rename is picked up.
 - The customer website already shows these names in Amharic mode (`localized()`); Business app shops already had Amharic product name / description.
-- Still English only in the admin: promotions, banners, bank instructions, site texts.
-- Tests: languages e2e 17/17 (staff Amharic product name shows for an Amharic customer; empty box → English), admin 63/63, marketplace 53/53, storefront 56/56; check (218 unit) and test:db pass.
+- Same day, also added: promotions (Title / Description (Amharic)), banners (Title / Subtitle (Amharic)) and bank account payment instructions (Instructions (Amharic)). Still English only in the admin: the website texts under Settings. `amOnly()` now lives in `src/lib/admin/am-only.ts` (usable in client forms).
+- Tests: languages e2e 17/17 (staff Amharic product name shows for an Amharic customer; empty box → English), phase7 24/24 (promotion + banner Amharic title saved; empty box = English), personal-promo 24/24, admin 63/63, marketplace 53/53, storefront 56/56; check (218 unit) and test:db pass.
 
 ## Amharic switched on by the admin: customer website, courier app, Business app (requested 2026-12-16)
 - No SQL needed. Admin → Manage services → **Amharic version**: one switch each for the customer website & app, the courier app and the Business app (setting `languages` in `website_settings`, created on the first save; all off by default). Needs settings.manage.

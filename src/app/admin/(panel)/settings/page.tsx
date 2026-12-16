@@ -7,6 +7,7 @@ import { Field, PageHeader, Panel, SubTabs } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { amOnly } from "@/lib/admin/am-only";
 import { saveBankAccount, saveSettings } from "@/lib/admin/settings-actions";
 import { requirePermission } from "@/lib/auth/guards";
 import { getSiteSettings } from "@/lib/catalog/settings";
@@ -186,7 +187,8 @@ function BankFields({ b }: { b?: Bank }) {
         <Field label="Branch (optional)"><Input name="branch" defaultValue={b?.branch ?? ""} maxLength={80} /></Field>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Instructions"><Textarea name="instructions_en" rows={2} defaultValue={b?.instructions_en} maxLength={1000} /></Field>
+        <Field label="Instructions (English)"><Textarea name="instructions_en" rows={2} defaultValue={b?.instructions_en} maxLength={1000} /></Field>
+        <Field label="Instructions (Amharic)" hint="Optional. Empty = the English text is shown in Amharic mode."><Textarea name="instructions_am" rows={2} defaultValue={amOnly(b?.instructions_en, b?.instructions_am)} maxLength={1000} lang="am" /></Field>
       </div>
       <div className="flex flex-wrap items-end gap-4">
         <Field label="Order shown"><Input name="sort_order" type="number" min={0} max={100} defaultValue={b?.sort_order ?? 0} className="w-24" /></Field>

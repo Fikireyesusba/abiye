@@ -67,20 +67,24 @@ async function watchCsp(context) {
     await op.goto(`${B}/admin/promotions?tab=new`);
     await op.fill("#pt-en-new", `Phase seven ${RUN}`);
     await op.fill("#pc-new", CODE.toLowerCase());
+    await op.fill("#pt-am-new", `ሰባተኛ ${RUN}`);
     await op.fill("#pd-en-new", "Ten percent off everything");
     await op.fill("#pdv-new", "10");
     await op.check("main form input[name=show_on_homepage]");
     await op.click("button:has-text('Create promotion')");
     await toast(op, "Promotion created");
     check(sql(`select code || ':' || discount_value || ':' || show_on_homepage from promotions where code = '${CODE}'`) === `${CODE}:10.00:true`, "promotion saved with upper-case code");
+    check(sql(`select title_am || '|' || description_am from promotions where code = '${CODE}'`) === `ሰባተኛ ${RUN}|Ten percent off everything`, "promotion: Amharic title saved; empty Amharic description = English text");
 
     await op.goto(`${B}/admin/promotions?tab=new-banner`);
     await op.fill("#bt-en-new", `Banner ${RUN}`);
+    await op.fill("#bt-am-new", `ባነር ${RUN}`);
     await op.fill("#bl-new", "/electronics");
     await op.setInputFiles("#bi-new", bannerFile);
     await op.click("button:has-text('Create banner')");
     await toast(op, "Banner created");
     const bannerPath = sql(`select image_path from homepage_banners where title_en = 'Banner ${RUN}'`);
+    check(sql(`select title_am from homepage_banners where title_en = 'Banner ${RUN}'`) === `ባነር ${RUN}`, "banner: Amharic title saved");
     check(/^banners\/[0-9a-f-]{36}\.png$/.test(bannerPath), "banner image uploaded to storage");
     await op.setInputFiles("#bi-new", { name: "fake.png", mimeType: "image/png", buffer: Buffer.from("not really a png at all, just text") });
     await op.fill("#bt-en-new", "Fake");

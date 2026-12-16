@@ -2,7 +2,7 @@ import { ActionForm } from "@/components/admin/action-form";
 import { Field, Panel } from "@/components/admin/ui";
 import { Input } from "@/components/ui/input";
 import { saveDeliveryDiscounts, saveDeliveryZone, saveSettings } from "@/lib/admin/settings-actions";
-import { amOnly } from "@/lib/admin/result";
+import { amOnly } from "@/lib/admin/am-only";
 import { getSiteSettings } from "@/lib/catalog/settings";
 import type { Database } from "@/lib/supabase/database.types";
 import { createSupabaseServerClient } from "@/lib/supabase/server";

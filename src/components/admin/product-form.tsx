@@ -3,7 +3,7 @@ import { Field, fieldClass } from "@/components/admin/ui";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { saveProduct } from "@/lib/admin/catalog-actions";
-import { amOnly } from "@/lib/admin/result";
+import { amOnly } from "@/lib/admin/am-only";
 
 export interface ProductFormValues {
   id?: string;

@@ -60,10 +60,6 @@ const ADMIN_MESSAGES: Record<string, string> = {
 };
 
 /** FormData → plain object of strings (files excluded). */
-/** Amharic box default: empty when it only holds the English copy (saved when the box was left empty). */
-export function amOnly(en?: string | null, am?: string | null): string {
-  return am && am !== en ? am : "";
-}
 
 export function formObject(fd: FormData): Record<string, string> {
   const out: Record<string, string> = {};
