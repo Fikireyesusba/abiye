@@ -291,6 +291,19 @@ const ZONE = "40000000-0000-0000-0000-000000000001";
     await biz.goto(`${U("business")}/business`);
     check((await biz.locator("[data-testid=cancelled-order]", { hasText: o2.order_number }).innerText()).includes("Customer asked to cancel"),
       "Business app: the order shows as cancelled — do not hand over");
+
+    // ---- English / Amharic switch (Business app), remembered on the phone
+    await biz.click("[data-testid=app-lang-am]");
+    await biz.waitForSelector("[data-testid=app-lang][data-lang=am]");
+    const amNav = await biz.locator("nav[aria-label=Business]").innerText();
+    check(amNav.includes("ትዕዛዞች") && amNav.includes("የሱቅ ቅንብሮች"), "Business app in Amharic: the tabs are in Amharic");
+    check((await biz.locator("h1").first().innerText()).startsWith("ትዕዛዞች") && (await biz.locator("[data-testid=cancelled-order]").first().innerText()).includes("በአቢዬ ተሰርዟል"),
+      "Business app in Amharic: the orders page is in Amharic");
+    await biz.goto(`${U("business")}/business/shop`);
+    check((await biz.locator("h1").innerText()) === "የሱቅ ቅንብሮች", "Business app: Amharic stays on after opening another page");
+    await biz.click("[data-testid=app-lang-en]");
+    await biz.waitForSelector("[data-testid=app-lang][data-lang=en]");
+    check((await biz.locator("h1").innerText()) === "Shop settings", "Business app: back to English");
   } catch (e) {
     check(false, `crashed: ${e.message.split("\n").slice(0, 6).join(" / ")}`);
   } finally {

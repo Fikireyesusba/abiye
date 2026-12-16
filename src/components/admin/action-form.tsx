@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import type { ActionResult } from "@/lib/admin/result";
 import { cn } from "@/lib/utils";
+import { useT } from "@/components/app-lang/app-lang";
 
 type Action = (prev: ActionResult | null, fd: FormData) => Promise<ActionResult>;
 
@@ -44,6 +45,9 @@ export function ActionForm({
   locked?: boolean;
 }) {
   const lockable = locked ?? (typeof submitLabel === "string" && /^Save\b/.test(submitLabel));
+  // Courier / Business app in Amharic: English labels and messages are translated here (English elsewhere).
+  const t = useT();
+  const label = typeof submitLabel === "string" ? t(submitLabel) : submitLabel;
   const [editing, setEditing] = useState(false);
   const isLocked = lockable && !editing;
   const [state, setState] = useState<ActionResult | null>(null);
@@ -58,10 +62,10 @@ export function ActionForm({
       const res = await action(state, fd);
       if (!res) return; // the action redirected
       if (res.ok) {
-        toast.success(res.message ?? "Saved");
+        toast.success(t(res.message ?? "Saved"));
         if (resetOnSuccess) ref.current?.reset();
         setEditing(false);
-      } else toast.error(res.error);
+      } else toast.error(t(res.error));
       setState(res);
     });
 
@@ -74,7 +78,7 @@ export function ActionForm({
       onSubmit={(e) => {
         e.preventDefault();
         if (isLocked) return;
-        if (confirm && !window.confirm(confirm)) return;
+        if (confirm && !window.confirm(t(confirm))) return;
         run(new FormData(e.currentTarget));
       }}
     >
@@ -85,22 +89,22 @@ export function ActionForm({
           {children}
         </fieldset>
       ) : children}
-      {state && !state.ok && <p role="alert" className="text-sm text-destructive">{state.error}</p>}
+      {state && !state.ok && <p role="alert" className="text-sm text-destructive">{t(state.error)}</p>}
       {keepSuccess && state?.ok && state.message && (
-        <p role="status" className="rounded-md bg-success/10 p-3 text-sm break-words whitespace-pre-line text-foreground">{state.message}</p>
+        <p role="status" className="rounded-md bg-success/10 p-3 text-sm break-words whitespace-pre-line text-foreground">{t(state.message)}</p>
       )}
       {isLocked ? (
         <Button type="button" variant="outline" size={size} onClick={() => setEditing(true)} data-testid="edit-unlock">
-          <Pencil /> Edit
+          <Pencil /> {t("Edit")}
         </Button>
       ) : (
         <div className="flex flex-wrap gap-2">
           <Button type="submit" variant={variant} size={size} disabled={pending}>
-            {pending && <Loader2 className="animate-spin" />} {submitLabel}
+            {pending && <Loader2 className="animate-spin" />} {label}
           </Button>
           {lockable && (
             <Button type="button" variant="ghost" size={size} disabled={pending} onClick={() => { ref.current?.reset(); setState(null); setEditing(false); }}>
-              Cancel
+              {t("Cancel")}
             </Button>
           )}
         </div>

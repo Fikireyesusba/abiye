@@ -1,4 +1,5 @@
 "use server";
+import { getAppT } from "@/lib/i18n/app-lang";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { removeChatImage, signChatImages, uploadChatImage } from "@/lib/tickets/images";
@@ -53,7 +54,7 @@ async function send(category: string, subject: string, details: string, kind: st
   if (impact && impact !== "other") await supabase.rpc("ticket_set_impact", { p_ticket_id: (data as unknown as { ticket_id: string }).ticket_id, p_impact: impact });
   revalidatePath("/courier", "layout");
   revalidatePath("/business", "layout");
-  return ok(`Ticket ${(data as unknown as { ticket_number: string }).ticket_number} sent to Abiye. You see the answers under Help & requests.`);
+  return ok((await getAppT())("Ticket {number} sent to Abiye. You see the answers under Help & requests.", { number: (data as unknown as { ticket_number: string }).ticket_number }));
 }
 
 /** A ticket on any topic: title + details. */

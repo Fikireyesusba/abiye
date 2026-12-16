@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { useT } from "@/components/app-lang/app-lang";
 import { useRouter } from "next/navigation";
 import { BellRing } from "lucide-react";
 
@@ -13,6 +14,7 @@ const writeAck = (id: number) => { try { localStorage.setItem(ACK, String(id)); 
  */
 export function CourierRinger({ latestAssigned, ringtoneUrl }: { latestAssigned: number | null; ringtoneUrl: string | null }) {
   const router = useRouter();
+  const tr = useT();
   const [ringing, setRinging] = useState(false);
   const audio = useRef<HTMLAudioElement | null>(null);
   const beep = useRef<number | null>(null);
@@ -69,7 +71,7 @@ export function CourierRinger({ latestAssigned, ringtoneUrl }: { latestAssigned:
       onClick={() => { if (latestAssigned) writeAck(latestAssigned); setRinging(false); router.push("/courier"); }}
       className="fixed inset-x-4 top-16 z-50 flex animate-pulse items-center gap-3 rounded-2xl bg-primary p-4 text-left text-primary-foreground shadow-xl">
       <BellRing className="size-8 shrink-0" aria-hidden />
-      <span><span className="block text-lg font-semibold">New delivery!</span><span className="block text-sm opacity-90">Tap to open it.</span></span>
+      <span><span className="block text-lg font-semibold">{tr("New delivery!")}</span><span className="block text-sm opacity-90">{tr("Tap to open it.")}</span></span>
     </button>
   );
 }

@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { getAppLang } from "@/lib/i18n/app-lang";
+import { makeT } from "@/lib/i18n/app-text";
 import { MapPin, Phone, RefreshCw } from "lucide-react";
 import { ActionForm } from "@/components/admin/action-form";
 import { fieldClass } from "@/components/admin/ui";
@@ -16,6 +18,8 @@ export const metadata: Metadata = { title: "Jobs" };
 /** The courier's deliveries: only those assigned to them (customer details only while the delivery is open). */
 export default async function CourierPage({ searchParams }: PageProps<"/courier">) {
   await requirePermission("deliveries.own");
+  const lang = await getAppLang();
+  const t = makeT(lang);
   const supabase = await createSupabaseServerClient();
   const [{ data }, { data: avail }, { data: stopsData }] = await Promise.all([
     supabase.rpc("courier_deliveries"), supabase.rpc("courier_available"), supabase.rpc("courier_shop_stops"),
@@ -29,37 +33,37 @@ export default async function CourierPage({ searchParams }: PageProps<"/courier"
   const justOnDuty = (await searchParams).duty === "on";
   return (
     <div className="space-y-4">
-      {justOnDuty && <p role="status" className="rounded-xl bg-success/10 p-3 text-sm text-success" data-testid="on-duty-done">✓ You are on duty — the office can give you deliveries for your cities.</p>}
+      {justOnDuty && <p role="status" className="rounded-xl bg-success/10 p-3 text-sm text-success" data-testid="on-duty-done">✓ {t("You are on duty — the office can give you deliveries for your cities.")}</p>}
       <CourierInstallCard />
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Jobs <span className="text-muted-foreground">({open.length})</span></h1>
+        <h1 className="text-xl font-semibold">{t("Jobs")} <span className="text-muted-foreground">({open.length})</span></h1>
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- full page load on purpose */}
-        <a href="/courier" className="inline-flex items-center gap-1 rounded-md border px-3 py-1.5 text-sm hover:bg-secondary"><RefreshCw className="size-4" aria-hidden /> Refresh</a>
+        <a href="/courier" className="inline-flex items-center gap-1 rounded-md border px-3 py-1.5 text-sm hover:bg-secondary"><RefreshCw className="size-4" aria-hidden /> {t("Refresh")}</a>
       </div>
       {cancelled.map((d) => (
         <div key={d.order_id} className="rounded-xl border-2 border-destructive/40 bg-destructive/5 p-4 text-sm" data-testid="cancelled-delivery">
-          <p className="font-semibold text-destructive">Cancelled by the office: <span className="font-mono">{d.order_number}</span></p>
-          {d.customer_name && <p>Customer: {d.customer_name}</p>}
-          {d.cancel_note && <p>Reason: {d.cancel_note}</p>}
-          {d.picked_up_at && <p className="font-medium">Do not deliver — bring the parcel back to the office.</p>}
+          <p className="font-semibold text-destructive">{t("Cancelled by the office:")} <span className="font-mono">{d.order_number}</span></p>
+          {d.customer_name && <p>{t("Customer:")} {d.customer_name}</p>}
+          {d.cancel_note && <p>{t("Reason:")} {d.cancel_note}</p>}
+          {d.picked_up_at && <p className="font-medium">{t("Do not deliver — bring the parcel back to the office.")}</p>}
         </div>
       ))}
       {available.length > 0 && (
         <section className="space-y-2" data-testid="open-deliveries">
-          <h2 className="text-sm font-medium">Available jobs ({available.length})</h2>
+          <h2 className="text-sm font-medium">{t("Available jobs")} ({available.length})</h2>
           <ul className="divide-y rounded-xl border bg-card text-sm">
             {available.map((a) => (
               <li key={a.order_id} className="flex flex-wrap items-center gap-2 px-4 py-2">
                 <span className="font-mono font-semibold">{a.order_number}</span>
-                <span className="text-muted-foreground">{a.partner_shop ? `to partner shop ${a.partner_shop} · ` : ""}{a.city}</span>
-                <span className="text-xs text-muted-foreground">you earn {formatETB(toSantim(Number(a.pay_etb)))}</span>
+                <span className="text-muted-foreground">{a.partner_shop ? `${t("to partner shop {shop}", { shop: a.partner_shop })} · ` : ""}{a.city}</span>
+                <span className="text-xs text-muted-foreground">{t("you earn {amount}", { amount: formatETB(toSantim(Number(a.pay_etb)), lang) })}</span>
                 <ActionForm action={takeDelivery} hidden={{ orderId: a.order_id }} submitLabel="Take it" size="sm" className="ml-auto space-y-0" />
               </li>
             ))}
           </ul>
         </section>
       )}
-      {open.length === 0 && <p className="rounded-xl border bg-card p-6 text-center text-muted-foreground">No deliveries assigned to you right now.</p>}
+      {open.length === 0 && <p className="rounded-xl border bg-card p-6 text-center text-muted-foreground">{t("No deliveries assigned to you right now.")}</p>}
       <ul className="space-y-4">
         {open.map((d) => {
           const onTheWay = d.status === "out_for_delivery";
@@ -69,13 +73,13 @@ export default async function CourierPage({ searchParams }: PageProps<"/courier"
             <li key={d.order_id} className="space-y-3 rounded-xl border bg-card p-4" data-testid="delivery">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-lg font-semibold">{d.order_number}</span>
-                <Badge variant={onTheWay ? "info" : d.ready ? "warning" : "secondary"}>{onTheWay ? "On the way" : d.ready ? "Ready — pick up" : "Being prepared"}</Badge>
-                {shop && <Badge variant="outline">Partner shop</Badge>}
+                <Badge variant={onTheWay ? "info" : d.ready ? "warning" : "secondary"}>{t(onTheWay ? "On the way" : d.ready ? "Ready — pick up" : "Being prepared")}</Badge>
+                {shop && <Badge variant="outline">{t("Partner shop")}</Badge>}
               </div>
-              {d.fail_reason && !onTheWay && <p className="rounded-md bg-warning/10 p-2 text-sm">Last try failed: {d.fail_reason}</p>}
+              {d.fail_reason && !onTheWay && <p className="rounded-md bg-warning/10 p-2 text-sm">{t("Last try failed:")} {d.fail_reason}</p>}
               <div className="space-y-1 text-sm">
-                <p className="font-medium" data-testid="delivery-customer">Customer: {d.customer_name}</p>
-                {shop && <p className="font-medium">Take it to: {shop}</p>}
+                <p className="font-medium" data-testid="delivery-customer">{t("Customer:")} {d.customer_name}</p>
+                {shop && <p className="font-medium">{t("Take it to:")} {shop}</p>}
                 {shop && d.partner_phone && (
                   <a href={`tel:${d.partner_phone}`} className="inline-flex items-center gap-1 text-primary"><Phone className="size-4" aria-hidden /> {d.partner_phone}</a>
                 )}
@@ -85,32 +89,32 @@ export default async function CourierPage({ searchParams }: PageProps<"/courier"
                 <a href={map} target="_blank" rel="noopener noreferrer" className="flex items-start gap-1 text-primary">
                   <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden /> <span>{[d.city, d.address_line].filter(Boolean).join(" — ")}</span>
                 </a>
-                {d.partner_landmark && <p className="text-muted-foreground">Landmark: {d.partner_landmark}</p>}
-                {d.partner_hours && <p className="text-muted-foreground">Open: {d.partner_hours}</p>}
-                {d.delivery_instructions && <p className="text-muted-foreground">Note: {d.delivery_instructions}</p>}
+                {d.partner_landmark && <p className="text-muted-foreground">{t("Landmark:")} {d.partner_landmark}</p>}
+                {d.partner_hours && <p className="text-muted-foreground">{t("Open:")} {d.partner_hours}</p>}
+                {d.delivery_instructions && <p className="text-muted-foreground">{t("Note:")} {d.delivery_instructions}</p>}
               </div>
               {!onTheWay && stops.some((s) => s.order_id === d.order_id) && (
                 <div className="space-y-2" data-testid="shop-stops">
-                  <p className="text-sm font-medium">Collect first from these shops (then deliver everything together):</p>
+                  <p className="text-sm font-medium">{t("Collect first from these shops (then deliver everything together):")}</p>
                   {stops.filter((s) => s.order_id === d.order_id).map((s) => (
                     <div key={s.part_id} className="space-y-1 rounded-lg border p-3 text-sm" data-testid="shop-stop">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-medium">{s.shop}</span>
-                        <span className="text-xs text-muted-foreground">{s.items} item{s.items === 1 ? "" : "s"}</span>
+                        <span className="text-xs text-muted-foreground">{t(s.items === 1 ? "{n} item" : "{n} items", { n: s.items })}</span>
                         <Badge className="ml-auto" variant={s.status === "collected" ? "success" : s.status === "ready" ? "warning" : "secondary"}>
-                          {s.status === "collected" ? "Collected" : s.status === "ready" ? "Packed — collect" : "Being packed"}</Badge>
+                          {t(s.status === "collected" ? "Collected" : s.status === "ready" ? "Packed — collect" : "Being packed")}</Badge>
                       </div>
                       <a href={s.map_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([s.address_line, s.city, "Ethiopia"].filter(Boolean).join(", "))}`}
                         target="_blank" rel="noopener noreferrer" className="flex items-start gap-1 text-primary">
                         <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden /> <span>{[s.city, s.address_line].filter(Boolean).join(" — ")}</span>
                       </a>
                       {s.phone && <a href={`tel:${s.phone}`} className="inline-flex items-center gap-1 text-primary"><Phone className="size-4" aria-hidden /> {s.phone}</a>}
-                      {s.landmark && <p className="text-muted-foreground">Landmark: {s.landmark}</p>}
+                      {s.landmark && <p className="text-muted-foreground">{t("Landmark:")} {s.landmark}</p>}
                       {s.status === "ready" && (s.locked
-                        ? <p className="rounded-md bg-destructive/10 p-2 text-destructive">Too many wrong codes — call the Abiye office.</p>
+                        ? <p className="rounded-md bg-destructive/10 p-2 text-destructive">{t("Too many wrong codes — call the Abiye office.")}</p>
                         : (
                           <div className="rounded-lg border-2 border-primary/40 bg-primary/5 p-2 text-center" data-testid="stop-code">
-                            <p className="text-xs font-medium">Tell this code to the shop</p>
+                            <p className="text-xs font-medium">{t("Tell this code to the shop")}</p>
                             <p className="font-mono text-2xl font-bold tracking-[0.4em]">{s.code}</p>
                           </div>
                         ))}
@@ -123,13 +127,13 @@ export default async function CourierPage({ searchParams }: PageProps<"/courier"
                   {d.ready ? (
                     <ActionForm action={pickUp} hidden={{ orderId: d.order_id }} submitLabel="Picked up — on my way" className="[&_button]:w-full" />
                   ) : (
-                    <p className="rounded-md bg-muted p-3 text-center text-sm" data-testid="being-prepared">{stops.some((s) => s.order_id === d.order_id) ? "Being packed — your app rings when the items are packed and ready." : "Being prepared at the office — your app rings when it is packed and ready."}</p>
+                    <p className="rounded-md bg-muted p-3 text-center text-sm" data-testid="being-prepared">{t(stops.some((s) => s.order_id === d.order_id) ? "Being packed — your app rings when the items are packed and ready." : "Being prepared at the office — your app rings when it is packed and ready.")}</p>
                   )}
                   <details className="text-sm">
-                    <summary className="cursor-pointer text-muted-foreground">Can&apos;t take this delivery?</summary>
+                    <summary className="cursor-pointer text-muted-foreground">{t("Can't take this delivery?")}</summary>
                     <ActionForm action={declineDelivery} hidden={{ orderId: d.order_id }} submitLabel="Decline" variant="outline" size="sm" className="mt-2 space-y-2"
                       confirm="Decline this delivery? It goes back to the office and you are set off duty.">
-                      <input name="reason" required minLength={3} maxLength={300} placeholder="Why (e.g. motorbike broke down)" aria-label={`Reason for declining ${d.order_number}`} className={fieldClass} />
+                      <input name="reason" required minLength={3} maxLength={300} placeholder={t("Why (e.g. motorbike broke down)")} aria-label={`${t("Reason for declining")} ${d.order_number}`} className={fieldClass} />
                     </ActionForm>
                   </details>
                 </div>
@@ -138,29 +142,29 @@ export default async function CourierPage({ searchParams }: PageProps<"/courier"
                   {shop ? (
                     <div className="space-y-3" data-testid="handoff">
                       <div className="rounded-lg border-2 border-primary/40 bg-primary/5 p-3 text-center">
-                        <p className="text-xs font-medium">Your hand-over PIN — tell it to the shop</p>
+                        <p className="text-xs font-medium">{t("Your hand-over PIN — tell it to the shop")}</p>
                         <p className="font-mono text-3xl font-bold tracking-[0.4em]" data-testid="courier-handoff-pin">{d.handoff_code}</p>
-                        <p className="text-xs text-muted-foreground">{d.handoff_shop_done ? "✓ The shop has entered it." : "Waiting for the shop to enter it."}</p>
+                        <p className="text-xs text-muted-foreground">{d.handoff_shop_done ? `✓ ${t("The shop has entered it.")}` : t("Waiting for the shop to enter it.")}</p>
                       </div>
-                      {d.handoff_courier_done ? <p className="text-sm text-success">✓ You checked the shop&apos;s PIN.</p> : (
+                      {d.handoff_courier_done ? <p className="text-sm text-success">✓ {t("You checked the shop's PIN.")}</p> : (
                         <ActionForm action={handOffToShop} hidden={{ orderId: d.order_id }} submitLabel="Handed to shop" className="flex items-end gap-2 space-y-0 [&_button]:shrink-0">
-                          <label className="flex-1 text-sm">Shop&apos;s 4-digit PIN
-                            <input name="code" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} required autoComplete="off" className={`${fieldClass} mt-1 text-center font-mono text-lg tracking-[0.5em]`} aria-label={`Shop PIN for ${d.order_number}`} />
+                          <label className="flex-1 text-sm">{t("Shop's 4-digit PIN")}
+                            <input name="code" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} required autoComplete="off" className={`${fieldClass} mt-1 text-center font-mono text-lg tracking-[0.5em]`} aria-label={`${t("Shop PIN for")} ${d.order_number}`} />
                           </label>
                         </ActionForm>
                       )}
                     </div>
                   ) : (
                   <ActionForm action={deliver} hidden={{ orderId: d.order_id }} submitLabel="Delivered" className="flex items-end gap-2 space-y-0 [&_button]:shrink-0">
-                    <label className="flex-1 text-sm">Customer&apos;s 4-digit PIN
-                      <input name="code" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} required autoComplete="off" className={`${fieldClass} mt-1 text-center font-mono text-lg tracking-[0.5em]`} aria-label={`Delivery code for ${d.order_number}`} />
+                    <label className="flex-1 text-sm">{t("Customer's 4-digit PIN")}
+                      <input name="code" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} required autoComplete="off" className={`${fieldClass} mt-1 text-center font-mono text-lg tracking-[0.5em]`} aria-label={`${t("Delivery code for")} ${d.order_number}`} />
                     </label>
                   </ActionForm>
                   )}
                   <details className="text-sm">
-                    <summary className="cursor-pointer text-muted-foreground">Couldn&apos;t deliver?</summary>
+                    <summary className="cursor-pointer text-muted-foreground">{t("Couldn't deliver?")}</summary>
                     <ActionForm action={couldNotDeliver} hidden={{ orderId: d.order_id }} submitLabel="Couldn't deliver" variant="outline" size="sm" className="mt-2 space-y-2">
-                      <input name="reason" required minLength={3} maxLength={300} placeholder="What happened (e.g. customer not answering)" aria-label={`Reason for ${d.order_number}`} className={fieldClass} />
+                      <input name="reason" required minLength={3} maxLength={300} placeholder={t("What happened (e.g. customer not answering)")} aria-label={`${t("Reason for")} ${d.order_number}`} className={fieldClass} />
                     </ActionForm>
                   </details>
                 </div>
@@ -171,12 +175,12 @@ export default async function CourierPage({ searchParams }: PageProps<"/courier"
       </ul>
       {done.length > 0 && (
         <section className="space-y-2">
-          <h2 className="text-sm font-medium text-muted-foreground">Done today</h2>
+          <h2 className="text-sm font-medium text-muted-foreground">{t("Done today")}</h2>
           <ul className="divide-y rounded-xl border bg-card text-sm">
             {done.map((d) => (
               <li key={d.order_id} className="flex items-center gap-2 px-4 py-2">
                 <span className="font-mono">{d.order_number}</span>
-                <span className="ml-auto text-xs text-muted-foreground">{d.delivered_at ? formatDateTime(d.delivered_at, "en") : ""}</span>
+                <span className="ml-auto text-xs text-muted-foreground">{d.delivered_at ? formatDateTime(d.delivered_at, lang) : ""}</span>
               </li>
             ))}
           </ul>

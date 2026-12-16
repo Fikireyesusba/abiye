@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { formatDateTime } from "@/lib/datetime";
 import type { ChatMessage, ChatSendResult, ChatState } from "@/lib/tickets/chat";
 import { cn } from "@/lib/utils";
+import { useAppLang, useT } from "@/components/app-lang/app-lang";
 
 const POLL_MS = 5_000;
 
@@ -26,7 +27,7 @@ const IMAGE_MAX = 4 * 1024 * 1024;
  * Staff ("staff" side) also see and can write internal notes.
  */
 export function TicketChat({
-  ticketId, initial, side, opening, poll, send, placeholder, labels, locale = "en",
+  ticketId, initial, side, opening, poll, send, placeholder, labels, locale: localeProp,
 }: {
   ticketId: string;
   initial: ChatState;
@@ -41,7 +42,11 @@ export function TicketChat({
   send: (ticketId: string, body: string, internal: boolean, image?: FormData) => Promise<ChatSendResult>;
   placeholder: string;
 }) {
-  const L = { ...DEFAULT_LABELS, ...labels };
+  // Courier / Business app: the English texts are translated when the app is in Amharic (the customer site passes its own).
+  const tr = useT();
+  const appLang = useAppLang();
+  const locale = localeProp ?? appLang;
+  const L = { ...(Object.fromEntries(Object.entries(DEFAULT_LABELS).map(([k, v]) => [k, tr(v)])) as ChatLabels), ...labels };
   const [messages, setMessages] = useState<ChatMessage[]>(initial.messages);
   const [status, setStatus] = useState(initial.status);
   const [handler, setHandler] = useState(initial.handler ?? null);
@@ -96,7 +101,7 @@ export function TicketChat({
       let fd: FormData | undefined;
       if (image) { fd = new FormData(); fd.append("image", image); }
       const r = await send(ticketId, body, side === "staff" && internal, fd);
-      if (!r.ok) { toast.error(r.error); return; }
+      if (!r.ok) { toast.error(tr(r.error)); return; }
       setText("");
       setImage(null);
       if (fileInput.current) fileInput.current.value = "";

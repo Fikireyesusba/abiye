@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { getAppLang } from "@/lib/i18n/app-lang";
+import { makeT } from "@/lib/i18n/app-text";
 import { signChatImages } from "@/lib/tickets/images";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -14,6 +16,7 @@ export default async function CourierTicketPage({ params }: PageProps<"/courier/
   await requirePermission("deliveries.own");
   const { id } = await params;
   if (!GUID.test(id)) notFound();
+  const t = makeT(await getAppLang());
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.rpc("partner_ticket", { p_ticket_id: id });
   if (error || !data) notFound();
@@ -21,7 +24,7 @@ export default async function CourierTicketPage({ params }: PageProps<"/courier/
   const { data: chat } = await supabase.rpc("partner_ticket_chat", { p_ticket_id: id, p_after: 0 });
   return (
     <div className="space-y-5">
-      <Link href="/courier/requests" className="text-sm text-primary">← Help & requests</Link>
+      <Link href="/courier/requests" className="text-sm text-primary">← {t("Help & requests")}</Link>
       <PartnerTicketView t={data as unknown as PartnerTicket} chat={await signChatImages((chat ?? { status: "open", messages: [] }) as unknown as ChatState)} />
     </div>
   );

@@ -1,4 +1,5 @@
 import { Badge } from "@/components/ui/badge";
+import { englishT, type T } from "@/lib/i18n/app-text";
 
 export type MerchantProduct = {
   id: string; sku: string | null; slug: string; name_en: string; name_am: string; description_en: string; description_am: string; brand: string | null;
@@ -10,10 +11,10 @@ export type MerchantProduct = {
   images: { id: string; path: string; is_primary: boolean; approved: boolean }[];
 };
 
-export function productBadge(p: MerchantProduct) {
-  if (p.review_status === "pending") return <Badge variant="warning">waiting for approval</Badge>;
-  if (p.review_status === "rejected") return <Badge variant="destructive">not approved</Badge>;
-  if (p.status === "active") return <Badge variant="success">live</Badge>;
-  return <Badge variant="secondary">hidden</Badge>;
+export function productBadge(p: MerchantProduct, t: T = englishT) {
+  if (p.review_status === "pending") return <Badge variant="warning">{t("waiting for approval")}</Badge>;
+  if (p.review_status === "rejected") return <Badge variant="destructive">{t("not approved")}</Badge>;
+  if (p.status === "active") return <Badge variant="success">{t("live")}</Badge>;
+  return <Badge variant="secondary">{t("hidden")}</Badge>;
 }
 

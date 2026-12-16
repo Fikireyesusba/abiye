@@ -5,6 +5,14 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Courier app + Business app in English / Amharic (requested 2026-12-16)
+- No SQL needed. EN / አማ switch in both app headers (`src/components/app-lang/app-lang.tsx`); the choice is kept on the phone for a year (cookie `abiye_app_lang`, set by `src/lib/i18n/app-lang-actions.ts`). English stays the default.
+- One dictionary for both apps: `src/lib/i18n/app-am.ts` (English text → Amharic, ~575 texts). Server pages use `makeT(await getAppLang())`, client components `useT()`. `ActionForm` translates its button, confirm, Edit/Cancel and the action's message, so action messages need only a dictionary entry; the few with names/numbers are translated in the action (`getAppT()`).
+- Translated: every courier and Business page and tab, tickets + chat, payment history, fees/statements, phone alerts, ringer, install cards, the Terms page and the must-accept screen (opens in the app language). Not translated: notifications written by the database, product/shop names, browser tab titles, the admin portal and the customer website (English only — the customer `/terms` page starts in English; the note above saying "site language" was wrong).
+- `tests/unit/app-lang.test.ts` fails when a text in the two apps has no Amharic entry or a {placeholder} differs (`node tests/unit/app-lang-keys.mjs` lists missing ones).
+- ⚠️ The owner should read the Amharic in the apps and send corrections (wording was written by Claude).
+- Tests: courier e2e 95/95 and partner 55/55 (new Amharic checks), marketplace 53/53, terms 26/26, support-sessions 36/36, admin 63/63; check, test:db, test:db:bundle pass.
+
 ## Terms in Amharic too (requested 2026-12-16)
 - No SQL needed. English / አማርኛ switch (`terms-lang.tsx`) on the must-accept screen (text, buttons and notes switch; `terms-gate-view.tsx`), the courier and Business Terms pages, the customer `/terms` page (starts in the site language) and the admin preview (says when the Amharic text is not written yet). The switch shows only when an Amharic text exists.
 - Tests: terms e2e 26/26 (Amharic gate and page).

@@ -1,4 +1,5 @@
 "use server";
+import { getAppT } from "@/lib/i18n/app-lang";
 import { revalidatePath } from "next/cache";
 import { requirePermission } from "@/lib/auth/guards";
 import { dbError, fail, formObject, ok, type ActionResult } from "@/lib/admin/result";
@@ -24,9 +25,9 @@ export async function saveTelegramUsername(_prev: ActionResult | null, fd: FormD
   revalidatePath("/business", "layout");
   if ((data as { linked: boolean }).linked) {
     dispatchSoon();
-    return ok(`Done — paid orders now go to @${username} on Telegram.`);
+    return ok((await getAppT())("Done — paid orders now go to @{username} on Telegram.", { username }));
   }
-  return ok(`Saved. Now @${username} must open the Abiye shop bot (button below) and tap Start once.`);
+  return ok((await getAppT())("Saved. Now @{username} must open the Abiye shop bot (button below) and tap Start once.", { username }));
 }
 
 export async function sendTelegramTest(): Promise<ActionResult> {

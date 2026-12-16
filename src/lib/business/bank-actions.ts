@@ -1,4 +1,5 @@
 "use server";
+import { getAppT } from "@/lib/i18n/app-lang";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requirePermission } from "@/lib/auth/guards";
@@ -26,5 +27,5 @@ export async function saveShopBank(_prev: ActionResult | null, fd: FormData): Pr
   }
   revalidatePath("/business", "layout");
   const b = data as { bank_name: string; account_ending: string };
-  return ok(`Bank account saved — Abiye pays your shop to ${b.bank_name} ending ${b.account_ending}. The shop owners get an email. It is now locked; to change it later, send a request.`);
+  return ok((await getAppT())("Bank account saved — Abiye pays your shop to {bank} ending {ending}. The shop owners get an email. It is now locked; to change it later, send a request.", { bank: b.bank_name, ending: b.account_ending }));
 }

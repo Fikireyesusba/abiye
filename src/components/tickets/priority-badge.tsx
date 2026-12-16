@@ -9,11 +9,11 @@ const STYLE: Record<number, string> = {
   4: "bg-muted text-muted-foreground",
 };
 
-export function PriorityBadge({ priority, long = false, className }: { priority: number | null | undefined; long?: boolean; className?: string }) {
+export function PriorityBadge({ priority, long = false, className, title }: { priority: number | null | undefined; long?: boolean; className?: string; title?: string }) {
   const p = priority && priority >= 1 && priority <= 4 ? priority : 3;
   return (
     <span className={cn("inline-flex shrink-0 items-center rounded-md px-1.5 py-0.5 text-xs font-semibold tabular-nums", STYLE[p], className)}
-      data-testid="priority" data-priority={p} title={PRIORITY_TEXT[p]}>
+      data-testid="priority" data-priority={p} title={title || PRIORITY_TEXT[p]}>
       {long ? PRIORITY_TEXT[p] : `P${p}`}
     </span>
   );

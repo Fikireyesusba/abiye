@@ -366,6 +366,22 @@ async function tryLogin(page, base, email, password) {
     await c.goto(`${U("courier")}/courier/requests`);
     await c.reload();
     check((await c.locator("[data-testid=request]").first().getAttribute("data-status")) === "approved", "courier app: sees the request approved");
+
+    // ---- English / Amharic switch (courier app), remembered on the phone
+    await c.goto(`${U("courier")}/courier`);
+    await c.click("[data-testid=app-lang-am]");
+    await c.waitForSelector("[data-testid=app-lang][data-lang=am]");
+    const amNav = await c.locator("nav[aria-label=Courier]").innerText();
+    check(amNav.includes("ሥራዎች") && amNav.includes("ክፍያዬ") && amNav.includes("መገለጫ"), "courier app in Amharic: the tabs are in Amharic");
+    await c.goto(`${U("courier")}/courier/profile`);
+    check((await c.locator("h1").innerText()) === "መገለጫ" && (await c.locator("[data-testid=my-bank]").innerText()).includes("ተቆልፏል"),
+      "courier app in Amharic: the profile page is in Amharic");
+    await c.goto(`${U("courier")}/courier/requests/${bankTicket}`);
+    check((await c.locator("[data-testid=chat-handler]").innerText()).includes("ጋር ውይይት") && (await c.locator("[data-testid=ticket-template]").innerText()).includes("ቅድሚያ"),
+      "courier app in Amharic: ticket and chat are in Amharic");
+    await c.click("[data-testid=app-lang-en]");
+    await c.waitForSelector("[data-testid=app-lang][data-lang=en]");
+    check((await c.locator("[data-testid=chat-handler]").innerText()).startsWith("Chat with Abiye"), "courier app: back to English");
     await o.goto(`${U("ops")}/admin/couriers/${courierId}`);
     check(sql(`select count(*) || ':' || sum(amount_etb) from courier_payouts where courier_id = '${courierId}'`) === `1:${fee}`, "payment recorded");
 

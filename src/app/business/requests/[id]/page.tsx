@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { getAppLang } from "@/lib/i18n/app-lang";
+import { makeT } from "@/lib/i18n/app-text";
 import { signChatImages } from "@/lib/tickets/images";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -15,6 +17,7 @@ export default async function BusinessTicketPage({ params }: PageProps<"/busines
   await requirePermission("partner.own");
   const { id } = await params;
   if (!GUID.test(id)) notFound();
+  const t = makeT(await getAppLang());
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.rpc("partner_ticket", { p_ticket_id: id });
   if (error || !data) notFound();
@@ -22,7 +25,7 @@ export default async function BusinessTicketPage({ params }: PageProps<"/busines
   const { data: chat } = await supabase.rpc("partner_ticket_chat", { p_ticket_id: id, p_after: 0 });
   return (
     <div className="space-y-5">
-      <Link href="/business/requests" className="inline-flex items-center gap-1 text-sm text-muted-foreground"><ArrowLeft className="size-4" aria-hidden /> Help & requests</Link>
+      <Link href="/business/requests" className="inline-flex items-center gap-1 text-sm text-muted-foreground"><ArrowLeft className="size-4" aria-hidden /> {t("Help & requests")}</Link>
       <PartnerTicketView t={data as unknown as PartnerTicket} chat={await signChatImages((chat ?? { status: "open", messages: [] }) as unknown as ChatState)} />
     </div>
   );

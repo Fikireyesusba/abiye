@@ -18,6 +18,9 @@ import { setDuty } from "@/lib/courier/actions";
 import { staffAppMetadata } from "@/lib/security/app-meta";
 import { IDLE_MINUTES } from "@/lib/security/idle";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { AppLangProvider, AppLangSwitch } from "@/components/app-lang/app-lang";
+import { getAppLang } from "@/lib/i18n/app-lang";
+import { makeT } from "@/lib/i18n/app-text";
 
 const BASE_METADATA: Metadata = {
   title: { default: "Jobs", template: "%s · Abiye Courier" },
@@ -33,13 +36,16 @@ export default async function CourierLayout({ children }: { children: React.Reac
   await deliveryMonitorSoon();
   if (!ctx.permissions.has("deliveries.own")) redirect("/admin");
   // Terms & Agreement not accepted (first time or a new version): only the terms, nothing of the app.
+  const lang = await getAppLang();
+  const t = makeT(lang);
   const terms = ctx.role !== "super_admin" ? await getPendingTerms("courier") : null;
-  if (terms) return <TermsGate app="courier" terms={terms.terms} accepted={terms.accepted} signOut={signOut} />;
+  if (terms) return <TermsGate app="courier" terms={terms.terms} accepted={terms.accepted} locale={lang} signOut={signOut} />;
   const supabase = await createSupabaseServerClient();
   const [{ data }, { data: ticketsUnread }] = await Promise.all([supabase.rpc("courier_me"), supabase.rpc("partner_ticket_unread")]);
   const me = (data ?? {}) as { on_duty?: boolean; unread?: number; latest_unread_assigned?: number | null; ringtone_path?: string | null; cities?: { name: string }[] };
   const onDuty = !!me.on_duty;
   return (
+    <AppLangProvider lang={lang}>
     <div className="min-h-screen bg-muted/30 pb-20">
       <AppOpenPing account={ctx.userId} />
       <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur">
@@ -47,20 +53,22 @@ export default async function CourierLayout({ children }: { children: React.Reac
         <span className="min-w-0 flex-1 leading-tight">
           <span className="block truncate font-semibold">{ctx.fullName}</span>
           <span className={`block truncate text-xs ${onDuty ? "text-success" : "text-muted-foreground"}`} data-testid="duty-status">
-            {onDuty ? `● On duty · ${(me.cities ?? []).map((c) => c.name).join(", ")}` : "○ Off duty"}
+            {onDuty ? `● ${t("On duty")} · ${(me.cities ?? []).map((c) => c.name).join(", ")}` : `○ ${t("Off duty")}`}
           </span>
         </span>
         {onDuty ? <ActionForm action={setDuty} hidden={{ on: "false" }} submitLabel="Go off duty" size="sm" variant="outline" className="space-y-0" />
-          : <Button asChild size="sm"><Link href="/courier/duty">Start work</Link></Button>}
+          : <Button asChild size="sm"><Link href="/courier/duty">{t("Start work")}</Link></Button>}
+        <AppLangSwitch />
         <form action={signOut}>
-          <Button type="submit" variant="ghost" size="icon" aria-label="Sign out"><LogOut className="size-4" /></Button>
+          <Button type="submit" variant="ghost" size="icon" aria-label={t("Sign out")}><LogOut className="size-4" /></Button>
         </form>
       </header>
       <main className="mx-auto w-full max-w-xl p-4">{children}</main>
       <CourierNav unread={Number(me.unread ?? 0)} tickets={Number(ticketsUnread ?? 0)} />
       <CourierRinger latestAssigned={me.latest_unread_assigned ?? null} ringtoneUrl={publicImageUrl("app-sounds", me.ringtone_path)} />
       <Toaster />
-      <IdleSignOut minutes={IDLE_MINUTES.courier} kind="admin" warning={{ text: "You will be signed out in 1 minute because of inactivity.", stay: "Stay signed in" }} />
+      <IdleSignOut minutes={IDLE_MINUTES.courier} kind="admin" warning={{ text: t("You will be signed out in 1 minute because of inactivity."), stay: t("Stay signed in") }} />
     </div>
+    </AppLangProvider>
   );
 }

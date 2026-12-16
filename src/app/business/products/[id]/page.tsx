@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { getAppLang } from "@/lib/i18n/app-lang";
+import { makeT } from "@/lib/i18n/app-text";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
@@ -20,6 +22,8 @@ export default async function BusinessProductPage({ params, searchParams }: Page
   await requirePermission("partner.own");
   const { id } = await params;
   const added = (await searchParams).added === "1";
+  const lang = await getAppLang();
+  const t = makeT(lang);
   const supabase = await createSupabaseServerClient();
   const [{ data: me }, { data }, { data: categories }, { data: access }] = await Promise.all([
     supabase.rpc("partner_me"),
@@ -35,49 +39,49 @@ export default async function BusinessProductPage({ params, searchParams }: Page
   const pending = (p.change?.changes ?? {}) as Record<string, unknown>;
   return (
     <div className="space-y-4">
-      <Link href="/business/products" className="inline-flex items-center gap-1 text-sm text-muted-foreground"><ArrowLeft className="size-4" aria-hidden /> My products</Link>
+      <Link href="/business/products" className="inline-flex items-center gap-1 text-sm text-muted-foreground"><ArrowLeft className="size-4" aria-hidden /> {t("My products")}</Link>
       <div className="flex items-start gap-2">
         <div className="flex-1">
           <h1 className="text-xl font-semibold">{p.name_en}</h1>
-          {p.sku && <p className="font-mono text-xs text-muted-foreground" data-testid="product-sku">Product ID {p.sku} · linked to your shop</p>}
+          {p.sku && <p className="font-mono text-xs text-muted-foreground" data-testid="product-sku">{t("Product ID")} {p.sku} · {t("linked to your shop")}</p>}
         </div>
-        <span data-testid="product-state">{productBadge(p)}</span>
+        <span data-testid="product-state">{productBadge(p, t)}</span>
       </div>
-      {added && <p className="rounded-md bg-success/10 p-3 text-sm" role="status">Sent to Abiye for approval. Add photos below — customers see the product once it is approved.</p>}
+      {added && <p className="rounded-md bg-success/10 p-3 text-sm" role="status">{t("Sent to Abiye for approval. Add photos below — customers see the product once it is approved.")}</p>}
       {p.review_status === "rejected" && p.review_note && (
         <p className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm" data-testid="review-note">
-          <span className="font-medium">Not approved:</span> {p.review_note}<span className="block text-xs text-muted-foreground">Fix it and save to send it again.</span>
+          <span className="font-medium">{t("Not approved:")}</span> {p.review_note}<span className="block text-xs text-muted-foreground">{t("Fix it and save to send it again.")}</span>
         </p>
       )}
       {p.change && (
         <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm dark:bg-amber-950/30" data-testid="change-waiting">
-          A change is waiting for approval (sent {formatDateTime(p.change.created_at, "en")}).
-          {Object.keys(pending).length > 0 && <span className="block text-xs text-muted-foreground">New: {String(pending.name_en ?? "")}{pending.price_etb ? ` · ${pending.price_etb} ETB` : ""}</span>}
+          {t("A change is waiting for approval (sent {date}).", { date: formatDateTime(p.change.created_at, lang) })}
+          {Object.keys(pending).length > 0 && <span className="block text-xs text-muted-foreground">{t("New:")} {String(pending.name_en ?? "")}{pending.price_etb ? ` · ${pending.price_etb} ${lang === "am" ? "ብር" : "ETB"}` : ""}</span>}
         </p>
       )}
       {!p.change && p.last_rejected_change?.note && live && (
-        <p className="rounded-md bg-muted p-3 text-xs text-muted-foreground">Last change not approved: {p.last_rejected_change.note}</p>
+        <p className="rounded-md bg-muted p-3 text-xs text-muted-foreground">{t("Last change not approved:")} {p.last_rejected_change.note}</p>
       )}
 
-      {!canEdit && <p className="rounded-md border bg-muted/40 p-3 text-sm" data-testid="no-product-rights">Only the shop owner and agents allowed by Abiye can add or edit products. You can update stock. Ask your shop owner if you need this.</p>}
+      {!canEdit && <p className="rounded-md border bg-muted/40 p-3 text-sm" data-testid="no-product-rights">{t("Only the shop owner and agents allowed by Abiye can add or edit products. You can update stock. Ask your shop owner if you need this.")}</p>}
       {canEdit && <section className="space-y-2 rounded-xl border bg-card p-4">
-        <h2 className="font-medium">Photos</h2>
+        <h2 className="font-medium">{t("Photos")}</h2>
         <MerchantPhotos shopId={shopId} productId={p.id}
           images={p.images.map((i) => ({ id: i.id, url: publicImageUrl("product-images", i.path) ?? "", is_primary: i.is_primary, approved: i.approved }))} />
       </section>}
 
       <section className="space-y-2 rounded-xl border bg-card p-4">
-        <h2 className="font-medium">Stock</h2>
+        <h2 className="font-medium">{t("Stock")}</h2>
         <ActionForm action={setMerchantStock} hidden={{ productId: p.id }} submitLabel="Update stock" locked={false} className="flex items-end gap-2 space-y-0">
-          <label className="flex-1 space-y-1 text-sm"><span className="text-muted-foreground">In stock now (changes at once)</span>
-            <input name="stock_quantity" type="number" min={0} max={100000} step={1} required defaultValue={p.stock_quantity} inputMode="numeric" className={fieldClass} aria-label="Stock" />
+          <label className="flex-1 space-y-1 text-sm"><span className="text-muted-foreground">{t("In stock now (changes at once)")}</span>
+            <input name="stock_quantity" type="number" min={0} max={100000} step={1} required defaultValue={p.stock_quantity} inputMode="numeric" className={fieldClass} aria-label={t("Stock")} />
           </label>
         </ActionForm>
       </section>
 
       {canEdit && <>
       <section className="space-y-2 rounded-xl border bg-card p-4">
-        <h2 className="font-medium">Details</h2>
+        <h2 className="font-medium">{t("Details")}</h2>
         <MerchantProductForm live={live} categories={categories ?? []} values={{
           id: p.id, name_en: p.name_en, name_am: p.name_am, description_en: p.description_en, description_am: p.description_am,
           brand: p.brand, category_id: p.category_id, price_etb: p.price_etb, sale_price_etb: p.sale_price_etb,

@@ -13,6 +13,9 @@ import { deliveryMonitorSoon } from "@/lib/telegram/dispatch";
 import { staffAppMetadata } from "@/lib/security/app-meta";
 import { IDLE_MINUTES } from "@/lib/security/idle";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { AppLangProvider, AppLangSwitch } from "@/components/app-lang/app-lang";
+import { getAppLang } from "@/lib/i18n/app-lang";
+import { makeT } from "@/lib/i18n/app-text";
 
 const BASE_METADATA: Metadata = {
   title: { default: "Orders", template: "%s · Abiye Business" },
@@ -28,12 +31,15 @@ export default async function BusinessLayout({ children }: { children: React.Rea
   await deliveryMonitorSoon();
   if (!ctx.permissions.has("partner.own")) redirect("/admin");
   // Terms & Agreement not accepted (first time or a new version): only the terms, nothing of the app.
+  const lang = await getAppLang();
+  const t = makeT(lang);
   const terms = ctx.role !== "super_admin" ? await getPendingTerms("shop") : null;
-  if (terms) return <TermsGate app="shop" terms={terms.terms} accepted={terms.accepted} signOut={signOut} />;
+  if (terms) return <TermsGate app="shop" terms={terms.terms} accepted={terms.accepted} locale={lang} signOut={signOut} />;
   const supabase = await createSupabaseServerClient();
   const [{ data, error }, { data: ticketsUnread }] = await Promise.all([supabase.rpc("partner_me"), supabase.rpc("partner_ticket_unread")]);
   const me = (data ?? {}) as { shop?: string; city?: string; incoming?: number; at_shop?: number; sells?: boolean; products_pending?: number; to_prepare?: number };
   return (
+    <AppLangProvider lang={lang}>
     <div className="min-h-screen bg-muted/30 pb-20">
       <AppOpenPing account={ctx.userId} />
       <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur">
@@ -42,20 +48,22 @@ export default async function BusinessLayout({ children }: { children: React.Rea
           <span className="block truncate font-semibold" data-testid="business-shop">{me.shop ?? "Abiye Business"}</span>
           <span className="block truncate text-xs text-muted-foreground">{ctx.fullName}{me.city ? ` · ${me.city}` : ""}</span>
         </span>
+        <AppLangSwitch />
         <form action={signOut}>
-          <Button type="submit" variant="ghost" size="icon" aria-label="Sign out"><LogOut className="size-4" /></Button>
+          <Button type="submit" variant="ghost" size="icon" aria-label={t("Sign out")}><LogOut className="size-4" /></Button>
         </form>
       </header>
       <main className="mx-auto w-full max-w-xl p-4">
         {error ? (
           <p className="rounded-xl border bg-card p-6 text-center text-muted-foreground" data-testid="no-shop">
-            Your account is not linked to an open partner shop. Please contact the Abiye office.
+            {t("Your account is not linked to an open partner shop. Please contact the Abiye office.")}
           </p>
         ) : children}
       </main>
       <BusinessNav waiting={Number(me.incoming ?? 0) + Number(me.at_shop ?? 0) + Number(me.to_prepare ?? 0)} sells={!!me.sells} productsPending={Number(me.products_pending ?? 0)} tickets={Number(ticketsUnread ?? 0)} />
       <Toaster />
-      <IdleSignOut minutes={IDLE_MINUTES.courier} kind="admin" warning={{ text: "You will be signed out in 1 minute because of inactivity.", stay: "Stay signed in" }} />
+      <IdleSignOut minutes={IDLE_MINUTES.courier} kind="admin" warning={{ text: t("You will be signed out in 1 minute because of inactivity."), stay: t("Stay signed in") }} />
     </div>
+    </AppLangProvider>
   );
 }

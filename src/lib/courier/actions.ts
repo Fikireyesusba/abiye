@@ -1,4 +1,5 @@
 "use server";
+import { getAppT } from "@/lib/i18n/app-lang";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -126,7 +127,7 @@ export async function saveMyBank(_prev: ActionResult | null, fd: FormData): Prom
   }
   revalidatePath("/courier", "layout");
   const b = data as { bank_name: string; account_ending: string };
-  return ok(`Bank account saved — payments go to ${b.bank_name} ending ${b.account_ending}. It is now locked; to change it later, send a request.`);
+  return ok((await getAppT())("Bank account saved — payments go to {bank} ending {ending}. It is now locked; to change it later, send a request.", { bank: b.bank_name, ending: b.account_ending }));
 }
 
 /** Decline an assigned delivery before pickup: back to the office; you are set off duty (turn it on again when ready). */
