@@ -3,6 +3,7 @@ import { Field, fieldClass } from "@/components/admin/ui";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { saveProduct } from "@/lib/admin/catalog-actions";
+import { amOnly } from "@/lib/admin/result";
 
 export interface ProductFormValues {
   id?: string;
@@ -35,7 +36,8 @@ export function ProductForm({ values = {}, categories, shops }: {
             </select>
           </Field>
         )}
-        <Field label="Name" htmlFor="name_en"><Input id="name_en" name="name_en" required maxLength={160} defaultValue={values.name_en} /></Field>
+        <Field label="Name (English)" htmlFor="name_en"><Input id="name_en" name="name_en" required maxLength={160} defaultValue={values.name_en} /></Field>
+        <Field label="Name (Amharic)" htmlFor="name_am" hint="Optional. Empty = the English text is shown in Amharic mode."><Input id="name_am" name="name_am" maxLength={160} defaultValue={amOnly(values.name_en, values.name_am)} lang="am" /></Field>
         <Field label="SKU" htmlFor="sku" hint="Unique stock code, e.g. PF-OUD-100"><Input id="sku" name="sku" required maxLength={40} defaultValue={values.sku} /></Field>
         <Field label="URL slug" htmlFor="slug" hint="Leave empty to generate from the English name"><Input id="slug" name="slug" maxLength={100} defaultValue={values.slug} /></Field>
         <Field label="Category" htmlFor="category_id">
@@ -63,7 +65,8 @@ export function ProductForm({ values = {}, categories, shops }: {
         </Field>
       </div>
       <div className="grid gap-4 md:grid-cols-2">
-        <Field label="Description" htmlFor="description_en"><Textarea id="description_en" name="description_en" rows={5} maxLength={5000} defaultValue={values.description_en} /></Field>
+        <Field label="Description (English)" htmlFor="description_en"><Textarea id="description_en" name="description_en" rows={5} maxLength={5000} defaultValue={values.description_en} /></Field>
+        <Field label="Description (Amharic)" htmlFor="description_am" hint="Optional. Empty = the English text is shown in Amharic mode."><Textarea id="description_am" name="description_am" rows={5} maxLength={5000} defaultValue={amOnly(values.description_en, values.description_am)} lang="am" /></Field>
       </div>
       <div className="grid gap-4 md:grid-cols-3">
         <Field label="Status" htmlFor="status" hint="Only Active products are visible in the shop">

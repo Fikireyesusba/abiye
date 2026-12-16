@@ -5,6 +5,7 @@ import { Field, PageHeader, Panel, SubTabs, fieldClass, pickTab } from "@/compon
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { deleteCategory, deleteDepartment, saveCategory, saveDepartment } from "@/lib/admin/catalog-actions";
+import { amOnly } from "@/lib/admin/result";
 import { requirePermission } from "@/lib/auth/guards";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -23,9 +24,9 @@ function DepartmentFields({ d }: { d?: Dept }) {
         </Field>
       )}
       <Field label="Name (English)"><Input name="name_en" required maxLength={60} defaultValue={d?.name_en} /></Field>
-      <Field label="Name (Amharic)"><Input name="name_am" required maxLength={60} defaultValue={d?.name_am} /></Field>
+      <Field label="Name (Amharic)" hint="Optional. Empty = the English text is shown in Amharic mode."><Input name="name_am" maxLength={60} defaultValue={amOnly(d?.name_en, d?.name_am)} lang="am" /></Field>
       <Field label="Short text (English, optional)" hint="Under the name on the home page and the department page"><Input name="description_en" maxLength={300} defaultValue={d?.description_en} /></Field>
-      <Field label="Short text (Amharic, optional)"><Input name="description_am" maxLength={300} defaultValue={d?.description_am} /></Field>
+      <Field label="Short text (Amharic, optional)"><Input name="description_am" maxLength={300} defaultValue={amOnly(d?.description_en, d?.description_am)} lang="am" /></Field>
       <Field label="Order in the menu" hint="Smaller comes first"><Input name="sort_order" type="number" min={0} max={1000} defaultValue={d?.sort_order ?? 30} /></Field>
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="is_visible" defaultChecked={d?.is_visible ?? true} className="size-4 accent-[var(--primary)]" /> Visible in shop (hidden: no menu link or page, its products are hidden)</label>
     </div>
@@ -35,7 +36,8 @@ function DepartmentFields({ d }: { d?: Dept }) {
 function CategoryFields({ c, parents, departments }: { c?: Cat; parents: Cat[]; departments: Dept[] }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      <Field label="Name"><Input name="name_en" required maxLength={80} defaultValue={c?.name_en} /></Field>
+      <Field label="Name (English)"><Input name="name_en" required maxLength={80} defaultValue={c?.name_en} /></Field>
+      <Field label="Name (Amharic)" hint="Optional. Empty = the English text is shown in Amharic mode."><Input name="name_am" maxLength={80} defaultValue={amOnly(c?.name_en, c?.name_am)} lang="am" /></Field>
       <Field label="URL slug"><Input name="slug" maxLength={100} defaultValue={c?.slug} placeholder="auto" /></Field>
       <Field label="Department">
         <select name="department" defaultValue={c?.department ?? departments[0]?.key} className={fieldClass} data-testid="category-department">
@@ -85,7 +87,7 @@ export default async function CategoriesPage({ searchParams }: PageProps<"/admin
                 <details>
                   <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2">
                     <span className="font-semibold">{d.name_en}</span>
-                    <span className="text-sm text-muted-foreground">{d.name_am}</span>
+                    {amOnly(d.name_en, d.name_am) && <span className="text-sm text-muted-foreground" lang="am">{d.name_am}</span>}
                     <Link href={`/${d.key}`} className="text-sm text-primary hover:underline" target="_blank">/{d.key}</Link>
                     <span className="text-xs text-muted-foreground">{count(d.key)} categories</span>
                     {!d.is_visible && <Badge variant="secondary">hidden</Badge>}
@@ -123,6 +125,7 @@ export default async function CategoriesPage({ searchParams }: PageProps<"/admin
                   <details>
                     <summary className="flex cursor-pointer list-none items-center gap-2">
                       <span className={c.parent_id ? "pl-4" : "font-semibold"}>{c.name_en}</span>
+                      {amOnly(c.name_en, c.name_am) && <span className="text-sm text-muted-foreground" lang="am">{c.name_am}</span>}
                       <span className="text-sm text-muted-foreground">/{c.slug}</span>
                       {!c.is_active && <Badge variant="secondary">hidden</Badge>}
                       <span className="ml-auto text-xs text-primary">Edit</span>

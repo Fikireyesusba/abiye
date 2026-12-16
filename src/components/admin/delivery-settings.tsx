@@ -2,6 +2,7 @@ import { ActionForm } from "@/components/admin/action-form";
 import { Field, Panel } from "@/components/admin/ui";
 import { Input } from "@/components/ui/input";
 import { saveDeliveryDiscounts, saveDeliveryZone, saveSettings } from "@/lib/admin/settings-actions";
+import { amOnly } from "@/lib/admin/result";
 import { getSiteSettings } from "@/lib/catalog/settings";
 import type { Database } from "@/lib/supabase/database.types";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -17,7 +18,8 @@ export async function DeliverySettings({ superAdmin }: { superAdmin: boolean }) 
 function ZoneFields({ z }: { z?: Zone }) {
   return (
     <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
-      <Field label="City" className="lg:col-span-2"><Input name="name_en" required defaultValue={z?.name_en} maxLength={80} /></Field>
+      <Field label="City (English)" className="lg:col-span-2"><Input name="name_en" required defaultValue={z?.name_en} maxLength={80} /></Field>
+      <Field label="City (Amharic)" className="lg:col-span-2" hint="Optional"><Input name="name_am" defaultValue={amOnly(z?.name_en, z?.name_am)} maxLength={80} lang="am" /></Field>
       <Field label="Fee (ETB)"><Input name="fee_etb" type="number" min={0} step="0.01" required defaultValue={z?.fee_etb} /></Field>
       <Field label="Estimate"><Input name="estimated_days" defaultValue={z?.estimated_days ?? ""} placeholder="1–2 days" maxLength={40} /></Field>
       <Field label="Order"><Input name="sort_order" type="number" min={0} max={100000} defaultValue={z?.sort_order ?? 0} /></Field>

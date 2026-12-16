@@ -5,6 +5,13 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Amharic names back in the admin forms (requested 2026-12-16)
+- No SQL needed (the `*_am` columns were kept). Optional **Name (Amharic)** / **Description (Amharic)** boxes next to the English ones: products (Admin → Products → edit / new), categories, departments (Amharic name now optional too) and delivery cities (Couriers & delivery → cities). The category and department lists show the Amharic name under the English one.
+- Empty box → the English text is saved there and shown in Amharic mode (`formObject`); the form shows the box empty again when it only holds that English copy (`amOnly()` in `src/lib/admin/result.ts`), so a later English rename is picked up.
+- The customer website already shows these names in Amharic mode (`localized()`); Business app shops already had Amharic product name / description.
+- Still English only in the admin: promotions, banners, bank instructions, site texts.
+- Tests: languages e2e 17/17 (staff Amharic product name shows for an Amharic customer; empty box → English), admin 63/63, marketplace 53/53, storefront 56/56; check (218 unit) and test:db pass.
+
 ## Amharic switched on by the admin: customer website, courier app, Business app (requested 2026-12-16)
 - No SQL needed. Admin → Manage services → **Amharic version**: one switch each for the customer website & app, the courier app and the Business app (setting `languages` in `website_settings`, created on the first save; all off by default). Needs settings.manage.
 - Off: the app is English only and shows no switch, even if a phone had Amharic chosen. On: customers get English / አማርኛ in the side menu and on Profile (`src/components/shop/language-switch.tsx`, cookie NEXT_LOCALE, `src/i18n/request.ts`); couriers and shops get the EN / አማ header switch (`appAmharicAllowed()` in `src/lib/i18n/app-lang.ts`).

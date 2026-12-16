@@ -24,6 +24,7 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
   const courierEmail = `lcourier-${RUN}@example.com`;
   const courier = await ensureCustomer(courierEmail, "LangE2E2026xx");
   sql(`insert into profiles (id, full_name, role_id) select '${courier}', 'Courier ${RUN}', id from admin_roles where key = 'courier'`);
+  const origAm = sql("select name_am from products where sku = 'SMP-CH-001'");
   const b = await chromium.launch();
   const openMenu = async (p) => { await p.click("button[aria-controls=account-menu]"); await p.waitForSelector("#account-menu"); };
   try {
@@ -64,6 +65,28 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     await k.reload();
     check(await k.locator("[data-testid=app-lang]").count() === 0, "courier app still has no switch (only customers were turned on)");
 
+    // ---- Amharic product name typed by staff shows in Amharic mode; an empty box shows the English name
+    const prod = sql("select id || '|' || slug || '|' || name_en from products where sku = 'SMP-CH-001'").split("|");
+    const amName = `ቅባት ${RUN}`;
+    await o.goto(`${B}/admin/products/${prod[0]}/edit`);
+    await o.locator("[data-testid=edit-unlock]").first().click();
+    await o.fill("#name_am", amName);
+    await o.click("button:has-text('Save changes')");
+    await o.waitForSelector("[data-sonner-toast]", { timeout: 20000 });
+    check(sql(`select name_am from products where id = '${prod[0]}'`) === amName, "admin: Amharic product name saved");
+    await c.goto(`${B}/products/${prod[1]}`);
+    check((await c.locator("h1").innerText()).includes(amName), "customer in Amharic sees the Amharic product name");
+    await o.reload();
+    check((await o.locator("#name_am").inputValue()) === amName, "edit form shows the saved Amharic name");
+    await o.locator("[data-testid=edit-unlock]").first().click();
+    await o.fill("#name_am", "");
+    await o.click("button:has-text('Save changes')");
+    await o.waitForSelector("[data-sonner-toast]", { timeout: 20000 });
+    await c.reload();
+    check((await c.locator("h1").innerText()).includes(prod[2]), "Amharic box left empty: the English name is shown");
+    await o.reload();
+    check((await o.locator("#name_am").inputValue()) === "", "edit form: Amharic box empty again (not filled with the English copy)");
+
     // ---- courier app on
     await o.goto(`${B}/admin/services`);
     await box.locator("[data-testid=edit-unlock]").click();
@@ -90,6 +113,7 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     check(false, `crashed: ${e.message.split("\n").slice(0, 6).join(" / ")}`);
   } finally {
     await b.close();
+    sql(`update products set name_am = $am$${origAm}$am$ where sku = 'SMP-CH-001'`);
     sql(`delete from website_settings where key = 'languages'; update profiles set is_active = false where id = '${courier}'`);
   }
   console.log(results.join("\n"));
