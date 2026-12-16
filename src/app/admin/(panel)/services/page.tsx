@@ -4,6 +4,7 @@ import { CheckCircle2, PauseCircle } from "lucide-react";
 import { ActionForm } from "@/components/admin/action-form";
 import { Field, PageHeader, Panel, fieldClass } from "@/components/admin/ui";
 import { saveSettings } from "@/lib/admin/settings-actions";
+import { amOnly } from "@/lib/admin/am-only";
 import { requirePermission } from "@/lib/auth/guards";
 import { getSiteSettings } from "@/lib/catalog/settings";
 import { SERVICE_KEYS, type ServiceKey } from "@/lib/validation/settings";
@@ -50,6 +51,9 @@ export default async function ManageServicesPage() {
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Message to customers (optional)" htmlFor="note_en" hint="Shown with “temporarily unavailable”, e.g. “Back on Monday.”">
               <input id="note_en" name="note_en" maxLength={300} defaultValue={services.note.en} className={fieldClass} />
+            </Field>
+            <Field label="Message to customers (Amharic, optional)" htmlFor="note_am" hint="Empty = the English message is shown in Amharic mode.">
+              <input id="note_am" name="note_am" maxLength={300} defaultValue={amOnly(services.note.en, services.note.am)} lang="am" className={fieldClass} />
             </Field>
           </div>
         </ActionForm>

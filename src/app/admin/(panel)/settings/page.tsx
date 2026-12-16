@@ -18,10 +18,14 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Settings" };
 
-function Bilingual({ name, label, en, area }: { name: string; label: string; en?: string; am?: string; area?: boolean }) {
+/** English + optional Amharic box. Empty Amharic = the English text is shown in Amharic mode. */
+function Bilingual({ name, label, en, am, area }: { name: string; label: string; en?: string; am?: string; area?: boolean }) {
   const C = area ? Textarea : Input;
   return (
-    <Field label={label}><C name={`${name}_en`} defaultValue={en} maxLength={500} /></Field>
+    <div className="grid gap-3 sm:grid-cols-2">
+      <Field label={`${label} (English)`}><C name={`${name}_en`} defaultValue={en} maxLength={500} /></Field>
+      <Field label={`${label} (Amharic)`}><C name={`${name}_am`} defaultValue={amOnly(en, am)} maxLength={500} lang="am" /></Field>
+    </div>
   );
 }
 
@@ -124,10 +128,17 @@ export default async function SettingsPage({ searchParams }: PageProps<"/admin/s
               <code className="rounded bg-muted px-1">## </code> (e.g. <code className="rounded bg-muted px-1">## Our story</code>); leave a blank line between paragraphs.
               <code className="rounded bg-muted px-1">{"{name}"}</code> is replaced with your business name. Leave the text empty to show the standard description.
             </p>
-            <Field label="Page title (optional — default “About us”)"><Input name="title_en" defaultValue={s.about.title.en} maxLength={120} /></Field>
-            <Field label="Text">
-              <Textarea name="body_en" rows={14} maxLength={10000} defaultValue={s.about.body.en} placeholder={"## Our story\n{name} started in Addis Ababa in …\n\n## What we offer\n…"} data-testid="about-body" />
-            </Field>
+            <p className="text-sm text-muted-foreground">Amharic boxes are optional: empty = the English text is shown in Amharic mode.</p>
+            <div className="grid gap-3 lg:grid-cols-2">
+              <Field label="Page title (English, optional — default “About us”)"><Input name="title_en" defaultValue={s.about.title.en} maxLength={120} /></Field>
+              <Field label="Page title (Amharic, optional)"><Input name="title_am" defaultValue={amOnly(s.about.title.en, s.about.title.am)} maxLength={120} lang="am" /></Field>
+              <Field label="Text (English)">
+                <Textarea name="body_en" rows={14} maxLength={10000} defaultValue={s.about.body.en} placeholder={"## Our story\n{name} started in Addis Ababa in …\n\n## What we offer\n…"} data-testid="about-body" />
+              </Field>
+              <Field label="Text (Amharic)">
+                <Textarea name="body_am" rows={14} maxLength={10000} defaultValue={amOnly(s.about.body.en, s.about.body.am)} lang="am" data-testid="about-body-am" />
+              </Field>
+            </div>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="show_services" defaultChecked={s.about.show_services} className="size-4 accent-[var(--primary)]" /> Show our services (cosmetics, electronics, printing) below the text</label>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="show_why_us" defaultChecked={s.about.show_why_us} className="size-4 accent-[var(--primary)]" /> Show the “Why shop with us” points (from Homepage)</label>
           </ActionForm>
@@ -143,9 +154,12 @@ export default async function SettingsPage({ searchParams }: PageProps<"/admin/s
               Customers must accept the terms when they sign up and at checkout.
             </p>
             {(["terms", "privacy"] as const).map((doc) => (
-              <div key={doc}>
-                <Field label={doc === "terms" ? "Terms & conditions" : "Privacy policy"}>
+              <div key={doc} className="grid gap-3 lg:grid-cols-2">
+                <Field label={`${doc === "terms" ? "Terms & conditions" : "Privacy policy"} (English)`}>
                   <Textarea name={`${doc}_en`} rows={14} maxLength={30000} defaultValue={s.legal[doc].en} className="font-mono text-xs" />
+                </Field>
+                <Field label={`${doc === "terms" ? "Terms & conditions" : "Privacy policy"} (Amharic, optional)`}>
+                  <Textarea name={`${doc}_am`} rows={14} maxLength={30000} defaultValue={amOnly(s.legal[doc].en, s.legal[doc].am)} lang="am" className="font-mono text-xs" data-testid={`${doc}-am`} />
                 </Field>
               </div>
             ))}

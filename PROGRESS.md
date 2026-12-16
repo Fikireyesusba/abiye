@@ -5,6 +5,11 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Amharic boxes for the website texts (requested 2026-12-16)
+- No SQL needed. Admin → Settings: optional Amharic box next to each English one — business name, tagline, address, opening hours, homepage headline / sub-headline / "Why shop with us" points, About us title and text, terms & conditions and privacy policy. Admin → Manage services: "Message to customers (Amharic)". Empty = the English text is shown in Amharic mode; the box shows empty again when it only holds the English copy (`amOnly`).
+- Every admin text the customer sees now has an Amharic box. Still English only: emails and phone notifications.
+- Tests: languages e2e 21/21 (Amharic About title shown in Amharic mode; Amharic boxes for terms, privacy, headline), account 63/63, services 45/45; check and test:db pass.
+
 ## One Amharic switch for all apps (requested 2026-12-16)
 - No SQL needed. Admin → Manage services → **Amharic version**: the three switches (customer website, courier app, Business app) are now one switch, "Amharic version for all apps". Saving sets `languages.customer/courier/shop` together; the apps still read those three values, so nothing else changed. The admin page shows it as on if any of the three was on before.
 - Tests: languages e2e 18/18 (one switch turns on and off all apps), services 45/45; check and test:db pass.

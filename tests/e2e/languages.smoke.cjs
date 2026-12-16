@@ -25,6 +25,7 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
   const courier = await ensureCustomer(courierEmail, "LangE2E2026xx");
   sql(`insert into profiles (id, full_name, role_id) select '${courier}', 'Courier ${RUN}', id from admin_roles where key = 'courier'`);
   const origAm = sql("select name_am from products where sku = 'SMP-CH-001'");
+  const origAbout = sql("select coalesce((select value::text from website_settings where key = 'about'), '')");
   const b = await chromium.launch();
   const openMenu = async (p) => { await p.click("button[aria-controls=account-menu]"); await p.waitForSelector("#account-menu"); };
   try {
@@ -87,6 +88,21 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     await o.reload();
     check((await o.locator("#name_am").inputValue()) === "", "edit form: Amharic box empty again (not filled with the English copy)");
 
+    // ---- website texts: Amharic About page title typed in Settings shows in Amharic mode
+    await o.goto(`${B}/admin/settings?tab=about`);
+    const about = o.locator("form:has([data-testid=about-body])");
+    await about.locator("[data-testid=edit-unlock]").click();
+    await about.locator("input[name=title_en]").fill(`About ${RUN}`);
+    await about.locator("input[name=title_am]").fill(`ስለ እኛ ${RUN}`);
+    await about.locator("button[type=submit]").click();
+    await toast(o, "Settings saved");
+    await c.goto(`${B}/about`);
+    check((await c.locator("h1").innerText()).includes(`ስለ እኛ ${RUN}`), "website text: Amharic About title shown in Amharic mode");
+    await o.goto(`${B}/admin/settings?tab=legal`);
+    check(await o.locator("[data-testid=terms-am]").count() === 1 && await o.locator("[data-testid=privacy-am]").count() === 1, "Settings: Amharic boxes for terms and privacy");
+    await o.goto(`${B}/admin/settings?tab=homepage`);
+    check(await o.locator("input[name=hero_title_am]").count() === 1, "Settings: Amharic box for the home page headline");
+
     // ---- the same switch turned the courier app on
     await k.reload();
     await k.click("[data-testid=app-lang-am]");
@@ -109,6 +125,7 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
   } finally {
     await b.close();
     sql(`update products set name_am = $am$${origAm}$am$ where sku = 'SMP-CH-001'`);
+    if (origAbout) sql(`update website_settings set value = $ab$${origAbout}$ab$::jsonb where key = 'about'`);
     sql(`delete from website_settings where key = 'languages'; update profiles set is_active = false where id = '${courier}'`);
   }
   console.log(results.join("\n"));
