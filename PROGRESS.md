@@ -6,7 +6,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
 ## Staff pick the shop for new products; Terms & Agreement per app; chat screenshots; rules text removed (requested 2026-12-16)
-- ⏳ Owner runs `20261231000127_shop_products_terms_chat_images.sql` in production (Supabase SQL Editor; check should return true).
+- ✅ Owner ran `20261231000127_shop_products_terms_chat_images.sql` in production (check true, 2026-12-16).
 - Migration `20261231000127_shop_products_terms_chat_images.sql`:
   - **Shop pick:** `products_admin_insert` allows a partner shop only with `products.approve` and an active (non-house) shop; `insert (shop_id)` granted. `product_images_admin_write` also lets the creator add photos to that product for 24 hours. After that only the shop changes it (Business app) and staff approve.
   - **Terms:** tables `app_terms` (app customer | courier | shop, versions, en/am title and text; public read) and `terms_acceptances` (user, app, version, date; own rows or Super Admin). Functions `terms_to_accept`, `accept_terms` (current version only), `admin_publish_terms` (Super Admin; new version or correction), `admin_terms_acceptances`.
