@@ -5,6 +5,23 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Laptop layout like phones + admin-managed landing page (requested 2026-12-16)
+- No SQL needed. The new `landing` setting is created the first time it is saved (`saveSettings` now inserts any known settings key that is missing, as public).
+- **Laptop = phone layout:** the top bar no longer shows the Cosmetics / Electronics / Printing links on wide screens. It is menu (☰, top left), logo, search, basket, as on phones; departments stay on the home page and printing in the side menu. The header, footer, home, catalog, product page and pending-account notice now use the **full screen width** (no centred 1280px column). Product grids show 5 per row on large screens and 6 on very large ones. The home page shows 12 featured products.
+- **Admin → Settings → Landing page** (settings.manage) controls what visitors see before they sign in. Each section can be switched off, and every text has English + Amharic boxes. Empty texts use the built-in wording (`messages/*.json` → `landing`).
+  - **Announcement bar:** text and optional link, at the top of every page and for everyone, signed-in customers included.
+  - **Numbers:** up to 4, under the headline. Off by default; use only real numbers.
+  - **Why shop with us:** the points are still edited on the Homepage tab.
+  - **How it works:** up to 4 steps. When none are entered, 3 standard steps are shown.
+  - **Sell on Abiye / Deliver with Abiye:** recruitment cards. The links are editable and default to /contact. The sell card is hidden while the shop is switched off.
+  - **Customer reviews:** up to 6, with name, text and 1–5 stars. Off by default.
+  - **Visit or contact us.**
+  - Links accept only a page on the site (`/shop`) or an `https://` address. `javascript:` and `//host` are refused.
+- Signed-in customers still see only shopping, plus the announcement bar.
+- Code: `src/components/shop/landing.tsx`, `src/app/admin/(panel)/settings/landing.tsx` (+ shared `bilingual.tsx`), schema `landing` in `src/lib/validation/settings.ts`, defaults in `src/lib/catalog/settings.ts`.
+- Tests: new `tests/e2e/landing.smoke.cjs` 24/24 (`npm run test:smoke:landing`). It covers the laptop header without department links, the menu at the top left, full width, defaults, admin save, the refused unsafe link, every section, Amharic, signed-in customers, and phones with no sideways scroll. services 44/44 (the home page now has 2 printing links instead of 3, because the header link is gone). storefront, pwa 18/18, account, admin, languages 21/21, fikir 32/32 and marketplace 53/53 pass. check (230 unit tests), test:db and test:db:bundle pass.
+- Ideas not built yet (need decisions): a "Become a partner / courier" application form stored for staff, newsletter sign-up, and a countdown for time-limited offers.
+
 ## Knowledge base + Fikir assistant; Help page removed (requested 2026-12-16)
 - ✅ Owner ran `supabase/migrations/20261231000129_knowledge_base_fikir.sql` in production (check returned true, 2026-12-16).
 - **Help removed:** `/help` page and `src/content/help.ts` deleted. The menu, footer, checkout and order pages now link **Knowledge base** (`/kb`, "How do I pay?" → `/kb/paying`). The address `kb` is reserved for departments.

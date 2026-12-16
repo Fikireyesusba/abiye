@@ -19,7 +19,7 @@ export async function SiteFooter() {
       {/* Help and the shop's contact details side by side (also on phones); no bank / shop details here.
           Not shown to signed-in customers or inside the installed app: both are in the profile menu there. */}
       {!viewer && (
-      <div className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-8 px-4 py-10 app:hidden lg:grid-cols-[1fr_1fr_1fr]" data-testid="footer-links">
+      <div className="mx-auto grid grid-cols-2 gap-x-6 gap-y-8 px-4 sm:px-6 lg:px-8 py-10 app:hidden lg:grid-cols-[1fr_1fr_1fr]" data-testid="footer-links">
         <nav className="space-y-3 text-sm" aria-label={t("footer.info")}>
           <p className="font-semibold">{t("footer.info")}</p>
           <ul className="space-y-2 opacity-85">
@@ -71,7 +71,7 @@ export async function SiteFooter() {
       </div>
       )}
       {viewer && (
-        <div className="mx-auto max-w-7xl px-4 pt-6 app:hidden">
+        <div className="mx-auto px-4 sm:px-6 lg:px-8 pt-6 app:hidden">
           <InstallAppButton variant="default" className="bg-accent text-accent-foreground hover:bg-accent/90 [&:is(p)]:bg-transparent [&:is(p)]:text-current [&:is(p)]:opacity-85" />
         </div>
       )}

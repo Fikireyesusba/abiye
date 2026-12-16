@@ -20,6 +20,11 @@ const DEFAULTS: { [K in SettingsKey]: Settings<K> } = {
   },
   about: { title: { en: "", am: "" }, body: { en: "", am: "" }, show_services: true, show_why_us: true },
   homepage: { hero_title: { en: "", am: "" }, hero_subtitle: { en: "", am: "" }, hero_image_path: null, why_us: [] },
+  landing: {
+    announcement_on: false, announcement: { en: "", am: "" }, announcement_link: null,
+    why_us_on: true, stats_on: false, stats: [], steps_on: true, steps: [], reviews_on: false, reviews: [],
+    partners_on: true, sell_link: null, courier_link: null, visit_on: true,
+  },
 };
 
 export type SiteSettings = typeof DEFAULTS;

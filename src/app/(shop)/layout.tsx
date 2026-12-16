@@ -12,6 +12,7 @@ import { FikirMount } from "@/components/fikir/fikir-mount";
 import { CartSync } from "@/components/shop/cart-sync";
 import { SiteFooter } from "@/components/shop/site-footer";
 import { SiteHeader } from "@/components/shop/site-header";
+import { AnnouncementBar } from "@/components/shop/landing";
 import { Toaster } from "@/components/ui/sonner";
 import { TermsGate, getPendingTerms } from "@/components/terms/terms-gate";
 import { signOutCustomer } from "@/lib/account/actions";
@@ -30,7 +31,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ShopLayout({ children }: LayoutProps<"/">) {
-  const [t, viewer, locale] = await Promise.all([getTranslations("account"), getCustomerUser(), getLocale()]);
+  const [t, viewer, locale, settings] = await Promise.all([getTranslations("account"), getCustomerUser(), getLocale() as Promise<Locale>, getSiteSettings()]);
   // A resolved / closed ticket not rated yet: ask for 1–5 stars (RLS: own tickets, closed ones for 24 h).
   // New accounts wait for approval: shown on every page (they can browse and use Support meanwhile).
   const { data: approval } = viewer
@@ -54,10 +55,11 @@ export default async function ShopLayout({ children }: LayoutProps<"/">) {
   return (
     <>
       <IdleSignOut minutes={IDLE_MINUTES.customer} kind="customer" warning={{ text: t("idleWarning"), stay: t("idleStay") }} />
+      <AnnouncementBar s={settings} locale={locale} />
       <SiteHeader />
       {pending && (
         <div role="status" className="border-b border-warning/40 bg-warning/10 px-4 py-3 text-sm" data-testid="account-pending">
-          <div className="mx-auto max-w-7xl">
+          <div className="mx-auto">
             <strong>{t("pendingTitle")}</strong> {t("pendingText")}
           </div>
         </div>

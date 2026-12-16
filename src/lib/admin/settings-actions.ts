@@ -55,6 +55,20 @@ function build(key: SettingsKey, f: Record<string, string>, current: Record<stri
         hero_title: pair(f, "hero_title"), hero_subtitle: pair(f, "hero_subtitle"), hero_image_path: current.hero_image_path ?? null,
         why_us: [0, 1, 2].map((i) => pair(f, `why_${i}`)).filter((w) => w.en || w.am),
       };
+    case "landing":
+      return {
+        announcement_on: f.announcement_on === "on", announcement: pair(f, "announcement"), announcement_link: nullable(f.announcement_link),
+        why_us_on: f.why_us_on === "on",
+        stats_on: f.stats_on === "on",
+        stats: [0, 1, 2, 3].map((i) => ({ value: s(f[`stat_value_${i}`]), label: pair(f, `stat_label_${i}`) })).filter((x) => x.value || x.label.en || x.label.am),
+        steps_on: f.steps_on === "on",
+        steps: [0, 1, 2, 3].map((i) => ({ title: pair(f, `step_title_${i}`), text: pair(f, `step_text_${i}`) })).filter((x) => x.title.en || x.title.am || x.text.en || x.text.am),
+        reviews_on: f.reviews_on === "on",
+        reviews: [0, 1, 2, 3, 4, 5].map((i) => ({ name: s(f[`review_name_${i}`]), text: pair(f, `review_text_${i}`), stars: Number(f[`review_stars_${i}`] || 5) }))
+          .filter((x) => x.name || x.text.en || x.text.am),
+        partners_on: f.partners_on === "on", sell_link: nullable(f.sell_link), courier_link: nullable(f.courier_link),
+        visit_on: f.visit_on === "on",
+      };
   }
 }
 
@@ -74,13 +88,14 @@ export async function saveSettings(_prev: ActionResult | null, fd: FormData): Pr
   if (key === "delivery" && !d.pickup_enabled && !d.delivery_enabled) {
     return fail("Keep at least one of delivery or pickup enabled, otherwise nobody can check out.");
   }
-  // "languages" may not exist yet (added without SQL): insert it the first time.
-  const { error } = row || key !== "languages"
+  // "languages" and "landing" may not exist yet (added without SQL): insert them the first time (public: the website reads them).
+  const { error } = row
     ? await supabase.from("website_settings").update({ value: parsed.data as NonNullable<Json> }).eq("key", key)
     : await supabase.from("website_settings").insert({ key, value: parsed.data as NonNullable<Json>, is_public: true });
   if (error) return dbError(error);
   revalidatePath("/", "layout");
   if (key === "languages") return ok("Amharic version saved — live in all apps now.");
+  if (key === "landing") return ok("Landing page saved — visitors see it now.");
   return ok("Settings saved — live on the website now.");
 }
 

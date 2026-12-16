@@ -72,7 +72,7 @@ export function ProductCard({ product, priority, rating, orderingOff }: { produc
 export async function ProductGrid({ products, priorityCount = 0 }: { products: ProductCardData[]; priorityCount?: number }) {
   const [ratings, settings] = await Promise.all([getRatings(products.map((p) => p.id)), getSiteSettings()]);
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
       {products.map((p, i) => (
         <ProductCard key={p.id} product={p} priority={i < priorityCount} rating={settings.services.reviews ? ratings.get(p.id) : undefined} orderingOff={!settings.services.shop} />
       ))}

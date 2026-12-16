@@ -75,7 +75,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
   };
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:py-10">
+    <div className="mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <nav aria-label="Breadcrumb" className="mb-6 text-sm text-muted-foreground">
         <ol className="flex flex-wrap items-center gap-1">

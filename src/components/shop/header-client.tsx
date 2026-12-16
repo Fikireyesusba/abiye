@@ -140,33 +140,3 @@ export function AccountMenu({ viewer, services }: { viewer: DrawerViewer | null;
     </>
   );
 }
-
-export interface NavLink {
-  href: string;
-  label: string;
-}
-
-export function MainNav({ links }: { links: (NavLink & { always?: boolean })[] }) {
-  const pathname = usePathname();
-  return (
-    <nav className="flex items-center gap-0.5 sm:gap-1" aria-label="Main">
-      {links.map((l) => {
-        const active = l.href === "/" ? pathname === "/" : pathname.startsWith(l.href);
-        return (
-          <Link
-            key={l.href}
-            href={l.href}
-            aria-current={active ? "page" : undefined}
-            className={cn(
-              "rounded-md px-2.5 py-2 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground sm:px-3",
-              active && "text-foreground",
-              !l.always && "hidden lg:inline-flex",
-            )}
-          >
-            {l.label}
-          </Link>
-        );
-      })}
-    </nav>
-  );
-}

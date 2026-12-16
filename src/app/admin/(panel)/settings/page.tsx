@@ -8,6 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { amOnly } from "@/lib/admin/am-only";
+import { Bilingual } from "./bilingual";
+import { LandingSettings } from "./landing";
 import { saveBankAccount, saveSettings } from "@/lib/admin/settings-actions";
 import { requirePermission } from "@/lib/auth/guards";
 import { getSiteSettings } from "@/lib/catalog/settings";
@@ -18,24 +20,13 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Settings" };
 
-/** English + optional Amharic box. Empty Amharic = the English text is shown in Amharic mode. */
-function Bilingual({ name, label, en, am, area }: { name: string; label: string; en?: string; am?: string; area?: boolean }) {
-  const C = area ? Textarea : Input;
-  return (
-    <div className="grid gap-3 sm:grid-cols-2">
-      <Field label={`${label} (English)`}><C name={`${name}_en`} defaultValue={en} maxLength={500} /></Field>
-      <Field label={`${label} (Amharic)`}><C name={`${name}_am`} defaultValue={amOnly(en, am)} maxLength={500} lang="am" /></Field>
-    </div>
-  );
-}
-
 export default async function SettingsPage({ searchParams }: PageProps<"/admin/settings">) {
   const ctx = await requirePermission("settings.manage", "bank_accounts.manage");
   const canSettings = ctx.permissions.has("settings.manage");
   const canBanks = ctx.permissions.has("bank_accounts.manage");
   const tabs = [
     ...(canSettings ? [{ k: "general", l: "Business" }, { k: "contact", l: "Contact & hours" }, { k: "social", l: "Social media" },
-      { k: "homepage", l: "Homepage" }, { k: "about", l: "About us" }] : []),
+      { k: "homepage", l: "Homepage" }, { k: "landing", l: "Landing page" }, { k: "about", l: "About us" }] : []),
     ...(canBanks ? [{ k: "banks", l: "Bank accounts" }] : []),
     ...(canSettings ? [{ k: "legal", l: "Terms & privacy" }, { k: "printing", l: "Printing" }] : []),
   ];
@@ -119,6 +110,8 @@ export default async function SettingsPage({ searchParams }: PageProps<"/admin/s
           </div>
         </Panel>
       )}
+
+      {tab === "landing" && <LandingSettings s={s} />}
 
       {tab === "about" && (
         <Panel title="About us page">

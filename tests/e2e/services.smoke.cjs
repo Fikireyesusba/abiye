@@ -80,7 +80,7 @@ const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }
     await c.goto(`${B}/printing`);
     check(await c.locator("[data-service-off]").count() === 0 && await c.locator("#print-files").count() === 1, "back on: printing form is back");
     await c.goto(`${B}/`);
-    check(await c.locator("a[href='/printing']").count() >= 3, "back on: printing links are back on the home page");
+    check(await c.locator("a[href='/printing']").count() >= 2, "back on: printing links are back on the home page (category tile + call-out)");
     check(await c.locator("a[href='/shop']").count() >= 1 && await c.locator("a[href='/cart']").count() === 1 && await c.locator("input[name=q]").count() >= 1
       && await c.locator("main article").count() > 0, "back on: Shop now, search, basket and products are back");
     check((await c.locator("[data-testid=cart-button]").innerText()).trim().startsWith("Cart"), "basket button shows the word Cart next to the icon");

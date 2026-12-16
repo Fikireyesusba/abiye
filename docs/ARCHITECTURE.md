@@ -197,7 +197,7 @@ Errors are raised as stable codes (e.g. `out_of_stock`) that the app maps to tra
 
 | Route | Purpose | Data source |
 |---|---|---|
-| `/` | Hero, departments, featured products, offers, why-us, contact | `website_settings`, `homepage_banners`, `promotions`, products |
+| `/` | Hero, departments, featured products, offers, printing. Before sign-in also the landing sections (numbers, why-us, how it works, sell/deliver with us, reviews, visit us), all switchable in Admin → Settings → Landing page (`website_settings.landing`). The announcement bar (same setting) is on every page. The top bar is the same on phones and laptops (menu top left, logo, search, basket; no department links), and the shop pages use the full screen width. | `website_settings`, `homepage_banners`, `promotions`, products |
 | `/shop`, `/cosmetics`, `/electronics` | Catalog with search, category filter, price sort | `products` (RLS: active only) |
 | `/printing` | Price list, upload, options, live estimate | `printing_price_rules`, `create_printing_job` |
 | `/printing/jobs/[jobId]?t=token` | Job status, price or quote, add to basket | token-verified lookup |

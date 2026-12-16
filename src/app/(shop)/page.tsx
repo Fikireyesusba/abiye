@@ -13,6 +13,7 @@ import { formatETB, toSantim } from "@/lib/money";
 import { publicImageUrl } from "@/lib/storage";
 import { formatEthiopianPhone, normalizeEthiopianPhone } from "@/lib/validation/phone";
 import { localized, type Locale } from "@/i18n/config";
+import { LandingPartners, LandingReviews, LandingStats, LandingSteps } from "@/components/shop/landing";
 
 function SectionHeader({ title, href, linkLabel }: { title: string; href?: string; linkLabel?: string }) {
   return (
@@ -34,7 +35,7 @@ export default async function HomePage() {
     getSiteSettings(),
     getTranslations(),
     getLocale() as Promise<Locale>,
-    getFeaturedProducts(8),
+    getFeaturedProducts(12),
     getOnSaleProducts(4),
     getHomepageBanners(),
     getHomepagePromotions(),
@@ -44,6 +45,9 @@ export default async function HomePage() {
   const pick = (v: { en: string; am: string }) => v[locale] || v.en;
   const heroImage = publicImageUrl("site-assets", s.homepage.hero_image_path);
   const phone = normalizeEthiopianPhone(s.contact.phone);
+  const name = pick(s.business.name);
+  // Advertising sections (Admin → Settings → Landing page): only before sign-in.
+  const landing = !viewer;
 
   // Printing switched off (Admin → Manage services): it disappears from the home page.
   const printingOn = s.services.printing;
@@ -63,7 +67,7 @@ export default async function HomePage() {
       <section className="relative overflow-hidden bg-sidebar text-sidebar-foreground" data-testid="home-hero">
         {heroImage && <Image src={heroImage} alt="" fill priority sizes="100vw" className="object-cover opacity-35" />}
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,oklch(0.8_0.12_82/0.25),transparent_60%)]" aria-hidden />
-        <div className="relative mx-auto flex max-w-7xl flex-col gap-5 px-4 py-10 sm:gap-6 sm:py-24">
+        <div className="relative mx-auto flex flex-col gap-5 px-4 sm:px-6 lg:px-8 py-10 sm:gap-6 sm:py-24">
           <h1 className="max-w-3xl text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-5xl">{pick(s.homepage.hero_title)}</h1>
           <p className="max-w-2xl text-base opacity-85 sm:text-lg">{pick(s.homepage.hero_subtitle)}</p>
           <div className="flex flex-wrap gap-3">
@@ -93,11 +97,12 @@ export default async function HomePage() {
         </div>
       </section>
       )}
+      {landing && <LandingStats s={s} locale={locale} name={name} />}
 
-      <div className={`mx-auto w-full max-w-7xl space-y-14 px-4 ${viewer ? "py-8" : "py-12"}`}>
+      <div className={`mx-auto w-full space-y-14 px-4 sm:px-6 lg:px-8 ${viewer ? "py-8" : "py-12"}`}>
         {/* Why shop with us: right under the welcome banner, for visitors who have not signed in yet.
             Signed-in customers see products only. */}
-        {!viewer && s.homepage.why_us.length > 0 && (
+        {landing && s.landing.why_us_on && s.homepage.why_us.length > 0 && (
           <section data-testid="home-why">
             <SectionHeader title={t("home.whyUs")} />
             <ul className="grid gap-4 sm:grid-cols-3">
@@ -171,6 +176,8 @@ export default async function HomePage() {
           </section>
         )}
 
+        {landing && <LandingSteps s={s} locale={locale} />}
+
         {shopOn && (onSale.length > 0 || promotions.length > 0) && (
           <section>
             <SectionHeader title={t("home.offers")} href="/shop?sort=price_asc" linkLabel={t("common.viewAll")} />
@@ -209,8 +216,11 @@ export default async function HomePage() {
         </section>
         )}
 
+        {landing && <LandingPartners s={s} name={name} />}
+        {landing && <LandingReviews s={s} locale={locale} />}
+
         {/* Visit / contact us: only for visitors who are not signed in (signed-in customers focus on shopping; Contact stays in the menu). */}
-        {!viewer && (
+        {landing && s.landing.visit_on && (
         <section className="rounded-2xl border bg-card p-6 sm:p-8" data-testid="home-visit">
           <SectionHeader title={t("home.visitUs")} href="/contact" linkLabel={t("nav.contact")} />
           <dl className="grid gap-4 text-sm sm:grid-cols-3">

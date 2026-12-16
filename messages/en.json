@@ -929,5 +929,25 @@
     "soldBy": "Sold by {shop}",
     "partner": "Partner shop on Abiye — paid to Abiye, delivered by our courier",
     "description": "Products from {shop}, sold and delivered by Abiye."
+  },
+  "landing": {
+    "announcement": "Announcement",
+    "statsLabel": "{name} in numbers",
+    "stepsTitle": "How it works",
+    "step1Title": "Choose",
+    "step1Text": "Browse our products or upload a document to print.",
+    "step2Title": "Pay safely",
+    "step2Text": "Our team confirms every payment before your order is prepared.",
+    "step3Title": "Delivery or pickup",
+    "step3Text": "Our courier brings it to your door, or you pick it up from us.",
+    "partnersTitle": "Grow with {name}",
+    "sellTitle": "Sell on {name}",
+    "sellText": "Open your shop on {name} and reach new customers — we handle payments and delivery.",
+    "sellCta": "Become a partner",
+    "courierTitle": "Deliver with {name}",
+    "courierText": "Earn money delivering orders in your city, on your own schedule.",
+    "courierCta": "Become a courier",
+    "reviewsTitle": "What our customers say",
+    "stars": "{count} out of 5 stars"
   }
 }

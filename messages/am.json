@@ -929,5 +929,25 @@
     "soldBy": "ሻጭ፦ {shop}",
     "partner": "የአቢዬ አጋር ሱቅ — ክፍያ ለአቢዬ፣ በመልእክተኛችን ይደርሳል",
     "description": "የ{shop} ምርቶች፣ በአቢዬ የሚሸጡና የሚደርሱ።"
+  },
+  "landing": {
+    "announcement": "ማስታወቂያ",
+    "statsLabel": "{name} በቁጥሮች",
+    "stepsTitle": "እንዴት እንደሚሰራ",
+    "step1Title": "ይምረጡ",
+    "step1Text": "ምርቶቻችንን ይመልከቱ ወይም ለማተም ሰነድ ይላኩ።",
+    "step2Title": "በደህና ይክፈሉ",
+    "step2Text": "ትዕዛዝዎ ከመዘጋጀቱ በፊት ቡድናችን እያንዳንዱን ክፍያ ያረጋግጣል።",
+    "step3Title": "ማድረስ ወይም መውሰድ",
+    "step3Text": "መልእክተኛችን እስከ ደጃፍዎ ያደርሳል፣ ወይም ከእኛ ይወስዳሉ።",
+    "partnersTitle": "ከ{name} ጋር ያድጉ",
+    "sellTitle": "በ{name} ላይ ይሽጡ",
+    "sellText": "ሱቅዎን በ{name} ላይ ይክፈቱ እና አዳዲስ ደንበኞችን ያግኙ — ክፍያና ማድረስን እኛ እንይዛለን።",
+    "sellCta": "አጋር ይሁኑ",
+    "courierTitle": "ከ{name} ጋር ያድርሱ",
+    "courierText": "በከተማዎ ትዕዛዞችን በማድረስ በራስዎ ሰዓት ገቢ ያግኙ።",
+    "courierCta": "መልእክተኛ ይሁኑ",
+    "reviewsTitle": "ደንበኞቻችን ምን ይላሉ",
+    "stars": "ከ5 ኮከቦች {count}"
   }
 }

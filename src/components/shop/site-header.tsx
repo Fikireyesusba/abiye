@@ -1,5 +1,4 @@
 import Image from "next/image";
-import { departmentName, getShopDepartments } from "@/lib/catalog/departments";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -9,7 +8,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getSiteSettings } from "@/lib/catalog/settings";
 import { publicImageUrl } from "@/lib/storage";
 import type { Locale } from "@/i18n/config";
-import { AccountMenu, CartButton, MainNav } from "./header-client";
+import { AccountMenu, CartButton } from "./header-client";
 import { loginLabel } from "@/lib/account/phone-login";
 
 export async function SearchForm({ defaultValue, className }: { defaultValue?: string; className?: string }) {
@@ -39,16 +38,9 @@ export async function SiteHeader() {
   const [settings, t, locale] = await Promise.all([getSiteSettings(), getTranslations(), getLocale() as Promise<Locale>]);
   const name = settings.business.name[locale] || settings.business.name.en;
   const logo = publicImageUrl("site-assets", settings.business.logo_path);
-  // Home always shows; the departments join it on wide screens
-  // (on phones they are on the home page under "Shop by Category").
+  // Same top bar on phones and laptops: menu (top left), logo, search, basket.
+  // Departments and printing are on the home page and in the side menu, not in the bar.
   const shopOn = settings.services.shop;
-  const links = [
-    // Home is in the side menu (above My orders); the logo also opens it.
-    // Departments and printing are hidden while that service is switched off (Admin → Manage services).
-    ...(settings.services.shop ? (await getShopDepartments()).map((d) => ({ href: `/${d.key}`, label: departmentName(d, locale) })) : []),
-    // Hidden while printing is switched off (Admin → Manage services).
-    ...(settings.services.printing ? [{ href: "/printing", label: t("nav.printing") }] : []),
-  ];
   // The side menu shows who is signed in (customer only; a staff session is not a customer).
   const user = await getCustomerUser();
   const account = user ? await getCustomerAccount(user.id) : null;
@@ -61,7 +53,7 @@ export async function SiteHeader() {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2">
         {t("header.skipToContent")}
       </a>
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:gap-4">
+      <div className="mx-auto flex h-16 items-center gap-2 px-4 sm:px-6 lg:px-8 sm:gap-4">
         <AccountMenu viewer={viewer} services={{ printing: settings.services.printing, wallet: settings.services.wallet, signup: settings.services.signup, amharic: settings.languages.customer }} />
         <Link href="/" aria-label={name} className="flex shrink-0 items-center gap-2 font-semibold tracking-tight">
           {logo ? (
@@ -73,7 +65,6 @@ export async function SiteHeader() {
           )}
           <span className="hidden max-w-[12rem] truncate text-lg xl:inline">{name}</span>
         </Link>
-        <MainNav links={links} />
         {shopOn && <SearchForm className="ml-auto hidden w-full max-w-xs md:block" />}
         {/* The basket also holds printing jobs: it goes only when both services are off. */}
         <div className={cn("ml-auto flex items-center gap-1", shopOn && "md:ml-0")}>

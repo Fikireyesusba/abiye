@@ -8,6 +8,8 @@ import { z } from "zod";
 const localized = z.object({ en: z.string().max(500), am: z.string().max(500) });
 const longText = z.object({ en: z.string().max(30000), am: z.string().max(30000) });
 const optionalUrl = z.url({ protocol: /^https$/ }).nullable();
+/** A page on this site ("/shop") or an https:// address; never "//host" or javascript:. */
+export const siteLink = z.string().trim().max(300).regex(/^(\/(?![\/\\])\S*|https:\/\/[^\s/]+\S*)$/, "Use a page like /shop or an https:// address").nullable();
 
 /** Customer services that can be switched off (Admin → Manage services). */
 export const SERVICE_KEYS = ["shop", "printing", "wallet", "reviews", "signup", "customer_id"] as const;
@@ -81,6 +83,24 @@ export const settingsSchemas = {
     hero_subtitle: localized,
     hero_image_path: z.string().max(300).nullable(),
     why_us: z.array(localized).max(6),
+  }),
+  // Visitor homepage / advertising (Admin → Settings → Landing page). Shown to visitors who are not signed in,
+  // except the announcement bar, which everyone sees on every page. Empty texts → the built-in wording.
+  landing: z.object({
+    announcement_on: z.boolean(),
+    announcement: localized,
+    announcement_link: siteLink,
+    why_us_on: z.boolean(),
+    stats_on: z.boolean(),
+    stats: z.array(z.object({ value: z.string().trim().min(1).max(20), label: localized })).max(4),
+    steps_on: z.boolean(),
+    steps: z.array(z.object({ title: localized, text: localized })).max(4),
+    reviews_on: z.boolean(),
+    reviews: z.array(z.object({ name: z.string().trim().min(1).max(60), text: localized, stars: z.int().min(1).max(5) })).max(6),
+    partners_on: z.boolean(),
+    sell_link: siteLink,
+    courier_link: siteLink,
+    visit_on: z.boolean(),
   }),
 } as const;
 
