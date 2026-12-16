@@ -27,28 +27,28 @@ isOneToOne: false
                   ]
                 },"admin_permissions": {
                   Row: {
-                    "description": string,"key": string
+                    "audience": string,"description": string,"key": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "description": string,"key": string
+                    "audience"?: string,"description": string,"key": string
                   }
                   Update: {
-                    "description"?: string,"key"?: string
+                    "audience"?: string,"description"?: string,"key"?: string
                   }
                   Relationships: [
                     
                   ]
                 },"admin_roles": {
                   Row: {
-                    "created_at": string,"description": string | null,"id": number,"is_builtin": boolean,"key": string,"name": string
+                    "audience": string,"created_at": string,"description": string | null,"id": number,"is_builtin": boolean,"key": string,"name": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"description"?: string | null,"id"?: never,"is_builtin"?: boolean,"key": string,"name": string
+                    "audience"?: string,"created_at"?: string,"description"?: string | null,"id"?: never,"is_builtin"?: boolean,"key": string,"name": string
                   }
                   Update: {
-                    "created_at"?: string,"description"?: string | null,"id"?: never,"is_builtin"?: boolean,"key"?: string,"name"?: string
+                    "audience"?: string,"created_at"?: string,"description"?: string | null,"id"?: never,"is_builtin"?: boolean,"key"?: string,"name"?: string
                   }
                   Relationships: [
                     

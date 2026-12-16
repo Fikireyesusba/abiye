@@ -5,6 +5,15 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Couriers and shops get their own, limited permission list (requested 2026-12-16)
+- ⏳ Owner runs `20261231000123_external_permissions.sql` in the Supabase SQL Editor (check should return t).
+- Migration `20261231000123_external_permissions.sql`:
+  - `admin_permissions.audience` / `admin_roles.audience` = `staff` | `courier` | `shop`. `deliveries.own` = courier, `partner.own` = shop; sets Courier = courier, Partner shop = shop. Only those two built-in sets are external (constraint `admin_roles_external_builtin`); new permission sets are staff sets.
+  - Trigger `private.permission_audience_check` on `role_permissions` / `profile_permissions`: a permission only goes to a set or person of the same audience (Super Admin keeps everything). New error `permission_audience`.
+  - `admin_set_staff_role`: nobody moves between staff sets and the Courier / Partner shop set. Existing mixed grants removed.
+- UI (Permissions): "Per person" is now **Staff** (staff only, staff sets only); new tab **Couriers & shops** (each courier / shop user: fixed set, only courier or shop permissions, and for shop users "Make owner" / "Give product rights" when the admin has `partners.manage`). Permission sets: Staff sets, then "Courier & shop sets" with only their own permissions; "New permission set (staff)". Who has what: staff permissions first, then courier / shop ones marked external.
+- Tests: new `99zzzzq_external_permissions_test.sql` (14 checks); e2e app-users 17/17 (+3 checks), search-permissions 13/13, staff-teams 12/12, admin, internal-tickets 22/22, partner 50/50, hr-identity 21/21, mfa 16/16, courier 91/91; unit 209.
+
 ## HR permission, HR details + document upload on every person, start / end dates (requested 2026-12-16)
 - ✅ Owner ran `20261231000122_hr_permission_dates.sql` in production (check true, 2026-12-16).
 - Migration `20261231000122_hr_permission_dates.sql`:

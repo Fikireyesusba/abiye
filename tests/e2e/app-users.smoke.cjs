@@ -54,6 +54,20 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     await item.locator("button:has-text('Save personal permissions')").click();
     await toast(o, "Personal permissions saved");
     check(sql(`select count(*) from profile_permissions where profile_id = '${engId}' and permission_key = 'app_users.manage'`) === "1", "App users given to one person by hand");
+    check(await o.locator(`details[data-person="${courierId}"]`).count() === 0, "Permissions → Staff: no couriers listed");
+    await o.goto(`${B}/admin/permissions?tab=external`);
+    const ext = o.locator(`details[data-external="${courierId}"]`);
+    await ext.locator("summary").click();
+    const boxes = await ext.locator("input[name=perm]").evaluateAll((els) => els.map((el) => el.value));
+    check(boxes.length > 0 && boxes.every((v) => v === "deliveries.own"), `Couriers & shops: a courier only sees courier permissions (${boxes.join(",")})`);
+    await o.goto(`${B}/admin/permissions?tab=sets`);
+    const cset = o.locator("details[data-role=courier]");
+    await cset.locator("summary").click();
+    const cboxes = await cset.locator("input[name=perm]").evaluateAll((els) => els.map((el) => el.value));
+    const mset = o.locator("details[data-role=manager]");
+    await mset.locator("summary").click();
+    const mboxes = await mset.locator("input[name=perm]").evaluateAll((els) => els.map((el) => el.value));
+    check(cboxes.join() === "deliveries.own" && !mboxes.includes("deliveries.own") && !mboxes.includes("partner.own") && mboxes.includes("orders.view_all"), "Permission sets: Courier set has only courier permissions; staff sets no courier / shop ones");
 
     // ---- the engineer: manages app users, not staff, and cannot see permissions
     const e = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();

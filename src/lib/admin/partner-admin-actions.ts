@@ -101,6 +101,7 @@ export async function setPartnerOwner(_prev: ActionResult | null, fd: FormData):
   const { error } = await (await createSupabaseServerClient()).rpc("admin_set_partner_owner", { p_profile: v.data.profileId, p_owner: v.data.owner === "true" });
   if (error) return dbError(error);
   revalidatePath(`/admin/partners/${v.data.shopId}`);
+  revalidatePath("/admin/permissions");
   return ok(v.data.owner === "true" ? "Owner set: they can add and switch off agents in the Business app." : "No longer the owner.");
 }
 
@@ -112,5 +113,6 @@ export async function setAgentProductAccess(_prev: ActionResult | null, fd: Form
   const { error } = await (await createSupabaseServerClient()).rpc("admin_set_product_access", { p_profile: v.data.profileId, p_on: v.data.on === "true" });
   if (error) return dbError(error);
   revalidatePath(`/admin/partners/${v.data.shopId}`);
+  revalidatePath("/admin/permissions");
   return ok(v.data.on === "true" ? "Product rights given: they can add and edit the shop's products." : "Product rights removed.");
 }
