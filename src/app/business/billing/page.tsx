@@ -21,8 +21,8 @@ export default async function BusinessBillingPage() {
       {back}
       <h1 className="text-xl font-semibold">Billing</h1>
       <section className="space-y-2 rounded-xl border bg-card p-4 text-sm" data-testid="billing-plan">
-        <p><span className="font-medium">Commission:</span> {b.commission_pct ?? "—"}% of each sale (kept by Abiye when it pays you).</p>
-        <p><span className="font-medium">Users:</span> 1 user is free (the owner). Each extra user is a licence{price !== null ? <> at <strong>{etb(price)}</strong> per month</> : " (price set by Abiye)"}, counted by the day they are active and taken from your next payment. Switch someone off in Team to stop paying for them.</p>
+        <p><span className="font-medium">Commission:</span> {b.commission_pct ?? "—"}%</p>
+        <p><span className="font-medium">Users:</span> extra user licence{price !== null ? <> <strong>{etb(price)}</strong> per month</> : " — price set by Abiye"}.</p>
       </section>
       <section className="rounded-xl border bg-card p-4">
         <h2 className="mb-2 font-medium">Users and licences</h2>

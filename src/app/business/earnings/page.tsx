@@ -27,7 +27,7 @@ export default async function BusinessEarningsPage() {
   const cards = [
     { label: "This month", value: etb(m.month_etb), hint: `${m.month_orders ?? 0} orders` },
     { label: "To be paid", value: etb(m.unpaid_etb), strong: true },
-    sells ? { label: "Sales this month", value: etb(m.month_sales_etb), hint: `after ${m.commission_pct ?? "the"}% Abiye fee` } : { label: "Fee per order", value: etb(m.handling_fee_etb) },
+    sells ? { label: "Sales this month", value: etb(m.month_sales_etb) } : { label: "Fee per order", value: etb(m.handling_fee_etb) },
     { label: "Orders (all time)", value: String(m.total_orders ?? 0) },
   ];
   return (
@@ -42,9 +42,7 @@ export default async function BusinessEarningsPage() {
           </div>
         ))}
       </div>
-      <p className="text-xs text-muted-foreground">For every order a customer collects at your shop with their PIN, your shop earns the handling fee.</p>
-      <p className="text-xs text-muted-foreground" data-testid="payout-schedule">Payments are made twice a month: after the 15th and after the last day of the month, for what you earned up to that day (refunds for returned or faulty items are taken off first). Next payment covers earnings up to <strong>{schedule}</strong>.</p>
-      {sells && <p className="text-xs text-muted-foreground">For your products sold on Abiye you earn the price minus the Abiye fee, added when the customer receives the order.</p>}
+      <p className="text-xs text-muted-foreground" data-testid="payout-schedule">Next payment: earnings up to <strong>{schedule}</strong>. <Link href="/business/terms" className="text-primary">Terms &amp; Agreement</Link></p>
       <section className="space-y-2">
         <h2 className="text-sm font-medium">Orders and sales</h2>
         {(earnings ?? []).length === 0 ? <p className="text-sm text-muted-foreground">No orders yet.</p> : (

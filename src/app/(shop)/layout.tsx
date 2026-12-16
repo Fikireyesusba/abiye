@@ -12,6 +12,7 @@ import { CartSync } from "@/components/shop/cart-sync";
 import { SiteFooter } from "@/components/shop/site-footer";
 import { SiteHeader } from "@/components/shop/site-header";
 import { Toaster } from "@/components/ui/sonner";
+import { TermsGate } from "@/components/terms/terms-gate";
 import { getSiteSettings } from "@/lib/catalog/settings";
 import type { Locale } from "@/i18n/config";
 
@@ -27,7 +28,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ShopLayout({ children }: LayoutProps<"/">) {
-  const [t, viewer] = await Promise.all([getTranslations("account"), getCustomerUser()]);
+  const [t, viewer, locale] = await Promise.all([getTranslations("account"), getCustomerUser(), getLocale()]);
   // A resolved / closed ticket not rated yet: ask for 1–5 stars (RLS: own tickets, closed ones for 24 h).
   // New accounts wait for approval: shown on every page (they can browse and use Support meanwhile).
   const { data: approval } = viewer
@@ -54,6 +55,7 @@ export default async function ShopLayout({ children }: LayoutProps<"/">) {
       </main>
       <SiteFooter />
       <Toaster />
+      {viewer && <TermsGate app="customer" locale={locale === "am" ? "am" : "en"} />}
       <CartSync />
       <InstallBanner />
       <PushClaim />

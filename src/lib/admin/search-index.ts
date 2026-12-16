@@ -1,4 +1,4 @@
-import { ADMIN_ROUTES, type Permission } from "@/lib/auth/permissions";
+import { ADMIN_ROUTES, SUPER_ADMIN_ONLY, type Permission } from "@/lib/auth/permissions";
 
 /** One place in the admin portal the top search bar can open (a section or a feature inside it). */
 export interface SearchPlace { label: string; href: string; where: string; anyOf: readonly Permission[]; words?: string }
@@ -43,7 +43,7 @@ const FEATURES: SearchPlace[] = [
 export function searchPlaces(has: (p: Permission) => boolean, superAdmin = false): SearchPlace[] {
   const allowed = (anyOf: readonly Permission[]) => anyOf.length === 0 || anyOf.some(has);
   // Same rule as the menu: Excel exports are Super Admin only.
-  const sections = ADMIN_ROUTES.filter((r) => r.href !== "/admin/exports" || superAdmin).map((r) => ({ label: r.label, href: r.href, where: r.group || "Menu", anyOf: r.anyOf }));
+  const sections = ADMIN_ROUTES.filter((r) => !SUPER_ADMIN_ONLY.includes(r.href) || superAdmin).map((r) => ({ label: r.label, href: r.href, where: r.group || "Menu", anyOf: r.anyOf }));
   return [...sections, ...FEATURES].filter((p) => allowed(p.anyOf));
 }
 

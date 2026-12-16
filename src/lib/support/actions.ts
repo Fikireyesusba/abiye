@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { removeChatImage, signChatImages, uploadChatImage } from "@/lib/tickets/images";
 import { getCustomerUser } from "@/lib/account/session";
 import { toAppError, type AppErrorCode } from "@/lib/errors";
 import { rateLimit } from "@/lib/security/rate-limit";
@@ -94,18 +95,32 @@ export async function customerChatPoll(ticketId: string, after: number): Promise
   if (!user || !z.guid().safeParse(ticketId).success) return null;
   const { data, error } = await (await createSupabaseServerClient()).rpc("customer_ticket_chat", { p_ticket_id: ticketId, p_after: Math.max(0, Math.floor(after || 0)) });
   if (error || !data) return null;
-  return data as unknown as ChatState;
+  return signChatImages(data as unknown as ChatState);
 }
 
 /** Ticket chat (customer): write to Abiye. */
-export async function customerChatSend(ticketId: string, body: string): Promise<ChatSendResult> {
+export async function customerChatSend(ticketId: string, body: string, image?: FormData): Promise<ChatSendResult> {
   const user = await getCustomerUser();
   if (!user) return { ok: false, error: "login_required" };
-  const v = z.object({ ticketId: z.guid(), body: z.string().trim().min(1).max(3000) }).safeParse({ ticketId, body });
-  if (!v.success) return { ok: false, error: "invalid_request" };
+  const file = image?.get("image") ?? null;
+  const v = z.object({ ticketId: z.guid(), body: z.string().trim().max(3000) }).safeParse({ ticketId, body });
+  if (!v.success || (!v.data.body && !file)) return { ok: false, error: "invalid_request" };
   if (!(await rateLimit(`ticket-reply:${user.id}`, 60, 3600))) return { ok: false, error: "rate_limited" };
-  const { error } = await (await createSupabaseServerClient()).rpc("customer_reply_ticket", { p_ticket_id: v.data.ticketId, p_body: v.data.body });
-  if (error) return { ok: false, error: toAppError(error).code };
+  const supabase = await createSupabaseServerClient();
+  let path: string | undefined;
+  if (file) {
+    if (!(await rateLimit(`ticket-image:${user.id}`, 20, 3600))) return { ok: false, error: "rate_limited" };
+    const { data: can } = await supabase.rpc("customer_ticket_chat", { p_ticket_id: v.data.ticketId, p_after: 2147483647 });
+    if (!can || (can as { status?: string }).status === "closed") return { ok: false, error: "invalid_transition" };
+    const up = await uploadChatImage(v.data.ticketId, file);
+    if ("error" in up) return { ok: false, error: "invalid_files" };
+    path = up.path;
+  }
+  const { error } = await supabase.rpc("customer_reply_ticket", { p_ticket_id: v.data.ticketId, p_body: v.data.body, p_image: path });
+  if (error) {
+    if (path) await removeChatImage(path);
+    return { ok: false, error: toAppError(error).code };
+  }
   dispatchSoon();
   revalidatePath("/support");
   return { ok: true };

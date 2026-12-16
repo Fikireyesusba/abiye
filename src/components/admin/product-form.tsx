@@ -11,15 +11,25 @@ export interface ProductFormValues {
   status?: string; is_featured?: boolean; track_inventory?: boolean; low_stock_threshold?: number; stock_quantity?: number;
 }
 
-export function ProductForm({ values = {}, categories }: {
+export function ProductForm({ values = {}, categories, shops }: {
   values?: ProductFormValues;
   categories: { id: string; name_en: string; department: string; parent_id: string | null }[];
+  /** New product: partner shops staff may create it for (needs Products: approve). Empty / left out = Abiye shop only. */
+  shops?: { id: string; name: string; sells: boolean }[];
 }) {
   const isNew = !values.id;
   const groups = ["cosmetics", "electronics"].map((d) => ({ d, items: categories.filter((c) => c.department === d && c.parent_id) }));
   return (
     <ActionForm action={saveProduct} hidden={{ id: values.id ?? "" }} submitLabel={isNew ? "Create product" : "Save changes"} className="space-y-6">
       <div className="grid gap-4 md:grid-cols-2">
+        {isNew && shops && shops.length > 0 && (
+          <Field label="Shop" htmlFor="shop_id" hint="Abiye shop = our own store. For a partner shop the product goes live for that shop; after that only the shop changes it (Business app), and you approve its changes.">
+            <select id="shop_id" name="shop_id" defaultValue="" className={fieldClass} data-testid="product-shop-select">
+              <option value="">Abiye shop (own store)</option>
+              {shops.map((s) => <option key={s.id} value={s.id}>{s.name}{s.sells ? "" : " (not selling yet)"}</option>)}
+            </select>
+          </Field>
+        )}
         <Field label="Name" htmlFor="name_en"><Input id="name_en" name="name_en" required maxLength={160} defaultValue={values.name_en} /></Field>
         <Field label="SKU" htmlFor="sku" hint="Unique stock code, e.g. PF-OUD-100"><Input id="sku" name="sku" required maxLength={40} defaultValue={values.sku} /></Field>
         <Field label="URL slug" htmlFor="slug" hint="Leave empty to generate from the English name"><Input id="slug" name="slug" maxLength={100} defaultValue={values.slug} /></Field>

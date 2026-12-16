@@ -6,6 +6,7 @@ import { AppOpenPing } from "@/components/pwa/app-open-ping";
 import { IdleSignOut } from "@/components/security/idle-sign-out";
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
+import { TermsGate } from "@/components/terms/terms-gate";
 import { signOut } from "@/lib/auth/actions";
 import { requireAdmin } from "@/lib/auth/guards";
 import { deliveryMonitorSoon } from "@/lib/telegram/dispatch";
@@ -51,6 +52,7 @@ export default async function BusinessLayout({ children }: { children: React.Rea
       </main>
       <BusinessNav waiting={Number(me.incoming ?? 0) + Number(me.at_shop ?? 0) + Number(me.to_prepare ?? 0)} sells={!!me.sells} productsPending={Number(me.products_pending ?? 0)} tickets={Number(ticketsUnread ?? 0)} />
       <Toaster />
+      {ctx.role !== "super_admin" && <TermsGate app="shop" />}
       <IdleSignOut minutes={IDLE_MINUTES.courier} kind="admin" warning={{ text: "You will be signed out in 1 minute because of inactivity.", stay: "Stay signed in" }} />
     </div>
   );

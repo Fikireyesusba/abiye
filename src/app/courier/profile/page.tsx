@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { KeyRound, MessageSquare } from "lucide-react";
+import { FileText, KeyRound, MessageSquare } from "lucide-react";
 import { LockedBank } from "@/components/requests/partner-requests";
 import { ActionForm } from "@/components/admin/action-form";
 import { Field, fieldClass } from "@/components/admin/ui";
@@ -60,6 +60,9 @@ export default async function CourierProfilePage() {
       <Link href="/courier/requests" className="flex items-center gap-2 rounded-xl border bg-card p-4 text-sm hover:bg-muted/40" data-testid="requests-link">
         <MessageSquare className="size-4 text-muted-foreground" aria-hidden /> Help &amp; tickets (questions, bank change)
         {(unread ?? 0) > 0 && <span className="ml-auto rounded-full bg-destructive px-2 py-0.5 text-xs font-semibold text-white" data-testid="tickets-unread">{unread} new</span>}
+      </Link>
+      <Link href="/courier/terms" className="flex items-center gap-2 rounded-xl border bg-card p-4 text-sm hover:bg-muted/40" data-testid="terms-link">
+        <FileText className="size-4 text-muted-foreground" aria-hidden /> Terms &amp; Agreement
       </Link>
       <Link href="/admin/password" className="flex items-center gap-2 rounded-xl border bg-card p-4 text-sm hover:bg-muted/40">
         <KeyRound className="size-4 text-muted-foreground" aria-hidden /> Change password

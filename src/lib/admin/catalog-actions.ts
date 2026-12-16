@@ -14,13 +14,16 @@ const text = (max: number) => z.string().trim().max(max);
 
 const NOT_HOUSE = "Staff change only Abiye shop products. Partner shops change their own products in the Business app (changes come to Product approvals).";
 /** Staff edit only Abiye's own (house shop) products — the database enforces it too (0126). */
-async function notHouseProduct(supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>, productId: string): Promise<ActionResult | null> {
+async function notHouseProduct(supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>, productId: string, photos?: { userId: string }): Promise<ActionResult | null> {
   const [{ data: p }, { data: house }] = await Promise.all([
-    supabase.from("products").select("shop_id").eq("id", productId).maybeSingle(),
+    supabase.from("products").select("shop_id, created_by, created_at").eq("id", productId).maybeSingle(),
     supabase.rpc("house_shop_id"),
   ]);
   if (!p) return fail("Product not found.");
-  return p.shop_id === house ? null : fail(NOT_HOUSE);
+  if (p.shop_id === house) return null;
+  // The staff member who created a partner shop's product adds its photos during the first 24 hours (0127).
+  if (photos && p.created_by === photos.userId && Date.parse(p.created_at) > Date.now() - 24 * 3600 * 1000) return null;
+  return fail(NOT_HOUSE);
 }
 
 export async function slugify(input: string): Promise<string> {
@@ -52,6 +55,7 @@ const productSchema = z
     track_inventory: z.literal("on").optional(),
     low_stock_threshold: z.coerce.number().int().min(0).max(100000),
     stock_quantity: z.union([z.literal(""), z.coerce.number().int().min(0).max(1_000_000)]).optional(),
+    shop_id: z.union([z.literal(""), guid]).optional(),
   })
   .refine((v) => v.sale_price_etb === null || v.sale_price_etb < v.price_etb, { message: "Sale price must be lower than the regular price" });
 
@@ -78,9 +82,12 @@ export async function saveProduct(_prev: ActionResult | null, fd: FormData): Pro
     revalidatePath(`/admin/products/${v.id}/edit`);
     return ok("Product saved.");
   }
+  // A product for a partner shop (Products: approve): approved at once; after that the shop changes it.
+  const shopId = v.shop_id || undefined;
+  if (shopId && !ctx.permissions.has("products.approve")) return fail("Only staff who approve shop products can add a product for a partner shop.");
   const { data, error } = await supabase
     .from("products")
-    .insert({ ...row, stock_quantity: typeof v.stock_quantity === "number" ? v.stock_quantity : 0, created_by: ctx.userId })
+    .insert({ ...row, stock_quantity: typeof v.stock_quantity === "number" ? v.stock_quantity : 0, created_by: ctx.userId, ...(shopId ? { shop_id: shopId } : {}) })
     .select("id")
     .single();
   if (error) return dbError(error);
@@ -122,14 +129,14 @@ export async function deleteProduct(_prev: ActionResult | null, fd: FormData): P
 
 /** Called after the browser uploaded to product-images/products/<id>/<uuid>.<ext>. Verifies content before linking. */
 export async function attachProductImage(input: { productId: unknown; path: unknown; altEn?: unknown; altAm?: unknown }): Promise<ActionResult> {
-  await requirePermission("products.manage");
+  const ctx = await requirePermission("products.manage");
   const productId = guid.safeParse(input.productId);
   if (!productId.success || typeof input.path !== "string") return fail("Invalid request.");
   const m = input.path.match(new RegExp(`^products/${productId.data}/[0-9a-f-]{36}\\.(jpg|png|webp)$`));
   if (!m) return fail("Invalid upload path.");
   const supabase = await createSupabaseServerClient();
   const storage = supabase.storage.from("product-images");
-  const refused = await notHouseProduct(supabase, productId.data);
+  const refused = await notHouseProduct(supabase, productId.data, { userId: ctx.userId });
   if (refused) {
     await storage.remove([input.path]);
     return refused;
@@ -160,11 +167,11 @@ export async function attachProductImage(input: { productId: unknown; path: unkn
 }
 
 export async function setPrimaryImage(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("products.manage");
+  const ctx = await requirePermission("products.manage");
   const parsed = z.object({ imageId: guid, productId: guid }).safeParse(formObject(fd));
   if (!parsed.success) return fail("Invalid request.");
   const supabase = await createSupabaseServerClient();
-  const refused = await notHouseProduct(supabase, parsed.data.productId);
+  const refused = await notHouseProduct(supabase, parsed.data.productId, { userId: ctx.userId });
   if (refused) return refused;
   const { error: e1 } = await supabase.from("product_images").update({ is_primary: false }).eq("product_id", parsed.data.productId);
   const { error: e2 } = e1 ? { error: e1 } : await supabase.from("product_images").update({ is_primary: true }).eq("id", parsed.data.imageId);
@@ -174,11 +181,11 @@ export async function setPrimaryImage(_prev: ActionResult | null, fd: FormData):
 }
 
 export async function deleteProductImage(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("products.manage");
+  const ctx = await requirePermission("products.manage");
   const parsed = z.object({ imageId: guid, productId: guid }).safeParse(formObject(fd));
   if (!parsed.success) return fail("Invalid request.");
   const supabase = await createSupabaseServerClient();
-  const refused = await notHouseProduct(supabase, parsed.data.productId);
+  const refused = await notHouseProduct(supabase, parsed.data.productId, { userId: ctx.userId });
   if (refused) return refused;
   const { data: img, error } = await supabase.from("product_images").delete().eq("id", parsed.data.imageId).select("storage_path, is_primary").single();
   if (error) return dbError(error);

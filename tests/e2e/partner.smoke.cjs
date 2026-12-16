@@ -204,7 +204,7 @@ const ZONE = "40000000-0000-0000-0000-000000000001";
     // ---- Super Admin: pay the shop from Finance (after the pay period), Excel
     await o.goto(`${U("ops")}/admin/partners/${shopId}`);
     check((await o.locator("[data-testid=partner-unpaid]").innerText()).includes(orderNo), "Super Admin: the shop's unpaid order");
-    check((await biz.locator("[data-testid=payout-schedule]").innerText()).includes("twice a month"), "Business app: payments twice a month, next pay day shown");
+    check((await biz.locator("[data-testid=payout-schedule]").innerText()).includes("Next payment"), "Business app: next pay day shown");
     sql(`update partner_earnings set earned_at = earned_at - interval '40 days' where shop_id = '${shopId}'`);
     await o.goto(`${U("ops")}/admin/finance`);
     const fs = o.locator(`[data-testid=finance-shop-${shopId}]`);

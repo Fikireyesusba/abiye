@@ -27,6 +27,11 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  experimental: {
+    // Chat screenshots (max 4 MB) are sent through a Server Action; the default is 1 MB.
+    // Stays under Vercel's 4.5 MB request limit.
+    serverActions: { bodySizeLimit: "4.5mb" },
+  },
   turbopack: {
     rules: {
       // Tailwind CSS v4 compiler for Turbopack (dev + build).

@@ -60,7 +60,7 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     await s.goto(`${B}/business`);
     check(await s.locator("nav[aria-label=Business] a[href='/business/products']").count() === 1, "seller: Products tab in the Business app");
     await s.goto(`${B}/business/products`);
-    check(await s.locator("[data-testid=selling-soon]").count() === 1 && (await s.locator("main").innerText()).includes("12%"), "shows commission and that selling opens soon");
+    check(await s.locator("[data-testid=selling-soon]").count() === 1 && !(await s.locator("main").innerText()).includes("commission"), "shows that selling opens soon");
     await s.click("[data-testid=add-product]");
     await s.fill("input[name=name_en]", `Leather case ${RUN}`);
     await s.selectOption("select[name=category_id]", { index: 1 });

@@ -21,9 +21,7 @@ update public.products set price_etb = 1, status = 'archived' where id = '5b0000
 delete from public.products where id = '5b000000-0000-0000-0000-0000000000c1';
 update public.product_images set is_primary = false where id = '5c000000-0000-0000-0000-0000000000c1';
 delete from public.product_images where id = '5c000000-0000-0000-0000-0000000000c1';
-select pg_temp.throws($$insert into public.products (slug, sku, name_en, name_am, category_id, price_etb, stock_quantity, status, shop_id)
-  values ('x-c', 'X-C', 'X', 'X', (select category_id from public.products where id = '20000000-0000-0000-0000-000000000001'), 5, 1, 'draft', '5a000000-0000-0000-0000-0000000000c1')$$,
-  '%', 'staff cannot add a product to a partner shop');
+-- adding a product for a partner shop: since 0127 allowed with Products: approve (see 99zzzzt).
 select pg_temp.throws($$select public.admin_adjust_stock('5b000000-0000-0000-0000-0000000000c1', 5, 'restock')$$, 'product_house_only%', 'staff cannot change a partner shop''s stock');
 select pg_temp.ok(public.admin_adjust_stock(:perfume, 1, 'restock') > 0, 'staff change Abiye''s own stock');
 reset role;

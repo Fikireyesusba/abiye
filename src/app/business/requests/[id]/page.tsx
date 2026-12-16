@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { signChatImages } from "@/lib/tickets/images";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
@@ -22,7 +23,7 @@ export default async function BusinessTicketPage({ params }: PageProps<"/busines
   return (
     <div className="space-y-5">
       <Link href="/business/requests" className="inline-flex items-center gap-1 text-sm text-muted-foreground"><ArrowLeft className="size-4" aria-hidden /> Help & tickets</Link>
-      <PartnerTicketView t={data as unknown as PartnerTicket} chat={(chat ?? { status: "open", messages: [] }) as unknown as ChatState} />
+      <PartnerTicketView t={data as unknown as PartnerTicket} chat={await signChatImages((chat ?? { status: "open", messages: [] }) as unknown as ChatState)} />
     </div>
   );
 }

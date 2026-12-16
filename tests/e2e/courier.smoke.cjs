@@ -274,7 +274,7 @@ async function tryLogin(page, base, email, password) {
     await o.goto(`${U("ops")}/admin/couriers/${courierId}`);
     check((await o.locator("[data-testid=unpaid-list]").innerText()).includes(order.order_number), "Super Admin: the courier's unpaid delivery");
     await c.goto(`${U("courier")}/courier/earnings`);
-    check((await c.locator("[data-testid=payout-schedule]").innerText()).includes("twice a month"), "courier app: payments twice a month, next pay day shown");
+    check((await c.locator("[data-testid=payout-schedule]").innerText()).includes("Next payment"), "courier app: next pay day shown");
     sql(`update courier_earnings set earned_at = earned_at - interval '40 days' where courier_id = '${courierId}'`);
     await o.goto(`${U("ops")}/admin/finance?tab=couriers`);
     const fc = o.locator(`[data-testid=finance-courier-${courierId}]`);

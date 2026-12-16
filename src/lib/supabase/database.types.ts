@@ -67,6 +67,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"app_terms": {
+                  Row: {
+                    "app": string,"body_am": string,"body_en": string,"id": number,"published_at": string,"published_by": string | null,"title_am": string,"title_en": string,"updated_at": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "app": string,"body_am"?: string,"body_en": string,"id"?: never,"published_at"?: string,"published_by"?: string | null,"title_am"?: string,"title_en"?: string,"updated_at"?: string | null,"version": number
+                  }
+                  Update: {
+                    "app"?: string,"body_am"?: string,"body_en"?: string,"id"?: never,"published_at"?: string,"published_by"?: string | null,"title_am"?: string,"title_en"?: string,"updated_at"?: string | null,"version"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"audit_logs": {
                   Row: {
                     "action": string,"actor_id": string | null,"actor_role": string | null,"after_data": Json | null,"before_data": Json | null,"created_at": string,"entity_id": string | null,"entity_type": string,"id": number,"metadata": NonNullable<Json>
@@ -1281,14 +1295,14 @@ isOneToOne: false
                   ]
                 },"support_ticket_messages": {
                   Row: {
-                    "author_id": string | null,"body": string,"created_at": string,"from_staff": boolean,"id": number,"internal": boolean,"ticket_id": string
+                    "author_id": string | null,"body": string,"created_at": string,"from_staff": boolean,"id": number,"image_path": string | null,"internal": boolean,"ticket_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "author_id"?: string | null,"body": string,"created_at"?: string,"from_staff"?: boolean,"id"?: never,"internal"?: boolean,"ticket_id": string
+                    "author_id"?: string | null,"body": string,"created_at"?: string,"from_staff"?: boolean,"id"?: never,"image_path"?: string | null,"internal"?: boolean,"ticket_id": string
                   }
                   Update: {
-                    "author_id"?: string | null,"body"?: string,"created_at"?: string,"from_staff"?: boolean,"id"?: never,"internal"?: boolean,"ticket_id"?: string
+                    "author_id"?: string | null,"body"?: string,"created_at"?: string,"from_staff"?: boolean,"id"?: never,"image_path"?: string | null,"internal"?: boolean,"ticket_id"?: string
                   }
                   Relationships: [
                     {
@@ -1342,6 +1356,20 @@ isOneToOne: false
       referencedRelation: "partner_shops"
       referencedColumns: ["id"]
     }
+                  ]
+                },"terms_acceptances": {
+                  Row: {
+                    "accepted_at": string,"app": string,"user_id": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accepted_at"?: string,"app": string,"user_id": string,"version": number
+                  }
+                  Update: {
+                    "accepted_at"?: string,"app"?: string,"user_id"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    
                   ]
                 },"upload_scans": {
                   Row: {
@@ -1437,7 +1465,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "admin_activity_by_category":
+            "accept_terms":
+{ Args: { "p_app": string,"p_version": number }; Returns: undefined
+                           },
+"admin_activity_by_category":
 { Args: { "p_before_id"?: number,"p_category"?: string,"p_from"?: string,"p_limit"?: number,"p_search"?: string,"p_to"?: string }; Returns: {
               "action": string,"actor_id": string,"actor_member_id": string,"actor_name": string,"actor_role": string,"after_data": Json,"before_data": Json,"category": string,"created_at": string,"entity_id": string,"entity_label": string,"entity_type": string,"id": number,"metadata": Json,"subject_member_id": string
             }[]
@@ -1765,6 +1796,9 @@ isOneToOne: false
               "audience": string,"code": string,"delivery_fee_etb": number,"discount_etb": number,"discount_rule": string,"items": string,"member_id": string,"order_number": string,"order_status": string,"ordered_at": string,"original_total_etb": number,"paid_at": string,"payment_method": string,"promotion": string,"promotion_status": string,"subtotal_etb": number,"total_etb": number
             }[]
                            },
+"admin_publish_terms":
+{ Args: { "p_app": string,"p_body_am": string,"p_body_en": string,"p_new_version": boolean,"p_title_am": string,"p_title_en": string }; Returns: number
+                           },
 "admin_queue_group_test":
 { Args: { "p_group": string }; Returns: undefined
                            },
@@ -1980,6 +2014,11 @@ isOneToOne: false
 "admin_temporary_password":
 { Args: { "p_user_id": string }; Returns: string
                            },
+"admin_terms_acceptances":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "accepted": number,"app": string,"version": number
+            }[]
+                           },
 "admin_ticket":
 { Args: { "p_ticket_id": string }; Returns: Json
                            },
@@ -2033,7 +2072,7 @@ isOneToOne: false
 { Args: { "p_date_of_birth": string,"p_full_name": string,"p_phone": string,"p_sex": string,"p_user_id": string }; Returns: undefined
                            },
 "admin_update_ticket":
-{ Args: { "p_assigned_to"?: string,"p_internal"?: boolean,"p_message"?: string,"p_status"?: string,"p_ticket_id": string,"p_unassign"?: boolean }; Returns: undefined
+{ Args: { "p_assigned_to"?: string,"p_image"?: string,"p_internal"?: boolean,"p_message"?: string,"p_status"?: string,"p_ticket_id": string,"p_unassign"?: boolean }; Returns: undefined
                            },
 "admin_void_instore_sale":
 { Args: { "p_order_id": string,"p_reason": string }; Returns: undefined
@@ -2257,7 +2296,7 @@ isOneToOne: false
 { Args: { "p_comment"?: string,"p_rating": number,"p_ticket_id": string }; Returns: undefined
                            },
 "customer_reply_ticket":
-{ Args: { "p_body": string,"p_ticket_id": string }; Returns: undefined
+{ Args: { "p_body": string,"p_image"?: string,"p_ticket_id": string }; Returns: undefined
                            },
 "customer_save_identity":
 { Args: { "p": Json }; Returns: undefined
@@ -2409,6 +2448,9 @@ isOneToOne: false
 "my_ticket_queue":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"orphan_ticket_images":
+{ Args: Record<PropertyKey, never>; Returns: string[]
+                           },
 "partner_hand_over":
 { Args: { "p_order_id": string,"p_pin": string }; Returns: boolean
                            },
@@ -2433,7 +2475,7 @@ isOneToOne: false
 { Args: { "p_category": string,"p_details": string,"p_request"?: Json,"p_request_kind"?: string,"p_subject": string }; Returns: Json
                            },
 "partner_ticket_reply":
-{ Args: { "p_body": string,"p_ticket_id": string }; Returns: undefined
+{ Args: { "p_body": string,"p_image"?: string,"p_ticket_id": string }; Returns: undefined
                            },
 "partner_ticket_unread":
 { Args: Record<PropertyKey, never>; Returns: number
@@ -2576,6 +2618,9 @@ isOneToOne: false
                            },
 "telegram_shop_user_seen":
 { Args: { "p_bot_id": number,"p_chat_id": number,"p_name": string,"p_username": string }; Returns: Json
+                           },
+"terms_to_accept":
+{ Args: { "p_app": string }; Returns: Json
                            },
 "ticket_set_impact":
 { Args: { "p_impact": string,"p_ticket_id": string }; Returns: number

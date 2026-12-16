@@ -108,6 +108,17 @@ const RUN = Date.now().toString(36);
     await c.waitForSelector("[data-testid=chat-message]:has-text('Great, thank you!')");
     await o.waitForSelector("[data-testid=chat-message][data-from=partner]:has-text('Great, thank you!')", { timeout: 20000 });
     check(true, "the customer's message appears in the staff chat by itself");
+    // ---- screenshot (PNG) in the chat, shown to staff
+    const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+    await c.setInputFiles("[data-testid=chat-image-input]", { name: "screen.png", mimeType: "image/png", buffer: PNG });
+    await c.waitForSelector("[data-testid=chat-image-preview]");
+    await c.click("[data-testid=chat-send]");
+    await c.waitForSelector("[data-testid=chat-message] [data-testid=chat-image]");
+    check(sql(`select count(*) from support_ticket_messages where ticket_id = '${ticketId}' and image_path like '${ticketId}/%.png'`) === "1", "customer sends a screenshot (PNG) in the chat");
+    await o.waitForSelector("[data-testid=chat-message][data-from=partner] [data-testid=chat-image]", { timeout: 20000 });
+    check((await o.locator("[data-testid=chat-image]").last().getAttribute("href") ?? "").includes("/object/sign/ticket-images/"), "staff see the screenshot (private signed link)");
+    await c.setInputFiles("[data-testid=chat-image-input]", { name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("hello") });
+    check(await c.locator("[data-testid=chat-image-preview]").count() === 0, "only JPEG / PNG files are taken");
     await c.goto(`${B}/support`);
     check(await c.locator("[data-testid=menu-ticket-dot]").count() === 0 && await c.locator("[data-testid=ticket-unread-dot]").count() === 0, "opening the ticket cleared the red dot");
     check(sql(`select status from support_tickets where id = '${ticketId}'`) === "open", "customer answer re-opens the ticket");

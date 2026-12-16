@@ -17,7 +17,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 export const metadata: Metadata = { title: "Edit product" };
 
 export default async function EditProductPage({ params, searchParams }: PageProps<"/admin/products/[id]/edit">) {
-  await requirePermission("products.manage");
+  const ctx = await requirePermission("products.manage");
   const { id } = await params;
   if (!isGuid(id)) notFound();
   const supabase = await createSupabaseServerClient();
@@ -34,11 +34,14 @@ export default async function EditProductPage({ params, searchParams }: PageProp
 
   // Partner shop products: staff only look. The shop changes them in the Business app; changes come to Product approvals.
   if (!product.shop?.is_house) {
+    // The staff member who created it adds its photos during the first 24 hours.
+    const photosOpen = product.created_by === ctx.userId && Date.parse(product.created_at) > new Date().getTime() - 24 * 3600 * 1000;
     const etb = (v: number) => formatETB(toSantim(Number(v)), "en");
     return (
       <>
         <Link href="/admin/products" className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> Products</Link>
         <PageHeader title={product.name_en} description={`${shopLine} · SKU ${product.sku}`} actions={viewLink} />
+        {first((await searchParams).created) && <p className="mb-4 rounded-md bg-success/10 p-3 text-sm text-success">Product created for {product.shop?.name}. Add its photos below.</p>}
         <p className="mb-4 rounded-md border border-warning/40 bg-warning/10 p-3 text-sm" data-testid="product-read-only">
           This product belongs to the partner shop <strong>{product.shop?.name ?? "—"}</strong>. Staff can change only Abiye shop products —
           the shop changes its own products in the Abiye Business app, and new products and changes come to{" "}
@@ -55,7 +58,12 @@ export default async function EditProductPage({ params, searchParams }: PageProp
             {product.description_en && <p className="mt-3 whitespace-pre-line text-sm text-muted-foreground">{product.description_en}</p>}
           </Panel>
           <Panel title="Images">
-            {images.length === 0 ? <p className="text-sm text-muted-foreground">No images.</p> : (
+            {photosOpen ? (
+              <div data-testid="partner-photos-open">
+                <p className="mb-2 text-xs text-muted-foreground">You created this product for the shop: you can add its photos for 24 hours.</p>
+                <ImageManager productId={product.id} images={images} />
+              </div>
+            ) : images.length === 0 ? <p className="text-sm text-muted-foreground">No images.</p> : (
               <div className="flex flex-wrap gap-2">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {images.map((i) => <img key={i.id} src={i.url} alt="" className="size-24 rounded-md border object-cover" />)}

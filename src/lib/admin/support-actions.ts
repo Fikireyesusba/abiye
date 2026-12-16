@@ -1,6 +1,8 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { rateLimit } from "@/lib/security/rate-limit";
+import { removeChatImage, removeOrphanChatImages, signChatImages, uploadChatImage } from "@/lib/tickets/images";
 import { requirePermission } from "@/lib/auth/guards";
 import { isEscalation, QUEUE_SHORT } from "@/lib/tickets/queues";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -85,6 +87,7 @@ export async function clearTickets(_prev: ActionResult | null, fd: FormData): Pr
   const { data, error } = await supabase.rpc("admin_clear_tickets", { p_from: from, p_to: to });
   if (error) return error.message === "invalid_request"
     ? fail("Download the Support tickets Excel export of these dates first (same or wider dates), then clear within 30 minutes.") : dbError(error);
+  await removeOrphanChatImages().catch(() => {});
   revalidatePath("/admin/support");
   revalidatePath("/admin/exports");
   return ok(`Cleared ${data ?? 0} closed ticket(s).`);
@@ -97,17 +100,29 @@ export async function staffChatPoll(ticketId: string, after: number): Promise<Ch
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.rpc("admin_ticket_chat", { p_ticket_id: ticketId, p_after: Math.max(0, Math.floor(after || 0)) });
   if (error || !data) return null;
-  return data as unknown as ChatState;
+  return signChatImages(data as unknown as ChatState);
 }
 
 /** Ticket chat (staff): a message to the courier / shop, or an internal note. */
-export async function staffChatSend(ticketId: string, body: string, internal: boolean): Promise<ChatSendResult> {
-  await requirePermission("support.manage", "queue.level_one", "queue.level_two", "queue.level_three", "queue.hr", "queue.finance"); // the database checks the ticket's level
-  const v = z.object({ ticketId: z.guid(), body: z.string().trim().min(1, "Write a message.").max(3000, "At most 3000 characters.") }).safeParse({ ticketId, body });
+export async function staffChatSend(ticketId: string, body: string, internal: boolean, image?: FormData): Promise<ChatSendResult> {
+  const ctx = await requirePermission("support.manage", "queue.level_one", "queue.level_two", "queue.level_three", "queue.hr", "queue.finance"); // the database checks the ticket's level
+  const file = image?.get("image") ?? null;
+  const v = z.object({ ticketId: z.guid(), body: z.string().trim().max(3000, "At most 3000 characters.") }).safeParse({ ticketId, body });
   if (!v.success) return { ok: false, error: v.error.issues[0]?.message ?? "Write a message." };
+  if (!v.data.body && !file) return { ok: false, error: "Write a message or add a screenshot." };
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.rpc("admin_update_ticket", { p_ticket_id: v.data.ticketId, p_message: v.data.body, p_internal: internal === true });
+  let path: string | undefined;
+  if (file) {
+    if (!(await rateLimit(`ticket-image:${ctx.userId}`, 60, 3600))) return { ok: false, error: "Too many screenshots. Please wait a while." };
+    const { data: can } = await supabase.rpc("admin_ticket_chat", { p_ticket_id: v.data.ticketId, p_after: 2147483647 });
+    if (!can || (can as { can_write?: boolean }).can_write === false) return { ok: false, error: "You cannot write in this ticket." };
+    const up = await uploadChatImage(v.data.ticketId, file);
+    if ("error" in up) return { ok: false, error: up.error };
+    path = up.path;
+  }
+  const { error } = await supabase.rpc("admin_update_ticket", { p_ticket_id: v.data.ticketId, p_message: v.data.body || undefined, p_internal: internal === true, p_image: path });
   if (error) {
+    if (path) await removeChatImage(path);
     const r = dbError(error);
     return { ok: false, error: r.ok ? "Could not send." : r.error };
   }

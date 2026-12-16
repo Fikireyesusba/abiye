@@ -1,0 +1,150 @@
+/**
+ * 0127: Terms & Agreement per app (Super Admin writes them; customers, couriers and shops accept each new version),
+ * and staff pick the shop when adding a product.
+ *   NODE_PATH=$(npm root -g):$(pwd)/node_modules node --env-file=.env.local tests/e2e/terms.smoke.cjs
+ */
+const { chromium } = require("playwright");
+const { execSync } = require("child_process");
+const { adminLogin } = require("./_admin.cjs");
+const { ensureCustomer, loginCustomer } = require("./_customer.cjs");
+
+const B = process.env.BASE_URL ?? "http://localhost:3100";
+const DB = "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
+const OWNER = { email: "owner@abiye.local", password: process.env.ADMIN_E2E_PASSWORD ?? "LocalDevOwner2026" };
+const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }).toString().trim().split("\n").pop() ?? "";
+const results = [];
+const check = (ok, msg) => results.push(`${ok ? "ok  " : "FAIL"} - ${msg}`);
+const RUN = Date.now().toString(36);
+const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text("${text}")`, { timeout: 20000 });
+
+(async () => {
+  sql("delete from rate_limits where true; delete from terms_acceptances where true; delete from app_terms where true");
+  const shopName = `Terms Shop ${RUN}`;
+  const shop = sql(`insert into partner_shops (name, zone_id, address_line, phone, sells) values ('${shopName}', '40000000-0000-0000-0000-000000000001', 'Piassa 1', '+251911000222', true) returning id`);
+  const clerkEmail = `tclerk-${RUN}@example.com`;
+  const clerk = await ensureCustomer(clerkEmail, "TermsE2E2026x");
+  sql(`insert into profiles (id, full_name, role_id) select '${clerk}', 'Clerk ${RUN}', id from admin_roles where key = 'partner'`);
+  sql(`insert into partner_staff (profile_id, shop_id, can_manage_products) values ('${clerk}', '${shop}', true)`);
+  const courierEmail = `tcourier-${RUN}@example.com`;
+  const courier = await ensureCustomer(courierEmail, "TermsE2E2026x");
+  sql(`insert into profiles (id, full_name, role_id) select '${courier}', 'Courier ${RUN}', id from admin_roles where key = 'courier'`);
+  const custEmail = `tcust-${RUN}@example.com`;
+  await ensureCustomer(custEmail, "TermsE2E2026x");
+  const b = await chromium.launch();
+  try {
+    // ---- nothing published: apps open normally
+    const s = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+    await adminLogin(s, B, clerkEmail, "TermsE2E2026x", "/business");
+    await s.goto(`${B}/business`);
+    check(await s.locator("[data-testid=terms-gate]").count() === 0, "no terms published: the Business app opens");
+
+    // ---- Super Admin writes the shop terms
+    const o = await (await b.newContext({ viewport: { width: 1280, height: 1000 } })).newPage();
+    o.on("dialog", (d) => d.accept());
+    await adminLogin(o, B, OWNER.email, OWNER.password);
+    await o.goto(`${B}/admin`);
+    check(await o.locator('nav a[href="/admin/terms"]').count() === 1, "Super Admin: Terms & agreements in the menu");
+    await o.goto(`${B}/admin/terms?tab=shop`);
+    const f = o.locator("[data-testid=terms-form]");
+    await f.locator("textarea[name=body_en]").fill(`## Commission\n\nAbiye keeps 10% of each sale (${RUN}).\n\n## Payouts\n\nPaid every week.`);
+    await f.locator("button:has-text('Publish terms')").click();
+    await toast(o, "Version 1 published");
+    check((await o.locator("[data-testid=terms-current]").innerText()).includes("Version 1"), "shop terms v1 published");
+
+    // ---- shop must accept
+    await s.goto(`${B}/business`);
+    await s.waitForSelector("[data-testid=terms-gate]");
+    check((await s.locator("[data-testid=terms-text]").innerText()).includes(RUN), "Business app: the terms cover the app until accepted");
+    check(await s.locator("[data-testid=terms-accept]").isDisabled(), "accept needs the tick first");
+    await s.check("[data-testid=terms-check]");
+    await s.click("[data-testid=terms-accept]");
+    await s.waitForSelector("[data-testid=terms-gate]", { state: "detached" });
+    check(sql(`select count(*) from terms_acceptances where user_id = '${clerk}' and app = 'shop' and version = 1`) === "1", "acceptance saved with its date");
+    await s.goto(`${B}/business/shop`);
+    await s.click("[data-testid=terms-link]");
+    await s.waitForURL(/\/business\/terms$/);
+    check((await s.locator("main").innerText()).includes(RUN) && await s.locator("[data-testid=terms-version]").count() === 1, "shop: Terms & Agreement page with the accepted version");
+
+    // ---- a correction does not ask again; a new version does
+    await o.goto(`${B}/admin/terms?tab=shop`);
+    await f.locator("textarea[name=body_en]").fill(`## Commission\n\nAbiye keeps 10% of each sale (${RUN}), typo fixed.`);
+    await f.locator("button:has-text('Publish terms')").click();
+    await toast(o, "Version 1 corrected");
+    await s.goto(`${B}/business`);
+    check(await s.locator("[data-testid=terms-gate]").count() === 0, "a correction: not asked again");
+    await o.goto(`${B}/admin/terms?tab=shop`);
+    await f.locator("textarea[name=body_en]").fill(`## Commission\n\nAbiye keeps 12% of each sale (${RUN}-v2).`);
+    await f.locator("[data-testid=terms-new-version]").check();
+    await f.locator("button:has-text('Publish terms')").click();
+    await toast(o, "Version 2 published");
+    await s.goto(`${B}/business/requests`);
+    await s.waitForSelector("[data-testid=terms-gate]");
+    check((await s.locator("[data-testid=terms-text]").innerText()).includes(`${RUN}-v2`), "new version: asked again on any Business page");
+
+    // ---- courier and customer terms (each app separately)
+    await o.goto(`${B}/admin/terms?tab=courier`);
+    await f.locator("textarea[name=body_en]").fill(`## Deliveries\n\nCourier rules ${RUN}.`);
+    await f.locator("button:has-text('Publish terms')").click();
+    await toast(o, "Version 1 published");
+    await o.goto(`${B}/admin/terms?tab=customer`);
+    await f.locator("textarea[name=body_en]").fill(`## Orders\n\nCustomer rules ${RUN}.`);
+    await f.locator("button:has-text('Publish terms')").click();
+    await toast(o, "Version 1 published");
+    const c = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+    await adminLogin(c, B, courierEmail, "TermsE2E2026x", "/courier");
+    await c.goto(`${B}/courier`);
+    await c.waitForSelector("[data-testid=terms-gate]");
+    check((await c.locator("[data-testid=terms-text]").innerText()).includes(`Courier rules ${RUN}`), "courier app: courier terms to accept");
+    await c.check("[data-testid=terms-check]");
+    await c.click("[data-testid=terms-accept]");
+    await c.waitForSelector("[data-testid=terms-gate]", { state: "detached" });
+    await c.goto(`${B}/courier/profile`);
+    await c.click("[data-testid=terms-link]");
+    await c.waitForURL(/\/courier\/terms$/);
+    check((await c.locator("main").innerText()).includes(`Courier rules ${RUN}`), "courier: Terms & Agreement page from the profile");
+    const u = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+    await loginCustomer(u, B, custEmail, "TermsE2E2026x", "/");
+    await u.waitForSelector("[data-testid=terms-gate]");
+    check((await u.locator("[data-testid=terms-text]").innerText()).includes(`Customer rules ${RUN}`), "customer app: customer terms to accept after sign-in");
+    await u.check("[data-testid=terms-check]");
+    await u.click("[data-testid=terms-accept]");
+    await u.waitForSelector("[data-testid=terms-gate]", { state: "detached" });
+    await u.goto(`${B}/terms`);
+    check((await u.locator("main").innerText()).includes(`Customer rules ${RUN}`), "/terms shows the published customer terms");
+    const anon = await (await b.newContext()).newPage();
+    await anon.goto(`${B}/`);
+    check(await anon.locator("[data-testid=terms-gate]").count() === 0, "visitors who are not signed in browse without the gate");
+    await o.goto(`${B}/admin/terms?tab=customer`);
+    check((await o.locator("[data-testid=terms-current]").innerText()).includes("accepted by 1"), "Super Admin sees how many accepted");
+
+    // ---- money / rules text removed from the apps (now in the terms)
+    await s.check("[data-testid=terms-check]");
+    await s.click("[data-testid=terms-accept]");
+    await s.waitForSelector("[data-testid=terms-gate]", { state: "detached" });
+    await s.goto(`${B}/business/earnings`);
+    const earn = await s.locator("main").innerText();
+    check(earn.includes("Next payment") && !/commission is|we keep|is deducted/i.test(earn), "Business earnings: no rules text, link to the terms");
+
+    // ---- staff pick the shop for a new product
+    await o.goto(`${B}/admin/products/new`);
+    await o.selectOption("[data-testid=product-shop-select]", shop);
+    await o.fill("#name_en", `Terms Shop Lamp ${RUN}`);
+    await o.fill("#sku", `TS-${RUN}`);
+    await o.selectOption("#category_id", { index: 1 });
+    await o.fill("#price_etb", "150");
+    await o.selectOption("#status", "active");
+    await o.click("button:has-text('Create product')");
+    await o.waitForURL(/\/admin\/products\/[0-9a-f-]+\/edit\?created=1/);
+    check(sql(`select shop_id::text || '|' || review_status from products where sku = 'TS-${RUN}'`) === `${shop}|approved`, "staff create a product for a partner shop (live, approved)");
+    check(await o.locator("[data-testid=partner-photos-open]").count() === 1, "staff add its photos right after creating it");
+    await s.goto(`${B}/business/products`);
+    check((await s.locator("main").innerText()).includes(`Terms Shop Lamp ${RUN}`), "the shop sees the product in its Business app");
+  } catch (e) {
+    check(false, `crashed: ${e.message.split("\n")[0]}`);
+  } finally {
+    await b.close();
+    sql("delete from terms_acceptances where true; delete from app_terms where true");
+  }
+  console.log(results.join("\n"));
+  if (results.some((r) => r.startsWith("FAIL"))) process.exit(1);
+})();

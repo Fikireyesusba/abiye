@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { signChatImages } from "@/lib/tickets/images";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PartnerTicketView, type PartnerTicket } from "@/components/requests/partner-requests";
@@ -21,7 +22,7 @@ export default async function CourierTicketPage({ params }: PageProps<"/courier/
   return (
     <div className="space-y-5">
       <Link href="/courier/requests" className="text-sm text-primary">← Help & tickets</Link>
-      <PartnerTicketView t={data as unknown as PartnerTicket} chat={(chat ?? { status: "open", messages: [] }) as unknown as ChatState} />
+      <PartnerTicketView t={data as unknown as PartnerTicket} chat={await signChatImages((chat ?? { status: "open", messages: [] }) as unknown as ChatState)} />
     </div>
   );
 }

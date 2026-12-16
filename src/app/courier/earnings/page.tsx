@@ -41,8 +41,7 @@ export default async function CourierEarningsPage() {
           </div>
         ))}
       </div>
-      <p className="text-xs text-muted-foreground">For every order you deliver with the customer&apos;s PIN you earn the full delivery price of that city.</p>
-      <p className="text-xs text-muted-foreground" data-testid="payout-schedule">Payments are made twice a month: after the 15th and after the last day of the month, for what you earned up to that day (deductions are taken off first). Next payment covers earnings up to <strong>{schedule}</strong>.</p>
+      <p className="text-xs text-muted-foreground" data-testid="payout-schedule">Next payment: earnings up to <strong>{schedule}</strong>. <Link href="/courier/terms" className="text-primary">Terms &amp; Agreement</Link></p>
       <section className="space-y-2">
         <h2 className="text-sm font-medium">Deliveries</h2>
         {(earnings ?? []).length === 0 ? <p className="text-sm text-muted-foreground">No deliveries yet.</p> : (

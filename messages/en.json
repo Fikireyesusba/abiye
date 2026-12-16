@@ -687,7 +687,7 @@
     "balance": "Balance",
     "pending": "Waiting for verification",
     "limit": "Maximum balance",
-    "explain": "Shop credit you can use to pay for a whole order at checkout. Top up by bank transfer; we add it after we see the money in our bank account. The balance can only be spent in our shop (it is not paid out as cash). Refunds of cancelled orders paid with the balance come back here.",
+    "explain": "Shop credit you can use to pay for a whole order at checkout. Top up by bank transfer.",
     "topUp": "Top up",
     "step1": "Transfer the amount you want to add to:",
     "step2": "Write your email ({email}) as the reason / remark.",
@@ -837,7 +837,11 @@
       "with": "Chat with {name}",
       "waiting": "Chat with Abiye — someone will answer soon",
       "hint": "Enter = send · Shift+Enter = new line",
-      "empty": "No answers yet. Write here if you want to add something — the answer appears here within seconds."
+      "empty": "No answers yet. Write here if you want to add something — the answer appears here within seconds.",
+      "addImage": "Add a screenshot (JPG or PNG)",
+      "removeImage": "Remove the screenshot",
+      "image": "Screenshot",
+      "badImage": "Only JPG or PNG screenshots, max 4 MB."
     },
     "template": {
       "ticket": "Ticket",

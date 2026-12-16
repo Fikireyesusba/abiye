@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { signChatImages } from "@/lib/tickets/images";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -51,7 +52,7 @@ export default async function SupportTicketPage({ params }: PageProps<"/support/
           { label: t("support.template.opened"), value: formatDateTime(k.created_at, locale) },
         ]} />
       {k.status === "waiting_customer" && <p className="rounded-md bg-warning/10 p-3 text-sm" data-testid="waiting-note">{t("support.waitingNote")}</p>}
-      <CustomerTicketChat ticketId={k.id} initial={chat as unknown as ChatState} />
+      <CustomerTicketChat ticketId={k.id} initial={await signChatImages(chat as unknown as ChatState)} />
       {["resolved", "closed"].includes(k.status) && (
         <div className="rounded-xl border bg-card p-5">
           {k.rating ? <p className="text-sm font-medium" data-testid="my-rating">{t("support.yourRating", { count: k.rating })} {"★".repeat(k.rating)}</p> : (

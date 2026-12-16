@@ -110,6 +110,9 @@ export const ADMIN_GROUPS = ["", "Sales & orders", "Products", "Shops & marketpl
 export type AdminGroup = (typeof ADMIN_GROUPS)[number];
 
 /** Admin navigation and the permission each entry needs (used by sidebar + guards), grouped as shown in the menu. */
+/** Menu entries only the Super Admin sees (Excel downloads, Terms & agreements). */
+export const SUPER_ADMIN_ONLY: readonly string[] = ["/admin/exports", "/admin/terms"];
+
 export const ADMIN_ROUTES: ReadonlyArray<{ href: string; label: string; group: AdminGroup; anyOf: readonly Permission[] }> = [
   { href: "/admin", label: "Dashboard", group: "", anyOf: ["dashboard.view"] },
 
@@ -160,5 +163,6 @@ export const ADMIN_ROUTES: ReadonlyArray<{ href: string; label: string; group: A
   { href: "/admin/settings", label: "Settings", group: "System", anyOf: ["settings.manage", "bank_accounts.manage"] },
   { href: "/admin/services", label: "Manage services", group: "System", anyOf: ["settings.manage"] },
   { href: "/admin/notifications", label: "Notifications", group: "System", anyOf: ["settings.manage"] },
+  { href: "/admin/terms", label: "Terms & agreements", group: "System", anyOf: ["settings.manage"] },
   { href: "/admin/data", label: "Export & reset", group: "System", anyOf: ["data.manage"] },
 ];

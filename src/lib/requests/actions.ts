@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { removeChatImage, signChatImages, uploadChatImage } from "@/lib/tickets/images";
 import { requirePermission } from "@/lib/auth/guards";
 import { dbError, fail, formObject, ok, type ActionResult } from "@/lib/admin/result";
 import { rateLimitAll } from "@/lib/security/rate-limit";
@@ -136,17 +137,30 @@ export async function partnerChatPoll(ticketId: string, after: number): Promise<
   if (!z.guid().safeParse(ticketId).success) return null;
   const { data, error } = await (await createSupabaseServerClient()).rpc("partner_ticket_chat", { p_ticket_id: ticketId, p_after: Math.max(0, Math.floor(after || 0)) });
   if (error || !data) return null;
-  return data as unknown as ChatState;
+  return signChatImages(data as unknown as ChatState);
 }
 
 /** Chat: write to Abiye. */
-export async function partnerChatSend(ticketId: string, body: string): Promise<ChatSendResult> {
+export async function partnerChatSend(ticketId: string, body: string, _internal?: boolean, image?: FormData): Promise<ChatSendResult> {
   const ctx = await requirePermission("deliveries.own", "partner.own");
-  const v = z.object({ ticketId: z.guid(), body: z.string().trim().min(1, "Write a message.").max(3000, "At most 3000 characters.") }).safeParse({ ticketId, body });
+  const file = image?.get("image") ?? null;
+  const v = z.object({ ticketId: z.guid(), body: z.string().trim().max(3000, "At most 3000 characters.") }).safeParse({ ticketId, body });
   if (!v.success) return { ok: false, error: v.error.issues[0]?.message ?? "Write a message." };
+  if (!v.data.body && !file) return { ok: false, error: "Write a message or add a screenshot." };
   if (!(await rateLimitAll([[`partner-ticket-reply:${ctx.userId}`, 60, 3600]]))) return { ok: false, error: "Too many messages. Please wait a while." };
-  const { error } = await (await createSupabaseServerClient()).rpc("partner_ticket_reply", { p_ticket_id: v.data.ticketId, p_body: v.data.body });
+  const supabase = await createSupabaseServerClient();
+  let path: string | undefined;
+  if (file) {
+    if (!(await rateLimitAll([[`ticket-image:${ctx.userId}`, 20, 3600]]))) return { ok: false, error: "Too many screenshots. Please wait a while." };
+    const { data: can } = await supabase.rpc("partner_ticket_chat", { p_ticket_id: v.data.ticketId, p_after: 2147483647 });
+    if (!can || (can as { status?: string }).status === "closed") return { ok: false, error: "This ticket is closed." };
+    const up = await uploadChatImage(v.data.ticketId, file);
+    if ("error" in up) return { ok: false, error: up.error };
+    path = up.path;
+  }
+  const { error } = await supabase.rpc("partner_ticket_reply", { p_ticket_id: v.data.ticketId, p_body: v.data.body, p_image: path });
   if (error) {
+    if (path) await removeChatImage(path);
     const r = ticketError(error);
     return { ok: false, error: r.ok ? "Could not send." : r.error };
   }

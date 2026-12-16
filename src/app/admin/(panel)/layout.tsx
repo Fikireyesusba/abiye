@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
 import { signOut } from "@/lib/auth/actions";
 import { requireAdmin } from "@/lib/auth/guards";
-import { ADMIN_ROUTES } from "@/lib/auth/permissions";
+import { ADMIN_ROUTES, SUPER_ADMIN_ONLY } from "@/lib/auth/permissions";
 import { AppOpenPing } from "@/components/pwa/app-open-ping";
 import { getAdminBadges } from "@/lib/admin/badges";
 import { AdminBadgesProvider, PendingPaymentsLink } from "@/components/admin/admin-badges";
@@ -46,7 +46,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   // Red / yellow counts load after the page is shown (they never hold the page up).
   const badges = getAdminBadges(ctx).catch(() => ({}));
   // Excel exports are for the Super Admin only.
-  const items: NavItem[] = ADMIN_ROUTES.filter((r) => r.anyOf.some((p) => ctx.permissions.has(p)) && (r.href !== "/admin/exports" || ctx.role === "super_admin"))
+  const items: NavItem[] = ADMIN_ROUTES.filter((r) => r.anyOf.some((p) => ctx.permissions.has(p)) && (!SUPER_ADMIN_ONLY.includes(r.href) || ctx.role === "super_admin"))
     .map((r) => ({ href: r.href, label: r.label, group: r.group }));
   const supabase = await createSupabaseServerClient();
   const [{ data: me }, { data: tq }] = await Promise.all([

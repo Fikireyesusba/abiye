@@ -48,7 +48,7 @@ export default async function BusinessShopPage() {
       )}
       {(m.is_owner as unknown as boolean) && (
         <Link href="/business/billing" className="flex items-center justify-between rounded-xl border bg-card p-4 text-sm hover:bg-secondary" data-testid="billing-link">
-          <span><span className="font-medium">Billing</span><span className="block text-xs text-muted-foreground">Commission, user licences (1 free user, extra users paid) and monthly statements.</span></span>
+          <span><span className="font-medium">Billing</span><span className="block text-xs text-muted-foreground">Commission, user licences and monthly statements.</span></span>
           <span aria-hidden>›</span>
         </Link>
       )}
@@ -59,6 +59,9 @@ export default async function BusinessShopPage() {
       {(m.sells as unknown as boolean) && m.slug && (
         <p className="rounded-xl border bg-card p-4 text-sm">Your shop page on Abiye: <a href={`${surfaceUrl("customer") ?? ""}/sellers/${m.slug}`} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline" data-testid="shop-page-link">/sellers/{m.slug}</a></p>
       )}
+      <Link href="/business/terms" className="flex items-center justify-between rounded-xl border bg-card p-4 text-sm hover:bg-secondary" data-testid="terms-link">
+        <span className="font-medium">Terms &amp; Agreement</span><span aria-hidden>›</span>
+      </Link>
       <section className="space-y-2 rounded-xl border bg-card p-4 text-sm">
         <h2 className="font-medium">My account</h2>
         <p>{m.full_name} · User ID <span className="font-mono">{m.member_id}</span></p>

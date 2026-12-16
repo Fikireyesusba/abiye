@@ -5,6 +5,21 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Staff pick the shop for new products; Terms & Agreement per app; chat screenshots; rules text removed (requested 2026-12-16)
+- ⏳ Owner runs `20261231000127_shop_products_terms_chat_images.sql` in production (Supabase SQL Editor; check should return true).
+- Migration `20261231000127_shop_products_terms_chat_images.sql`:
+  - **Shop pick:** `products_admin_insert` allows a partner shop only with `products.approve` and an active (non-house) shop; `insert (shop_id)` granted. `product_images_admin_write` also lets the creator add photos to that product for 24 hours. After that only the shop changes it (Business app) and staff approve.
+  - **Terms:** tables `app_terms` (app customer | courier | shop, versions, en/am title and text; public read) and `terms_acceptances` (user, app, version, date; own rows or Super Admin). Functions `terms_to_accept`, `accept_terms` (current version only), `admin_publish_terms` (Super Admin; new version or correction), `admin_terms_acceptances`.
+  - **Chat screenshots:** private bucket `ticket-images` (JPEG/PNG, 4 MB). `support_ticket_messages.image_path`; a message may be just a screenshot. `customer_reply_ticket`, `partner_ticket_reply` and `admin_update_ticket` take `p_image` (path must be `<ticket>/<uuid>.jpg|png`, uploaded, and not used before). The 3 chat RPCs return `image`. `orphan_ticket_images()` (service role) is used by Clear tickets.
+- UI:
+  - New product: **Shop** select (Abiye shop or a partner shop; shown with Products: approve). A partner product goes live, and its photos can be added for 24 h.
+  - Super Admin **Terms & agreements** (`/admin/terms`, System group, Super Admin only like Excel exports): one tab per app, publish a new version or correct the current one, count of acceptances.
+  - Gates: customers (signed in), couriers and shop users see a full-screen Terms & Agreement and must tick + accept. A new version asks again. Pages `/courier/terms`, `/business/terms`; `/terms` shows the published customer terms.
+  - Chat (staff, customer, courier, shop): screenshot button / paste, preview, image in the bubble (1-hour signed link). Uploaded by the server after access checks and rate limits; content checked. `serverActions.bodySizeLimit` 4.5 MB.
+  - Rules and money text removed from the courier and Business apps (earnings rules, commission paragraphs, licence sentences, wallet explanation trimmed); earnings show "Next payment …" with a link to the Terms & Agreement.
+- Pending: rename list for the customer, courier and Business apps was sent to the owner for approval (not applied yet).
+- Tests: new `99zzzzt_shop_products_terms_chat_test.sql` (27 checks), `99zzzzs` updated; new e2e `terms.smoke.cjs` 19/19; support-sessions 36/36 (+screenshot), marketplace 53/53, exports-tickets 20/20, internal-tickets 22/22, hr-identity 23/23, admin-search 13/13, admin 63/63, storefront 56/56, app-users 17/17, ticket-queues 17/17, courier 91/91, partner 51/51.
+
 ## Staff edit only Abiye shop products; Excel only on Excel exports (requested 2026-12-16)
 - ✅ Owner ran `20261231000126_products_abiye_only_edit.sql` in production (check true, 2026-12-16).
 - Migration `20261231000126_products_abiye_only_edit.sql`:

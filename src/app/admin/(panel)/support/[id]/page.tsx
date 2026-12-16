@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { signChatImages } from "@/lib/tickets/images";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
@@ -63,7 +64,7 @@ export default async function SupportTicketAdminPage({ params }: PageProps<"/adm
     </span>
   ) : <span className="text-muted-foreground">—</span>;
   // Every ticket (customer, courier, shop) is one live chat with the requester, below the ticket template.
-  const chat = (await supabase.rpc("admin_ticket_chat", { p_ticket_id: id, p_after: 0 })).data as unknown as ChatState | null;
+  const chat = await signChatImages((await supabase.rpc("admin_ticket_chat", { p_ticket_id: id, p_after: 0 })).data as unknown as ChatState | null);
   const topic = TICKET_TOPIC[k.category] ?? TOPIC_LABEL[k.category] ?? k.category;
   const d = rq?.details ?? {};
   const rs = rq ? REQUEST_STATUS[rq.status] : null;

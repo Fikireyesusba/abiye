@@ -7,13 +7,18 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 export const metadata: Metadata = { title: "New product" };
 
 export default async function NewProductPage() {
-  await requirePermission("products.manage");
+  const ctx = await requirePermission("products.manage");
   const supabase = await createSupabaseServerClient();
-  const { data: categories } = await supabase.from("categories").select("id, name_en, department, parent_id").eq("is_active", true).order("sort_order");
+  const [{ data: categories }, { data: shops }] = await Promise.all([
+    supabase.from("categories").select("id, name_en, department, parent_id").eq("is_active", true).order("sort_order"),
+    ctx.permissions.has("products.approve")
+      ? supabase.from("partner_shops").select("id, name, sells").eq("is_house", false).eq("is_active", true).order("name")
+      : Promise.resolve({ data: [] as { id: string; name: string; sells: boolean }[] }),
+  ]);
   return (
     <>
-      <PageHeader title="New product" description="Every product belongs to a shop: products made here belong to the Abiye shop (own store). Marketplace shops add theirs in the Business app. Add images after creating the product." />
-      <Panel><ProductForm categories={categories ?? []} /></Panel>
+      <PageHeader title="New product" description="Choose the shop the product belongs to. Add images after creating the product." />
+      <Panel><ProductForm categories={categories ?? []} shops={shops ?? []} /></Panel>
     </>
   );
 }

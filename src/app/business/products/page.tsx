@@ -37,7 +37,6 @@ export default async function BusinessProductsPage({ searchParams }: PageProps<"
           Selling opens soon: you can add products now and Abiye will approve them; customers will see approved products once the marketplace opens.
         </p>
       )}
-      <p className="text-xs text-muted-foreground">Abiye&apos;s commission: {m.commission_pct ?? 0}% of each sale. New products, changes and photos are checked by Abiye before customers see them.</p>
       {list.length === 0 ? (
         <p className="rounded-xl border bg-card p-6 text-center text-sm text-muted-foreground">No products yet — tap Add product.</p>
       ) : (
