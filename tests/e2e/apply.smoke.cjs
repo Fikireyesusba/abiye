@@ -38,10 +38,15 @@ async function fillCommon(f, name, phone) {
     await c.goto(`${B}/`);
     check(await c.locator("[data-testid=home-courier-cta][href='/apply?type=courier']").count() === 1, "home: Become a courier → /apply?type=courier");
 
-    // ---- shop application
+    check(await c.locator("[data-testid=home-sell-cta][href='/apply?type=shop']").count() === 1, "home: Sell on Abiye → /apply?type=shop");
     await c.goto(`${B}/apply`);
+    check(await c.locator("[data-testid=apply-form] input[type=radio][name=kind]").count() === 2, "/apply without a type: choose shop or courier");
+
+    // ---- shop application (Sell on Abiye: shop form only)
+    await c.goto(`${B}/apply?type=shop`);
     let f = c.locator("[data-testid=apply-form]");
-    check(await f.locator("[data-testid=apply-shop]").count() === 1 && await f.locator("[data-testid=apply-courier]").count() === 0, "/apply opens on the shop form");
+    check(await f.locator("[data-testid=apply-shop]").count() === 1 && await f.locator("[data-testid=apply-courier]").count() === 0
+      && await f.locator("input[type=radio][name=kind]").count() === 0 && (await c.locator("h1").first().innerText()).startsWith("Sell on"), "?type=shop: shop form only, titled Sell on …");
     await fillCommon(f, `Shop Applicant ${RUN}`, SHOP_PHONE);
     await f.locator("input[name=email]").fill(`shop-${RUN}@example.com`);
     await f.locator("input[name=businessName]").fill(`Corner ${RUN}`);
@@ -56,7 +61,7 @@ async function fillCommon(f, name, phone) {
     check(payload.includes(shopNo) && !payload.includes("Shop Applicant") && !payload.includes(SHOP_PHONE.slice(4)), "staff Telegram alert queued without name or phone");
 
     // ---- same phone again: already applied
-    await c.goto(`${B}/apply`);
+    await c.goto(`${B}/apply?type=shop`);
     f = c.locator("[data-testid=apply-form]");
     await fillCommon(f, `Shop Applicant ${RUN}`, SHOP_PHONE);
     await f.locator("input[name=businessName]").fill(`Corner ${RUN}`);
@@ -67,7 +72,8 @@ async function fillCommon(f, name, phone) {
     // ---- courier application (?type=courier)
     await c.goto(`${B}/apply?type=courier`);
     f = c.locator("[data-testid=apply-form]");
-    check(await f.locator("[data-testid=apply-courier]").count() === 1, "?type=courier opens the courier form");
+    check(await f.locator("[data-testid=apply-courier]").count() === 1 && await f.locator("[data-testid=apply-shop]").count() === 0
+      && await f.locator("input[type=radio][name=kind]").count() === 0 && (await c.locator("h1").first().innerText()).startsWith("Deliver with"), "?type=courier: courier form only, titled Deliver with …");
     await fillCommon(f, `Courier Applicant ${RUN}`, COURIER_PHONE);
     await f.locator("select[name=vehicle]").selectOption("motorbike");
     await f.locator("button[type=submit]").click();

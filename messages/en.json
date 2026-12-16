@@ -857,6 +857,10 @@
   "apply": {
     "title": "Work with us",
     "intro": "Sell your products on {name} or deliver orders for us. Fill in the form and our team will call you.",
+    "shopPage": "Sell on {name}",
+    "shopIntro": "Open your shop on {name} and reach new customers. Fill in the form and our team will call you.",
+    "courierPage": "Deliver with {name}",
+    "courierIntro": "Earn money delivering orders in your city. Fill in the form and our team will call you.",
     "iWantTo": "I want to",
     "shopTitle": "Sell my products",
     "shopHint": "Open a partner shop",
