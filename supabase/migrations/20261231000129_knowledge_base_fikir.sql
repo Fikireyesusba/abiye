@@ -239,7 +239,7 @@ Tip: Forgot your password? On the sign-in page tap “Forgot password?” and we
 
 ምክር: የይለፍ ቃልዎን ረሱ? በመግቢያ ገጹ ላይ «የይለፍ ቃል ረሱ?»ን ይንኩ፣ አዲስ ለመምረጥ የሚያስችል ሊንክ በኢሜይል እንልክልዎታለን።$kb$,
    array['account', 'sign up', 'register', 'create account', 'password', 'forgot password', 'email', 'confirm', 'login', 'sign in']::text[], 'published', 20),
-  ('customer', 'shopping', 'Shopping', $kb$Find products and fill your cart$kb$, $kb$ምርቶችን ያግኙ፣ ጋሪዎን ይሙሉ$kb$, $kb$$kb$, $kb$$kb$,
+  ('customer', 'shopping', 'Shopping', $kb$Find products and fill your cart$kb$, $kb$ምርቶችን ያግኙ፣ ቅርጫትዎን ይሙሉ$kb$, $kb$$kb$, $kb$$kb$,
    $kb$- Browse by department (Cosmetics, Electronics) or use the search box at the top.
 - Filter by category, sort by price, or show only items in stock.
 - Reviews: after you receive a product, open it (or your completed order → “Write a review”) and give 1–5 stars with an optional comment. Reviews appear after we check them; your name shows as first name and initial.
@@ -250,8 +250,8 @@ Tip: Forgot your password? On the sign-in page tap “Forgot password?” and we
 - በምድብ ያጣሩ፣ በዋጋ ይደርድሩ ወይም ያሉትን ዕቃዎች ብቻ ያሳዩ።
 - አስተያየቶች፦ ምርቱን ከተቀበሉ በኋላ ይክፈቱት (ወይም የተጠናቀቀ ትዕዛዝዎ → «አስተያየት ይጻፉ») እና ከ1–5 ኮከብ ከአማራጭ አስተያየት ጋር ይስጡ። አስተያየቶች ከተመረመሩ በኋላ ይታያሉ፤ ስምዎ በመጀመሪያ ስም እና በመነሻ ፊደል ይታያል።
 - ተሽጧል? በምርቱ ገጽ ላይ «ሲገኝ አሳውቀኝ»ን ይንኩ (ገብተው)፤ እንደገና እንደተገኘ በኢሜይል — የስልክ ማሳወቂያ ካበሩም በስልክ — እናሳውቅዎታለን።
-- ፎቶዎችን፣ ዝርዝሮችን እና ዋጋውን ለማየት ምርቱን ይክፈቱ፣ ከዚያ «ወደ ጋሪ ጨምር»ን ይንኩ።
-- ብዛትን ለመቀየር ወይም ዕቃዎችን ለማስወገድ ጋሪውን (የቦርሳ ምልክት) ይክፈቱ። ሲገቡ ጋሪዎ በመለያዎ ላይ ይቀመጣል።$kb$,
+- ፎቶዎችን፣ ዝርዝሮችን እና ዋጋውን ለማየት ምርቱን ይክፈቱ፣ ከዚያ «ወደ ቅርጫት ጨምር»ን ይንኩ።
+- ብዛትን ለመቀየር ወይም ዕቃዎችን ለማስወገድ ቅርጫትውን (የቦርሳ ምልክት) ይክፈቱ። ሲገቡ ቅርጫትዎ በመለያዎ ላይ ይቀመጣል።$kb$,
    array['shop', 'search', 'product', 'cart', 'basket', 'filter', 'review', 'sold out', 'notify']::text[], 'published', 30),
   ('customer', 'checkout', 'Orders & payment', $kb$Place your order (checkout)$kb$, $kb$ትዕዛዝ ያስገቡ (ክፍያ)$kb$, $kb$$kb$, $kb$$kb$,
    $kb$1. In the cart tap “Checkout”.
@@ -261,13 +261,13 @@ Tip: Forgot your password? On the sign-in page tap “Forgot password?” and we
 5. Tick “I agree to the terms and conditions” and tap “Place order”.
 
 Tip: The price shown when you place the order is the price you pay, even if our prices change later. Items are held for you for {minutes} minutes while you pay; items only in the cart are not held — the first to pay gets them.$kb$,
-   $kb$1. በጋሪው ውስጥ «ወደ ክፍያ»ን ይንኩ።
+   $kb$1. በቅርጫትው ውስጥ «ወደ ክፍያ»ን ይንኩ።
 2. ስምዎን እና ስልክ ቁጥርዎን ያረጋግጡ (ስለ ማድረስ በዚህ ቁጥር እንደውላለን)።
 3. ማድረስ (ከተማዎን ይምረጡ — ክፍያው ይታያል) ወይም ከሱቃችን መውሰድ (ነፃ) ይምረጡ።
 4. የቅናሽ ኮድ አለዎት? ያስገቡት እና «ተግብር»ን ይንኩ — ቅናሹ በድምሩ ላይ ይታያል።
 5. «በውሎቹ እስማማለሁ»ን ምልክት አድርገው «ትዕዛዝ አስገባ»ን ይንኩ።
 
-ምክር: ትዕዛዝ ሲያስገቡ የሚታየው ዋጋ ዋጋችን በኋላ ቢቀየርም የሚከፍሉት ዋጋ ነው። ሲከፍሉ ዕቃዎቹ ለ{minutes} ደቂቃዎች ይያዙልዎታል፤ ጋሪ ውስጥ ብቻ ያሉ ዕቃዎች አይያዙም — መጀመሪያ የከፈለ ያገኛቸዋል።$kb$,
+ምክር: ትዕዛዝ ሲያስገቡ የሚታየው ዋጋ ዋጋችን በኋላ ቢቀየርም የሚከፍሉት ዋጋ ነው። ሲከፍሉ ዕቃዎቹ ለ{minutes} ደቂቃዎች ይያዙልዎታል፤ ቅርጫት ውስጥ ብቻ ያሉ ዕቃዎች አይያዙም — መጀመሪያ የከፈለ ያገኛቸዋል።$kb$,
    array['checkout', 'order', 'place order', 'delivery', 'pickup', 'promo code', 'fee', 'city', 'phone']::text[], 'published', 40),
   ('customer', 'paying', 'Orders & payment', $kb$Pay by bank transfer and upload your receipt$kb$, $kb$በባንክ ይክፈሉ፣ ደረሰኝ ይጫኑ$kb$, $kb$After you place the order you see our bank account and the exact amount. We also email them to you.$kb$, $kb$ትዕዛዝ ካስገቡ በኋላ የባንክ ሂሳባችንን እና ትክክለኛውን መጠን ያያሉ። በኢሜይልም እንልካቸዋለን።$kb$,
    $kb$After you place the order you see our bank account and the exact amount. We also email them to you.
@@ -340,7 +340,7 @@ Tip: Your documents are private: only our staff can open them, and they are dele
    $kb$1. ወደ ህትመት ይሂዱ እና ፋይሎችዎን ይጫኑ፦ PDF፣ Word (.docx) ወይም ምስሎች፣ እያንዳንዳቸው እስከ {mb} MB።
 2. ጥቁር-ነጭ ወይም ባለቀለም፣ የወረቀት መጠን (A4/A3)፣ ባለአንድ ወይም ባለሁለት ገጽ እና የቅጂ ብዛት ይምረጡ።
 3. PDF እና ምስሎች ወዲያውኑ ዋጋ ያገኛሉ። ለWord ፋይሎች ገጾቹን ቆጥረን ዋጋውን በኢሜይል እንልካለን (ብዙውን ጊዜ በስራ ሰዓት)።
-4. ዋጋ የወጣለትን ስራ ወደ ጋሪዎ ያስገቡ፣ እንደማንኛውም ትዕዛዝ በባንክ ዝውውር ይክፈሉ።
+4. ዋጋ የወጣለትን ስራ ወደ ቅርጫትዎ ያስገቡ፣ እንደማንኛውም ትዕዛዝ በባንክ ዝውውር ይክፈሉ።
 5. ህትመትዎ ሲዘጋጅ በኢሜይል እናሳውቅዎታለን።
 
 ምክር: ሰነዶችዎ የግል ናቸው፦ ሊከፍቷቸው የሚችሉት ሰራተኞቻችን ብቻ ናቸው፣ ህትመቶችዎን እንደወሰዱ ወዲያውኑ (ቢዘገይ ከተጫኑ ከ{days} ቀናት በኋላ) በራስ-ሰር ይሰረዛሉ።$kb$,
@@ -351,7 +351,7 @@ Tip: Your documents are private: only our staff can open them, and they are dele
 - Enter a code at checkout and tap “Apply”. Every code can be used once per account; some also have a minimum order or an end date. A personal code disappears from My discounts once your order with it is paid and approved.$kb$,
    $kb$- የወቅቱ ቅናሾች በመነሻ ገጹ ላይ ይታያሉ፤ የቅናሽ ዋጋዎች በምርቶቹ ላይ ይታያሉ።
 - ለእርስዎ ብቻ የተሰጡ ኮዶች በየእኔ መለያ → የእኔ ቅናሾች ስር ይታያሉ።
-- ኮዱን በክፍያ ጊዜ ያስገቡ እና «ተግብር»ን ይንኩ። አንዳንድ ኮዶች ዝቅተኛ የትዕዛዝ መጠን፣ የማብቂያ ቀን አላቸው ወይም በአንድ መለያ አንድ ጊዜ ብቻ ይሰራሉ።$kb$,
+- ኮዱን በክፍያ ጊዜ ያስገቡ እና «ተግብር»ን ይንኩ። እያንዳንዱ ኮድ በአንድ መለያ አንድ ጊዜ ብቻ ይሠራል፤ አንዳንዶቹ ዝቅተኛ የትዕዛዝ መጠን ወይም የማብቂያ ቀን አላቸው። የግል ኮድ በእሱ የከፈሉት ትዕዛዝ ሲጸድቅ ከየእኔ ቅናሾች ይጠፋል።$kb$,
    array['offer', 'promo', 'discount', 'code', 'coupon', 'sale', 'my discounts']::text[], 'published', 70),
   ('customer', 'wallet', 'Wallet', $kb$Account balance (shop credit)$kb$, $kb$የመለያ ቀሪ ሂሳብ (የሱቅ ክሬዲት)$kb$, $kb$$kb$, $kb$$kb$,
    $kb$1. Open My account → Wallet → Top up.
@@ -361,7 +361,7 @@ Tip: Your documents are private: only our staff can open them, and they are dele
 
 Tip: The balance can hold up to 10,000 ETB and pays only for a whole order. It is shop credit: it is not paid out as cash, and refunds of cancelled balance-paid orders return to it.$kb$,
    $kb$1. የእኔ መለያ → የኪስ ቦርሳ → ገንዘብ ይሙሉን ይክፈቱ።
-2. መጠኑን ወደ ባንክ ሂሳባችን ያስተላልፉ እና ኢሜይልዎን በምክንያት ላይ ይጻፉ።
+2. የባንክ ዝርዝሮቻችንን ለማየት ገንዘብ ይሙሉን ይንኩ። ትክክለኛውን መጠን ያስተላልፉ እና በምክንያት ላይ «Top Up» ይጻፉ።
 3. መጠኑን ያስገቡ እና ደረሰኙን ይጫኑ። ገንዘቡን በባንክ ሂሳባችን ካየን በኋላ ወደ ቀሪ ሂሳብዎ እንጨምረዋለን (ኢሜይል ይደርስዎታል)።
 4. በክፍያ ጊዜ «በቀሪ ሂሳቤ ክፈል»ን ይምረጡ — ትዕዛዙ ወዲያውኑ ይረጋገጣል።
 
