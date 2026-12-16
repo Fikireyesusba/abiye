@@ -5,7 +5,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
-## Fikir in courier & Business Help & requests, Knowledge base sub-permissions, sticky announcement (requested 2026-12-16) — ⏳ Owner runs 0132
+## Fikir in courier & Business Help & requests, Knowledge base sub-permissions, sticky announcement (requested 2026-12-16) — ✅ 0132 applied (check returned true)
 - **Courier and Abiye Business apps:** the floating Fikir button is gone. Fikir now sits on **Help & requests**, the same as Help & support on the website:
   - It answers from the app's own articles and asks "anything else?".
   - If the user keeps asking, or nothing is found, it walks them into a ticket: topic (courier or shop topics), title, how bad it is, details, then a summary to send.
@@ -19,7 +19,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
   Each tab of Admin → Knowledge base & Fikir shows only with its permission. On the first run, people who had `kb.manage` keep settings and rules, and people who had `fikir.conversations` keep insights. Super Admin gets all of them.
 - **Announcement bar** stays at the top together with the header while scrolling. The cart, checkout and order summary cards sit a little lower so they don't slide under it.
-- **Owner:** paste `supabase/migrations/20261231000132_kb_fikir_permissions.sql` into the Supabase SQL Editor then the check query `fikir_permissions_ready` should return `true`.
+- **Owner:** ran `20261231000132_kb_fikir_permissions.sql` in the Supabase SQL Editor; the check returned `true`.
 
 ## Website for visitors, Fikir in Help & support, moving announcement, sign-in → home (requested 2026-12-16) — No SQL needed
 - **Visitors (not signed in):** no side menu. Home, Knowledge base, About us and Contact are in the top bar. On phones they are a row under the logo that scrolls sideways. The English / አማርኛ switch (while Amharic is on), the basket and a **Sign in** button are there too. "My orders" is no longer shown to visitors. Signed-in customers keep the side menu, as before.
