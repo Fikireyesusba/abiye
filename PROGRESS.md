@@ -6,7 +6,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
 ## Every product belongs to a shop; menu groups; search everything from the top bar (requested 2026-12-16)
-- ⏳ Owner runs `20261231000125_products_house_shop.sql` in the Supabase SQL Editor (check should return t).
+- ✅ Owner ran `20261231000125_products_house_shop.sql` in production (check true, 2026-12-16).
 - Migration `20261231000125_products_house_shop.sql`:
   - `partner_shops.is_house`: one house shop **"Abiye"** (Abiye's own store; `zone_id` may be null only for it). Constraint `partner_shops_house_check` (never sells on the marketplace, no pickup point, no commission); unique index `partner_shops_one_house`; triggers: cannot be deleted / un-housed (`partner_shops_house_guard`), no shop users (`partner_staff_not_house`).
   - `products.shop_id` NOT NULL, default `private.house_shop_id()`; every product that had no shop moved to the house shop. `public.house_shop_id()` (anon) for the shop front.
