@@ -15,6 +15,8 @@ const schema = z.object({
   passport_expiry: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]),
   date_of_birth: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]),
   nationality: z.string().trim().max(60),
+  end_date: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]).default(""),
+  end_reason: z.string().trim().max(300).default(""),
   address: z.string().trim().max(300),
   city: z.string().trim().max(80),
   emergency_name: z.string().trim().max(120),
@@ -24,12 +26,13 @@ const schema = z.object({
 
 /** HR details of a staff member (staff.manage; saved through the database function, logged without the values). */
 export async function saveStaffHr(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  // App users holders: couriers / shop users only (the database refuses internal staff).
-  await requirePermission("staff.manage", "app_users.manage");
+  // HR details: hr.manage only (HR and the Super Admin).
+  await requirePermission("hr.manage");
   const v = schema.safeParse(formObject(fd));
   if (!v.success) return fail(v.error.issues[0]?.message ?? "Check the details.");
   const { profileId, ...d } = v.data;
   if (!d.fayda_number && !d.passport_number) return fail("Enter the Fayda number or the passport number.");
+  if (d.end_date && d.start_date && d.end_date < d.start_date) return fail("The end date cannot be before the start date.");
   const { error } = await (await createSupabaseServerClient()).rpc("admin_save_staff_hr", {
     p_profile: profileId,
     p: { ...d, emergency_phone: d.emergency_phone ? `+251${d.emergency_phone.replace(/^(\+251|0)/, "")}` : "" },

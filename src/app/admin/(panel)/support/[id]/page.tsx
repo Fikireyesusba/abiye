@@ -57,7 +57,7 @@ export default async function SupportTicketAdminPage({ params }: PageProps<"/adm
   // Automatic (HR) tickets: who / which shop the expiring document belongs to, with a link to their documents.
   const aboutLine = about ? (
     <span data-testid="ticket-about">
-      {about.profile_id ? <Link href={`/admin/documents/staff/${about.profile_id}`} className="font-medium text-primary hover:underline">{about.name}</Link> : null}
+      {about.profile_id ? <Link href={`/admin/staff/${about.profile_id}`} className="font-medium text-primary hover:underline">{about.name}</Link> : null}
       {about.shop_id ? <>{about.profile_id ? " · " : ""}<Link href={`/admin/documents/shops/${about.shop_id}`} className="font-medium text-primary hover:underline">{about.shop}</Link></> : null}
       {about.member_id && <span className="ml-1"><UserIdLink id={about.member_id} /></span>}
     </span>

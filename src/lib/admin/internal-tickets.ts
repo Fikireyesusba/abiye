@@ -52,7 +52,7 @@ export const PERMISSION_LABEL: Record<string, string> = {
   "promotions.manage": "Promotions", "staff.manage": "Manage staff", "settings.manage": "Website settings", "bank_accounts.manage": "Bank accounts",
   "audit.view": "Activity log & security", "audit.manage": "Manage the activity log", "reviews.manage": "Product reviews", "data.manage": "Export & reset data",
   "support.view": "See support tickets", "support.manage": "Answer support tickets", "kpi.view": "Staff performance", "kpi.manage": "Set staff targets",
-  "couriers.manage": "Couriers & delivery", "partners.manage": "Partner shops", "documents.manage": "Documents & vehicles", "refunds.manage": "Refunds & earning adjustments",
+  "couriers.manage": "Couriers & delivery", "partners.manage": "Partner shops", "documents.manage": "Documents & vehicles (vehicles, shops)", "hr.manage": "HR: personal details, ID numbers and documents of staff, couriers and shop users", "refunds.manage": "Refunds & earning adjustments",
   "internal_tickets.engineering": "Engineering queue",
   "queue.level_one": "L1 ticket queue (customers, couriers, shops)", "queue.level_two": "L2 ticket queue (Engineering)", "queue.level_three": "L3 ticket queue (Super Admin)", "queue.hr": "HR ticket queue (expiring documents, staff matters)", "queue.finance": "Finance ticket queue", "queue.manage": "Ticket queues: add / remove queue members",
   "billing.manage": "Billing: shop licence prices and statements",

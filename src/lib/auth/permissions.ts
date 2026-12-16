@@ -43,6 +43,7 @@ export const PERMISSIONS = [
   "partner.own",
   "partners.manage",
   "documents.manage",
+  "hr.manage",
   "refunds.manage",
   "internal_tickets.create",
   "internal_tickets.engineering",
@@ -129,7 +130,7 @@ export const ADMIN_ROUTES: ReadonlyArray<{ href: string; label: string; group: A
   { href: "/admin/couriers", label: "Couriers & delivery", group: "Delivery", anyOf: ["couriers.manage", "orders.manage"] },
   { href: "/admin/delivery-monitor", label: "Delivery monitor", group: "Delivery", anyOf: ["couriers.manage", "orders.manage", "partners.manage"] },
   { href: "/admin/partners", label: "Partner shops", group: "Delivery", anyOf: ["partners.manage"] },
-  { href: "/admin/documents", label: "Documents & vehicles", group: "Delivery", anyOf: ["documents.manage"] },
+  { href: "/admin/documents", label: "Documents & vehicles", group: "Delivery", anyOf: ["documents.manage", "hr.manage"] },
   // Customers & app users (customers live under App users; staff with only customers.view land on the read-only customer list from there)
   { href: "/admin/finance", label: "Shop & courier payments", group: "Finance", anyOf: ["finance.payouts"] },
   { href: "/admin/billing", label: "Billing (commission & licences)", group: "Finance", anyOf: ["billing.manage"] },
@@ -139,6 +140,7 @@ export const ADMIN_ROUTES: ReadonlyArray<{ href: string; label: string; group: A
   { href: "/admin/users", label: "Signed-in users", group: "Customers & app users", anyOf: ["security.manage", "customers.view"] },
   // Staff
   { href: "/admin/staff", label: "Staff", group: "Staff", anyOf: ["staff.manage"] },
+  { href: "/admin/hr", label: "HR (people & documents)", group: "Staff", anyOf: ["hr.manage"] },
   { href: "/admin/permissions", label: "Permissions", group: "Staff", anyOf: ["staff.manage"] },
   { href: "/admin/duty", label: "Duty board", group: "Staff", anyOf: ["staff.duty_manage"] },
   { href: "/admin/performance", label: "Staff performance", group: "Staff", anyOf: ["kpi.view"] },

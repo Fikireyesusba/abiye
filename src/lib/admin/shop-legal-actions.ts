@@ -19,6 +19,8 @@ const schema = z.object({
   owner_id_expiry: day, owner_date_of_birth: day,
   owner_address: z.string().trim().max(300),
   notes: z.string().trim().max(1000),
+  start_date: day.default(""), end_date: day.default(""),
+  end_reason: z.string().trim().max(300).default(""),
 });
 
 /** Business licence, TIN and the owner's personal details of a partner shop (partners.manage). ID numbers stay out of the Activity log. */
@@ -27,6 +29,7 @@ export async function saveShopLegal(_prev: ActionResult | null, fd: FormData): P
   const v = schema.safeParse(formObject(fd));
   if (!v.success) return fail(v.error.issues[0]?.message ?? "Check the details.");
   const { shopId, ...d } = v.data;
+  if (d.end_date && d.start_date && d.end_date < d.start_date) return fail("The end date cannot be before the start date.");
   if (d.owner_id_number && !d.owner_id_type) return fail("Choose the owner's ID type (Fayda or passport).");
   if (d.owner_id_type === "fayda" && d.owner_id_number && !/^\d{12,16}$/.test(d.owner_id_number)) return fail("Fayda number: 12 to 16 digits.");
   if (d.owner_id_type === "passport" && d.owner_id_number && !/^[A-Z0-9]{6,12}$/.test(d.owner_id_number)) return fail("Passport number: 6 to 12 letters or digits.");

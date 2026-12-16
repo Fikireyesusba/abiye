@@ -1207,14 +1207,14 @@ isOneToOne: false
                   ]
                 },"shop_legal": {
                   Row: {
-                    "business_licence_number": string | null,"licence_expiry": string | null,"licence_issued_on": string | null,"notes": string | null,"owner_address": string | null,"owner_date_of_birth": string | null,"owner_full_name": string | null,"owner_id_expiry": string | null,"owner_id_number": string | null,"owner_id_type": string | null,"owner_phone": string | null,"shop_id": string,"tin_number": string | null,"trade_name": string | null,"updated_at": string,"updated_by": string | null
+                    "business_licence_number": string | null,"end_date": string | null,"end_reason": string | null,"licence_expiry": string | null,"licence_issued_on": string | null,"notes": string | null,"owner_address": string | null,"owner_date_of_birth": string | null,"owner_full_name": string | null,"owner_id_expiry": string | null,"owner_id_number": string | null,"owner_id_type": string | null,"owner_phone": string | null,"shop_id": string,"start_date": string | null,"tin_number": string | null,"trade_name": string | null,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "business_licence_number"?: string | null,"licence_expiry"?: string | null,"licence_issued_on"?: string | null,"notes"?: string | null,"owner_address"?: string | null,"owner_date_of_birth"?: string | null,"owner_full_name"?: string | null,"owner_id_expiry"?: string | null,"owner_id_number"?: string | null,"owner_id_type"?: string | null,"owner_phone"?: string | null,"shop_id": string,"tin_number"?: string | null,"trade_name"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                    "business_licence_number"?: string | null,"end_date"?: string | null,"end_reason"?: string | null,"licence_expiry"?: string | null,"licence_issued_on"?: string | null,"notes"?: string | null,"owner_address"?: string | null,"owner_date_of_birth"?: string | null,"owner_full_name"?: string | null,"owner_id_expiry"?: string | null,"owner_id_number"?: string | null,"owner_id_type"?: string | null,"owner_phone"?: string | null,"shop_id": string,"start_date"?: string | null,"tin_number"?: string | null,"trade_name"?: string | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "business_licence_number"?: string | null,"licence_expiry"?: string | null,"licence_issued_on"?: string | null,"notes"?: string | null,"owner_address"?: string | null,"owner_date_of_birth"?: string | null,"owner_full_name"?: string | null,"owner_id_expiry"?: string | null,"owner_id_number"?: string | null,"owner_id_type"?: string | null,"owner_phone"?: string | null,"shop_id"?: string,"tin_number"?: string | null,"trade_name"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                    "business_licence_number"?: string | null,"end_date"?: string | null,"end_reason"?: string | null,"licence_expiry"?: string | null,"licence_issued_on"?: string | null,"notes"?: string | null,"owner_address"?: string | null,"owner_date_of_birth"?: string | null,"owner_full_name"?: string | null,"owner_id_expiry"?: string | null,"owner_id_number"?: string | null,"owner_id_type"?: string | null,"owner_phone"?: string | null,"shop_id"?: string,"start_date"?: string | null,"tin_number"?: string | null,"trade_name"?: string | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -1227,14 +1227,14 @@ isOneToOne: true
                   ]
                 },"staff_hr": {
                   Row: {
-                    "address": string | null,"city": string | null,"date_of_birth": string | null,"emergency_name": string | null,"emergency_phone": string | null,"fayda_expiry": string | null,"fayda_number": string | null,"job_title": string | null,"nationality": string | null,"notes": string | null,"passport_expiry": string | null,"passport_number": string | null,"profile_id": string,"start_date": string | null,"updated_at": string,"updated_by": string | null
+                    "address": string | null,"city": string | null,"date_of_birth": string | null,"emergency_name": string | null,"emergency_phone": string | null,"end_date": string | null,"end_reason": string | null,"fayda_expiry": string | null,"fayda_number": string | null,"job_title": string | null,"nationality": string | null,"notes": string | null,"passport_expiry": string | null,"passport_number": string | null,"profile_id": string,"start_date": string | null,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"city"?: string | null,"date_of_birth"?: string | null,"emergency_name"?: string | null,"emergency_phone"?: string | null,"fayda_expiry"?: string | null,"fayda_number"?: string | null,"job_title"?: string | null,"nationality"?: string | null,"notes"?: string | null,"passport_expiry"?: string | null,"passport_number"?: string | null,"profile_id": string,"start_date"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                    "address"?: string | null,"city"?: string | null,"date_of_birth"?: string | null,"emergency_name"?: string | null,"emergency_phone"?: string | null,"end_date"?: string | null,"end_reason"?: string | null,"fayda_expiry"?: string | null,"fayda_number"?: string | null,"job_title"?: string | null,"nationality"?: string | null,"notes"?: string | null,"passport_expiry"?: string | null,"passport_number"?: string | null,"profile_id": string,"start_date"?: string | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "address"?: string | null,"city"?: string | null,"date_of_birth"?: string | null,"emergency_name"?: string | null,"emergency_phone"?: string | null,"fayda_expiry"?: string | null,"fayda_number"?: string | null,"job_title"?: string | null,"nationality"?: string | null,"notes"?: string | null,"passport_expiry"?: string | null,"passport_number"?: string | null,"profile_id"?: string,"start_date"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                    "address"?: string | null,"city"?: string | null,"date_of_birth"?: string | null,"emergency_name"?: string | null,"emergency_phone"?: string | null,"end_date"?: string | null,"end_reason"?: string | null,"fayda_expiry"?: string | null,"fayda_number"?: string | null,"job_title"?: string | null,"nationality"?: string | null,"notes"?: string | null,"passport_expiry"?: string | null,"passport_number"?: string | null,"profile_id"?: string,"start_date"?: string | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {

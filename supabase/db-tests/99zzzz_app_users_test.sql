@@ -27,7 +27,7 @@ select pg_temp.throws($$select public.admin_update_staff_details('aaaaaaaa-0000-
 select pg_temp.throws($$select public.admin_remove_staff('aaaaaaaa-0000-0000-0000-000000000002')$$, 'forbidden%', 'cannot delete internal staff');
 select pg_temp.throws($$select public.admin_sign_out_user('aaaaaaaa-0000-0000-0000-000000000001')$$, 'forbidden%', 'cannot sign out internal staff');
 select public.admin_sign_out_user(:customer);
-select public.admin_save_staff_hr(:staff2, '{"job_title": "Courier", "fayda_number": "123456789012"}');
+select pg_temp.throws(format('select public.admin_save_staff_hr(%L, %L)', :staff2, '{"fayda_number": "123456789012"}'), 'forbidden%', 'HR details need hr.manage (0122), not app_users.manage');
 select public.admin_update_courier(:staff2, '{"vehicle": "bicycle"}');
 select public.admin_set_duty(:staff2, true);
 select public.admin_app_user_set_cities(:staff2, array['40000000-0000-0000-0000-000000000001'::uuid]);
@@ -37,7 +37,7 @@ select pg_temp.throws($$select public.admin_app_user_set_active('aaaaaaaa-0000-0
 select public.admin_app_user_set_active(:staff2, false, 'Left the company');
 reset role;
 select pg_temp.ok((select full_name from public.profiles where id = :staff2) = 'Courier Two'
-                  and (select job_title from public.staff_hr where profile_id = :staff2) = 'Courier'
+                  and not exists (select 1 from public.staff_hr where profile_id = :staff2)
                   and (select vehicle from public.courier_profiles where profile_id = :staff2) = 'bicycle'
                   and not (select is_active from public.profiles where id = :staff2)
                   and not (select on_duty from public.courier_profiles where profile_id = :staff2), 'courier changed; deactivated = off duty');

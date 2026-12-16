@@ -13,7 +13,7 @@ describe("admin menu groups", () => {
   });
   it("people-related sections are next to each other", () => {
     const hrefs = ADMIN_ROUTES.map((r) => r.href);
-    const people = ["/admin/app-users", "/admin/approvals", "/admin/users", "/admin/staff", "/admin/permissions", "/admin/duty", "/admin/performance"].map((h) => hrefs.indexOf(h));
+    const people = ["/admin/app-users", "/admin/approvals", "/admin/users", "/admin/staff", "/admin/hr", "/admin/permissions", "/admin/duty", "/admin/performance"].map((h) => hrefs.indexOf(h));
     expect(Math.max(...people) - Math.min(...people)).toBe(people.length - 1);
   });
 });

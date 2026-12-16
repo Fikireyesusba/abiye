@@ -21,7 +21,8 @@ const KINDS = ["fayda", "passport", "contract", "driving_licence", "cv", "certif
  * virus-scanned, stored in the private bucket under a server-made name, then recorded in the database.
  */
 export async function uploadDocument(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("documents.manage");
+  // People's documents: hr.manage; vehicles and shops: documents.manage (checked again by the database).
+  const ctx = await requirePermission(fd.get("profileId") ? "hr.manage" : "documents.manage");
   const v = z.object({
     profileId: z.union([z.literal(""), z.guid()]).default(""),
     vehicleId: z.union([z.literal(""), z.guid()]).default(""),
@@ -60,17 +61,23 @@ export async function uploadDocument(_prev: ActionResult | null, fd: FormData): 
     return dbError(error);
   }
   revalidatePath("/admin/documents", "layout");
+  if (d.profileId) {
+    revalidatePath(`/admin/staff/${d.profileId}`);
+    revalidatePath(`/admin/app-users/${d.profileId}`);
+  }
   return ok("Document saved.");
 }
 
 export async function deleteDocument(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("documents.manage");
+  await requirePermission("documents.manage", "hr.manage"); // the database checks which one this document needs
   const v = z.object({ documentId: z.guid() }).safeParse(formObject(fd));
   if (!v.success) return fail("Invalid request.");
   const { data: path, error } = await (await createSupabaseServerClient()).rpc("admin_delete_document", { p_id: v.data.documentId });
   if (error) return dbError(error);
   if (path) await getSupabaseAdmin().storage.from("staff-documents").remove([String(path)]);
   revalidatePath("/admin/documents", "layout");
+  revalidatePath("/admin/staff", "layout");
+  revalidatePath("/admin/app-users", "layout");
   return ok("Document deleted.");
 }
 

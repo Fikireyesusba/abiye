@@ -43,6 +43,22 @@ const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10
     await toast(o, "HR details saved");
     check(sql(`select fayda_expiry from staff_hr where profile_id = '${pid}'`) === day(12), "Fayda number and expiry saved");
 
+    // ---- documents uploaded on the same page (HR details & documents)
+    const pdf = require("path").join(require("os").tmpdir(), `hr-${RUN}.pdf`);
+    require("fs").writeFileSync(pdf, "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n");
+    const up = o.locator("[data-testid=person-hr] form").filter({ has: o.locator("input[name=file]") });
+    await up.locator("select[name=kind]").selectOption("fayda");
+    await up.locator("input[name=title]").fill("Fayda card");
+    await up.locator("input[name=expires_on]").fill(day(400));
+    await up.locator("input[name=file]").setInputFiles(pdf);
+    await up.locator("button:has-text('Upload document')").click();
+    await toast(o, "Document saved");
+    check(sql(`select count(*) from documents where profile_id = '${pid}' and kind = 'fayda'`) === "1", "document uploaded on the person's HR page");
+    await o.reload();
+    check(await o.locator("[data-testid=document-list] a:has-text('Fayda card')").count() === 1, "the document is listed with a private link");
+    await o.goto(`${B}/admin/hr?q=${encodeURIComponent(`hr person ${RUN}`)}`);
+    check((await o.locator("[data-testid=hr-person]").first().innerText()).includes("Fayda"), "HR list: the person with their ID and documents");
+
     // ---- shop: business licence + owner
     await o.goto(`${B}/admin/partners/${shop}`);
     const f = o.locator("[data-testid=shop-legal-form]");
@@ -74,6 +90,19 @@ const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10
     check((await o.locator("[data-testid=ticket-about]").first().innerText()).includes(`Hr Person ${RUN}`), "ticket shows who it is about");
     sql(`update staff_hr set fayda_expiry = '${day(900)}' where profile_id = '${pid}'; select private.expiry_ticket_scan();`);
     check(sql(`select status from support_tickets where id = '${tf}'`) === "resolved", "renewed: the HR ticket resolves itself");
+
+    // ---- end date (left)
+    await o.goto(`${B}/admin/staff/${pid}`);
+    await o.click("[data-testid=hr-form] [data-testid=edit-unlock]");
+    await o.fill("[data-testid=hr-start]", day(-300));
+    await o.fill("[data-testid=hr-end]", day(0));
+    await o.fill("input[name=end_reason]", "Resigned");
+    await o.click("[data-testid=hr-form] button:has-text('Save HR details')");
+    await toast(o, "HR details saved");
+    await o.reload();
+    check((await o.locator("[data-testid=hr-left]").innerText()).includes("Resigned"), "end date: shown as left, with the reason");
+    await o.goto(`${B}/admin/hr?tab=left`);
+    check(await o.locator(`[data-testid=hr-person]:has-text("Hr Person ${RUN}")`).count() === 1, "HR → Left lists them");
 
     // ---- move a customer ticket from L1 to Finance
     const t = sql(`insert into support_tickets (user_id, category, subject, details) values ('${buyer}', 'payment', 'Refund ${RUN}', 'Where is my refund for last week?') returning id`);

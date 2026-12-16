@@ -98,7 +98,7 @@ select pg_temp.ok((select count(*) from public.audit_logs where action = 'staff_
                   and (select count(*) from public.audit_logs where action = 'staff_hr_updated') = 1, 'HR change logged without the ID numbers');
 select pg_temp.login(:staff2);
 select pg_temp.ok(public.courier_me() ->> 'ringtone_path' = 'ringtones/11111111-1111-1111-1111-111111111111.mp3', 'courier app gets the ringtone');
-select pg_temp.ok((select count(*) from public.staff_hr) = 1, 'staff see their own HR details');
+select pg_temp.ok((select count(*) from public.staff_hr) = 0, 'staff cannot read HR details, not even their own (0122: HR only)');
 reset role;
 select pg_temp.login(:staff);
 select pg_temp.ok((select count(*) from public.staff_hr) = 0, 'other staff cannot see HR details');

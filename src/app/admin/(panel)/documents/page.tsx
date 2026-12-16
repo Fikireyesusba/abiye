@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader, Panel, SubTabs, Table, Td, pickTab } from "@/components/admin/ui";
-import { UserIdLink } from "@/components/admin/user-id";
 import { Badge } from "@/components/ui/badge";
 import { requirePermission } from "@/lib/auth/guards";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -16,10 +15,11 @@ const ITEM: Record<string, string> = {
 
 /** Employee documents, the vehicle register (cars, motorcycles…) with their documents, and what expires soon. */
 export default async function DocumentsPage({ searchParams }: PageProps<"/admin/documents">) {
-  await requirePermission("documents.manage");
+  const ctx = await requirePermission("documents.manage", "hr.manage");
+  const canDocs = ctx.permissions.has("documents.manage");
   const supabase = await createSupabaseServerClient();
   const [{ data: staff }, { data: docs }, { data: vehicles }, { data: expiring }, { data: shops }, { data: legal }] = await Promise.all([
-    supabase.from("profiles").select("id, full_name, is_active, member:customer_accounts(member_id), role:admin_roles(key, name)").is("removed_at", null).order("full_name"),
+    supabase.from("profiles").select("id, full_name, is_active, role:admin_roles(key, name)").is("removed_at", null).order("full_name"),
     supabase.from("documents").select("profile_id, vehicle_id, shop_id, expires_on"),
     supabase.from("vehicles").select("*, rider:profiles(full_name)").order("status").order("plate_number"),
     supabase.rpc("admin_expiring", { p_days: 60 }),
@@ -37,36 +37,20 @@ export default async function DocumentsPage({ searchParams }: PageProps<"/admin/
   }
   const soon = (expiring ?? []).filter((e) => (daysLeft(e.expires_on) ?? 999) <= 30).length;
   const TABS = [
-    { key: "staff", label: "Employees", count: (staff ?? []).length },
+    ...(canDocs ? [
     { key: "shops", label: "Partner shops", count: (shops ?? []).length },
     { key: "vehicles", label: "Vehicles", count: (vehicles ?? []).length },
+    ] : []),
     { key: "expiring", label: "Expiring", count: soon, alert: true },
-    { key: "add", label: "Add vehicle" },
+    ...(canDocs ? [{ key: "add", label: "Add vehicle" }] : []),
   ];
   const tab = pickTab(TABS, (await searchParams).tab);
   const people = (staff ?? []).filter((s) => s.is_active).map((s) => ({ id: s.id, full_name: s.full_name, role: (s.role as { key?: string } | null)?.key ?? "" }));
 
   return (
     <>
-      <PageHeader title="Documents & vehicles" description="Private documents of every employee and vehicle (only people with this section can open them; links last 5 minutes). 30 days before something expires, HR gets an automatic ticket (Ticket queues → HR) and the security Telegram group an alert." />
+      <PageHeader title="Documents & vehicles" description="Vehicle and partner shop documents (links last 5 minutes). People's documents (staff, couriers, shop users) are under HR → the person (HR permission only). 30 days before something expires, HR gets an automatic ticket (Ticket queues → HR) and the security Telegram group an alert." />
       <SubTabs base="/admin/documents" tabs={TABS} active={tab} />
-
-      {tab === "staff" && (
-        <Table scroll head={["User ID", "Name", "Permission set", "Documents", "Expiring ≤30 d"]} empty="No staff yet.">
-          {(staff ?? []).map((s) => {
-            const c = count.get(s.id);
-            return (
-              <tr key={s.id} data-testid="doc-staff-row">
-                <Td><UserIdLink id={(s.member as { member_id?: string } | null)?.member_id ?? undefined} /></Td>
-                <Td><Link href={`/admin/documents/staff/${s.id}`} className="font-medium text-primary hover:underline">{s.full_name}</Link>{!s.is_active && <Badge variant="secondary" className="ml-2">deactivated</Badge>}</Td>
-                <Td>{(s.role as { name?: string } | null)?.name ?? "—"}</Td>
-                <Td className="tabular-nums">{c?.n ?? 0}</Td>
-                <Td className={`tabular-nums ${c?.soon ? "font-semibold text-destructive" : ""}`}>{c?.soon ?? 0}</Td>
-              </tr>
-            );
-          })}
-        </Table>
-      )}
 
       {tab === "shops" && (
         <Table scroll head={["Shop", "Business licence", "Licence expires", "Owner's ID expires", "Documents"]} empty="No partner shops yet.">

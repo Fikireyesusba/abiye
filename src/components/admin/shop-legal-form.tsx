@@ -8,6 +8,7 @@ export interface ShopLegal {
   trade_name?: string | null; business_licence_number?: string | null; licence_issued_on?: string | null; licence_expiry?: string | null;
   tin_number?: string | null; owner_full_name?: string | null; owner_phone?: string | null; owner_id_type?: string | null; owner_id_number?: string | null;
   owner_id_expiry?: string | null; owner_date_of_birth?: string | null; owner_address?: string | null; notes?: string | null;
+  start_date?: string | null; end_date?: string | null; end_reason?: string | null;
 }
 
 /** Partner shop: business licence + the owner's personal details. Expiry dates open an HR ticket 30 days before. */
@@ -21,6 +22,11 @@ export function ShopLegalForm({ shopId, legal }: { shopId: string; legal: ShopLe
         <Field label="Licence issued"><input name="licence_issued_on" type="date" defaultValue={v.licence_issued_on ?? ""} className={fieldClass} /></Field>
         <Field label="Licence expires" hint="HR gets a ticket 30 days before."><input name="licence_expiry" type="date" defaultValue={v.licence_expiry ?? ""} className={fieldClass} data-testid="licence-expiry" /></Field>
         <Field label="TIN"><input name="tin_number" inputMode="numeric" maxLength={15} defaultValue={v.tin_number ?? ""} className={`${fieldClass} font-mono`} /></Field>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Partner since (start date)"><input name="start_date" type="date" defaultValue={v.start_date ?? ""} className={fieldClass} data-testid="shop-start" /></Field>
+        <Field label="End date (partnership ended)" hint="Leave empty while the shop works with Abiye."><input name="end_date" type="date" defaultValue={v.end_date ?? ""} className={fieldClass} data-testid="shop-end" /></Field>
+        <Field label="Reason for ending"><input name="end_reason" maxLength={300} defaultValue={v.end_reason ?? ""} className={fieldClass} /></Field>
       </div>
       <p className="text-sm font-medium">Owner</p>
       <div className="grid gap-3 sm:grid-cols-2">

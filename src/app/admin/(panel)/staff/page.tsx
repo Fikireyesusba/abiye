@@ -92,7 +92,7 @@ export default async function StaffPage({ searchParams }: PageProps<"/admin/staf
               <tr key={p.id}>
                 <Td><UserIdLink id={memberId.get(p.id)} />{self && <Badge variant="secondary" className="ml-2">you</Badge>}
                   {p.on_duty && <Badge variant="success" className="ml-2" data-testid="on-duty">On duty</Badge>}
-                  <Link href={`/admin/staff/${p.id}`} className="mt-1 block text-xs text-primary underline" data-testid="hr-link">HR details</Link></Td>
+                  {ctx.permissions.has("hr.manage") && <Link href={`/admin/staff/${p.id}`} className="mt-1 block text-xs text-primary underline" data-testid="hr-link">HR details & documents</Link>}</Td>
                 <Td>
                   <ActionForm action={setStaffManager} hidden={{ userId: p.id }} submitLabel="Save" size="sm" variant="outline" className="flex flex-wrap gap-2 space-y-0">
                     <select name="managerId" defaultValue={p.manager_id ?? ""} className={`${fieldClass} h-8 w-auto max-w-[12rem]`} aria-label={`Manager of ${p.full_name}`} data-testid="manager-select">

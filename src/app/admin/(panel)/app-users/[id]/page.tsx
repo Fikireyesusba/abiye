@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { ActionForm } from "@/components/admin/action-form";
-import { HrForm, type HrDetails } from "@/components/admin/hr-form";
+import type { HrDetails } from "@/components/admin/hr-form";
+import { PersonHr } from "@/components/admin/person-hr";
 import { DatabaseUpdateNeeded, Field, Frame, PageHeader, Panel, SubTabs, Table, Td, fieldClass, isMissingDbFunction, pickTab } from "@/components/admin/ui";
 import { StatusBadge } from "@/components/status/status-badge";
 import { Badge } from "@/components/ui/badge";
@@ -87,7 +88,7 @@ export default async function AppUserPage({ params, searchParams }: PageProps<"/
       { key: "shop-orders", label: "Shop orders", count: (u.shop_orders ?? []).length },
       { key: "earnings", label: "Earnings" },
     ] : []),
-    ...(!isCustomer ? [{ key: "hr", label: "HR details" }] : []),
+    ...(!isCustomer && ctx.permissions.has("hr.manage") ? [{ key: "hr", label: "HR details & documents" }] : []),
     { key: "support", label: "Support", count: (u.tickets ?? []).length },
     { key: "devices", label: "Sign-in & devices" },
     { key: "activity", label: "Activity", count: (u.activity ?? []).length },
@@ -414,22 +415,17 @@ export default async function AppUserPage({ params, searchParams }: PageProps<"/
                 <ul className="space-y-1 text-sm">{(u.vehicles ?? []).map((v) => <li key={String(v.id)}>{String(v.kind)} · {String(v.make ?? "")} {String(v.model ?? "")} · <span className="font-mono">{String(v.plate_number ?? "—")}</span> · {String(v.status)}</li>)}</ul>
               )}
             </Panel>
-            <Panel title="Documents">
+            {ctx.permissions.has("hr.manage") && <Panel title="Documents">
               {(u.documents ?? []).length === 0 ? <p className="text-sm text-muted-foreground">None.</p> : (
                 <ul className="space-y-1 text-sm">{(u.documents ?? []).map((d) => <li key={String(d.id)}>{String(d.title)} <span className="text-xs text-muted-foreground">· {String(d.kind).replaceAll("_", " ")}{d.expires_on ? ` · valid until ${d.expires_on}` : ""}</span></li>)}</ul>
               )}
-              {ctx.permissions.has("documents.manage") && <p className="mt-2 text-xs text-muted-foreground">Upload or change: <Link href="/admin/documents" className="text-primary underline">Documents & vehicles</Link>.</p>}
-            </Panel>
+              <p className="mt-2 text-xs text-muted-foreground">Upload or change: <Link href={`/admin/app-users/${u.id}?tab=hr`} className="text-primary underline">HR details & documents</Link>.</p>
+            </Panel>}
           </div>
         </div>
       )}
 
-      {tab === "hr" && !isCustomer && (
-        <Panel title="HR details" className="max-w-3xl">
-          <p className="mb-3 text-sm text-muted-foreground">ID numbers are kept here only — never in the Activity log or Telegram.</p>
-          <HrForm profileId={u.id} hr={u.hr ?? null} />
-        </Panel>
-      )}
+      {tab === "hr" && !isCustomer && ctx.permissions.has("hr.manage") && <PersonHr profileId={u.id} hr={u.hr ?? null} />}
 
       {tab === "support" && (
         <Table scroll head={["Ticket", "Subject", "Status", "Opened", "Last message"]} empty="No support tickets.">

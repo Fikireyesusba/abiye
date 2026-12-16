@@ -53,7 +53,7 @@ export async function getAdminBadges(ctx: AdminContext): Promise<AdminBadges> {
         }, () => 0)
       : 0,
     // Documents, vehicle insurance / Bolo, couriers' licences expired or expiring within 30 days.
-    has("documents.manage") ? rpcLen(supabase.rpc("admin_expiring", { p_days: 30 })) : 0,
+    has("documents.manage") || has("hr.manage") ? rpcLen(supabase.rpc("admin_expiring", { p_days: 30 })) : 0,
     // Shop users not linked to a shop yet (they cannot use the Business app): App users → Shop users.
     has("app_users.manage") ? Promise.resolve(supabase.rpc("admin_app_user_counts")).then((r) => Number((r.data as { shop_unlinked?: number } | null)?.shop_unlinked ?? 0), () => 0) : 0,
     // Internal requests: my tickets with a new answer + open engineering tickets + approvals waiting for the Super Admin.

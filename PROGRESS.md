@@ -5,6 +5,16 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## HR permission, HR details + document upload on every person, start / end dates (requested 2026-12-16)
+- ⏳ Owner runs `20261231000122_hr_permission_dates.sql` in the Supabase SQL Editor (check should return t).
+- Migration `20261231000122_hr_permission_dates.sql`:
+  - New permission **`hr.manage`** ("HR: personal details, ID numbers and documents of staff, couriers and shop users"), given to Super Admin only (add it to other roles under Permissions).
+  - HR details (`staff_hr`) and person documents are readable / savable only with `hr.manage` — no self-read, and `staff.manage` / `app_users.manage` / `documents.manage` alone no longer reach them. Storage `staff/…` files need `hr.manage`; shop and vehicle documents still need `documents.manage`. `admin_app_user` returns `hr` only with `hr.manage` (`can_hr`).
+  - Dates: `staff_hr.end_date` / `end_reason` (start date already existed); `shop_legal.start_date` / `end_date` / `end_reason`; end before start → `invalid_request`. `private.person_left` / `shop_left`: people and shops that have left get no expiry items, and their open HR tickets resolve themselves.
+  - `admin_expiring`: person items need `hr.manage`, the rest `documents.manage`.
+- UI: new `PersonHr` (HR details form + Documents upload side by side) on Staff → HR details & documents (`/admin/staff/[id]`) and App users → **HR details & documents** tab (couriers, shop owners, agents). Start date, End date + reason for leaving; "Left" banner. New **HR (people & documents)** page `/admin/hr` (Staff / Couriers / Shop owners & agents / Left; start, end, ID + expiry, missing ID, document count). Shop "Business licence & owner": Partner since, End date, reason. Documents & vehicles: Employees tab removed (now on HR); old employee document links redirect.
+- Tests: new `99zzzzp_hr_permission_test.sql` (16 checks); `99zzzh`, `99zzzz` updated; e2e hr-identity 21/21, courier 91/91, partner 50/50, documents 11/11, app-users 14/14, staff-teams 12/12, admin, customer-admin 33/33, member-id 8/8, search-permissions 13/13, mfa 16/16, ticket-queues 17/17, internal-tickets 22/22, exports-tickets 19/19, support-sessions 32/32; unit 209.
+
 ## HR and Finance queues, identity details and documents, automatic HR tickets for expiring documents (requested 2026-12-15)
 - ✅ Owner ran `20261231000121_hr_finance_queues_identity.sql` in production (check true, 2026-12-15).
 - Migration `20261231000121_hr_finance_queues_identity.sql`:
