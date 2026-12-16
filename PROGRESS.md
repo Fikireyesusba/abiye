@@ -5,6 +5,10 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Terms in Amharic too (requested 2026-12-16)
+- No SQL needed. English / አማርኛ switch (`terms-lang.tsx`) on the must-accept screen (text, buttons and notes switch; `terms-gate-view.tsx`), the courier and Business Terms pages, the customer `/terms` page (starts in the site language) and the admin preview (says when the Amharic text is not written yet). The switch shows only when an Amharic text exists.
+- Tests: terms e2e 26/26 (Amharic gate and page).
+
 ## Terms: no app until accepted, decline signs out, every change asks again (requested 2026-12-16)
 - No SQL needed.
 - Signed-in customers, couriers and shop users with terms to accept see **only** the Terms & Agreement page: the layout renders the gate instead of the app (no menu, no pages). `getPendingTerms()` in `terms-gate.tsx`.

@@ -47,6 +47,7 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     await o.goto(`${B}/admin/terms?tab=shop`);
     const f = o.locator("[data-testid=terms-form]");
     await f.locator("textarea[name=body_en]").fill(`## Commission\n\nAbiye keeps 10% of each sale (${RUN}).\n\n## Payouts\n\nPaid every week.`);
+    await f.locator("textarea[name=body_am]").fill(`## ኮሚሽን\n\nአብዬ ከእያንዳንዱ ሽያጭ 10% ይወስዳል (${RUN}-am).`);
     await f.locator("button:has-text('Publish terms')").click();
     await toast(o, "Version 1 published");
     check((await o.locator("[data-testid=terms-current]").innerText()).includes("Version 1"), "shop terms v1 published");
@@ -57,6 +58,11 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     check((await s.locator("[data-testid=terms-text]").innerText()).includes(RUN), "Business app: the terms must be accepted first");
     check(await s.locator("nav[aria-label=Business]").count() === 0 && await s.locator("main").count() === 0, "nothing of the app is shown until accepted");
     check(await s.locator("[data-testid=terms-accept]").isDisabled(), "accept needs the tick first");
+    await s.click("[data-testid=terms-lang-am]");
+    check((await s.locator("[data-testid=terms-text]").innerText()).includes(`${RUN}-am`) && (await s.locator("[data-testid=terms-accept]").innerText()).includes("ተቀበል"),
+      "must-accept screen in Amharic (text and buttons)");
+    await s.click("[data-testid=terms-lang-en]");
+    check((await s.locator("[data-testid=terms-text]").innerText()).includes(`(${RUN}).`), "back to English");
     await s.check("[data-testid=terms-check]");
     await s.click("[data-testid=terms-accept]");
     await s.waitForSelector("[data-testid=terms-gate]", { state: "detached" });
@@ -65,6 +71,8 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     await s.click("[data-testid=terms-link]");
     await s.waitForURL(/\/business\/terms$/);
     check((await s.locator("main").innerText()).includes(RUN) && await s.locator("[data-testid=terms-version]").count() === 1, "shop: Terms & Agreement page with the accepted version");
+    await s.click("[data-testid=terms-lang-am]");
+    check((await s.locator("[data-testid=terms-text]").innerText()).includes(`${RUN}-am`), "shop: Terms & Agreement page in Amharic");
 
     // ---- any change is a new version: everyone is asked again
     await o.goto(`${B}/admin/terms?tab=shop`);

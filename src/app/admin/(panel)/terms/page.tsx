@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/admin/action-form";
 import { PageHeader, Panel, SubTabs, Table, Td, fieldClass, pickTab } from "@/components/admin/ui";
-import { TermsText } from "@/components/terms/terms-text";
+import { TermsBilingual } from "@/components/terms/terms-bilingual";
 import { requirePermission } from "@/lib/auth/guards";
 import { formatDateTime } from "@/lib/datetime";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -60,7 +60,7 @@ export default async function TermsAdminPage({ searchParams }: PageProps<"/admin
                 Version {current.version} · published {formatDateTime(current.published_at, "en")} ·
                 accepted by <strong>{accepted(current.version)}</strong> · <Link href={WHERE[app].href} className="text-primary hover:underline">{WHERE[app].href}</Link>
               </p>
-              <div className="max-h-[60vh] overflow-y-auto rounded-md border p-3"><TermsText text={current.body_en} /></div>
+              <div className="max-h-[60vh] overflow-y-auto rounded-md border p-3"><TermsBilingual title={{ en: current.title_en, am: current.title_am }} body={{ en: current.body_en, am: current.body_am }} missingAm="Amharic text not written yet — English is shown in the app." /></div>
             </>
           ) : <p className="text-sm text-muted-foreground">Nothing published yet — {WHERE[app].who} are not asked to accept anything.</p>}
         </Panel>

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { LegalPage } from "@/components/shop/legal-page";
 import { PageShell } from "@/components/shop/page-shell";
-import { TermsText } from "@/components/terms/terms-text";
+import { TermsBilingual } from "@/components/terms/terms-bilingual";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -19,7 +19,7 @@ export default async function Page() {
   const am = locale === "am";
   return (
     <PageShell title={(am && terms.title_am) || terms.title_en}>
-      <TermsText text={(am && terms.body_am) || terms.body_en} />
+      <TermsBilingual showTitle={false} initial={am ? "am" : "en"} title={{ en: terms.title_en, am: terms.title_am }} body={{ en: terms.body_en, am: terms.body_am }} />
     </PageShell>
   );
 }
