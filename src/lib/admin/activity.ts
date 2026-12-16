@@ -109,6 +109,8 @@ const ACTION_LABELS: Record<string, string> = {
   handoff_locked: "Shop hand-over locked (5 wrong PINs)",
   partner_order_collected: "Collected by the customer at the partner shop",
   partner_shop_created: "Partner shop added",
+  application_reviewed: "Application updated",
+  application_deleted: "Application deleted",
   partner_shop_updated: "Partner shop changed",
   partner_staff_set: "Partner shop staff changed",
   partner_paid: "Partner shop paid",
@@ -155,6 +157,7 @@ export const ENTITY_LABELS: Record<string, string> = {
   security: "Security",
   audit: "Activity log",
   product_review: "Product review",
+  partner_application: "Shop / courier application",
   data: "Data reset",
 };
 

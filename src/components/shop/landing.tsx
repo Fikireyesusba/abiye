@@ -94,8 +94,8 @@ export async function LandingPartners({ s, name }: { s: SiteSettings; name: stri
   if (!s.landing.partners_on) return null;
   const t = await getTranslations("landing");
   const cards = [
-    ...(s.services.shop ? [{ k: "sell", icon: Store, title: t("sellTitle", { name }), text: t("sellText", { name }), cta: t("sellCta"), href: s.landing.sell_link || "/contact" }] : []),
-    { k: "courier", icon: Bike, title: t("courierTitle", { name }), text: t("courierText"), cta: t("courierCta"), href: s.landing.courier_link || "/contact" },
+    ...(s.services.shop ? [{ k: "sell", icon: Store, title: t("sellTitle", { name }), text: t("sellText", { name }), cta: t("sellCta"), href: s.landing.sell_link || "/apply?type=shop" }] : []),
+    { k: "courier", icon: Bike, title: t("courierTitle", { name }), text: t("courierText"), cta: t("courierCta"), href: s.landing.courier_link || "/apply?type=courier" },
   ];
   return (
     <section aria-labelledby="home-partners" data-testid="home-partners">

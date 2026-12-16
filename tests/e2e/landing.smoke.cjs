@@ -34,8 +34,8 @@ const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }
     check(!header || header.width > 1300, "laptop: header uses the full width");
     // default landing sections (nothing saved yet)
     check(await v.locator("[data-testid=home-steps] li").count() === 3, "default: How it works with 3 standard steps");
-    check(await v.locator("[data-testid=home-partners] [data-testid=home-sell-cta]").count() === 1 && await v.locator("[data-testid=home-courier-cta][href='/contact']").count() === 1,
-      "default: Sell on Abiye / Become a courier cards (link to Contact)");
+    check(await v.locator("[data-testid=home-partners] [data-testid=home-sell-cta]").count() === 1 && await v.locator("[data-testid=home-courier-cta][href='/apply?type=courier']").count() === 1,
+      "default: Sell on Abiye / Become a courier cards (link to the application form)");
     check(await v.locator("[data-testid=home-stats], [data-testid=home-reviews], [data-testid=announcement-bar]").count() === 0, "default: no numbers, reviews or announcement until the admin adds them");
     check(await v.locator("[data-testid=home-why]").count() <= 1 && await v.locator("[data-testid=home-visit]").count() === 1, "default: Visit us shown");
 

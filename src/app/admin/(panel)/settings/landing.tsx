@@ -72,8 +72,8 @@ export function LandingSettings({ s }: { s: SiteSettings }) {
         <Block title="Sell or deliver with us" hint="Two cards inviting shops to sell on Abiye and couriers to join. Empty link → the Contact page.">
           <Toggle name="partners_on" on={l.partners_on}>Show the cards</Toggle>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="“Become a partner” link"><Input name="sell_link" defaultValue={l.sell_link ?? ""} maxLength={300} placeholder="/contact" /></Field>
-            <Field label="“Become a courier” link"><Input name="courier_link" defaultValue={l.courier_link ?? ""} maxLength={300} placeholder="/contact" /></Field>
+            <Field label="“Become a partner” link"><Input name="sell_link" defaultValue={l.sell_link ?? ""} maxLength={300} placeholder="/apply?type=shop" /></Field>
+            <Field label="“Become a courier” link"><Input name="courier_link" defaultValue={l.courier_link ?? ""} maxLength={300} placeholder="/apply?type=courier" /></Field>
           </div>
         </Block>
 

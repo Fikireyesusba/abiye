@@ -857,6 +857,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"partner_applications": {
+                  Row: {
+                    "business_name": string | null,"city": string,"created_at": string,"email": string | null,"full_name": string,"has_licence": boolean,"id": string,"kind": string,"locale": string,"message": string | null,"number": string,"phone": string,"products": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"staff_note": string | null,"status": string,"updated_at": string,"vehicle": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "business_name"?: string | null,"city": string,"created_at"?: string,"email"?: string | null,"full_name": string,"has_licence"?: boolean,"id"?: string,"kind": string,"locale"?: string,"message"?: string | null,"number"?: string,"phone": string,"products"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"staff_note"?: string | null,"status"?: string,"updated_at"?: string,"vehicle"?: string | null
+                  }
+                  Update: {
+                    "business_name"?: string | null,"city"?: string,"created_at"?: string,"email"?: string | null,"full_name"?: string,"has_licence"?: boolean,"id"?: string,"kind"?: string,"locale"?: string,"message"?: string | null,"number"?: string,"phone"?: string,"products"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"staff_note"?: string | null,"status"?: string,"updated_at"?: string,"vehicle"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "partner_applications_reviewed_by_fkey"
+      columns: ["reviewed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"partner_earnings": {
                   Row: {
                     "amount_etb": number,"created_by": string | null,"earned_at": string,"id": number,"kind": string,"order_id": string | null,"order_number": string,"payout_id": string | null,"reason": string | null,"shop_id": string
@@ -1694,6 +1714,9 @@ isOneToOne: false
 "admin_decide_ticket":
 { Args: { "p_approve": boolean,"p_note"?: string,"p_ticket": string }; Returns: undefined
                            },
+"admin_delete_application":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
 "admin_delete_document":
 { Args: { "p_id": string }; Returns: string
                            },
@@ -1898,6 +1921,9 @@ isOneToOne: false
                            },
 "admin_retry_notification":
 { Args: { "p_id": number }; Returns: undefined
+                           },
+"admin_review_application":
+{ Args: { "p_id": string,"p_note"?: string,"p_status": string }; Returns: undefined
                            },
 "admin_review_change":
 { Args: { "p_approve": boolean,"p_id": string,"p_note"?: string }; Returns: (string)[]
@@ -2637,6 +2663,9 @@ isOneToOne: false
 { Args: { "p_limit"?: number,"p_min_age"?: string }; Returns: {
               "bucket": string,"name": string
             }[]
+                           },
+"submit_partner_application":
+{ Args: { "p": Json }; Returns: Json
                            },
 "submit_payment":
 { Args: { "p_input": Json }; Returns: Json

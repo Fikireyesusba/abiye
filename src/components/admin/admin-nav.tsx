@@ -7,7 +7,7 @@ import {
   Landmark,
   Inbox,
   Receipt,
-  BadgeCheck, Store, Smartphone, KeyRound, ToggleRight, Ticket, Power, LifeBuoy, UserCheck, Truck, Building2, Activity, FileText, Star, LineChart, DatabaseBackup, MonitorSmartphone, FileSpreadsheet, ScrollText, Target, BookOpen,
+  BadgeCheck, ClipboardList, Store, Smartphone, KeyRound, ToggleRight, Ticket, Power, LifeBuoy, UserCheck, Truck, Building2, Activity, FileText, Star, LineChart, DatabaseBackup, MonitorSmartphone, FileSpreadsheet, ScrollText, Target, BookOpen,
   BarChart3, Bell, Boxes, ShieldAlert, Wallet, Clock, History, Megaphone, CreditCard, FolderTree, LayoutDashboard, Menu, Package, Settings, ShoppingCart, UserCog, Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -46,6 +46,7 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   "/admin/knowledge-base": BookOpen,
   "/admin/performance": Target,
   "/admin/approvals": UserCheck,
+  "/admin/applications": ClipboardList,
   "/admin/couriers": Truck,
   "/admin/partners": Building2,
   "/admin/finance": Landmark,
@@ -69,6 +70,7 @@ export interface NavItem {
 }
 
 const BADGE_LABEL: Record<string, string> = {
+  "/admin/applications": "new shop / courier applications",
   "/admin/payments": "payments waiting for verification",
   "/admin/wallet": "top-ups waiting for verification",
   "/admin/orders": "paid orders waiting to be processed",

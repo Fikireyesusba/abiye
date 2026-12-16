@@ -184,7 +184,8 @@
     "courier_required": "ትዕዛዙን ዝግጁ ከማድረግዎ በፊት መልእክተኛ ይመድቡ።",
     "order_not_ready": "ትዕዛዙ ገና እየተዘጋጀ ነው።",
     "shop_items_not_collected": "መጀመሪያ ዕቃዎቹን ከሁሉም ሱቆች ይሰብስቡ (ሱቁ ኮድዎን ያስገባል)።",
-    "marketplace_delivery_only": "ከገበያ ሱቆች የሚመጡ ዕቃዎች በመላኪያ ይመጣሉ — የቤት መላኪያ ወይም የአጋር መውሰጃ ቦታ ይምረጡ።"
+    "marketplace_delivery_only": "ከገበያ ሱቆች የሚመጡ ዕቃዎች በመላኪያ ይመጣሉ — የቤት መላኪያ ወይም የአጋር መውሰጃ ቦታ ይምረጡ።",
+    "application_exists": "በዚህ ስልክ ቁጥር ቀድመው አመልክተዋል። በቅርቡ እናገኝዎታለን።"
   },
   "header": {
     "menu": "ማውጫ",
@@ -852,5 +853,40 @@
     "courierCta": "መልእክተኛ ይሁኑ",
     "reviewsTitle": "ደንበኞቻችን ምን ይላሉ",
     "stars": "ከ5 ኮከቦች {count}"
+  },
+  "apply": {
+    "title": "ከእኛ ጋር ይስሩ",
+    "intro": "ምርቶችዎን በ{name} ይሽጡ ወይም ትዕዛዞችን ያድርሱልን። ቅጹን ይሙሉ፤ ቡድናችን ይደውልልዎታል።",
+    "iWantTo": "የምፈልገው",
+    "shopTitle": "ምርቶቼን መሸጥ",
+    "shopHint": "አጋር ሱቅ ይክፈቱ",
+    "courierTitle": "ትዕዛዞችን ማድረስ",
+    "courierHint": "አድራሽ ይሁኑ",
+    "fullName": "ሙሉ ስምዎ",
+    "phone": "ስልክ ቁጥር",
+    "email": "ኢሜይል (አማራጭ)",
+    "city": "ከተማ",
+    "businessName": "የሱቅ / የንግድ ስም",
+    "products": "ምን ይሸጣሉ? (አማራጭ)",
+    "productsHint": "ለምሳሌ፦ ሽቶ፣ ስልኮች፣ ቻርጀሮች",
+    "tradeLicence": "የንግድ ፈቃድ አለኝ",
+    "vehicle": "በምን ያደርሳሉ?",
+    "chooseVehicle": "ይምረጡ…",
+    "drivingLicence": "የመንጃ ፈቃድ አለኝ",
+    "vehicles": {
+      "motorbike": "ሞተር ሳይክል",
+      "car": "መኪና",
+      "bicycle": "ብስክሌት",
+      "on_foot": "በእግር",
+      "other": "ሌላ"
+    },
+    "message": "ሌላ የሚሉት አለ? (አማራጭ)",
+    "messageHint": "ልምድዎ፣ የሚገኙበት ጊዜ፣ ጥያቄዎች…",
+    "consent": "አቢዬ እነዚህን መረጃዎች እንዲያስቀምጥ እና ስለ ማመልከቻዬ እንዲያገኘኝ እስማማለሁ።",
+    "send": "ማመልከቻ ላክ",
+    "sending": "በመላክ ላይ…",
+    "sent": "እናመሰግናለን! ማመልከቻዎ {number} ደርሶናል።",
+    "sentText": "ቡድናችን በቅርቡ ይደውልልዎታል። እባክዎ ስልክዎን ክፍት ያድርጉ።",
+    "backHome": "ወደ መነሻ ገጽ ይመለሱ"
   }
 }

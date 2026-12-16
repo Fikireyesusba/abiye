@@ -184,7 +184,8 @@
     "courier_required": "Assign a courier before marking the order ready.",
     "order_not_ready": "This order is still being prepared — wait until the office marks it ready.",
     "shop_items_not_collected": "Collect the items from every shop first (the shop enters your code).",
-    "marketplace_delivery_only": "Items from marketplace shops come by courier — choose home delivery or a partner pickup point."
+    "marketplace_delivery_only": "Items from marketplace shops come by courier — choose home delivery or a partner pickup point.",
+    "application_exists": "You already applied with this phone number. We will contact you soon."
   },
   "header": {
     "menu": "Menu",
@@ -852,5 +853,40 @@
     "courierCta": "Become a courier",
     "reviewsTitle": "What our customers say",
     "stars": "{count} out of 5 stars"
+  },
+  "apply": {
+    "title": "Work with us",
+    "intro": "Sell your products on {name} or deliver orders for us. Fill in the form and our team will call you.",
+    "iWantTo": "I want to",
+    "shopTitle": "Sell my products",
+    "shopHint": "Open a partner shop",
+    "courierTitle": "Deliver orders",
+    "courierHint": "Become a courier",
+    "fullName": "Your full name",
+    "phone": "Phone number",
+    "email": "Email (optional)",
+    "city": "City",
+    "businessName": "Shop / business name",
+    "products": "What do you sell? (optional)",
+    "productsHint": "For example: perfumes, phones, chargers",
+    "tradeLicence": "I have a trade licence",
+    "vehicle": "How will you deliver?",
+    "chooseVehicle": "Choose…",
+    "drivingLicence": "I have a driving licence",
+    "vehicles": {
+      "motorbike": "Motorbike",
+      "car": "Car",
+      "bicycle": "Bicycle",
+      "on_foot": "On foot",
+      "other": "Other"
+    },
+    "message": "Anything else? (optional)",
+    "messageHint": "Your experience, when you are available, questions…",
+    "consent": "I agree that Abiye stores these details and contacts me about my application.",
+    "send": "Send application",
+    "sending": "Sending…",
+    "sent": "Thank you! Your application {number} was received.",
+    "sentText": "Our team will call you soon. Please keep your phone on.",
+    "backHome": "Back to the home page"
   }
 }

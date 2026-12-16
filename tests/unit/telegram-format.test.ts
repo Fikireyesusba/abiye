@@ -164,3 +164,16 @@ describe("Telegram activity feed", () => {
     expect(x.text.length).toBeLessThanOrEqual(CAPTION_LIMIT);
   });
 });
+
+describe("shop / courier applications", () => {
+  it("staff alert has the AP number, city and details but never the applicant's name or phone", () => {
+    const shop = buildMessage({ id: 20, event_type: "partner_application", attachment_bucket: null, attachment_path: null,
+      payload: { number: "AP-1001", kind: "shop", city: "Adama", business_name: "Corner <Shop>", has_licence: true, full_name: "Abebe", phone: "+251911223344" } }, "https://x").text;
+    for (const t of ["AP-1001", "Adama", "Corner &lt;Shop&gt;", "/admin/applications?kind=shop"]) expect(shop).toContain(t);
+    for (const t of ["Abebe", "+251911223344", "0911"]) expect(shop).not.toContain(t);
+    const courier = buildMessage({ id: 21, event_type: "partner_application", attachment_bucket: null, attachment_path: null,
+      payload: { number: "AP-1002", kind: "courier", city: "Addis Ababa", vehicle: "motorbike", has_licence: false } }, "https://x").text;
+    for (const t of ["AP-1002", "Addis Ababa", "/admin/applications?kind=courier"]) expect(courier).toContain(t);
+    expect(courier.toLowerCase()).toContain("motorbike");
+  });
+});

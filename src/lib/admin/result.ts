@@ -36,6 +36,7 @@ const ADMIN_MESSAGES: Record<string, string> = {
   already_reviewed: "This payment was already reviewed.",
   bank_locked: "The bank account is locked. A change needs a request approved by the Abiye finance office.",
   request_open: "There is already a request like this waiting.",
+  application_exists: "This phone number already has an open application.",
   insufficient_stock: "Not enough stock for that adjustment.",
   cannot_modify_self: "You cannot change your own role or status.",
   last_super_admin: "At least one active Super Admin is required.",

@@ -129,6 +129,7 @@ export const ADMIN_ROUTES: ReadonlyArray<{ href: string; label: string; group: A
   { href: "/admin/partners", label: "Partner shops", group: "Shops & marketplace", anyOf: ["partners.manage"] },
   { href: "/admin/product-approvals", label: "Product approvals", group: "Shops & marketplace", anyOf: ["products.approve"] },
   { href: "/admin/billing", label: "Billing (commission & licences)", group: "Shops & marketplace", anyOf: ["billing.manage"] },
+  { href: "/admin/applications", label: "Applications (shops & couriers)", group: "Shops & marketplace", anyOf: ["partners.manage", "couriers.manage"] },
 
   { href: "/admin/couriers", label: "Couriers & delivery", group: "Delivery", anyOf: ["couriers.manage", "orders.manage"] },
   { href: "/admin/delivery-monitor", label: "Delivery monitor", group: "Delivery", anyOf: ["couriers.manage", "orders.manage", "partners.manage"] },

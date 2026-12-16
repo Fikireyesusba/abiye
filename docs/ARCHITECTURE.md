@@ -95,6 +95,7 @@ erDiagram
 | Payments | `payment_submissions` | One pending submission per order (partial unique index). Reviewer + time recorded. Reused transaction references flagged. |
 | Config | `website_settings` (key → jsonb, `is_public`), `bank_accounts`, `delivery_zones` (spec: *delivery_settings*), `promotions`, `homepage_banners` | Settings shapes validated by Zod (`src/lib/validation/settings.ts`). |
 | Operations | `notifications_outbox`, `audit_logs` (append-only), `rate_limits` | Outbox + rate limits are service-role only. |
+| Applications | `partner_applications` (`AP-1001…`, kind shop / courier, status new → contacted → approved / rejected, staff note) | Sent from the public `/apply` form through `submit_partner_application` (service role only, after validation, honeypot and rate limits: 5 per IP per hour, 3 per phone per day; one open application per phone and kind). Staff read with RLS (shops: `partners.manage`, couriers: `couriers.manage`) and change them only via `admin_review_application` / `admin_delete_application` (audited). The Telegram alert (security group) has the AP number, city and details, never the name or phone. |
 | Carts | — | Carts live in the browser (`localStorage`, ids + quantities only); the cart page re-reads live prices/stock via a server action, and checkout recomputes everything in the DB, so a `carts` table adds no security. |
 
 ### Order lifecycle
@@ -199,6 +200,7 @@ Errors are raised as stable codes (e.g. `out_of_stock`) that the app maps to tra
 | `/auth/confirm` | Email links (confirm sign-up, reset password) via `token_hash` | `verifyOtp` |
 | `/order-success/[orderId]?t=token` | Bank instructions, copy button, receipt upload, tracking code | `submit_payment` |
 | `/track-order` | Order number + tracking code → status | rate-limited lookup |
+| `/apply` (`?type=courier`) | "Become a partner / courier" application form (shop form only while the shop is open); the landing page's sell / courier cards link here. Staff handle them in Admin → Applications. | `submit_partner_application` |
 | `/about`, `/contact`, `/privacy`, `/terms` | Content; contact shows phone, email, WhatsApp, Telegram, Instagram, TikTok, Facebook and the bank accounts to pay into; terms/privacy edited in admin | `website_settings`, active `bank_accounts` (safe columns, server-side) |
 
 ### Admin (`/admin/*`, all server-guarded)

@@ -5,6 +5,15 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Shop & courier application form (requested 2026-12-16) — ⏳ Owner runs 0131
+- **What it does:** the website has a new page **/apply** ("Become a partner / courier"). The landing page's *Sell on Abiye* and *Become a courier* cards now open it (unless the owner set their own link in Admin → Settings → Landing page). People fill in name, phone, optional email, city, and either their business (name, what they sell, trade licence yes/no) or their vehicle (motorbike, car, bicycle, on foot, other; driving licence yes/no), plus an optional message. English and Amharic. They get an application number (AP-1001…). One open application per phone number; spam protection (hidden bot field + limits per IP and phone).
+- **Staff:** new **Admin → Applications** (menu group *Shops & marketplace*, red count of new ones). Shop applications need *Partner shops* rights, courier applications need *Couriers* rights. Tabs Shops / Couriers, filter by status (New, Contacted, Approved, Rejected, All), search by AP number, name, phone, city, business or email, tap-to-call phone, status + staff note, delete. Every change is in the activity log. Approving does not create an account: add the shop under Partner shops or the courier under Couriers & delivery / App users.
+- **Telegram:** a new application goes to the **security/admin group** with the AP number, city and details — never the applicant's name or phone (staff open Admin → Applications for those).
+- **Owner steps:**
+  1. Supabase → SQL Editor: paste `supabase/migrations/20261231000131_partner_applications.sql` (the file sent in chat also has the check query at the end) and Run. The check must return `true`. It is safe to run twice.
+  2. Nothing to set in Vercel; the new page goes live with the next deploy.
+- **Tests:** `supabase/db-tests/99zzzzx_partner_applications_test.sql` (28 checks: RLS per kind, service-role-only submit, duplicates, review/delete permissions, audit, alert without name/phone), unit tests (`application-schema`, Telegram format), e2e `npm run test:smoke:apply` (18 checks). `npm run check`, `test:db`, `test:db:bundle`, and the landing / services / storefront / telegram-feed / admin-search / languages / search-permissions e2e suites pass.
+
 ## Printing service removed (requested 2026-12-16) — ✅ 0130 applied by the owner (check returned true)
 - **Owner steps:**
   1. Supabase → SQL Editor: paste `supabase/migrations/20261231000130_remove_printing.sql` (with the check query at the end) and Run. The check must return `true`. It is safe to run twice.

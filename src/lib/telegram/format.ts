@@ -120,6 +120,8 @@ export function suggestedAction(row: OutboxRow): string | null {
       return p.method === "wallet" ? "Nothing to do — the money is already on the customer's balance." : "Send the money back (bank transfer / cash) if not done yet, and keep the reference.";
     case "document_expiry":
       return "Renew it and upload the new copy under Documents & vehicles (set the new expiry date).";
+    case "partner_application":
+      return `Open Admin → Applications, call the applicant and set the status (contacted / approved / rejected).`;
     case "partner_request":
       if (p.step === "new") return "Open Admin → Courier & shop requests, check it (call them if needed) and approve or reject it.";
       return "Nothing to do — the courier / shop sees the answer in their app.";
@@ -212,6 +214,7 @@ export function describe(row: OutboxRow): [string, string] {
     case "delivery_update": return ["Deliveries", DELIVERY_STEP[String(p.step)] ?? titleCase(String(p.step ?? ""))];
     case "order_refunded": return ["Payments", "Refund (money back)"];
     case "document_expiry": return ["Documents & vehicles", p.expired ? "Expired" : "Expires soon"];
+    case "partner_application": return ["Applications", p.kind === "courier" ? "New courier application" : "New shop application"];
     case "partner_request": return ["Courier & shop requests", `${String(p.kind ?? "Request")}: ${({ new: "New", approved: "Approved", rejected: "Rejected", closed: "Answered" } as Record<string, string>)[String(p.step)] ?? titleCase(String(p.step ?? ""))}`];
     case "internal_ticket": return ["Internal requests", `${ITICKET_KIND[String(p.kind)] ?? "Request"}: ${ITICKET_STEP[String(p.step)] ?? titleCase(String(p.step ?? ""))}`];
     case "delivery_alert": return ["Delivery monitor", MONITOR_KIND[String(p.kind)] ?? titleCase(String(p.kind ?? "alert"))];
@@ -489,6 +492,21 @@ function buildBody(row: OutboxRow, appUrl: string): BuiltMessage {
           line("When", addisTime(p.at)),
         ].join("\n") + orderLink,
       };
+    case "partner_application": {
+      const VEHICLE: Record<string, string> = { motorbike: "Motorbike", car: "Car", bicycle: "Bicycle", on_foot: "On foot", other: "Other" };
+      return {
+        attachment: null,
+        text: [
+          p.kind === "courier" ? "🛵 <b>NEW COURIER APPLICATION</b>" : "🏪 <b>NEW SHOP APPLICATION</b>",
+          "",
+          line("Application", p.number),
+          line("City", p.city),
+          ...(p.kind === "courier"
+            ? [line("Vehicle", VEHICLE[String(p.vehicle)] ?? p.vehicle), line("Driving licence", p.has_licence ? "Yes" : "No")]
+            : [line("Business", p.business_name), line("Trade licence", p.has_licence ? "Yes" : "No")]),
+        ].join("\n") + admin(`/admin/applications?kind=${p.kind === "courier" ? "courier" : "shop"}`),
+      };
+    }
     case "partner_request":
       return {
         attachment: null,
