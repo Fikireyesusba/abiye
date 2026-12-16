@@ -162,7 +162,7 @@ function resetSampleStock() {
   const vnav = p.locator('header [data-testid=visitor-nav]:visible');
   check(await vnav.locator('a[href="/"]').count() === 1 && await vnav.locator('a[href="/kb"]').count() === 1 && await vnav.locator('a[href="/about"]').count() === 1
     && await vnav.locator('a[href="/contact"]').count() === 1 && await p.locator('header a[href="/account/orders"]').count() === 0, 'signed out: Home, Knowledge base, About us, Contact in the top bar; no My orders');
-  check(await p.locator('header [data-testid=header-sign-in]').count() === 1, 'signed out: Sign in in the top bar');
+  check(await p.locator('header [data-testid=header-sign-in]').count() === 0, 'signed out: no Sign in button in the top bar (it is on the main page)');
   check(await p.locator('header nav a[href="/shop"]').count() === 0, 'no separate Shop link in the header (everything is on Home)');
   check(await p.locator('header button:has-text("አማ")').count() === 0, 'no language switch (English only)');
   await p.context().addCookies([{ name: 'NEXT_LOCALE', value: 'am', url: B }]);

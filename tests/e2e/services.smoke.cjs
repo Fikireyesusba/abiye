@@ -101,7 +101,7 @@ const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }
     await v.goto(`${B}/account/login`);
     check(await v.locator("main a[href^='/account/signup']").count() === 0, "sign-in page: no Create account link while sign-ups are paused");
     await v.goto(`${B}/`);
-    check(await v.locator("header a[href='/account/signup']").count() === 0 && await v.locator("header [data-testid=header-sign-in]").count() === 1, "top bar: Sign in only while sign-ups are paused");
+    check(await v.locator("header a[href='/account/signup']").count() === 0 && await v.locator("header [data-testid=header-sign-in]").count() === 0, "top bar: no sign-up or sign-in buttons");
 
     // wallet and reviews paused: gone from the menu, account page, product pages, orders and help
     sql("update website_settings set value = value || '{\"wallet\": false, \"reviews\": false}' where key = 'services'");

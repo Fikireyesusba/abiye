@@ -72,11 +72,6 @@ export async function SiteHeader() {
         <div className={cn("ml-auto flex items-center gap-1 sm:gap-2", shopOn && "md:ml-0")}>
           {!viewer && settings.languages.customer && <CustomerLanguageSwitch compact className="hidden sm:flex" />}
           {shopOn && <CartButton />}
-          {!viewer && (
-            <Link href="/account/login" className="rounded-full bg-primary px-3 py-1.5 text-sm font-medium whitespace-nowrap text-primary-foreground hover:opacity-90" data-testid="header-sign-in">
-              {t("account.signIn")}
-            </Link>
-          )}
         </div>
       </div>
       {!viewer && (
