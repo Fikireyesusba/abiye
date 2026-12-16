@@ -5,7 +5,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
-## Printing service removed (requested 2026-12-16) — ⏳ Owner runs 0130
+## Printing service removed (requested 2026-12-16) — ✅ 0130 applied by the owner (check returned true)
 - **Owner steps:**
   1. Supabase → SQL Editor: paste `supabase/migrations/20261231000130_remove_printing.sql` (with the check query at the end) and Run. The check must return `true`. It is safe to run twice.
   2. Supabase → Storage → `printing-files` → empty the bucket, then delete it (the database is not allowed to delete storage files itself; the SQL only prints a note).
