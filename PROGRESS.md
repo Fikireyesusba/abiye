@@ -5,6 +5,13 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Terms: no app until accepted, decline signs out, every change asks again (requested 2026-12-16)
+- No SQL needed.
+- Signed-in customers, couriers and shop users with terms to accept see **only** the Terms & Agreement page: the layout renders the gate instead of the app (no menu, no pages). `getPendingTerms()` in `terms-gate.tsx`.
+- **Accept and continue** (tick first) opens the app. **Decline and sign out** signs them out (customers: `signOutCustomer`; couriers and shops: `signOut`, which also ends duty).
+- Every publish in Admin → Terms & agreements is a **new version** (correction option removed; action always sends `p_new_version = true`). People who accepted an earlier version see "The terms have changed …".
+- Tests: terms e2e 23/23 (decline, gate replaces the app, changed terms asked again); storefront 56/56, support-sessions 36/36.
+
 ## Departments managed in the admin (requested 2026-12-16)
 - ✅ Owner ran `20261231000128_departments.sql` in production (check true, 2026-12-16).
 - Migration `20261231000128_departments.sql`:

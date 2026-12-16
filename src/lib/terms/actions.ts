@@ -20,7 +20,7 @@ export async function acceptTerms(app: string, version: number): Promise<{ ok: b
   return { ok: true };
 }
 
-/** Super Admin: publish a new version (everyone accepts again) or correct the current one. */
+/** Super Admin: every change is published as a new version — everyone must accept it again before using the app. */
 export async function publishTerms(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
   const ctx = await requirePermission("settings.manage");
   if (ctx.role !== "super_admin") return fail("Only the Super Admin manages the terms.");
@@ -30,15 +30,14 @@ export async function publishTerms(_prev: ActionResult | null, fd: FormData): Pr
     title_am: z.string().trim().max(160),
     body_en: z.string().trim().min(20, "Write the English text (at least 20 characters).").max(100000),
     body_am: z.string().trim().max(100000),
-    new_version: z.literal("on").optional(),
   }).safeParse(formObject(fd));
   if (!v.success) return fail(v.error.issues[0]?.message ?? "Check the terms.");
   const { data, error } = await (await createSupabaseServerClient()).rpc("admin_publish_terms", {
     p_app: v.data.app, p_title_en: v.data.title_en, p_title_am: v.data.title_am, p_body_en: v.data.body_en, p_body_am: v.data.body_am,
-    p_new_version: v.data.new_version === "on",
+    p_new_version: true,
   });
   if (error) return fail("Could not save the terms.");
   revalidatePath("/admin/terms");
   revalidatePath("/", "layout");
-  return ok(v.data.new_version === "on" ? `Version ${data} published — everyone accepts it the next time they open the app.` : `Version ${data} corrected (no new acceptance asked).`);
+  return ok(`Version ${data} published — everyone must accept it before they continue using the app.`);
 }

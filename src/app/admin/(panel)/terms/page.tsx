@@ -33,10 +33,10 @@ export default async function TermsAdminPage({ searchParams }: PageProps<"/admin
   const accepted = (v: number) => Number((counts ?? []).find((c) => c.app === app && c.version === v)?.accepted ?? 0);
   return (
     <>
-      <PageHeader title="Terms & agreements" description="The rules and agreement of each app. Write them here; people must accept the current version before they continue in their app. Use “## Heading” lines for sections." />
+      <PageHeader title="Terms & agreements" description="The rules and agreement of each app. People must accept the current version to use the app; every change you publish asks everyone again. Use “## Heading” lines for sections." />
       <SubTabs base="/admin/terms" tabs={tabs} active={app} />
       <div className="grid gap-4 xl:grid-cols-2">
-        <Panel title={current ? `Edit — version ${current.version}` : "Write the first version"}>
+        <Panel title={current ? `Change — becomes version ${current.version + 1}` : "Write the first version"}>
           <div data-testid="terms-form">
           <ActionForm action={publishTerms} hidden={{ app }} submitLabel="Publish terms" className="space-y-3 text-sm">
             <div className="grid gap-3 sm:grid-cols-2">
@@ -49,10 +49,7 @@ export default async function TermsAdminPage({ searchParams }: PageProps<"/admin
               <textarea name="body_en" required rows={16} defaultValue={current?.body_en ?? ""} placeholder={"## Commission\n\nAbiye keeps …\n\n## Payouts\n\n…"} className={`${fieldClass} font-mono text-xs`} /></label>
             <label className="block space-y-1"><span className="text-xs text-muted-foreground">Text (Amharic, optional — English is shown when empty)</span>
               <textarea name="body_am" rows={10} defaultValue={current?.body_am ?? ""} className={`${fieldClass} font-mono text-xs`} /></label>
-            <label className="flex items-start gap-2">
-              <input type="checkbox" name="new_version" defaultChecked={!current} className="mt-0.5 size-4 accent-[var(--primary)]" data-testid="terms-new-version" />
-              <span><strong>New version</strong> — all {WHERE[app].who} must accept it again. Leave unticked to only correct the current version (typos).</span>
-            </label>
+            <p className="text-xs text-muted-foreground" data-testid="terms-publish-note">Publishing saves a <strong>new version</strong>: all {WHERE[app].who} must accept it before they continue using the app (anyone who declines is signed out).</p>
           </ActionForm>
           </div>
         </Panel>
@@ -60,7 +57,7 @@ export default async function TermsAdminPage({ searchParams }: PageProps<"/admin
           {current ? (
             <>
               <p className="mb-3 text-xs text-muted-foreground" data-testid="terms-current">
-                Version {current.version} · published {formatDateTime(current.published_at, "en")}{current.updated_at ? ` · corrected ${formatDateTime(current.updated_at, "en")}` : ""} ·
+                Version {current.version} · published {formatDateTime(current.published_at, "en")} ·
                 accepted by <strong>{accepted(current.version)}</strong> · <Link href={WHERE[app].href} className="text-primary hover:underline">{WHERE[app].href}</Link>
               </p>
               <div className="max-h-[60vh] overflow-y-auto rounded-md border p-3"><TermsText text={current.body_en} /></div>

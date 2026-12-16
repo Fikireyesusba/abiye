@@ -54,7 +54,8 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     // ---- shop must accept
     await s.goto(`${B}/business`);
     await s.waitForSelector("[data-testid=terms-gate]");
-    check((await s.locator("[data-testid=terms-text]").innerText()).includes(RUN), "Business app: the terms cover the app until accepted");
+    check((await s.locator("[data-testid=terms-text]").innerText()).includes(RUN), "Business app: the terms must be accepted first");
+    check(await s.locator("nav[aria-label=Business]").count() === 0 && await s.locator("main").count() === 0, "nothing of the app is shown until accepted");
     check(await s.locator("[data-testid=terms-accept]").isDisabled(), "accept needs the tick first");
     await s.check("[data-testid=terms-check]");
     await s.click("[data-testid=terms-accept]");
@@ -65,21 +66,16 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     await s.waitForURL(/\/business\/terms$/);
     check((await s.locator("main").innerText()).includes(RUN) && await s.locator("[data-testid=terms-version]").count() === 1, "shop: Terms & Agreement page with the accepted version");
 
-    // ---- a correction does not ask again; a new version does
+    // ---- any change is a new version: everyone is asked again
     await o.goto(`${B}/admin/terms?tab=shop`);
-    await f.locator("textarea[name=body_en]").fill(`## Commission\n\nAbiye keeps 10% of each sale (${RUN}), typo fixed.`);
-    await f.locator("button:has-text('Publish terms')").click();
-    await toast(o, "Version 1 corrected");
-    await s.goto(`${B}/business`);
-    check(await s.locator("[data-testid=terms-gate]").count() === 0, "a correction: not asked again");
-    await o.goto(`${B}/admin/terms?tab=shop`);
+    check(await f.locator("[data-testid=terms-new-version]").count() === 0 && await f.locator("[data-testid=terms-publish-note]").count() === 1, "admin: every publish is a new version (no correction option)");
     await f.locator("textarea[name=body_en]").fill(`## Commission\n\nAbiye keeps 12% of each sale (${RUN}-v2).`);
-    await f.locator("[data-testid=terms-new-version]").check();
     await f.locator("button:has-text('Publish terms')").click();
     await toast(o, "Version 2 published");
     await s.goto(`${B}/business/requests`);
     await s.waitForSelector("[data-testid=terms-gate]");
-    check((await s.locator("[data-testid=terms-text]").innerText()).includes(`${RUN}-v2`), "new version: asked again on any Business page");
+    check((await s.locator("[data-testid=terms-text]").innerText()).includes(`${RUN}-v2`) && await s.locator("[data-testid=terms-updated]").count() === 1,
+      "changed terms: asked again on any Business page (\"the terms have changed\")");
 
     // ---- courier and customer terms (each app separately)
     await o.goto(`${B}/admin/terms?tab=courier`);
@@ -95,6 +91,15 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     await c.goto(`${B}/courier`);
     await c.waitForSelector("[data-testid=terms-gate]");
     check((await c.locator("[data-testid=terms-text]").innerText()).includes(`Courier rules ${RUN}`), "courier app: courier terms to accept");
+    await c.click("[data-testid=terms-decline]");
+    await c.waitForURL(/\/admin\/login/);
+    await c.goto(`${B}/courier`);
+    check(new URL(c.url()).pathname.startsWith("/admin/login"), "decline: signed out, the app cannot be used");
+    check(sql(`select count(*) from terms_acceptances where user_id = '${courier}'`) === "0", "decline: nothing accepted");
+    await adminLogin(c, B, courierEmail, "TermsE2E2026x", "/courier");
+    await c.goto(`${B}/courier`);
+    await c.waitForSelector("[data-testid=terms-gate]");
+    check(true, "signing in again asks again");
     await c.check("[data-testid=terms-check]");
     await c.click("[data-testid=terms-accept]");
     await c.waitForSelector("[data-testid=terms-gate]", { state: "detached" });
@@ -105,7 +110,7 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     const u = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
     await loginCustomer(u, B, custEmail, "TermsE2E2026x", "/");
     await u.waitForSelector("[data-testid=terms-gate]");
-    check((await u.locator("[data-testid=terms-text]").innerText()).includes(`Customer rules ${RUN}`), "customer app: customer terms to accept after sign-in");
+    check((await u.locator("[data-testid=terms-text]").innerText()).includes(`Customer rules ${RUN}`) && await u.locator("#main").count() === 0 && await u.locator("#account-menu, header button[aria-controls=account-menu]").count() === 0, "customer app: only the terms after sign-in (no shop until accepted)");
     await u.check("[data-testid=terms-check]");
     await u.click("[data-testid=terms-accept]");
     await u.waitForSelector("[data-testid=terms-gate]", { state: "detached" });

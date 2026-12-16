@@ -12,7 +12,8 @@ import { CartSync } from "@/components/shop/cart-sync";
 import { SiteFooter } from "@/components/shop/site-footer";
 import { SiteHeader } from "@/components/shop/site-header";
 import { Toaster } from "@/components/ui/sonner";
-import { TermsGate } from "@/components/terms/terms-gate";
+import { TermsGate, getPendingTerms } from "@/components/terms/terms-gate";
+import { signOutCustomer } from "@/lib/account/actions";
 import { getSiteSettings } from "@/lib/catalog/settings";
 import type { Locale } from "@/i18n/config";
 
@@ -35,6 +36,16 @@ export default async function ShopLayout({ children }: LayoutProps<"/">) {
     ? await (await createSupabaseServerClient()).from("customer_accounts").select("approval_status").eq("id", viewer.id).maybeSingle()
     : { data: null };
   const pending = approval?.approval_status === "pending";
+  // Terms & Agreement not accepted (first time or a new version): only the terms, nothing of the app.
+  const terms = viewer ? await getPendingTerms("customer") : null;
+  if (terms) {
+    return (
+      <>
+        <IdleSignOut minutes={IDLE_MINUTES.customer} kind="customer" warning={{ text: t("idleWarning"), stay: t("idleStay") }} />
+        <TermsGate app="customer" terms={terms.terms} accepted={terms.accepted} locale={locale === "am" ? "am" : "en"} signOut={signOutCustomer} />
+      </>
+    );
+  }
   const { data: toRate } = viewer
     ? await (await createSupabaseServerClient()).from("support_tickets").select("id, ticket_number").eq("user_id", viewer.id)
         .in("status", ["resolved", "closed"]).is("rating", null).order("updated_at", { ascending: false }).limit(1).maybeSingle()
@@ -55,7 +66,6 @@ export default async function ShopLayout({ children }: LayoutProps<"/">) {
       </main>
       <SiteFooter />
       <Toaster />
-      {viewer && <TermsGate app="customer" locale={locale === "am" ? "am" : "en"} />}
       <CartSync />
       <InstallBanner />
       <PushClaim />
