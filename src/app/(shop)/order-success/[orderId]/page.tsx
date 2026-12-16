@@ -217,7 +217,7 @@ export default async function OrderSuccessPage({ params, searchParams }: PagePro
           </Card>
         </div>
 
-        <Card className="min-w-0 lg:sticky lg:top-24">
+        <Card className="min-w-0 lg:sticky lg:top-32">
           <CardHeader><CardTitle>{t("order.items")}</CardTitle></CardHeader>
           <CardContent className="space-y-4 text-sm">
             <ul className="space-y-2">

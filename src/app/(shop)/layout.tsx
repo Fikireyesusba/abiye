@@ -54,8 +54,11 @@ export default async function ShopLayout({ children }: LayoutProps<"/">) {
   return (
     <>
       <IdleSignOut minutes={IDLE_MINUTES.customer} kind="customer" warning={{ text: t("idleWarning"), stay: t("idleStay") }} />
-      <AnnouncementBar s={settings} locale={locale} />
-      <SiteHeader />
+      {/* The promotion bar stays on screen with the header while scrolling. */}
+      <div className="sticky top-0 z-40" data-testid="site-top">
+        <AnnouncementBar s={settings} locale={locale} />
+        <SiteHeader />
+      </div>
       {pending && (
         <div role="status" className="border-b border-warning/40 bg-warning/10 px-4 py-3 text-sm" data-testid="account-pending">
           <div className="mx-auto">

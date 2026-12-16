@@ -39,11 +39,11 @@ const FEATURES: SearchPlace[] = [
   { label: "Best sellers", href: "/admin/analytics?tab=best", where: "Analytics", anyOf: ["analytics.view", "reports.operational"], words: "top products" },
   { label: "Departments (shop sections)", href: "/admin/categories?tab=departments", where: "Categories", anyOf: ["categories.manage"], words: "department section cosmetics electronics fashion menu" },
   { label: "Low stock", href: "/admin/inventory?filter=low", where: "Inventory", anyOf: ["inventory.manage"], words: "out of stock stock level" },
-  { label: "Fikir settings (chat assistant)", href: "/admin/knowledge-base?tab=fikir", where: "Knowledge base & Fikir", anyOf: ["kb.manage"], words: "fikir chat bot assistant ai welcome suggestions" },
-  { label: "Fikir synonyms & intents", href: "/admin/knowledge-base?tab=synonyms", where: "Knowledge base & Fikir", anyOf: ["kb.manage"], words: "synonym keyword intent mapping" },
+  { label: "Fikir settings (chat assistant)", href: "/admin/knowledge-base?tab=fikir", where: "Knowledge base & Fikir", anyOf: ["fikir.settings"], words: "fikir chat bot assistant ai welcome suggestions" },
+  { label: "Fikir synonyms & intents", href: "/admin/knowledge-base?tab=synonyms", where: "Knowledge base & Fikir", anyOf: ["fikir.rules"], words: "synonym keyword intent mapping" },
   { label: "Fikir conversations", href: "/admin/knowledge-base?tab=chats", where: "Knowledge base & Fikir", anyOf: ["fikir.conversations"], words: "chat history transcript" },
-  { label: "Questions Fikir could not answer", href: "/admin/knowledge-base?tab=unanswered", where: "Knowledge base & Fikir", anyOf: ["fikir.conversations"], words: "unanswered missing faq" },
-  { label: "Fikir insights", href: "/admin/knowledge-base?tab=insights", where: "Knowledge base & Fikir", anyOf: ["fikir.conversations"], words: "faq feedback statistics escalation" },
+  { label: "Questions Fikir could not answer", href: "/admin/knowledge-base?tab=unanswered", where: "Knowledge base & Fikir", anyOf: ["fikir.insights", "fikir.conversations"], words: "unanswered missing faq" },
+  { label: "Fikir insights", href: "/admin/knowledge-base?tab=insights", where: "Knowledge base & Fikir", anyOf: ["fikir.insights", "fikir.conversations"], words: "faq feedback statistics escalation" },
   { label: "My account (password, two-step login, lock PIN)", href: "/admin/account", where: "Account", anyOf: [], words: "password 2fa mfa pin profile" },
 ];
 

@@ -12,6 +12,7 @@ import { FIKIR_APPS, respond, type FikirApp, type FikirReply, type Lang } from "
 import { getFikirRules, getFikirSettings, getKbIndex, kbPlaceholders } from "./load";
 import { kbHref, ticketHref } from "./links";
 import { ORDER_REQUIRED, TICKET_TOPICS, type TicketTopic } from "@/lib/support/topics";
+import { COURIER_TOPICS, SHOP_TOPICS } from "@/lib/requests/topics";
 import { IMPACTS, type Impact } from "@/lib/tickets/priority";
 import { toAppError } from "@/lib/errors";
 
@@ -122,8 +123,8 @@ export type FikirTicketResult = { ok: true; ticketNumber: string; href: string; 
 
 /**
  * "Send to our team": a support ticket from the chat (the user reviewed and edited the text). One per chat.
- * Customers (Help & support): Fikir asked for the topic, the order (when the topic needs one) and how bad it is;
- * a ticket can also be opened before asking anything (no conversation yet).
+ * Help & support (customers) / Help & requests (couriers, shops): Fikir asked for the topic, how bad it is and,
+ * on the customer website, the order when the topic needs one.
  */
 export async function fikirTicket(input: {
   app: string; conversationId: string | null; subject: string; details: string; topic?: string; orderNumber?: string; impact?: string;
@@ -135,14 +136,16 @@ export async function fikirTicket(input: {
   const subject = clean(String(input.subject ?? "")).slice(0, 120);
   const details = clean(String(input.details ?? "")).slice(0, 3000);
   if (subject.length < 3 || details.length < 10) return { ok: false, error: "invalid" };
-  // Topic / order / impact: customers only (checked here and again by the database).
+  // Topic and how bad (all apps), order (customers): checked here and again by the database.
   const customer = app.data === "customer";
-  const topic: TicketTopic = customer && TICKET_TOPICS.includes(input.topic as TicketTopic) ? (input.topic as TicketTopic) : "other";
+  const appTopics: readonly string[] = customer ? TICKET_TOPICS : app.data === "courier" ? COURIER_TOPICS : SHOP_TOPICS;
+  const topic = appTopics.includes(String(input.topic)) ? String(input.topic) : "other";
   const orderNumber = customer ? clean(String(input.orderNumber ?? "")).toUpperCase().slice(0, 20) : "";
-  if (customer && ORDER_REQUIRED.includes(topic) && !orderNumber) return { ok: false, error: "order" };
-  const impact = customer && IMPACTS.includes(input.impact as Impact) ? (input.impact as Impact) : "other";
+  if (customer && ORDER_REQUIRED.includes(topic as TicketTopic) && !orderNumber) return { ok: false, error: "order" };
+  const impact = IMPACTS.includes(input.impact as Impact) ? (input.impact as Impact) : "other";
+  // A ticket can be opened before asking anything (no conversation yet).
   const conv = input.conversationId ? await ownConversation(input.conversationId, me.userId, app.data) : null;
-  if (!conv && !(customer && input.conversationId == null)) return { ok: false, error: "invalid" };
+  if (!conv && input.conversationId != null) return { ok: false, error: "invalid" };
   if (conv?.ticket_id && conv.ticket_number) return { ok: true, ticketNumber: conv.ticket_number, href: ticketHref(app.data, conv.ticket_id), duplicate: true };
   // Double clicks and repeats: one ticket per chat, at most a few per hour.
   if (!(await rateLimit(`fikir-ticket-chat:${conv?.id ?? me.userId}`, 1, 120))) return { ok: false, error: "rate" };
@@ -152,11 +155,11 @@ export async function fikirTicket(input: {
   const supabase = await createSupabaseServerClient();
   const res = customer
     ? await supabase.rpc("customer_create_ticket", { p_category: topic, p_order_number: orderNumber, p_subject: subject, p_details: details })
-    : await supabase.rpc("partner_ticket_create", { p_category: "other", p_subject: subject, p_details: details });
+    : await supabase.rpc("partner_ticket_create", { p_category: topic, p_subject: subject, p_details: details });
   if (res.error || !res.data) return { ok: false, error: res.error && toAppError(res.error).code === "order_not_found" ? "order" : "ticket" };
   const t = res.data as unknown as { ticket_id: string; ticket_number: string };
   // How bad it is → priority (as on the ticket form). "Something else" keeps the topic's default.
-  if (customer && impact !== "other") await supabase.rpc("ticket_set_impact", { p_ticket_id: t.ticket_id, p_impact: impact });
+  if (impact !== "other") await supabase.rpc("ticket_set_impact", { p_ticket_id: t.ticket_id, p_impact: impact });
   if (conv) {
     const db = getSupabaseAdmin();
     await db.from("fikir_conversations").update({ ticket_id: t.ticket_id, ticket_number: t.ticket_number }).eq("id", conv.id).is("ticket_id", null);

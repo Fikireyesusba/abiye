@@ -44,7 +44,9 @@ export default async function PaymentsPage({ searchParams }: PageProps<"/admin/p
       <Table scroll head={["Order", "Submitted", status === "pending" ? "Checks" : "Decided"]}
         empty={status === "pending" ? "No payments waiting for verification." : `No ${status} payments.`}>
         {subs.map((s) => {
-          const order = s.order!;
+          // The order can be hidden from this viewer (its row is not readable to them): skip it instead of crashing.
+          const order = s.order;
+          if (!order) return null;
           const warn = (s.transaction_reference && reused.has(s.transaction_reference.toLowerCase())) || Number(s.amount_expected_etb) !== Number(order.total_etb);
           return (
             <tr key={s.id}>

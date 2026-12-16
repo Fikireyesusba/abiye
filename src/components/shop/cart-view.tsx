@@ -138,7 +138,7 @@ export function CartView({ notices = {} }: { notices?: ServiceNotices }) {
         })}
       </ul>
 
-      <Card className="lg:sticky lg:top-24">
+      <Card className="lg:sticky lg:top-32">
         <CardHeader>
           <CardTitle>{t("cartPage.summary")}</CardTitle>
         </CardHeader>

@@ -8,8 +8,8 @@ import { FIKIR_APPS } from "./engine";
 import { rebuildKbIndex } from "./load";
 
 /**
- * Admin → Knowledge base & Fikir. Every action checks kb.manage, then writes as the signed-in admin
- * (row level security checks kb.manage again). Texts are stored as plain text and shown as plain text.
+ * Admin → Knowledge base & Fikir. Each action checks its permission (articles: kb.manage, settings: fikir.settings,
+ * synonyms / intents: fikir.rules), then writes as the signed-in admin (row level security checks it again). Texts are stored as plain text and shown as plain text.
  */
 
 const PATH = "/admin/knowledge-base";
@@ -80,7 +80,7 @@ const SETTINGS = z.object({
 const TEMPLATE_KEYS = ["answer", "clarify", "no_answer", "related", "greeting", "thanks", "ticket_offer"] as const;
 
 export async function saveFikirSettings(_p: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("kb.manage");
+  await requirePermission("fikir.settings");
   const r = raw(fd);
   const v = SETTINGS.safeParse({ ...r, enabled: r.enabled === "on" });
   if (!v.success) return fail(firstIssue(v.error, "Check the settings."));
@@ -104,7 +104,7 @@ export async function saveFikirSettings(_p: ActionResult | null, fd: FormData): 
 
 const RULE_APP = z.enum(["all", ...FIKIR_APPS]);
 export async function saveFikirSynonym(_p: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("kb.manage");
+  await requirePermission("fikir.rules");
   const r = raw(fd);
   const v = z.object({ id: z.string().uuid().optional().or(z.literal("")), app: RULE_APP, term: z.string().trim().toLowerCase().min(2, "Write the word.").max(60) }).safeParse(r);
   if (!v.success) return fail(firstIssue(v.error, "Check the synonym."));
@@ -119,7 +119,7 @@ export async function saveFikirSynonym(_p: ActionResult | null, fd: FormData): P
 }
 
 export async function saveFikirIntent(_p: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("kb.manage");
+  await requirePermission("fikir.rules");
   const r = raw(fd);
   const v = z.object({
     id: z.string().uuid().optional().or(z.literal("")),
@@ -142,7 +142,7 @@ export async function saveFikirIntent(_p: ActionResult | null, fd: FormData): Pr
 }
 
 export async function deleteFikirRule(_p: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("kb.manage");
+  await requirePermission("fikir.rules");
   const v = z.object({ kind: z.enum(["synonym", "intent"]), id: z.string().uuid() }).safeParse(raw(fd));
   if (!v.success) return fail("Unknown line.");
   const { error } = await (await createSupabaseServerClient()).from(v.data.kind === "synonym" ? "fikir_synonyms" : "fikir_intents").delete().eq("id", v.data.id);
@@ -153,7 +153,7 @@ export async function deleteFikirRule(_p: ActionResult | null, fd: FormData): Pr
 
 /** Articles are picked up automatically; this forces a fresh search index on this server now. */
 export async function rebuildFikirIndex(): Promise<ActionResult> {
-  await requirePermission("kb.manage");
+  await requirePermission("kb.manage", "fikir.settings", "fikir.rules");
   const sizes = await Promise.all(FIKIR_APPS.map(async (a) => `${a} ${(await rebuildKbIndex(a)).articleCount}`));
   return ok(`Search index rebuilt (${sizes.join(", ")} articles).`);
 }

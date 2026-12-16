@@ -1750,6 +1750,9 @@ isOneToOne: false
               "expires_on": string,"item": string,"kind": string,"label": string,"ref_id": string,"who": string
             }[]
                            },
+"admin_fikir_activity":
+{ Args: { "p_app": string,"p_days"?: number }; Returns: Json
+                           },
 "admin_finance_overview":
 { Args: { "p_period_end"?: string }; Returns: Json
                            },

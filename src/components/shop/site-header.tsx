@@ -50,7 +50,7 @@ export async function SiteHeader() {
   const viewer = user ? { name: account?.full_name ?? "", email: loginLabel(user.email), memberId: account?.member_id ?? null, ticketsUnread: Number(unread) } : null;
 
   return (
-    <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/75">
+    <header className="border-b bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/75">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2">
         {t("header.skipToContent")}
       </a>

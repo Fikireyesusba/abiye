@@ -17,14 +17,6 @@ const check = (ok, msg) => results.push(`${ok ? "ok  " : "FAIL"} - ${msg}`);
 const RUN = Date.now().toString(36);
 const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text("${text}")`, { timeout: 20000 });
 
-async function ask(page, text) {
-  const before = await page.locator("[data-testid=fikir-bot-msg]").count();
-  await page.fill("[data-testid=fikir-input]", text);
-  await page.click("[data-testid=fikir-send]");
-  await page.waitForFunction((n) => document.querySelectorAll("[data-testid=fikir-bot-msg]").length > n, before, { timeout: 20000 });
-  return page.locator("[data-testid=fikir-bot-msg]").last();
-}
-
 /** Help & support chat (customers): type a question, wait for Fikir's reply. */
 async function askS(page, text) {
   const before = await page.locator("[data-testid=support-chat-bot]").count();
@@ -43,6 +35,11 @@ const step = (page) => page.locator("[data-testid=support-chat]").getAttribute("
   const courierEmail = `fcourier-${RUN}@example.com`;
   const courier = await ensureCustomer(courierEmail, "FikirE2E2026xx");
   sql(`insert into profiles (id, full_name, role_id) select '${courier}', 'Courier ${RUN}', id from admin_roles where key = 'courier'`);
+  const shopEmail = `fshop-${RUN}@example.com`;
+  const seller = await ensureCustomer(shopEmail, "FikirE2E2026xx");
+  const shopId = sql(`insert into partner_shops (name, zone_id, address_line, phone) values ('Fikir shop ${RUN}', '40000000-0000-0000-0000-000000000001', 'Bole 1', '+251911000333') returning id`);
+  sql(`insert into profiles (id, full_name, role_id) select '${seller}', 'Seller ${RUN}', id from admin_roles where key = 'partner'`);
+  sql(`insert into partner_staff (profile_id, shop_id, can_manage_products) values ('${seller}', '${shopId}', true)`);
   const b = await chromium.launch();
   try {
     // ---- public knowledge base, old Help page gone
@@ -67,7 +64,7 @@ const step = (page) => page.locator("[data-testid=support-chat]").getAttribute("
     // ---- signed-in customer: Fikir lives in Help & support (no floating button on the website)
     const c = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
     await loginCustomer(c, B, custEmail, "FikirE2E2026xx", "/support");
-    check(new URL(c.url()).pathname === "/", "after signing in: the main page");
+    check(new URL(c.url()).pathname === "/support", "signed in (sign-in lands on the main page; then Help & support)");
     check(await c.locator("[data-testid=fikir-open]").count() === 0, "no floating Fikir button on the website");
     await c.goto(`${B}/support`);
     await c.waitForSelector("[data-testid=support-chat]");
@@ -140,10 +137,38 @@ const step = (page) => page.locator("[data-testid=support-chat]").getAttribute("
     await k.goto(`${B}/courier/kb`);
     check(await k.locator("[data-testid=kb-article-link]").count() >= 6, "courier knowledge base lists courier articles");
     check(await k.locator("text=How to pay for your order").count() === 0, "courier sees no customer articles");
-    await k.click("[data-testid=fikir-open]");
-    m = await ask(k, "how do I go on duty");
-    check(((await m.locator("[data-testid=fikir-answer] a").first().getAttribute("href")) ?? "").startsWith("/courier/kb/"), "courier Fikir answers from courier articles");
+    check(await k.locator("[data-testid=fikir-open]").count() === 0, "no floating Fikir button in the courier app");
+    await k.goto(`${B}/courier/requests`);
+    m = await askS(k, "how do I go on duty");
+    check(((await m.locator("[data-testid=support-chat-answer] a").first().getAttribute("href")) ?? "").startsWith("/courier/kb/"), "courier: Fikir in Help & requests answers from courier articles");
+    await k.click("[data-testid=support-chat-restart]");
+    await askS(k, "how do I fix the carburettor of a tractor");
+    await k.click("[data-testid=chat-ticket]");
+    check(await k.locator("[data-testid=chat-topic-earnings]").count() === 1 && await k.locator("[data-testid=chat-topic-wallet]").count() === 0, "courier: courier topics");
+    await k.click("[data-testid=chat-topic-earnings]");
+    check(await step(k) === "title", "courier: no order step");
+    await k.fill("[data-testid=support-chat-input]", `Courier pay ${RUN}`);
+    await k.click("[data-testid=support-chat-send]");
+    await k.click("[data-testid=chat-impact-critical]");
+    await k.fill("[data-testid=support-chat-input]", "My earnings for yesterday are missing from the list.");
+    await k.click("[data-testid=support-chat-send]");
+    await k.click("[data-testid=chat-send-ticket]");
+    const kl = k.locator("[data-testid=support-chat-ticket-link]");
+    await kl.waitFor({ timeout: 20000 });
+    check(((await kl.getAttribute("href")) ?? "").startsWith("/courier/requests/"), "courier: ticket sent, link to it in Help & requests");
+    check(sql(`select category || '|' || impact || '|' || (details like '%carburettor%') from support_tickets where subject = 'Courier pay ${RUN}'`) === "earnings|critical|true",
+      "courier: ticket with the topic, how bad and the conversation");
+    await k.waitForSelector(`text=Courier pay ${RUN}`, { timeout: 15000 });
+    check(await k.locator("[data-testid=new-ticket] summary").count() === 1, "courier: the plain ticket form is still there");
 
+    // ---- Abiye Business: the same in Help & requests, with shop topics
+    const sh = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+    await adminLogin(sh, B, shopEmail, "FikirE2E2026xx", "/business");
+    await sh.goto(`${B}/business/requests`);
+    check(await sh.locator("[data-testid=fikir-open]").count() === 0 && await sh.locator("[data-testid=support-chat]").count() === 1, "shop: Fikir is in Help & requests (no floating button)");
+    await askS(sh, "how do I fix the carburettor of a tractor");
+    await sh.click("[data-testid=chat-ticket]");
+    check(await sh.locator("[data-testid=chat-topic-team]").count() === 1, "shop: shop topics");
     // ---- admin: articles, visibility, settings, insights
     const o = await (await b.newContext({ viewport: { width: 1280, height: 1000 } })).newPage();
     await adminLogin(o, B, OWNER.email, OWNER.password);

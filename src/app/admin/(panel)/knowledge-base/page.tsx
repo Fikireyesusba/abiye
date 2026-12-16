@@ -14,13 +14,18 @@ const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v
 
 /** Knowledge base articles of the three apps and Fikir, the assistant that answers from them. */
 export default async function KnowledgeBasePage({ searchParams }: PageProps<"/admin/knowledge-base">) {
-  const ctx = await requirePermission("kb.manage", "fikir.conversations");
+  const ctx = await requirePermission("kb.manage", "fikir.settings", "fikir.rules", "fikir.insights", "fikir.conversations");
   const sp = await searchParams;
-  const manage = ctx.permissions.has("kb.manage");
-  const chats = ctx.permissions.has("fikir.conversations");
+  // Each part has its own permission (Permissions → sets / per person); only the parts this person may use are shown.
+  const has = (p: Parameters<typeof ctx.permissions.has>[0]) => ctx.permissions.has(p);
+  const chats = has("fikir.conversations");
+  const insights = chats || has("fikir.insights");
   const tabs: SubTab[] = [
-    ...(manage ? [{ key: "articles", label: "Articles" }, { key: "fikir", label: "Fikir settings" }, { key: "synonyms", label: "Synonyms" }, { key: "intents", label: "Intents" }] : []),
-    ...(chats ? [{ key: "chats", label: "Conversations" }, { key: "unanswered", label: "Unanswered" }, { key: "insights", label: "Insights" }] : []),
+    ...(has("kb.manage") ? [{ key: "articles", label: "Articles" }] : []),
+    ...(has("fikir.settings") ? [{ key: "fikir", label: "Fikir settings" }] : []),
+    ...(has("fikir.rules") ? [{ key: "synonyms", label: "Synonyms" }, { key: "intents", label: "Intents" }] : []),
+    ...(chats ? [{ key: "chats", label: "Conversations" }] : []),
+    ...(insights ? [{ key: "unanswered", label: "Unanswered" }, { key: "insights", label: "Insights" }] : []),
   ];
   const tab = pickTab(tabs, sp.tab);
   const appTabs = FIKIR_APPS.map((a) => ({ key: a, label: KB_APP_LABEL[a] }));
@@ -37,7 +42,7 @@ export default async function KnowledgeBasePage({ searchParams }: PageProps<"/ad
       {tab === "synonyms" && <SynonymsTab edit={first(sp.edit)} />}
       {tab === "intents" && <IntentsTab app={app} edit={first(sp.edit)} />}
       {tab === "chats" && <ChatsTab app={app} conv={first(sp.conv)} />}
-      {tab === "unanswered" && <UnansweredTab app={app} />}
+      {tab === "unanswered" && <UnansweredTab app={app} showChats={chats} />}
       {tab === "insights" && <InsightsTab app={app} />}
     </>
   );

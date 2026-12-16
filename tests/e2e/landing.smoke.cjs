@@ -78,6 +78,11 @@ const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }
     const track = v.locator("[data-testid=announcement-track]");
     const x1 = (await track.boundingBox()).x; await v.waitForTimeout(700); const x2 = (await track.boundingBox()).x;
     check(x2 < x1, `announcement text moves from right to left (${Math.round(x1)} → ${Math.round(x2)})`);
+    await v.mouse.wheel(0, 2500);
+    await v.waitForTimeout(400);
+    const top = await bar.boundingBox();
+    check(await v.evaluate(() => window.scrollY) > 300 && top && top.y >= -1 && top.y < 5 && await v.locator("header").first().isVisible(), "announcement bar and header stay at the top while scrolling");
+    await v.mouse.wheel(0, -2500);
     check(await v.locator("[data-testid=home-stats] dd:text-is('5,000+')").count() === 1 && await v.locator("[data-testid=home-stats] > dl > div").count() === 2, "numbers under the headline");
     check(await v.locator("[data-testid=home-steps] li").count() === 2 && (await v.locator("[data-testid=home-steps]").innerText()).includes(`Pick ${RUN}`), "How it works: the admin's 2 steps");
     const rev = v.locator("[data-testid=home-reviews] li");

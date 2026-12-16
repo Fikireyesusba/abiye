@@ -13,7 +13,6 @@ const OUTCOME: Record<string, string> = {
   answer: "Answered", intent: "Answered (intent)", clarify: "Asked which topic", no_answer: "No answer", greeting: "Greeting", thanks: "Thanks", ticket: "Ticket sent",
 };
 const DAYS = 30;
-const since = () => new Date(Date.now() - DAYS * 86400_000).toISOString();
 const base = (tab: string, app: FikirApp) => `/admin/knowledge-base?tab=${tab}&app=${app}`;
 
 /** Names of the people in the list (customers by their account, staff/couriers/shops by their profile). */
@@ -80,19 +79,13 @@ export async function ChatsTab({ app, conv }: { app: FikirApp; conv: string }) {
 
 interface Msg { id: number; conversation_id: string; role: string; body: string; outcome: string | null; feedback: number | null; article_ids: string[] | null; created_at: string }
 
-/** The last 30 days of messages of one app, newest first (at most 5000). */
-async function recent(app: FikirApp): Promise<Msg[]> {
-  const db = await createSupabaseServerClient();
-  const { data: convs } = await db.from("fikir_conversations").select("id").eq("app", app).gte("last_message_at", since()).limit(2000);
-  const ids = (convs ?? []).map((c) => c.id);
-  if (!ids.length) return [];
-  const out: Msg[] = [];
-  for (let i = 0; i < ids.length; i += 200) {
-    const { data } = await db.from("fikir_messages").select("id, conversation_id, role, body, outcome, feedback, article_ids, created_at")
-      .in("conversation_id", ids.slice(i, i + 200)).gte("created_at", since()).order("id", { ascending: false }).limit(5000);
-    out.push(...((data ?? []) as Msg[]));
-  }
-  return out.sort((a, b) => b.id - a.id).slice(0, 5000);
+/** The last 30 days of messages of one app, newest first (at most 5000), and how many chats became a ticket.
+ *  From admin_fikir_activity (fikir.insights or fikir.conversations): no names, no access to whole chats. */
+async function recent(app: FikirApp): Promise<{ msgs: Msg[]; tickets: number }> {
+  const { data, error } = await (await createSupabaseServerClient()).rpc("admin_fikir_activity", { p_app: app, p_days: DAYS });
+  if (error) throw new Error("Could not load Fikir statistics");
+  const r = (data ?? {}) as { messages?: Msg[]; tickets?: number };
+  return { msgs: r.messages ?? [], tickets: Number(r.tickets ?? 0) };
 }
 /** The question a bot message answered: the user message just before it in the same conversation. */
 function questions(msgs: Msg[]): Map<number, Msg> {
@@ -105,9 +98,9 @@ function questions(msgs: Msg[]): Map<number, Msg> {
   return out;
 }
 
-export async function UnansweredTab({ app }: { app: FikirApp }) {
-  await requirePermission("fikir.conversations");
-  const msgs = await recent(app);
+export async function UnansweredTab({ app, showChats }: { app: FikirApp; showChats: boolean }) {
+  await requirePermission("fikir.insights", "fikir.conversations");
+  const { msgs } = await recent(app);
   const q = questions(msgs);
   const misses = msgs.filter((m) => m.role === "bot" && (m.outcome === "no_answer" || m.feedback === -1));
   const groups = new Map<string, { text: string; n: number; last: string; unhelpful: number; conv: string }>();
@@ -127,7 +120,7 @@ export async function UnansweredTab({ app }: { app: FikirApp }) {
           <tr key={g.text} data-testid="fikir-unanswered-row">
             <Td className="max-w-lg">{g.text}</Td><Td>{g.n}</Td><Td>{g.unhelpful}</Td>
             <Td className="whitespace-nowrap">{formatDateTime(g.last, "en")}</Td>
-            <Td><Link href={`${base("chats", app)}&conv=${g.conv}`} className="text-primary hover:underline">Chat</Link></Td>
+            <Td>{showChats && <Link href={`${base("chats", app)}&conv=${g.conv}`} className="text-primary hover:underline">Chat</Link>}</Td>
           </tr>
         ))}
       </Table>
@@ -136,13 +129,9 @@ export async function UnansweredTab({ app }: { app: FikirApp }) {
 }
 
 export async function InsightsTab({ app }: { app: FikirApp }) {
-  await requirePermission("fikir.conversations");
+  await requirePermission("fikir.insights", "fikir.conversations");
   const db = await createSupabaseServerClient();
-  const [msgs, { data: arts }, { count: tickets }] = await Promise.all([
-    recent(app),
-    db.from("kb_articles").select("id, title_en").eq("app", app),
-    db.from("fikir_conversations").select("id", { count: "exact", head: true }).eq("app", app).not("ticket_id", "is", null).gte("last_message_at", since()),
-  ]);
+  const [{ msgs, tickets }, { data: arts }] = await Promise.all([recent(app), db.from("kb_articles").select("id, title_en").eq("app", app)]);
   const title = new Map((arts ?? []).map((a) => [a.id, a.title_en]));
   const bot = msgs.filter((m) => m.role === "bot");
   const by = (o: string) => bot.filter((m) => m.outcome === o).length;

@@ -5,7 +5,6 @@ import { BusinessNav } from "@/components/business/business-nav";
 import { AppOpenPing } from "@/components/pwa/app-open-ping";
 import { IdleSignOut } from "@/components/security/idle-sign-out";
 import { Button } from "@/components/ui/button";
-import { FikirMount } from "@/components/fikir/fikir-mount";
 import { Toaster } from "@/components/ui/sonner";
 import { TermsGate, getPendingTerms } from "@/components/terms/terms-gate";
 import { signOut } from "@/lib/auth/actions";
@@ -64,7 +63,6 @@ export default async function BusinessLayout({ children }: { children: React.Rea
         ) : children}
       </main>
       <BusinessNav waiting={Number(me.incoming ?? 0) + Number(me.at_shop ?? 0) + Number(me.to_prepare ?? 0)} sells={!!me.sells} productsPending={Number(me.products_pending ?? 0)} tickets={Number(ticketsUnread ?? 0)} />
-      <FikirMount app="shop" lang={lang} aboveNav />
       <Toaster />
       <IdleSignOut minutes={IDLE_MINUTES.courier} kind="admin" warning={{ text: t("You will be signed out in 1 minute because of inactivity."), stay: t("Stay signed in") }} />
     </div>

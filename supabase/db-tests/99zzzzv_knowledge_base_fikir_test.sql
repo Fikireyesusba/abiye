@@ -7,6 +7,10 @@ select pg_temp.ok((select count(*) from public.kb_articles where status = 'publi
 select pg_temp.ok((select enabled and name = 'Fikir' from public.fikir_settings), 'Fikir is on by default and called Fikir');
 select pg_temp.ok(exists (select 1 from public.role_permissions rp join public.admin_roles r on r.id = rp.role_id
   where r.key = 'super_admin' and rp.permission_key = 'kb.manage'), 'Super Admin has Knowledge base & Fikir');
+select pg_temp.ok((select count(*) from public.role_permissions rp join public.admin_roles r on r.id = rp.role_id
+  where r.key = 'super_admin' and rp.permission_key in ('fikir.settings', 'fikir.rules', 'fikir.insights', 'fikir.conversations')) = 4, 'Super Admin has every Fikir permission');
+select pg_temp.ok(not exists (select 1 from public.role_permissions a where a.permission_key = 'kb.manage'
+  and not exists (select 1 from public.role_permissions b where b.role_id = a.role_id and b.permission_key = 'fikir.settings')), 'sets with Knowledge base kept Fikir settings (0132)');
 
 insert into public.kb_articles (app, slug, title_en, body_en, status) values
   ('customer', 'draft-x', 'Draft article', 'Not ready yet for customers.', 'draft'),
@@ -50,19 +54,28 @@ update public.fikir_settings set name = 'Bot';
 reset role;
 select pg_temp.ok((select name from public.fikir_settings) = 'Fikir', 'staff without Knowledge base cannot rename Fikir');
 
--- Knowledge base & Fikir (kb.manage) given to a staff member
+-- Knowledge base articles (kb.manage) given to a staff member: articles only (0132)
 insert into public.profile_permissions (profile_id, permission_key) values (:staff2, 'kb.manage') on conflict do nothing;
 select pg_temp.login(:staff2);
 select pg_temp.ok((select count(*) from public.kb_articles where status <> 'published') = 2, 'Knowledge base: sees drafts and archived articles');
 insert into public.kb_articles (app, slug, title_en, body_en, status) values ('shop', 'new-guide', 'New guide', 'How to do something new.', 'published');
 update public.fikir_settings set welcome_en = 'Hello from Fikir';
+select pg_temp.throws($$insert into public.fikir_synonyms (app, term, synonyms) values ('shop', 'parcel', array['package'])$$, '%row-level security%', 'articles only: no synonyms');
+select pg_temp.throws($$select public.admin_fikir_activity('customer')$$, '%forbidden%', 'articles only: no Fikir statistics');
+reset role;
+select pg_temp.ok((select welcome_en from public.fikir_settings) <> 'Hello from Fikir', 'articles only: cannot change Fikir settings');
+
+-- Fikir settings (fikir.settings) and synonyms / intents (fikir.rules)
+insert into public.profile_permissions (profile_id, permission_key) values (:staff2, 'fikir.settings'), (:staff2, 'fikir.rules') on conflict do nothing;
+select pg_temp.login(:staff2);
+update public.fikir_settings set welcome_en = 'Hello from Fikir';
 insert into public.fikir_synonyms (app, term, synonyms) values ('shop', 'parcel', array['package']);
 insert into public.fikir_intents (app, name, phrases, reply_en) values ('shop', 'Opening hours', array['opening hours'], 'See Shop settings.');
-select pg_temp.ok((select welcome_en from public.fikir_settings) = 'Hello from Fikir', 'Knowledge base: changes Fikir settings');
+select pg_temp.ok((select welcome_en from public.fikir_settings) = 'Hello from Fikir', 'Fikir settings: changes Fikir settings');
 select pg_temp.throws($$insert into public.fikir_synonyms (app, term, synonyms) values ('shop', 'PARCEL', array['box'])$$, '%fikir_synonyms_term_key%', 'one synonym entry per word and app');
 select pg_temp.throws($$update public.fikir_settings set min_score = 2$$, '%fikir_settings_min_score_check%', 'thresholds stay between 0 and 1');
 select pg_temp.throws($$insert into public.kb_articles (app, slug, title_en, body_en) values ('shop', 'new-guide', 'Again', 'Same address twice.')$$, '%kb_articles_app_slug_key%', 'one address per article and app');
-select pg_temp.ok((select count(*) from public.fikir_messages) = 0, 'Knowledge base alone does not read chats');
+select pg_temp.ok((select count(*) from public.fikir_messages) = 0, 'Knowledge base and Fikir settings do not read chats');
 reset role;
 
 -- chats: only the server writes them; only Fikir: read chats sees them
@@ -71,6 +84,14 @@ insert into public.fikir_conversations (id, user_id, app) values ('f1000000-0000
 insert into public.fikir_messages (conversation_id, role, body) values ('f1000000-0000-0000-0000-000000000001', 'user', 'How do I pay?');
 select pg_temp.login(:customer);
 select pg_temp.ok((select count(*) from public.fikir_messages) = 0, 'a customer does not read chats through the database');
+reset role;
+-- statistics (fikir.insights): counts and questions through admin_fikir_activity, never the chats themselves
+insert into public.profile_permissions (profile_id, permission_key) values (:staff2, 'fikir.insights') on conflict do nothing;
+select pg_temp.login(:staff2);
+select pg_temp.ok(jsonb_array_length(public.admin_fikir_activity('customer') -> 'messages') = 1, 'Fikir statistics: sees the question');
+select pg_temp.ok(not (public.admin_fikir_activity('customer') -> 'messages' -> 0 ? 'user_id'), 'Fikir statistics: not who asked');
+select pg_temp.ok((select count(*) from public.fikir_messages) = 0 and (select count(*) from public.fikir_conversations) = 0, 'Fikir statistics alone does not read chats');
+select pg_temp.throws($$select public.admin_fikir_activity('admin')$$, '%invalid_request%', 'statistics: known apps only');
 reset role;
 insert into public.profile_permissions (profile_id, permission_key) values (:staff2, 'fikir.conversations') on conflict do nothing;
 select pg_temp.login(:staff2);

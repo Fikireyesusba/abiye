@@ -6,6 +6,9 @@ import { Badge } from "@/components/ui/badge";
 import { SupportForm } from "@/components/shop/support-form";
 import { SupportChat } from "@/components/fikir/support-chat";
 import { getFikirSettings } from "@/lib/fikir/load";
+import { supportLabels } from "@/lib/fikir/support-labels";
+import { ORDER_OPTIONAL, ORDER_REQUIRED, TICKET_TOPICS } from "@/lib/support/topics";
+import { IMPACTS } from "@/lib/tickets/priority";
 import { PriorityBadge } from "@/components/tickets/priority-badge";
 import { requireCustomer } from "@/lib/account/session";
 import { formatDateTime } from "@/lib/datetime";
@@ -42,7 +45,9 @@ export default async function SupportPage() {
       {/* Fikir first (answers from the help articles, then asks the details for a ticket); the form stays one tap away. */}
       {fikir?.enabled ? (
         <>
-          <SupportChat name={fikir.name} avatar={fikir.avatar} orders={(orders ?? []).map((o) => o.order_number)} />
+          <SupportChat app="customer" name={fikir.name} avatar={fikir.avatar} orders={(orders ?? []).map((o) => o.order_number)}
+            labels={supportLabels(locale === "am" ? "am" : "en")} orderRequired={ORDER_REQUIRED} orderOptional={ORDER_OPTIONAL}
+            topics={TICKET_TOPICS.map((k) => ({ key: k, label: t(`support.topics.${k}`) }))} impacts={IMPACTS.map((k) => ({ key: k, label: t(`support.impacts.${k}`) }))} />
           <details className="mt-4 rounded-xl border bg-card" data-testid="support-form-toggle">
             <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-primary">{t("fikirSupport.formInstead")}</summary>
             <div className="border-t p-1"><SupportForm orders={(orders ?? []).map((o) => o.order_number)} /></div>

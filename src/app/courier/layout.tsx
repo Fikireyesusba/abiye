@@ -9,7 +9,6 @@ import Link from "next/link";
 import { AppOpenPing } from "@/components/pwa/app-open-ping";
 import { IdleSignOut } from "@/components/security/idle-sign-out";
 import { Button } from "@/components/ui/button";
-import { FikirMount } from "@/components/fikir/fikir-mount";
 import { Toaster } from "@/components/ui/sonner";
 import { TermsGate, getPendingTerms } from "@/components/terms/terms-gate";
 import { signOut } from "@/lib/auth/actions";
@@ -69,7 +68,6 @@ export default async function CourierLayout({ children }: { children: React.Reac
       <main className="mx-auto w-full max-w-xl p-4">{children}</main>
       <CourierNav unread={Number(me.unread ?? 0)} tickets={Number(ticketsUnread ?? 0)} />
       <CourierRinger latestAssigned={me.latest_unread_assigned ?? null} ringtoneUrl={publicImageUrl("app-sounds", me.ringtone_path)} />
-      <FikirMount app="courier" lang={lang} aboveNav />
       <Toaster />
       <IdleSignOut minutes={IDLE_MINUTES.courier} kind="admin" warning={{ text: t("You will be signed out in 1 minute because of inactivity."), stay: t("Stay signed in") }} />
     </div>

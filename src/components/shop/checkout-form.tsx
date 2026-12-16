@@ -354,7 +354,7 @@ export function CheckoutForm({
         </Card>
       </div>
 
-      <Card className="lg:sticky lg:top-24">
+      <Card className="lg:sticky lg:top-32">
         <CardHeader>
           <CardTitle>{t("checkoutPage.summary")}</CardTitle>
         </CardHeader>

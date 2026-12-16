@@ -2,12 +2,12 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
 import { ExternalLink, Loader2, RotateCcw, Send } from "lucide-react";
 import { fikirFeedback, fikirSend, fikirTicket, type FikirError } from "@/lib/fikir/actions";
 import type { ArticleRef, FikirReply } from "@/lib/fikir/engine";
-import { ORDER_OPTIONAL, ORDER_REQUIRED, TICKET_TOPICS, type TicketTopic } from "@/lib/support/topics";
-import { IMPACTS, type Impact } from "@/lib/tickets/priority";
+import type { Impact } from "@/lib/tickets/priority";
+import type { SupportLabels } from "@/lib/fikir/support-labels";
+import { KB_BASE } from "@/lib/fikir/links";
 import { cn } from "@/lib/utils";
 
 /** After this many questions, the next one goes to the team as a ticket instead. */
@@ -23,16 +23,30 @@ type Msg =
   | { role: "say"; text: string; href?: string; linkLabel?: string };
 type Stage = "chat" | "followup" | "noanswer" | "ticket" | "closed" | "done";
 type Step = "topic" | "order" | "title" | "impact" | "details" | "confirm";
-interface Draft { topic?: TicketTopic; orderNumber?: string; subject?: string; impact?: Impact; details?: string }
+type Option<K extends string = string> = { key: K; label: string };
+interface Draft { topic?: string; orderNumber?: string; subject?: string; impact?: Impact; details?: string }
 
 /**
  * Help & support: Fikir answers from the help articles first. After an answer it asks "anything else?":
  * "No" closes the chat; asking on and on (or no answer found) leads to a ticket, Fikir asking each detail in turn
  * (topic → order when needed → title → how bad → details → check and send). The chat is attached to the ticket.
  */
-export function SupportChat({ name, avatar, orders }: { name: string; avatar: string; orders: string[] }) {
-  const t = useTranslations("fikirSupport");
-  const ts = useTranslations("support");
+export function SupportChat({ app, name, avatar, orders = [], labels, topics, impacts, orderRequired = [], orderOptional = [] }: {
+  app: "customer" | "courier" | "shop"; name: string; avatar: string; orders?: string[];
+  /** Texts in the app's language (messages → fikirSupport). */
+  labels: SupportLabels;
+  /** Ticket topics and "how bad" choices of this app, already in its language. */
+  topics: Option[]; impacts: Option<Impact>[];
+  /** Topics that need an order number / may have one (customer website). */
+  orderRequired?: readonly string[]; orderOptional?: readonly string[];
+}) {
+  const t = (key: string, vars: Record<string, string | number> = {}) => {
+    const raw = key.startsWith("errors.") ? labels.errors[key.slice(7) as keyof SupportLabels["errors"]] : labels[key as Exclude<keyof SupportLabels, "errors">];
+    return String(raw ?? key).replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
+  };
+  const kbHome = KB_BASE[app];
+  const topicLabel = (k: string) => topics.find((x) => x.key === k)?.label ?? k;
+  const impactLabel = (k: string) => impacts.find((x) => x.key === k)?.label ?? k;
   const router = useRouter();
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [stage, setStage] = useState<Stage>("chat");
@@ -72,7 +86,7 @@ export function SupportChat({ name, avatar, orders }: { name: string; avatar: st
     // Still asking after several answers: our team takes over.
     if (!choose && asked >= MAX_QUESTIONS) return startTicket(t("keepAsking"));
     start(async () => {
-      const r = await fikirSend({ app: "customer", conversationId, message: choose ? "" : q, choose: choose?.articleId }).catch(() => ({ ok: false as const, error: "invalid" as const }));
+      const r = await fikirSend({ app, conversationId, message: choose ? "" : q, choose: choose?.articleId }).catch(() => ({ ok: false as const, error: "invalid" as const }));
       if (!r.ok) {
         say(errorText(r.error));
         // Fikir off or the daily limit: go straight to the ticket.
@@ -92,7 +106,7 @@ export function SupportChat({ name, avatar, orders }: { name: string; avatar: st
 
   function close() {
     const a = lastAnswer();
-    if (a && a.reply.messageId) void fikirFeedback({ app: "customer", messageId: a.reply.messageId, value: 1 });
+    if (a && a.reply.messageId) void fikirFeedback({ app, messageId: a.reply.messageId, value: 1 });
     setStage("closed");
     say(t("closed"));
   }
@@ -106,11 +120,11 @@ export function SupportChat({ name, avatar, orders }: { name: string; avatar: st
   }
 
   // ---- ticket steps
-  const orderStep = (topic: TicketTopic) => ORDER_REQUIRED.includes(topic) || ORDER_OPTIONAL.includes(topic);
-  function pickTopic(topic: TicketTopic) {
-    setMsgs((m) => [...m, { role: "user", text: ts(`topics.${topic}`) }]);
+  const orderStep = (topic: string) => orderRequired.includes(topic) || orderOptional.includes(topic);
+  function pickTopic(topic: string) {
+    setMsgs((m) => [...m, { role: "user", text: topicLabel(topic) }]);
     setDraft((d) => ({ ...d, topic }));
-    if (orderStep(topic)) { setStep("order"); say(ORDER_REQUIRED.includes(topic) ? t("askOrder") : t("askOrderOptional")); focus(); }
+    if (orderStep(topic)) { setStep("order"); say(orderRequired.includes(topic) ? t("askOrder") : t("askOrderOptional")); focus(); }
     else { setStep("title"); say(t("askTitle")); focus(); }
   }
   function giveOrder(value: string | null) {
@@ -135,7 +149,7 @@ export function SupportChat({ name, avatar, orders }: { name: string; avatar: st
     say(t("askImpact"));
   }
   function pickImpact(impact: Impact) {
-    setMsgs((m) => [...m, { role: "user", text: ts(`impacts.${impact}`) }]);
+    setMsgs((m) => [...m, { role: "user", text: impactLabel(impact) }]);
     setDraft((d) => ({ ...d, impact }));
     setStep("details");
     say(t("askDetails"));
@@ -160,11 +174,11 @@ export function SupportChat({ name, avatar, orders }: { name: string; avatar: st
     if (lines.length && conversationId) details += `\n\n${t("transcript", { name })}\n${lines.join("\n")}`;
     if (details.length > 3000) details = `${details.slice(0, 2999)}…`;
     start(async () => {
-      const r = await fikirTicket({ app: "customer", conversationId, subject: draft.subject!, details, topic: draft.topic, orderNumber: draft.orderNumber, impact: draft.impact })
+      const r = await fikirTicket({ app, conversationId, subject: draft.subject!, details, topic: draft.topic, orderNumber: draft.orderNumber, impact: draft.impact })
         .catch(() => ({ ok: false as const, error: "ticket" as const }));
       if (!r.ok) {
         say(errorText(r.error));
-        if (r.error === "order") { setStep("order"); say(ORDER_REQUIRED.includes(draft.topic!) ? t("askOrder") : t("askOrderOptional")); focus(); }
+        if (r.error === "order") { setStep("order"); say(orderRequired.includes(draft.topic!) ? t("askOrder") : t("askOrderOptional")); focus(); }
         return;
       }
       setStage("done");
@@ -219,10 +233,10 @@ export function SupportChat({ name, avatar, orders }: { name: string; avatar: st
               {r.answer && (
                 <div className="mt-2 rounded-lg border bg-background p-3" data-testid="support-chat-answer">
                   <p className="text-[11px] tracking-wide text-muted-foreground uppercase">{t("source")}</p>
-                  <Link href={m.hrefs[r.answer.articleId] ?? "/kb"} className="font-medium text-primary hover:underline">{r.answer.title}</Link>
+                  <Link href={m.hrefs[r.answer.articleId] ?? kbHome} className="font-medium text-primary hover:underline">{r.answer.title}</Link>
                   {r.answer.heading && <p className="mt-1 font-medium">{r.answer.heading}</p>}
                   <p className="mt-1 whitespace-pre-line">{r.answer.excerpt}</p>
-                  <Link href={m.hrefs[r.answer.articleId] ?? "/kb"} className="mt-2 inline-flex items-center gap-1 text-xs text-primary underline">{t("readMore")} <ExternalLink className="size-3" aria-hidden /></Link>
+                  <Link href={m.hrefs[r.answer.articleId] ?? kbHome} className="mt-2 inline-flex items-center gap-1 text-xs text-primary underline">{t("readMore")} <ExternalLink className="size-3" aria-hidden /></Link>
                 </div>
               )}
               {r.options && r.options.length > 0 && (
@@ -235,7 +249,7 @@ export function SupportChat({ name, avatar, orders }: { name: string; avatar: st
               {r.related && r.related.length > 0 && (
                 <div className="mt-2">
                   <p className="text-xs text-muted-foreground">{t("related")}</p>
-                  <ul className="mt-1 space-y-1">{r.related.map((o) => <li key={o.articleId}><Link href={m.hrefs[o.articleId] ?? "/kb"} className="text-primary underline">{o.title}</Link></li>)}</ul>
+                  <ul className="mt-1 space-y-1">{r.related.map((o) => <li key={o.articleId}><Link href={m.hrefs[o.articleId] ?? kbHome} className="text-primary underline">{o.title}</Link></li>)}</ul>
                 </div>
               )}
             </Bubble>
@@ -245,10 +259,10 @@ export function SupportChat({ name, avatar, orders }: { name: string; avatar: st
 
         {stage === "ticket" && step === "confirm" && (
           <dl className="ml-9 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-lg border bg-background p-3" data-testid="support-chat-summary">
-            <dt className="text-muted-foreground">{t("fTopic")}</dt><dd>{draft.topic ? ts(`topics.${draft.topic}`) : t("none")}</dd>
+            <dt className="text-muted-foreground">{t("fTopic")}</dt><dd>{draft.topic ? topicLabel(draft.topic) : t("none")}</dd>
             <dt className="text-muted-foreground">{t("fOrder")}</dt><dd>{draft.orderNumber ?? t("none")}</dd>
             <dt className="text-muted-foreground">{t("fTitle")}</dt><dd className="break-words">{draft.subject}</dd>
-            <dt className="text-muted-foreground">{t("fImpact")}</dt><dd>{draft.impact ? ts(`impacts.${draft.impact}`) : t("none")}</dd>
+            <dt className="text-muted-foreground">{t("fImpact")}</dt><dd>{draft.impact ? impactLabel(draft.impact) : t("none")}</dd>
             <dt className="text-muted-foreground">{t("fDetails")}</dt><dd className="break-words whitespace-pre-line">{draft.details}</dd>
           </dl>
         )}
@@ -269,18 +283,18 @@ export function SupportChat({ name, avatar, orders }: { name: string; avatar: st
           {stage === "chat" && msgs.length === 0 && (
             <button type="button" className={chip} onClick={() => startTicket(t("startTicket"))} data-testid="chat-ticket">{t("createTicket")}</button>
           )}
-          {stage === "ticket" && step === "topic" && TICKET_TOPICS.map((k) => (
-            <button key={k} type="button" className={chip} onClick={() => pickTopic(k)} data-testid={`chat-topic-${k}`}>{ts(`topics.${k}`)}</button>
+          {stage === "ticket" && step === "topic" && topics.map((k) => (
+            <button key={k.key} type="button" className={chip} onClick={() => pickTopic(k.key)} data-testid={`chat-topic-${k.key}`}>{k.label}</button>
           ))}
           {stage === "ticket" && step === "order" && (<>
             {orders.slice(0, 5).map((o) => <button key={o} type="button" className={chip} onClick={() => giveOrder(o)} data-testid="chat-order">{o}</button>)}
-            {draft.topic && ORDER_OPTIONAL.includes(draft.topic) && <button type="button" className={chip} onClick={() => giveOrder(null)} data-testid="chat-skip">{t("skip")}</button>}
+            {draft.topic && orderOptional.includes(draft.topic) && <button type="button" className={chip} onClick={() => giveOrder(null)} data-testid="chat-skip">{t("skip")}</button>}
           </>)}
           {stage === "ticket" && step === "title" && firstQuestion().trim().length >= 3 && (
             <button type="button" className={chip} onClick={() => giveTitle(firstQuestion())} data-testid="chat-use-title">{t("useThis", { text: firstQuestion().slice(0, 60) })}</button>
           )}
-          {stage === "ticket" && step === "impact" && IMPACTS.map((k) => (
-            <button key={k} type="button" className={chip} onClick={() => pickImpact(k)} data-testid={`chat-impact-${k}`}>{ts(`impacts.${k}`)}</button>
+          {stage === "ticket" && step === "impact" && impacts.map((k) => (
+            <button key={k.key} type="button" className={chip} onClick={() => pickImpact(k.key)} data-testid={`chat-impact-${k.key}`}>{k.label}</button>
           ))}
           {stage === "ticket" && step === "confirm" && (<>
             <button type="button" className={primaryChip} onClick={sendTicket} data-testid="chat-send-ticket">{t("sendTicket")}</button>

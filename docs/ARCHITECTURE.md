@@ -191,7 +191,7 @@ Errors are raised as stable codes (e.g. `out_of_stock`) that the app maps to tra
 
 | Route | Purpose | Data source |
 |---|---|---|
-| `/` | Hero, departments, featured products, offers. Before sign-in also the landing sections (numbers, why-us, how it works, sell/deliver with us, reviews, visit us), all switchable in Admin → Settings → Landing page (`website_settings.landing`). The announcement bar (same setting) is on every page. Signed-in customers get the side menu (☰, top left). Signed-out visitors get no menu: Home, Knowledge base, About us and Contact sit in the top bar (a scrolling row under the logo on phones), with the EN / አማ switch, the basket and Sign in. Visitors never see My orders. There are no department links in the bar, and the shop pages use the full screen width. The announcement text scrolls from right to left; it pauses on hover and stays still for reduced motion. Signing in (password, phone sign-up or the email-confirm link) always lands on the main page. | `website_settings`, `homepage_banners`, `promotions`, products |
+| `/` | Hero, departments, featured products, offers. Before sign-in also the landing sections (numbers, why-us, how it works, sell/deliver with us, reviews, visit us), all switchable in Admin → Settings → Landing page (`website_settings.landing`). The announcement bar (same setting) is on every page. Signed-in customers get the side menu (☰, top left). Signed-out visitors get no menu: Home, Knowledge base, About us and Contact sit in the top bar (a scrolling row under the logo on phones), with the EN / አማ switch, the basket and Sign in. Visitors never see My orders. There are no department links in the bar, and the shop pages use the full screen width. The announcement bar and the header stay together at the top while scrolling (one sticky block). The announcement text scrolls from right to left; it pauses on hover and stays still for reduced motion. Signing in (password, phone sign-up or the email-confirm link) always lands on the main page. | `website_settings`, `homepage_banners`, `promotions`, products |
 | `/shop`, `/cosmetics`, `/electronics` | Catalog with search, category filter, price sort | `products` (RLS: active only) |
 | `/products/[slug]` | Gallery, bilingual description, stock, quantity | `products`, `product_images` |
 | `/cart` | Basket (localStorage), totals preview | display mirror `src/lib/pricing/cart.ts` |
@@ -242,7 +242,16 @@ Errors are raised as stable codes (e.g. `out_of_stock`) that the app maps to tra
 
 Answers quote article sections and never generate text. "No answer" hands off to the existing ticket RPCs.
 
-Customers meet Fikir only on **Help & support** (`/support`, `src/components/fikir/support-chat.tsx`), not as a floating button. After an answer, Fikir asks "anything else?": "No" (button or typed) closes the chat and marks the answer helpful. After three questions, or when nothing is found or the customer asks for a person, Fikir creates a ticket. It asks for the topic, then the order (for order / payment / delivery; optional for wallet / product), a title, how bad it is, and the details, then shows a summary to send. `fikirTicket` validates these, creates the ticket as the customer, sets the impact and links the conversation. The classic form stays under "Fill in the ticket yourself", and it is the only form while Fikir is off. The courier and Business apps keep the floating Fikir button.
+Customers meet Fikir only on **Help & support** (`/support`, `src/components/fikir/support-chat.tsx`), not as a floating button. After an answer, Fikir asks "anything else?": "No" (button or typed) closes the chat and marks the answer helpful. After three questions, or when nothing is found or the customer asks for a person, Fikir creates a ticket. It asks for the topic, then the order (for order / payment / delivery; optional for wallet / product), a title, how bad it is, and the details, then shows a summary to send. `fikirTicket` validates these, creates the ticket as the customer, sets the impact and links the conversation. The classic form stays under "Fill in the ticket yourself", and it is the only form while Fikir is off. The courier and Business apps have the same guided chat on **Help & requests** (`/courier/requests`, `/business/requests`, `src/components/fikir/partner-support.tsx`), with their own topics and no order step. Their tickets go through `partner_ticket_create` + `ticket_set_impact`. There is no floating Fikir button anywhere.
+
+Admin permissions (migration 0132), each tab of Admin → Knowledge base & Fikir needs its own:
+- `kb.manage`: articles.
+- `fikir.settings`: on/off, name, texts, limits.
+- `fikir.rules`: synonyms and intents.
+- `fikir.insights`: unanswered questions and insights, as counts and questions only, through `admin_fikir_activity`.
+- `fikir.conversations`: reading whole chats.
+
+The first run of 0132 gives everyone who had `kb.manage` the settings and rules permissions, and everyone who had `fikir.conversations` the insights permission.
 
 ---
 
