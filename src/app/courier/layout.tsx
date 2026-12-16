@@ -20,6 +20,7 @@ import { IDLE_MINUTES } from "@/lib/security/idle";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { AppLangProvider, AppLangSwitch } from "@/components/app-lang/app-lang";
 import { getAppLang } from "@/lib/i18n/app-lang";
+import { getSiteSettings } from "@/lib/catalog/settings";
 import { makeT } from "@/lib/i18n/app-text";
 
 const BASE_METADATA: Metadata = {
@@ -37,6 +38,7 @@ export default async function CourierLayout({ children }: { children: React.Reac
   if (!ctx.permissions.has("deliveries.own")) redirect("/admin");
   // Terms & Agreement not accepted (first time or a new version): only the terms, nothing of the app.
   const lang = await getAppLang();
+  const amharicOn = (await getSiteSettings()).languages.courier;
   const t = makeT(lang);
   const terms = ctx.role !== "super_admin" ? await getPendingTerms("courier") : null;
   if (terms) return <TermsGate app="courier" terms={terms.terms} accepted={terms.accepted} locale={lang} signOut={signOut} />;
@@ -58,7 +60,7 @@ export default async function CourierLayout({ children }: { children: React.Reac
         </span>
         {onDuty ? <ActionForm action={setDuty} hidden={{ on: "false" }} submitLabel="Go off duty" size="sm" variant="outline" className="space-y-0" />
           : <Button asChild size="sm"><Link href="/courier/duty">{t("Start work")}</Link></Button>}
-        <AppLangSwitch />
+        {amharicOn && <AppLangSwitch />}
         <form action={signOut}>
           <Button type="submit" variant="ghost" size="icon" aria-label={t("Sign out")}><LogOut className="size-4" /></Button>
         </form>

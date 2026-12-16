@@ -5,6 +5,13 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Amharic switched on by the admin: customer website, courier app, Business app (requested 2026-12-16)
+- No SQL needed. Admin → Manage services → **Amharic version**: one switch each for the customer website & app, the courier app and the Business app (setting `languages` in `website_settings`, created on the first save; all off by default). Needs settings.manage.
+- Off: the app is English only and shows no switch, even if a phone had Amharic chosen. On: customers get English / አማርኛ in the side menu and on Profile (`src/components/shop/language-switch.tsx`, cookie NEXT_LOCALE, `src/i18n/request.ts`); couriers and shops get the EN / አማ header switch (`appAmharicAllowed()` in `src/lib/i18n/app-lang.ts`).
+- Customer texts: `messages/am.json` brought up to date (50 texts added since 2026-11-23 were still English; "ጋሪ" → "ቅርጫት" everywhere). Still English in Amharic mode: emails, phone notifications, and names entered by staff (products, categories, departments, cities — the admin forms have English fields only since 2026-11-23).
+- ⚠️ The owner should review the Amharic wording.
+- Tests: new languages e2e 12/12; courier 95/95, partner 55/55 (they switch Amharic on first), storefront 56/56, terms 26/26, admin 63/63, services 45/45, account 63/63, checkout 41/41; check and test:db pass.
+
 ## Courier app + Business app in English / Amharic (requested 2026-12-16)
 - No SQL needed. EN / አማ switch in both app headers (`src/components/app-lang/app-lang.tsx`); the choice is kept on the phone for a year (cookie `abiye_app_lang`, set by `src/lib/i18n/app-lang-actions.ts`). English stays the default.
 - One dictionary for both apps: `src/lib/i18n/app-am.ts` (English text → Amharic, ~575 texts). Server pages use `makeT(await getAppLang())`, client components `useT()`. `ActionForm` translates its button, confirm, Edit/Cancel and the action's message, so action messages need only a dictionary entry; the few with names/numbers are translated in the action (`getAppT()`).

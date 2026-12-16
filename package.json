@@ -31,6 +31,7 @@
     "test:smoke:pwa": "node --env-file=.env.local tests/e2e/pwa.smoke.cjs",
     "test:smoke:staff-portal": "node --env-file=.env.local tests/e2e/staff-portal.smoke.cjs",
     "test:smoke:wallet": "node --env-file=.env.local tests/e2e/wallet.smoke.cjs",
+    "test:smoke:languages": "NODE_PATH=$(npm root -g):$(pwd)/node_modules node --env-file=.env.local tests/e2e/languages.smoke.cjs",
     "test:smoke:courier": "node --env-file=.env.local tests/e2e/courier.smoke.cjs",
     "test:smoke:partner": "node --env-file=.env.local tests/e2e/partner.smoke.cjs",
     "test:smoke:documents": "node --env-file=.env.local tests/e2e/documents.smoke.cjs",

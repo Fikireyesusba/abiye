@@ -23,6 +23,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const ZONE = "40000000-0000-0000-0000-000000000001";
 
 (async () => {
+  sql(`insert into website_settings (key, value, is_public) values ('languages', '{"customer": false, "courier": true, "shop": true}', true) on conflict (key) do update set value = excluded.value`); // Amharic switch on for the two apps (Admin → Manage services)
   sql("delete from rate_limits; update products set stock_quantity = 80 where sku = 'SMP-CH-001'");
   sql(`update website_settings set value = value || '{"delivery_discounts": [], "free_delivery_threshold_etb": null}' where key = 'delivery'`);
   const make = async (prefix, role, name) => {

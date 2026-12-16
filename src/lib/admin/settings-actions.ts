@@ -25,6 +25,8 @@ function build(key: SettingsKey, f: Record<string, string>, current: Record<stri
     }
     case "hours":
       return pair(f, "hours");
+    case "languages":
+      return { customer: f.customer === "on", courier: f.courier === "on", shop: f.shop === "on" };
     case "services":
       return { shop: f.shop === "on", printing: f.printing === "on", wallet: f.wallet === "on", reviews: f.reviews === "on", signup: f.signup === "on", customer_id: f.customer_id === "on", note: pair(f, "note") };
     case "social":
@@ -71,9 +73,13 @@ export async function saveSettings(_prev: ActionResult | null, fd: FormData): Pr
   if (key === "delivery" && !d.pickup_enabled && !d.delivery_enabled) {
     return fail("Keep at least one of delivery or pickup enabled, otherwise nobody can check out.");
   }
-  const { error } = await supabase.from("website_settings").update({ value: parsed.data as NonNullable<Json> }).eq("key", key);
+  // "languages" may not exist yet (added without SQL): insert it the first time.
+  const { error } = row || key !== "languages"
+    ? await supabase.from("website_settings").update({ value: parsed.data as NonNullable<Json> }).eq("key", key)
+    : await supabase.from("website_settings").insert({ key, value: parsed.data as NonNullable<Json>, is_public: true });
   if (error) return dbError(error);
   revalidatePath("/", "layout");
+  if (key === "languages") return ok("Amharic switches saved — live in the apps now.");
   return ok("Settings saved — live on the website now.");
 }
 

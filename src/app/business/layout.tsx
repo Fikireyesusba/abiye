@@ -15,6 +15,7 @@ import { IDLE_MINUTES } from "@/lib/security/idle";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { AppLangProvider, AppLangSwitch } from "@/components/app-lang/app-lang";
 import { getAppLang } from "@/lib/i18n/app-lang";
+import { getSiteSettings } from "@/lib/catalog/settings";
 import { makeT } from "@/lib/i18n/app-text";
 
 const BASE_METADATA: Metadata = {
@@ -32,6 +33,7 @@ export default async function BusinessLayout({ children }: { children: React.Rea
   if (!ctx.permissions.has("partner.own")) redirect("/admin");
   // Terms & Agreement not accepted (first time or a new version): only the terms, nothing of the app.
   const lang = await getAppLang();
+  const amharicOn = (await getSiteSettings()).languages.shop;
   const t = makeT(lang);
   const terms = ctx.role !== "super_admin" ? await getPendingTerms("shop") : null;
   if (terms) return <TermsGate app="shop" terms={terms.terms} accepted={terms.accepted} locale={lang} signOut={signOut} />;
@@ -48,7 +50,7 @@ export default async function BusinessLayout({ children }: { children: React.Rea
           <span className="block truncate font-semibold" data-testid="business-shop">{me.shop ?? "Abiye Business"}</span>
           <span className="block truncate text-xs text-muted-foreground">{ctx.fullName}{me.city ? ` · ${me.city}` : ""}</span>
         </span>
-        <AppLangSwitch />
+        {amharicOn && <AppLangSwitch />}
         <form action={signOut}>
           <Button type="submit" variant="ghost" size="icon" aria-label={t("Sign out")}><LogOut className="size-4" /></Button>
         </form>

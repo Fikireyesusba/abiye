@@ -8,6 +8,7 @@ import { Bell, CircleHelp, House, Menu, Headset, History, Info, Mail, Megaphone,
 import { Button } from "@/components/ui/button";
 import { useCartCount } from "@/lib/cart/store";
 import { cn } from "@/lib/utils";
+import { CustomerLanguageSwitch } from "./language-switch";
 
 export function CartButton() {
   const count = useCartCount();
@@ -34,7 +35,7 @@ export interface DrawerViewer { name: string; email: string; memberId: string | 
  * one row per section, and a printing card at the bottom. Signed-out visitors get Sign in / Create account.
  */
 /** Which customer services are switched on (Admin → Manage services); a switched-off one is not shown. */
-export type DrawerServices = { printing: boolean; wallet: boolean; signup: boolean };
+export type DrawerServices = { printing: boolean; wallet: boolean; signup: boolean; amharic?: boolean };
 
 export function AccountMenu({ viewer, services }: { viewer: DrawerViewer | null; services: DrawerServices }) {
   const printingOn = services.printing;
@@ -122,6 +123,7 @@ export function AccountMenu({ viewer, services }: { viewer: DrawerViewer | null;
                 </Link>
               ))}
             </nav>
+            {services.amharic && <CustomerLanguageSwitch className="border-t px-5 py-3.5 text-[15px]" />}
             {printingOn && (
               <Link href="/printing" onClick={() => setOpen(false)} className="mx-4 mt-auto mb-6 flex items-center gap-3 rounded-2xl bg-primary/10 p-4 hover:bg-primary/15" data-testid="drawer-printing">
                 <span className="min-w-0 flex-1">

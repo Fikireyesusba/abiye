@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CustomerLanguageSwitch } from "@/components/shop/language-switch";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { getTranslations } from "next-intl/server";
@@ -60,6 +61,7 @@ export default async function ProfilePage() {
             <div className="mb-3 flex items-center gap-4"><Palette className="size-5 text-muted-foreground" aria-hidden /><span>{t("theme")}</span></div>
             <ThemePicker initial={themeFromCookie(jar.get(THEME_COOKIE)?.value)} />
           </li>
+          {settings.languages.customer && <li className="px-4 py-4"><CustomerLanguageSwitch /></li>}
           <Row href="/account/details" icon={MapPin} label={t("savedAddress")} hint={account?.default_address ?? undefined} />
         </ul>
       </section>
