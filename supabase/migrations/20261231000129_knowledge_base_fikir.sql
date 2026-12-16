@@ -251,7 +251,7 @@ Tip: Forgot your password? On the sign-in page tap “Forgot password?” and we
 - አስተያየቶች፦ ምርቱን ከተቀበሉ በኋላ ይክፈቱት (ወይም የተጠናቀቀ ትዕዛዝዎ → «አስተያየት ይጻፉ») እና ከ1–5 ኮከብ ከአማራጭ አስተያየት ጋር ይስጡ። አስተያየቶች ከተመረመሩ በኋላ ይታያሉ፤ ስምዎ በመጀመሪያ ስም እና በመነሻ ፊደል ይታያል።
 - ተሽጧል? በምርቱ ገጽ ላይ «ሲገኝ አሳውቀኝ»ን ይንኩ (ገብተው)፤ እንደገና እንደተገኘ በኢሜይል — የስልክ ማሳወቂያ ካበሩም በስልክ — እናሳውቅዎታለን።
 - ፎቶዎችን፣ ዝርዝሮችን እና ዋጋውን ለማየት ምርቱን ይክፈቱ፣ ከዚያ «ወደ ቅርጫት ጨምር»ን ይንኩ።
-- ብዛትን ለመቀየር ወይም ዕቃዎችን ለማስወገድ ቅርጫትውን (የቦርሳ ምልክት) ይክፈቱ። ሲገቡ ቅርጫትዎ በመለያዎ ላይ ይቀመጣል።$kb$,
+- ብዛትን ለመቀየር ወይም ዕቃዎችን ለማስወገድ ቅርጫቱን (የቦርሳ ምልክት) ይክፈቱ። ሲገቡ ቅርጫትዎ በመለያዎ ላይ ይቀመጣል።$kb$,
    array['shop', 'search', 'product', 'cart', 'basket', 'filter', 'review', 'sold out', 'notify']::text[], 'published', 30),
   ('customer', 'checkout', 'Orders & payment', $kb$Place your order (checkout)$kb$, $kb$ትዕዛዝ ያስገቡ (ክፍያ)$kb$, $kb$$kb$, $kb$$kb$,
    $kb$1. In the cart tap “Checkout”.
@@ -261,7 +261,7 @@ Tip: Forgot your password? On the sign-in page tap “Forgot password?” and we
 5. Tick “I agree to the terms and conditions” and tap “Place order”.
 
 Tip: The price shown when you place the order is the price you pay, even if our prices change later. Items are held for you for {minutes} minutes while you pay; items only in the cart are not held — the first to pay gets them.$kb$,
-   $kb$1. በቅርጫትው ውስጥ «ወደ ክፍያ»ን ይንኩ።
+   $kb$1. በቅርጫቱ ውስጥ «ወደ ክፍያ»ን ይንኩ።
 2. ስምዎን እና ስልክ ቁጥርዎን ያረጋግጡ (ስለ ማድረስ በዚህ ቁጥር እንደውላለን)።
 3. ማድረስ (ከተማዎን ይምረጡ — ክፍያው ይታያል) ወይም ከሱቃችን መውሰድ (ነፃ) ይምረጡ።
 4. የቅናሽ ኮድ አለዎት? ያስገቡት እና «ተግብር»ን ይንኩ — ቅናሹ በድምሩ ላይ ይታያል።
