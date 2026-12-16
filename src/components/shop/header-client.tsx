@@ -52,13 +52,13 @@ export function VisitorNav({ className }: { className?: string }) {
   ];
   return (
     <nav aria-label={t("siteNav")} className={className} data-testid="visitor-nav">
-      <ul className="flex items-center gap-1">
+      <ul className="flex w-max items-center gap-0.5 sm:gap-1">
         {links.map((l) => {
           const active = l.href === "/" ? pathname === "/" : pathname.startsWith(l.href);
           return (
             <li key={l.href} className="shrink-0">
               <Link href={l.href} aria-current={active ? "page" : undefined}
-                className={cn("block rounded-full px-3 py-1.5 text-sm whitespace-nowrap hover:bg-secondary", active ? "bg-secondary font-medium text-foreground" : "text-muted-foreground")}>
+                className={cn("block rounded-full px-2.5 py-1.5 text-sm whitespace-nowrap hover:bg-secondary sm:px-3", active ? "bg-secondary font-medium text-foreground" : "text-muted-foreground")}>
                 {l.label}
               </Link>
             </li>

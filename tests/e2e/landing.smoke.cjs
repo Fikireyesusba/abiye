@@ -100,6 +100,18 @@ const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }
     await v.goto(`${B}/`);
     check((await v.locator("[data-testid=announcement-bar]").innerText()).includes(`ነጻ ማድረስ ${RUN}`), "Amharic: Amharic announcement");
     check((await v.locator("[data-testid=home-partners] h2").innerText()).includes("ያድጉ"), "Amharic: partner section in Amharic");
+    // Phone, signed out (Amharic on): the language switch and the page links must not overlap, in both languages.
+    const pn = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 })).newPage();
+    for (const lang of ["en", "am"]) {
+      await pn.context().addCookies([{ name: "NEXT_LOCALE", value: lang, url: B }]);
+      await pn.goto(`${B}/`);
+      const sw = await pn.locator("header [data-testid=site-lang]:visible").boundingBox();
+      const links = await pn.locator("header [data-testid=visitor-nav]:visible a").evaluateAll((as) => as.map((a) => { const r = a.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }));
+      const hit = (r) => sw && r.x < sw.x + sw.width && sw.x < r.x + r.w && r.y < sw.y + sw.height && sw.y < r.y + r.h;
+      check(!!sw && links.length === 4 && !links.some(hit) && await pn.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        `phone (${lang}): language switch next to the basket, page links in their own row, nothing overlaps`);
+    }
+    await pn.context().close();
     await v.context().clearCookies();
 
     // Signed-in customers: announcement yes, advertising sections no

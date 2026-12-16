@@ -5,7 +5,8 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
-## No Sign in button in the website top bar (requested 2026-12-16) — No SQL needed
+## No Sign in button in the website top bar; phone top bar fixed (requested 2026-12-16) — No SQL needed
+- **Phones:** the EN / አማ switch now sits in the top row next to the basket. Home, Knowledge base, About us and Contact have their own row underneath, so nothing overlaps; the row scrolls sideways only if it does not fit.
 - Visitors no longer see the green **Sign in** button in the top bar. They sign in with the **Sign in** / **Create account** buttons on the main page. Pages that need an account (orders, checkout, Help & support) still send them to sign-in.
 
 ## Fikir in courier & Business Help & requests, Knowledge base sub-permissions, sticky announcement (requested 2026-12-16) — ✅ 0132 applied (check returned true)

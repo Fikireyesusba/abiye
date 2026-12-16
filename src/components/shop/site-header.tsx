@@ -70,15 +70,14 @@ export async function SiteHeader() {
         {!viewer && <VisitorNav className="hidden lg:block" />}
         {shopOn && <SearchForm className="ml-auto hidden w-full max-w-xs md:block" />}
         <div className={cn("ml-auto flex items-center gap-1 sm:gap-2", shopOn && "md:ml-0")}>
-          {!viewer && settings.languages.customer && <CustomerLanguageSwitch compact className="hidden sm:flex" />}
+          {!viewer && settings.languages.customer && <CustomerLanguageSwitch compact />}
           {shopOn && <CartButton />}
         </div>
       </div>
       {!viewer && (
-        <div className="flex items-center gap-2 overflow-x-auto px-4 pb-2 sm:px-6 lg:hidden">
-          <VisitorNav className="min-w-0 flex-1" />
-          {settings.languages.customer && <CustomerLanguageSwitch compact className="shrink-0 sm:hidden" />}
-        </div>
+        // Phones / tablets: the page links get their own row (it scrolls sideways if it does not fit);
+        // the language switch sits in the top row next to the basket, so nothing overlaps.
+        <VisitorNav className="overflow-x-auto px-3 pb-2 sm:px-5 lg:hidden" />
       )}
       {shopOn && (
         <div className="px-4 pb-3 md:hidden">
