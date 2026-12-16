@@ -26,8 +26,9 @@ const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }
     await v.goto(`${B}/`);
     const deptLinks = await v.locator("header a[href='/cosmetics'], header a[href='/electronics']").count();
     check(deptLinks === 0, "laptop header: no Cosmetics / Electronics links (same as phones)");
-    const menu = await v.locator("header button[aria-haspopup], header button[aria-label]").first().boundingBox();
-    check(menu && menu.x < 48, `laptop: menu button at the top left (x=${menu && Math.round(menu.x)})`);
+    const logo = await v.locator("header a[href='/']").first().boundingBox();
+    check(logo && logo.x < 48 && await v.locator("header button[aria-controls=account-menu]").count() === 0, `laptop, signed out: logo at the top left, no side menu (x=${logo && Math.round(logo.x)})`);
+    check(await v.locator("header [data-testid=visitor-nav]:visible a").count() === 4, "laptop, signed out: Home, Knowledge base, About us, Contact in the top bar");
     const header = await v.locator("header > div").nth(0).boundingBox().catch(() => null);
     const main = await v.locator("main > div").last().boundingBox();
     check(main && main.width > 1300, `laptop: page uses the full width (${main && Math.round(main.width)}px)`);
@@ -74,6 +75,9 @@ const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }
     await v.goto(`${B}/`);
     const bar = v.locator("[data-testid=announcement-bar]");
     check((await bar.innerText()).includes(`Free delivery this week ${RUN}`) && await bar.locator("a[href='/shop']").count() === 1, "announcement bar with link at the top");
+    const track = v.locator("[data-testid=announcement-track]");
+    const x1 = (await track.boundingBox()).x; await v.waitForTimeout(700); const x2 = (await track.boundingBox()).x;
+    check(x2 < x1, `announcement text moves from right to left (${Math.round(x1)} → ${Math.round(x2)})`);
     check(await v.locator("[data-testid=home-stats] dd:text-is('5,000+')").count() === 1 && await v.locator("[data-testid=home-stats] > dl > div").count() === 2, "numbers under the headline");
     check(await v.locator("[data-testid=home-steps] li").count() === 2 && (await v.locator("[data-testid=home-steps]").innerText()).includes(`Pick ${RUN}`), "How it works: the admin's 2 steps");
     const rev = v.locator("[data-testid=home-reviews] li");

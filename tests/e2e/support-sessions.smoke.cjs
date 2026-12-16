@@ -5,7 +5,7 @@
 const { chromium } = require("playwright");
 const { execSync } = require("child_process");
 const { adminLogin, badgesReady } = require("./_admin.cjs");
-const { ensureCustomer, loginCustomer } = require("./_customer.cjs");
+const { ensureCustomer, loginCustomer, openSupportForm } = require("./_customer.cjs");
 
 const B = process.env.BASE_URL ?? "http://localhost:3100";
 const DB = "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
@@ -36,6 +36,7 @@ const RUN = Date.now().toString(36);
     const c = await ctx.newPage();
     await loginCustomer(c, B, email, "SupportE2E2026x", "/support");
     await c.waitForURL(/\/support$/);
+    await openSupportForm(c);
     for (let i = 0; i < 20 && sql(`select count(*) from app_installs where user_id = '${uid}'`) === "0"; i++) await c.waitForTimeout(300);
     check(sql(`select count(*) from app_installs where user_id = '${uid}'`) === "1", "opening the installed app is counted for this account");
 
@@ -46,6 +47,7 @@ const RUN = Date.now().toString(36);
 
     // ---- new ticket: topic decides the fields
     await c.goto(`${B}/support`);
+    await openSupportForm(c);
     await c.selectOption("#topic", "order");
     check(await c.locator("#orderNumber[required]").count() === 1 && await c.locator("#subject[required]").count() === 1, "order topic asks for the order number and a title");
     await c.fill("#orderNumber", "ET-99999999");

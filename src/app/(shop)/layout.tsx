@@ -8,7 +8,6 @@ import { AppOpenPing } from "@/components/pwa/app-open-ping";
 import { getCustomerUser } from "@/lib/account/session";
 import { RatePrompt } from "@/components/shop/rate-ticket";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { FikirMount } from "@/components/fikir/fikir-mount";
 import { CartSync } from "@/components/shop/cart-sync";
 import { SiteFooter } from "@/components/shop/site-footer";
 import { SiteHeader } from "@/components/shop/site-header";
@@ -73,7 +72,6 @@ export default async function ShopLayout({ children }: LayoutProps<"/">) {
       <InstallBanner />
       <PushClaim />
       <AppOpenPing account={viewer?.id ?? ""} />
-      {viewer && <FikirMount app="customer" lang={locale === "am" ? "am" : "en"} />}
       <RatePrompt ticket={toRate ? { id: toRate.id, number: toRate.ticket_number } : null} />
     </>
   );

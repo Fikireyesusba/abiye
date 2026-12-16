@@ -32,8 +32,9 @@ const check = (ok, msg) => results.push(`${ok ? "ok  " : "FAIL"} - ${msg}`);
     await c.fill("#confirm", "Phone2026pass");
     await c.check("input[name=acceptTerms]");
     await c.click("form button[type=submit]");
-    await c.waitForURL(/\/account$/, { timeout: 20000 });
-    check(await c.locator("[data-testid=account-pending]").count() === 1, "signed in at once, account “Under verification”");
+    await c.waitForURL((u) => u.pathname === "/", { timeout: 20000 });
+    check(await c.locator("[data-testid=account-pending]").count() === 1, "signed in at once (main page), account “Under verification”");
+    await c.goto(`${B}/account`);
     const uid = sql(`select id from customer_accounts where phone = '${canonical}'`);
     check(!!uid && sql(`select email from auth.users where id = '${uid}'`).endsWith("@phone.abiye.invalid")
       && sql(`select approval_status from customer_accounts where id = '${uid}'`) === "pending", "phone account created (no email), waiting for approval");

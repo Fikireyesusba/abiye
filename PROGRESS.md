@@ -5,6 +5,19 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Website for visitors, Fikir in Help & support, moving announcement, sign-in → home (requested 2026-12-16) — No SQL needed
+- **Visitors (not signed in):** no side menu. Home, Knowledge base, About us and Contact are in the top bar. On phones they are a row under the logo that scrolls sideways. The English / አማርኛ switch (while Amharic is on), the basket and a **Sign in** button are there too. "My orders" is no longer shown to visitors. Signed-in customers keep the side menu, as before.
+- **Fikir moved into Help & support:** the floating "Ask Fikir" button is gone from the website. Help & support now opens with Fikir:
+  - After each answer, Fikir asks "Did that help? Anything else?" with *Yes, another question* / *No, that's all* / *Create a ticket*.
+  - "No" (pressed or typed) closes the chat and counts the answer as helpful.
+  - After three questions, when no answer is found, or when the customer asks for a person, Fikir creates a ticket. It asks one thing at a time: topic → order (order / payment / delivery need one; wallet / product may skip; the customer can tap a recent order) → title (offers their first question) → how bad it is → details → a summary with *Send ticket*.
+  - The ticket carries the chat, gets its priority from the answer, and appears under My tickets.
+  - The old form is still one tap away ("Prefer a form? Fill in the ticket yourself"), and is the only option while Fikir is switched off.
+  - The courier and Business apps still have the floating Fikir button.
+- **Announcement bar:** the text moves from right to left. It pauses when the mouse is on it, and stays still for people who turned off animations on their device.
+- **Sign-in always goes to the main page:** password sign-in, phone sign-up and the email-confirm link all land on the home page. The "email confirmed" message now shows there. This applies even when sign-in was asked for by checkout or a product page.
+- **Tests:** `fikir` (40 checks: answers, yes/no, typed "no", 3-question hand-off, order-number check, guided ticket with topic / impact / chat, form when off), `storefront`, `landing` (visitor bar, moving text), `services`, `account`, `phone-accounts`, `support-sessions`, `exports-tickets`, `languages`, `checkout`, `terms`, `profile-activity`, `promo-send` and a wider customer batch pass. The e2e helper `loginCustomer` opens the wanted page after signing in.
+
 ## Shop & courier application form (requested 2026-12-16) — ✅ 0131 applied by the owner (check returned true)
 - **What it does:** the website has a new page **/apply** ("Become a partner / courier"). The landing page's *Sell on Abiye* and *Become a courier* cards now open it (unless the owner set their own link in Admin → Settings → Landing page). People fill in name, phone, optional email, city, and either their business (name, what they sell, trade licence yes/no) or their vehicle (motorbike, car, bicycle, on foot, other; driving licence yes/no), plus an optional message. English and Amharic. They get an application number (AP-1001…). One open application per phone number; spam protection (hidden bot field + limits per IP and phone).
 - **One form per card (follow-up):** *Become a courier* opens `/apply?type=courier` — titled "Deliver with Abiye", courier questions only, no shop choice. *Become a partner* opens `/apply?type=shop` — titled "Sell on Abiye", shop questions only. Plain `/apply` still lets people choose; while the shop is switched off every link shows the courier form. No SQL needed.

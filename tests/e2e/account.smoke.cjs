@@ -115,7 +115,7 @@ async function emailLink(to, subjectPart) {
   check(link.startsWith(`${B}/auth/confirm?token_hash=`), "confirmation email contains a working link");
   const other = await (await b.newContext()).newPage(); // opened "on another device"
   await other.goto(link);
-  await other.waitForURL(/\/account\?welcome=1/);
+  await other.waitForURL(/\/\?welcome=1/);
   check((await other.locator("text=Your email is confirmed").count()) === 1, "link confirms the email and signs in (works on any device)");
   check(sql(`select full_name || '|' || (accepted_terms_at is not null) from customer_accounts c join auth.users u on u.id = c.id where u.email = '${email}'`) === "Selamawit Tadesse|true",
     "account created with name and recorded terms acceptance");

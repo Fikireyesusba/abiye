@@ -136,3 +136,21 @@
     }
   }
 }
+
+/* Announcement bar: the text moves from right to left (paused on hover / keyboard focus; still for reduced motion). */
+@keyframes marquee-rtl {
+  from { transform: translateX(0); }
+  to { transform: translateX(-100%); }
+}
+.marquee-track {
+  display: inline-block;
+  padding-left: 100%;
+  white-space: nowrap;
+  animation: marquee-rtl var(--marquee-duration, 20s) linear infinite;
+}
+.marquee-box:hover .marquee-track,
+.marquee-box:focus-within .marquee-track { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .marquee-box { text-align: center; }
+  .marquee-track { animation: none; padding-left: 0; white-space: normal; }
+}

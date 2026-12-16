@@ -157,13 +157,14 @@ function resetSampleStock() {
 
   // Language switch
   await p.goto(B + '/');
-  await p.click('header button[aria-controls=account-menu]');
-  check(await p.locator('#account-menu a[href="/track-order"]').count() === 0 && await p.locator('#account-menu a[href="/account/orders"]').count() === 1
-    && await p.locator('#account-menu a[href="/contact"]').count() === 1, 'side menu: My orders (no separate Track order), about, contact');
+  // Signed-out visitors: no side menu; Home, Knowledge base, About us, Contact in the top bar (no My orders).
+  check(await p.locator('header button[aria-controls=account-menu]').count() === 0, 'signed out: no side menu');
+  const vnav = p.locator('header [data-testid=visitor-nav]:visible');
+  check(await vnav.locator('a[href="/"]').count() === 1 && await vnav.locator('a[href="/kb"]').count() === 1 && await vnav.locator('a[href="/about"]').count() === 1
+    && await vnav.locator('a[href="/contact"]').count() === 1 && await p.locator('header a[href="/account/orders"]').count() === 0, 'signed out: Home, Knowledge base, About us, Contact in the top bar; no My orders');
+  check(await p.locator('header [data-testid=header-sign-in]').count() === 1, 'signed out: Sign in in the top bar');
   check(await p.locator('header nav a[href="/shop"]').count() === 0, 'no separate Shop link in the header (everything is on Home)');
-  check(await p.locator('#account-menu button:has-text("አማርኛ")').count() === 0, 'no language switch (English only)');
-  check(await p.locator('#account-menu a[href="/account/login"]').count() === 1 && await p.locator('#account-menu a[href="/account/signup"]').count() === 1, 'signed out: side menu offers Sign in / Create account');
-  await p.keyboard.press('Escape');
+  check(await p.locator('header button:has-text("አማ")').count() === 0, 'no language switch (English only)');
   await p.context().addCookies([{ name: 'NEXT_LOCALE', value: 'am', url: B }]);
   await p.goto(B + '/products/sample-oud-perfume-100ml');
   check(!/[\u1200-\u137F]/.test(await p.locator('main').textContent()) && (await p.locator('main').textContent()).includes('ETB'), 'English and ETB even with an old Amharic language cookie');
@@ -172,11 +173,9 @@ function resetSampleStock() {
   const m = await b.newPage({ viewport: { width: 390, height: 844 } });
   await m.goto(B + '/', { waitUntil: 'networkidle' });
   check(await m.locator('button[aria-label="Open menu"]').count() === 0, 'no side menu on phones');
-  check(await m.locator('nav[aria-label=Main] a:visible').allTextContents().then((x) => !x.some((s) => /^(Home|Shop)$/.test(s.trim()))), 'phone header: no Home or Shop links (Home is in the side menu)');
-  await m.click('header button[aria-controls=account-menu]');
-  await m.click('#account-menu a[href="/kb"]');
+  await m.click('header [data-testid=visitor-nav]:visible a[href="/kb"]');
   await m.waitForURL(/\/kb/);
-  check(true, 'Knowledge base is in the profile menu');
+  check(await m.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'phone: the visitor links scroll inside the bar (no sideways page scroll)');
   await m.goto(B + '/', { waitUntil: 'networkidle' });
   await m.click('section:has(#home-categories) a[href="/electronics"]');
   await m.waitForURL(/electronics/);

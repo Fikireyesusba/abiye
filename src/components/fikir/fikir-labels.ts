@@ -11,7 +11,7 @@ export const FIKIR_LABELS = {
     error: {
       login: "Please sign in again.", off: "{name} is not available right now.", rate: "Too many questions at once. Please wait a moment.",
       daily: "You reached today's limit of questions. Please try again tomorrow.", invalid: "Something went wrong. Please try again.",
-      ticket: "The ticket could not be sent. Please try again in a moment.",
+      ticket: "The ticket could not be sent. Please try again in a moment.", order: "Order not found.",
     },
   },
   am: {
@@ -25,7 +25,7 @@ export const FIKIR_LABELS = {
     error: {
       login: "እባክዎ እንደገና ይግቡ።", off: "{name} አሁን አይገኝም።", rate: "በአንድ ጊዜ በጣም ብዙ ጥያቄዎች። እባክዎ ትንሽ ይጠብቁ።",
       daily: "የዛሬውን የጥያቄ ገደብ ደርሰዋል። እባክዎ ነገ እንደገና ይሞክሩ።", invalid: "የሆነ ችግር ተፈጥሯል። እባክዎ እንደገና ይሞክሩ።",
-      ticket: "ቲኬቱን መላክ አልተቻለም። እባክዎ ትንሽ ቆይተው እንደገና ይሞክሩ።",
+      ticket: "ቲኬቱን መላክ አልተቻለም። እባክዎ ትንሽ ቆይተው እንደገና ይሞክሩ።", order: "ትዕዛዙ አልተገኘም።",
     },
   },
 } as const;

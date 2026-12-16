@@ -32,9 +32,13 @@ export async function AnnouncementBar({ s, locale }: { s: SiteSettings; locale: 
       {a.announcement_link && <ArrowRight className="size-4 shrink-0" aria-hidden />}
     </span>
   );
+  // Moves from right to left; longer texts move a little longer so they stay readable.
+  const seconds = Math.min(40, Math.max(14, Math.round(text.length * 0.3)));
   return (
-    <div role="region" aria-label={t("announcement")} className="bg-accent px-4 py-2 text-center text-sm font-medium text-accent-foreground" data-testid="announcement-bar">
-      {a.announcement_link ? <SiteLink href={a.announcement_link} className="hover:underline">{inner}</SiteLink> : inner}
+    <div role="region" aria-label={t("announcement")} className="marquee-box overflow-hidden bg-accent py-2 text-sm font-medium text-accent-foreground" data-testid="announcement-bar">
+      <div className="marquee-track" style={{ "--marquee-duration": `${seconds}s` } as React.CSSProperties} data-testid="announcement-track">
+        {a.announcement_link ? <SiteLink href={a.announcement_link} className="hover:underline">{inner}</SiteLink> : inner}
+      </div>
     </div>
   );
 }

@@ -191,7 +191,7 @@ Errors are raised as stable codes (e.g. `out_of_stock`) that the app maps to tra
 
 | Route | Purpose | Data source |
 |---|---|---|
-| `/` | Hero, departments, featured products, offers. Before sign-in also the landing sections (numbers, why-us, how it works, sell/deliver with us, reviews, visit us), all switchable in Admin → Settings → Landing page (`website_settings.landing`). The announcement bar (same setting) is on every page. The top bar is the same on phones and laptops (menu top left, logo, search, basket; no department links), and the shop pages use the full screen width. | `website_settings`, `homepage_banners`, `promotions`, products |
+| `/` | Hero, departments, featured products, offers. Before sign-in also the landing sections (numbers, why-us, how it works, sell/deliver with us, reviews, visit us), all switchable in Admin → Settings → Landing page (`website_settings.landing`). The announcement bar (same setting) is on every page. Signed-in customers get the side menu (☰, top left). Signed-out visitors get no menu: Home, Knowledge base, About us and Contact sit in the top bar (a scrolling row under the logo on phones), with the EN / አማ switch, the basket and Sign in. Visitors never see My orders. There are no department links in the bar, and the shop pages use the full screen width. The announcement text scrolls from right to left; it pauses on hover and stays still for reduced motion. Signing in (password, phone sign-up or the email-confirm link) always lands on the main page. | `website_settings`, `homepage_banners`, `promotions`, products |
 | `/shop`, `/cosmetics`, `/electronics` | Catalog with search, category filter, price sort | `products` (RLS: active only) |
 | `/products/[slug]` | Gallery, bilingual description, stock, quantity | `products`, `product_images` |
 | `/cart` | Basket (localStorage), totals preview | display mirror `src/lib/pricing/cart.ts` |
@@ -241,6 +241,8 @@ Errors are raised as stable codes (e.g. `out_of_stock`) that the app maps to tra
 - `actions.ts`: the chat server actions. These check auth and rate limits, then write `fikir_conversations` / `fikir_messages` with the service role. Staff read them with `fikir.conversations`.
 
 Answers quote article sections and never generate text. "No answer" hands off to the existing ticket RPCs.
+
+Customers meet Fikir only on **Help & support** (`/support`, `src/components/fikir/support-chat.tsx`), not as a floating button. After an answer, Fikir asks "anything else?": "No" (button or typed) closes the chat and marks the answer helpful. After three questions, or when nothing is found or the customer asks for a person, Fikir creates a ticket. It asks for the topic, then the order (for order / payment / delivery; optional for wallet / product), a title, how bad it is, and the details, then shows a summary to send. `fikirTicket` validates these, creates the ticket as the customer, sets the impact and links the conversation. The classic form stays under "Fill in the ticket yourself", and it is the only form while Fikir is off. The courier and Business apps keep the floating Fikir button.
 
 ---
 

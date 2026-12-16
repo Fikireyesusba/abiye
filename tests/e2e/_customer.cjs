@@ -27,6 +27,14 @@ async function loginCustomer(page, base, email, password, next = "/account") {
   await page.fill("#password", password);
   await page.click("form button[type=submit]");
   await page.waitForURL((u) => !u.pathname.startsWith("/account/login"), { timeout: 15000 });
+  // Signing in always lands on the main page; tests then open the page they need.
+  if (next && next !== "/" && new URL(page.url()).pathname === "/") await page.goto(`${base}${next}`);
+}
+
+/** Help & support: the ticket form sits under "Fill in the ticket yourself" while Fikir is on. */
+async function openSupportForm(page) {
+  const toggle = page.locator("[data-testid=support-form-toggle]");
+  if (await toggle.count()) await toggle.locator("summary").click();
 }
 
 /**
@@ -44,4 +52,4 @@ async function fillIfEditable(page, selector, value) {
   if ((await el.getAttribute("readonly")) === null) await el.fill(/phone/i.test(selector) ? uniquePhone() : value);
 }
 
-module.exports = { ensureCustomer, loginCustomer, fillIfEditable, uniquePhone };
+module.exports = { openSupportForm, ensureCustomer, loginCustomer, fillIfEditable, uniquePhone };

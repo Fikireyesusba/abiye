@@ -54,7 +54,7 @@ export function FikirChat({ app, lang, name, avatar, welcome, suggestions, kbHre
   useEffect(() => { if (state.open) inputRef.current?.focus(); }, [state.open]);
 
   const note = (t: string, href?: string, linkLabel?: string) => setState((s) => ({ ...s, messages: [...s.messages, { role: "note", text: t, href, linkLabel }] }));
-  const errorText = (e: FikirError | "ticket") => f(L.error[e]);
+  const errorText = (e: FikirError | "ticket" | "order") => f(L.error[e]);
 
   function ask(message: string, choose?: ArticleRef) {
     const q = message.trim();

@@ -6,7 +6,7 @@ const { chromium } = require("playwright");
 const { execSync } = require("child_process");
 const ExcelJS = require("exceljs");
 const { adminLogin } = require("./_admin.cjs");
-const { ensureCustomer, loginCustomer } = require("./_customer.cjs");
+const { ensureCustomer, loginCustomer, openSupportForm } = require("./_customer.cjs");
 
 const B = process.env.BASE_URL ?? "http://localhost:3100";
 const DB = "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
@@ -61,6 +61,7 @@ const OK = "20000000-0000-0000-0000-000000000007";
     const c = await (await b.newContext()).newPage();
     await loginCustomer(c, B, email, "ExportsE2E2026x", "/support");
     await c.waitForURL(/\/support$/);
+    await openSupportForm(c);
     await c.selectOption("#topic", "app");
     await c.fill("#subject", "Photos missing");
     await c.fill("#details", "The product photos do not load on my phone.");

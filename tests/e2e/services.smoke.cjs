@@ -100,8 +100,8 @@ const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }
     check(await v.locator("a[href='/account/signup']").count() === 0, "home: no Create account while sign-ups are paused");
     await v.goto(`${B}/account/login`);
     check(await v.locator("main a[href^='/account/signup']").count() === 0, "sign-in page: no Create account link while sign-ups are paused");
-    await v.click("button[aria-controls=account-menu]");
-    check(await v.locator("#account-menu a[href='/account/signup'], [role=dialog] a[href='/account/signup']").count() === 0, "side menu: no Create account while sign-ups are paused");
+    await v.goto(`${B}/`);
+    check(await v.locator("header a[href='/account/signup']").count() === 0 && await v.locator("header [data-testid=header-sign-in]").count() === 1, "top bar: Sign in only while sign-ups are paused");
 
     // wallet and reviews paused: gone from the menu, account page, product pages, orders and help
     sql("update website_settings set value = value || '{\"wallet\": false, \"reviews\": false}' where key = 'services'");

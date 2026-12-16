@@ -25,6 +25,17 @@ async function ask(page, text) {
   return page.locator("[data-testid=fikir-bot-msg]").last();
 }
 
+/** Help & support chat (customers): type a question, wait for Fikir's reply. */
+async function askS(page, text) {
+  const before = await page.locator("[data-testid=support-chat-bot]").count();
+  await page.fill("[data-testid=support-chat-input]", text);
+  await page.click("[data-testid=support-chat-send]");
+  await page.waitForFunction((n) => document.querySelectorAll("[data-testid=support-chat-bot]").length > n, before, { timeout: 20000 });
+  return page.locator("[data-testid=support-chat-bot]").last();
+}
+const stage = (page) => page.locator("[data-testid=support-chat]").getAttribute("data-stage");
+const step = (page) => page.locator("[data-testid=support-chat]").getAttribute("data-step");
+
 (async () => {
   sql("delete from rate_limits where true; delete from app_terms where true; update fikir_settings set enabled = true");
   const custEmail = `fikir-${RUN}@example.com`;
@@ -53,40 +64,75 @@ async function ask(page, text) {
     check((await v.goto(`${B}/kb/duty-and-jobs`)).status() === 404, "a courier article is not found on the customer site");
     check((await v.goto(`${B}/courier/kb`)).url().includes("/admin/login"), "courier knowledge base needs a courier sign-in");
 
-    // ---- signed-in customer: Fikir answers, feedback, no answer → ticket
+    // ---- signed-in customer: Fikir lives in Help & support (no floating button on the website)
     const c = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
-    await loginCustomer(c, B, custEmail, "FikirE2E2026xx", "/");
-    await c.click("[data-testid=fikir-open]");
-    await c.waitForSelector("[data-testid=fikir-panel]");
-    check(await c.locator("[data-testid=fikir-suggestion]").count() >= 3, "Fikir shows suggested questions");
-    let m = await ask(c, "How do I pay for my order?");
-    check(((await m.locator("[data-testid=fikir-answer] a").first().getAttribute("href")) ?? "") === "/kb/paying", "answer links the source article");
-    check((await m.locator("[data-testid=fikir-answer]").innerText()).length > 60, "answer shows the article section text");
-    await m.locator("[data-testid=fikir-helpful]").click();
-    await m.locator("[data-testid=fikir-feedback-done]").waitFor();
+    await loginCustomer(c, B, custEmail, "FikirE2E2026xx", "/support");
+    check(new URL(c.url()).pathname === "/", "after signing in: the main page");
+    check(await c.locator("[data-testid=fikir-open]").count() === 0, "no floating Fikir button on the website");
+    await c.goto(`${B}/support`);
+    await c.waitForSelector("[data-testid=support-chat]");
+    check(await c.locator("[data-testid=support-form-toggle]").count() === 1, "the ticket form is still one tap away");
+    let m = await askS(c, "How do I pay for my order?");
+    check(((await m.locator("[data-testid=support-chat-answer] a").first().getAttribute("href")) ?? "") === "/kb/paying", "answer links the source article");
+    check((await m.locator("[data-testid=support-chat-answer]").innerText()).length > 60, "answer shows the article section text");
+    check(await stage(c) === "followup" && await c.locator("[data-testid=chat-yes]").count() === 1 && await c.locator("[data-testid=chat-no]").count() === 1, "after an answer: anything else? (yes / no)");
+    await c.click("[data-testid=chat-no]");
     await c.waitForTimeout(800);
-    check(sql(`select count(*) from fikir_messages m join fikir_conversations c on c.id = m.conversation_id where c.user_id = '${cust}' and m.feedback = 1`) === "1", "helpful feedback saved");
-    m = await ask(c, "how do I fix the carburettor of a tractor");
-    check((await m.getAttribute("data-outcome")) === "no_answer", "unrelated question: no made-up answer");
-    await c.click("[data-testid=fikir-minimize]");
-    check(await c.locator("[data-testid=fikir-panel]").count() === 0, "minimize hides the panel");
-    await c.reload();
-    await c.click("[data-testid=fikir-open]");
-    check(await c.locator("[data-testid=fikir-bot-msg]").count() === 2, "reopened: the conversation is kept");
-    await c.click("[data-testid=fikir-ticket]");
-    const details = await c.inputValue("[data-testid=fikir-ticket-form] textarea[name=details]");
-    check(details.includes("carburettor") && details.includes("How do I pay"), "ticket is prefilled with the conversation");
-    await c.fill("[data-testid=fikir-ticket-form] input[name=subject]", `Tractor ${RUN}`);
-    await c.click("[data-testid=fikir-ticket-submit]");
-    const note = c.locator("[data-testid=fikir-note] a");
-    await note.waitFor({ timeout: 20000 });
-    check(((await note.getAttribute("href")) ?? "").startsWith("/support/"), "ticket sent; link to the ticket shown");
-    check(sql(`select count(*) from support_tickets where user_id = '${cust}' and subject = 'Tractor ${RUN}'`) === "1", "ticket created in the existing support system");
+    check(await stage(c) === "closed" && await c.locator("[data-testid=support-chat-input]").count() === 0, "No → chat closed");
+    check(sql(`select count(*) from fikir_messages m join fikir_conversations c on c.id = m.conversation_id where c.user_id = '${cust}' and m.feedback = 1`) === "1", "No (it helped) → helpful feedback saved");
+
+    // Typed "no" closes too.
+    await c.click("[data-testid=chat-new]");
+    await askS(c, "How do I pay for my order?");
+    await c.fill("[data-testid=support-chat-input]", "no thanks");
+    await c.click("[data-testid=support-chat-send]");
+    check(await stage(c) === "closed", "typing “no thanks” closes the chat");
+
+    // Keeps asking: after 3 questions the team takes over.
+    await c.click("[data-testid=chat-new]");
+    for (const q of ["How do I pay for my order?", "how long does delivery take", "how do I change my password"]) {
+      await askS(c, q);
+      if (await stage(c) !== "followup" && await stage(c) !== "noanswer") await c.waitForTimeout(300);
+      if (q !== "how do I change my password") await c.click("[data-testid=chat-yes]");
+    }
+    await c.click("[data-testid=chat-yes]");
+    check(await stage(c) === "ticket" && await step(c) === "topic" && (await c.locator("[data-testid=support-chat-messages]").innerText()).includes("Let's get our team on this"),
+      "keeps asking → Fikir starts a ticket (asks the topic)");
+
+    // Order topics need an order number in the right shape.
+    await c.click("[data-testid=chat-topic-order]");
+    check(await step(c) === "order", "order topic → asks which order");
+    await c.fill("[data-testid=support-chat-input]", "hello");
+    await c.click("[data-testid=support-chat-send]");
+    check(await c.locator("[data-testid=support-chat-hint]").count() === 1 && await step(c) === "order", "not an order number → asked again");
+
+    // No answer → ticket, Fikir asking each detail.
+    await c.click("[data-testid=support-chat-restart]");
+    m = await askS(c, "how do I fix the carburettor of a tractor");
+    check((await m.getAttribute("data-outcome")) === "no_answer" && await stage(c) === "noanswer", "unrelated question: no made-up answer, ticket offered");
+    await c.click("[data-testid=chat-ticket]");
+    await c.click("[data-testid=chat-topic-app]");
+    check(await step(c) === "title" && await c.locator("[data-testid=chat-use-title]").count() === 1, "topic without an order → asks for a title (suggests the question)");
+    await c.fill("[data-testid=support-chat-input]", `Tractor ${RUN}`);
+    await c.click("[data-testid=support-chat-send]");
+    check(await step(c) === "impact", "then how bad it is");
+    await c.click("[data-testid=chat-impact-high]");
+    await c.fill("[data-testid=support-chat-input]", "short");
+    await c.click("[data-testid=support-chat-send]");
+    check(await c.locator("[data-testid=support-chat-hint]").count() === 1, "details too short → asked for more");
+    await c.fill("[data-testid=support-chat-input]", "The app shows an error when I open my orders.");
+    await c.click("[data-testid=support-chat-send]");
+    const summary = await c.locator("[data-testid=support-chat-summary]").innerText();
+    check(summary.includes(`Tractor ${RUN}`) && summary.includes("Serious problem"), "summary to check before sending");
+    await c.click("[data-testid=chat-send-ticket]");
+    const link = c.locator("[data-testid=support-chat-ticket-link]");
+    await link.waitFor({ timeout: 20000 });
+    check(((await link.getAttribute("href")) ?? "").startsWith("/support/"), "ticket sent; link to the ticket shown");
+    check(sql(`select category || '|' || (details like '%carburettor%') || '|' || (details like '%open my orders%') from support_tickets where user_id = '${cust}' and subject = 'Tractor ${RUN}'`) === "app|true|true",
+      "ticket created with the topic, the details and the conversation");
     check(sql(`select count(*) from fikir_conversations where user_id = '${cust}' and ticket_id is not null`) === "1", "conversation remembers its ticket");
-    check(await c.locator("[data-testid=fikir-ticket]").count() === 0, "no second ticket offered for the same chat");
-    c.once("dialog", (d) => d.accept());
-    await c.click("[data-testid=fikir-restart]");
-    check(await c.locator("[data-testid=fikir-bot-msg]").count() === 0 && await c.locator("[data-testid=fikir-suggestion]").count() > 0, "restart starts a new conversation");
+    await c.waitForSelector(`[data-testid=my-tickets] >> text=Tractor ${RUN}`, { timeout: 15000 });
+    check(true, "My tickets shows the new ticket");
 
     // ---- courier: own knowledge base + Fikir in the app
     const k = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
@@ -116,8 +162,9 @@ async function ask(page, text) {
     await f.locator("button[type=submit]").click();
     await toast(o, "live in the knowledge base");
     check((await v.goto(`${B}/kb/gift-${RUN}`)).status() === 200, "published: visible on /kb right away");
-    m = await ask(c, "do you have zebrapaper gift wrapping");
-    check(((await m.locator("[data-testid=fikir-answer] a").first().getAttribute("href")) ?? "") === `/kb/gift-${RUN}`, "Fikir answers from the new article without a rebuild");
+    await c.goto(`${B}/support`);
+    m = await askS(c, "do you have zebrapaper gift wrapping");
+    check(((await m.locator("[data-testid=support-chat-answer] a").first().getAttribute("href")) ?? "") === `/kb/gift-${RUN}`, "Fikir answers from the new article without a rebuild");
     await o.goto(`${B}/admin/knowledge-base?tab=unanswered&app=customer`);
     check((await o.locator("[data-testid=fikir-unanswered-row]").allInnerTexts()).some((t) => t.includes("carburettor")), "unanswered questions listed");
     await o.goto(`${B}/admin/knowledge-base?tab=insights&app=customer`);
@@ -130,8 +177,8 @@ async function ask(page, text) {
     await s.locator("[data-testid=fikir-enabled]").uncheck();
     await s.locator("button:has-text('Save')").click();
     await toast(o, "Fikir is switched off");
-    await c.goto(`${B}/`);
-    check(await c.locator("[data-testid=fikir-open], [data-testid=fikir-panel]").count() === 0, "switched off: no Fikir for customers");
+    await c.goto(`${B}/support`);
+    check(await c.locator("[data-testid=support-chat]").count() === 0 && await c.locator("[data-testid=support-form]").count() === 1, "switched off: Help & support shows the ticket form only");
   } catch (e) {
     check(false, `crashed: ${e.message.split("\n")[0]}`);
   } finally {

@@ -4,6 +4,8 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { SupportForm } from "@/components/shop/support-form";
+import { SupportChat } from "@/components/fikir/support-chat";
+import { getFikirSettings } from "@/lib/fikir/load";
 import { PriorityBadge } from "@/components/tickets/priority-badge";
 import { requireCustomer } from "@/lib/account/session";
 import { formatDateTime } from "@/lib/datetime";
@@ -22,7 +24,7 @@ const STATUS_VARIANT: Record<string, "default" | "secondary" | "success" | "warn
 /** Support & feedback: signed-in customers report an issue (a ticket) and follow their tickets. */
 export default async function SupportPage() {
   const user = await requireCustomer("/support");
-  const [t, locale] = await Promise.all([getTranslations(), getLocale() as Promise<Locale>]);
+  const [t, locale, fikir] = await Promise.all([getTranslations(), getLocale() as Promise<Locale>, getFikirSettings()]);
   // RLS: only this customer's own tickets and orders.
   const supabase = await createSupabaseServerClient();
   await supabase.rpc("close_stale_tickets"); // reminders after 24 h / 48 h, closed after 72 h without an answer
@@ -37,7 +39,18 @@ export default async function SupportPage() {
       <h1 className="mb-2 text-2xl font-semibold tracking-tight sm:text-3xl">{t("support.title")}</h1>
       <p className="mb-6 text-muted-foreground">{t("support.intro")}</p>
       <h2 className="mb-3 text-lg font-semibold">{t("support.newTicket")}</h2>
-      <SupportForm orders={(orders ?? []).map((o) => o.order_number)} />
+      {/* Fikir first (answers from the help articles, then asks the details for a ticket); the form stays one tap away. */}
+      {fikir?.enabled ? (
+        <>
+          <SupportChat name={fikir.name} avatar={fikir.avatar} orders={(orders ?? []).map((o) => o.order_number)} />
+          <details className="mt-4 rounded-xl border bg-card" data-testid="support-form-toggle">
+            <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-primary">{t("fikirSupport.formInstead")}</summary>
+            <div className="border-t p-1"><SupportForm orders={(orders ?? []).map((o) => o.order_number)} /></div>
+          </details>
+        </>
+      ) : (
+        <SupportForm orders={(orders ?? []).map((o) => o.order_number)} />
+      )}
       <h2 className="mt-10 mb-3 text-lg font-semibold">{t("support.myTickets")}</h2>
       {(tickets ?? []).length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("support.none")}</p>

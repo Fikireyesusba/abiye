@@ -8,7 +8,8 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getSiteSettings } from "@/lib/catalog/settings";
 import { publicImageUrl } from "@/lib/storage";
 import type { Locale } from "@/i18n/config";
-import { AccountMenu, CartButton } from "./header-client";
+import { AccountMenu, CartButton, VisitorNav } from "./header-client";
+import { CustomerLanguageSwitch } from "./language-switch";
 import { loginLabel } from "@/lib/account/phone-login";
 
 export async function SearchForm({ defaultValue, className }: { defaultValue?: string; className?: string }) {
@@ -54,7 +55,8 @@ export async function SiteHeader() {
         {t("header.skipToContent")}
       </a>
       <div className="mx-auto flex h-16 items-center gap-2 px-4 sm:px-6 lg:px-8 sm:gap-4">
-        <AccountMenu viewer={viewer} services={{ wallet: settings.services.wallet, signup: settings.services.signup, amharic: settings.languages.customer }} />
+        {/* Signed in: the side menu (☰). Signed-out visitors: the main pages in the bar instead. */}
+        {viewer && <AccountMenu viewer={viewer} services={{ wallet: settings.services.wallet, signup: settings.services.signup, amharic: settings.languages.customer }} />}
         <Link href="/" aria-label={name} className="flex shrink-0 items-center gap-2 font-semibold tracking-tight">
           {logo ? (
             <Image src={logo} alt={name} width={120} height={36} className="h-9 w-auto" priority />
@@ -63,13 +65,26 @@ export async function SiteHeader() {
               {(name.match(/[\p{L}\p{N}]/u)?.[0] ?? "S").toUpperCase()}
             </span>
           )}
-          <span className="hidden max-w-[12rem] truncate text-lg xl:inline">{name}</span>
+          <span className={cn("hidden max-w-[12rem] truncate text-lg", viewer ? "xl:inline" : "2xl:inline")}>{name}</span>
         </Link>
+        {!viewer && <VisitorNav className="hidden lg:block" />}
         {shopOn && <SearchForm className="ml-auto hidden w-full max-w-xs md:block" />}
-        <div className={cn("ml-auto flex items-center gap-1", shopOn && "md:ml-0")}>
+        <div className={cn("ml-auto flex items-center gap-1 sm:gap-2", shopOn && "md:ml-0")}>
+          {!viewer && settings.languages.customer && <CustomerLanguageSwitch compact className="hidden sm:flex" />}
           {shopOn && <CartButton />}
+          {!viewer && (
+            <Link href="/account/login" className="rounded-full bg-primary px-3 py-1.5 text-sm font-medium whitespace-nowrap text-primary-foreground hover:opacity-90" data-testid="header-sign-in">
+              {t("account.signIn")}
+            </Link>
+          )}
         </div>
       </div>
+      {!viewer && (
+        <div className="flex items-center gap-2 overflow-x-auto px-4 pb-2 sm:px-6 lg:hidden">
+          <VisitorNav className="min-w-0 flex-1" />
+          {settings.languages.customer && <CustomerLanguageSwitch compact className="shrink-0 sm:hidden" />}
+        </div>
+      )}
       {shopOn && (
         <div className="px-4 pb-3 md:hidden">
           <SearchForm />

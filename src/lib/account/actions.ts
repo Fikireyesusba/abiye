@@ -133,10 +133,10 @@ async function signUpWithPhone(fd: FormData): Promise<AccountState> {
     console.error("[account] phone sign-up failed:", error.code ?? error.status);
     return { ...values, error: "generic" };
   }
-  // Signed in straight away; the account page shows "Under verification" until staff approve it.
+  // Signed in straight away (to the main page); "Under verification" shows on every page until staff approve it.
   const supabase = await createSupabaseServerClient();
   await supabase.auth.signInWithPassword({ email: login, password: pw });
-  redirect("/account");
+  redirect("/");
 }
 
 export async function signInCustomer(_prev: AccountState, fd: FormData): Promise<AccountState> {
@@ -183,7 +183,8 @@ export async function signInCustomer(_prev: AccountState, fd: FormData): Promise
   await endOtherSessions(supabase, { customer: true });
   // A temporary password from staff must be changed first.
   if (signedIn.user?.user_metadata?.must_change_password) redirect("/account/reset-password?temporary=1");
-  redirect(safeNext(fd.get("next")));
+  // Always the main page after signing in (not the page that asked for it).
+  redirect("/");
 }
 
 export async function resendConfirmation(_prev: AccountState, fd: FormData): Promise<AccountState> {

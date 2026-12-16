@@ -37,6 +37,38 @@ export interface DrawerViewer { name: string; email: string; memberId: string | 
 /** Which customer services are switched on (Admin → Manage services); a switched-off one is not shown. */
 export type DrawerServices = { wallet: boolean; signup: boolean; amharic?: boolean };
 
+/**
+ * Signed-out visitors: no side menu — Home, Knowledge base, About us and Contact sit in the top bar
+ * (a scrolling row under it on phones). Highlights the current page.
+ */
+export function VisitorNav({ className }: { className?: string }) {
+  const t = useTranslations("drawer");
+  const pathname = usePathname();
+  const links = [
+    { href: "/", label: t("home") },
+    { href: "/kb", label: t("kb") },
+    { href: "/about", label: t("about") },
+    { href: "/contact", label: t("contact") },
+  ];
+  return (
+    <nav aria-label={t("siteNav")} className={className} data-testid="visitor-nav">
+      <ul className="flex items-center gap-1">
+        {links.map((l) => {
+          const active = l.href === "/" ? pathname === "/" : pathname.startsWith(l.href);
+          return (
+            <li key={l.href} className="shrink-0">
+              <Link href={l.href} aria-current={active ? "page" : undefined}
+                className={cn("block rounded-full px-3 py-1.5 text-sm whitespace-nowrap hover:bg-secondary", active ? "bg-secondary font-medium text-foreground" : "text-muted-foreground")}>
+                {l.label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
+
 export function AccountMenu({ viewer, services }: { viewer: DrawerViewer | null; services: DrawerServices }) {
   const t = useTranslations("drawer");
   const ta = useTranslations("account");
@@ -67,14 +99,7 @@ export function AccountMenu({ viewer, services }: { viewer: DrawerViewer | null;
         { href: "/about", label: t("about"), icon: Info },
         { href: "/contact", label: t("contact"), icon: Mail },
       ]
-    : [
-        home,
-        { href: "/account/orders", label: t("orders"), icon: History },
-        { href: "/support", label: t("support"), icon: Headset },
-        { href: "/kb", label: t("kb"), icon: BookOpen },
-        { href: "/about", label: t("about"), icon: Info },
-        { href: "/contact", label: t("contact"), icon: Mail },
-      ];
+    : [home, { href: "/kb", label: t("kb"), icon: BookOpen }, { href: "/about", label: t("about"), icon: Info }, { href: "/contact", label: t("contact"), icon: Mail }];
   const initials = (viewer?.name || viewer?.email || "?").split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   return (
     <>

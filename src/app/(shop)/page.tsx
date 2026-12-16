@@ -30,7 +30,7 @@ function SectionHeader({ title, href, linkLabel }: { title: string; href?: strin
 
 const WHY_ICONS = [BadgeCheck, ShieldCheck, Truck];
 
-export default async function HomePage() {
+export default async function HomePage({ searchParams }: PageProps<"/">) {
   const [s, t, locale, featured, onSale, banners, promotions] = await Promise.all([
     getSiteSettings(),
     getTranslations(),
@@ -56,8 +56,12 @@ export default async function HomePage() {
     ...(shopOn ? (await getShopDepartments()).map((d) => ({ key: d.key, href: `/${d.key}`, name: departmentName(d, locale), text: departmentText(d, locale), ...departmentLook(d.key) })) : []),
   ];
 
+  // Confirmed the email (link in the sign-up email): signed in and on the main page.
+  const welcome = Boolean((await searchParams).welcome) && viewer;
+
   return (
     <>
+      {welcome && <p className="mx-4 mt-4 rounded-md bg-success/10 p-3 text-sm text-success sm:mx-6 lg:mx-8" role="status" data-testid="welcome">{t("account.welcome")}</p>}
       {/* Hero (headline, message, Shop now, Sign in / Create account): only for visitors who are not signed in.
           Signed-in customers land straight on the categories and products. */}
       {viewer ? <h1 className="sr-only">{pick(s.homepage.hero_title)}</h1> : (
