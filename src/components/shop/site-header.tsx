@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { departmentName, getShopDepartments } from "@/lib/catalog/departments";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -44,7 +45,7 @@ export async function SiteHeader() {
   const links = [
     // Home is in the side menu (above My orders); the logo also opens it.
     // Departments and printing are hidden while that service is switched off (Admin → Manage services).
-    ...(settings.services.shop ? [{ href: "/cosmetics", label: t("nav.cosmetics") }, { href: "/electronics", label: t("nav.electronics") }] : []),
+    ...(settings.services.shop ? (await getShopDepartments()).map((d) => ({ href: `/${d.key}`, label: departmentName(d, locale) })) : []),
     // Hidden while printing is switched off (Admin → Manage services).
     ...(settings.services.printing ? [{ href: "/printing", label: t("nav.printing") }] : []),
   ];

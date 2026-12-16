@@ -23,7 +23,7 @@ export default async function EditProductPage({ params, searchParams }: PageProp
   const supabase = await createSupabaseServerClient();
   const [{ data: product }, { data: categories }] = await Promise.all([
     supabase.from("products").select("*, shop:partner_shops(name, is_house), images:product_images(id, storage_path, is_primary, sort_order)").eq("id", id).maybeSingle(),
-    supabase.from("categories").select("id, name_en, department, parent_id").order("sort_order"),
+    supabase.from("categories").select("id, name_en, department, parent_id, dept:departments(name_en, sort_order, sells_products)").order("sort_order"),
   ]);
   if (!product) notFound();
   const images = [...product.images].sort((a, b) => a.sort_order - b.sort_order)

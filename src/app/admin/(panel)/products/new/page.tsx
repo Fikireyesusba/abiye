@@ -10,7 +10,7 @@ export default async function NewProductPage() {
   const ctx = await requirePermission("products.manage");
   const supabase = await createSupabaseServerClient();
   const [{ data: categories }, { data: shops }] = await Promise.all([
-    supabase.from("categories").select("id, name_en, department, parent_id").eq("is_active", true).order("sort_order"),
+    supabase.from("categories").select("id, name_en, department, parent_id, dept:departments(name_en, sort_order, sells_products)").eq("is_active", true).order("sort_order"),
     ctx.permissions.has("products.approve")
       ? supabase.from("partner_shops").select("id, name, sells").eq("is_house", false).eq("is_active", true).order("name")
       : Promise.resolve({ data: [] as { id: string; name: string; sells: boolean }[] }),

@@ -12,7 +12,7 @@ export default async function BusinessNewProductPage() {
   const supabase = await createSupabaseServerClient();
   const [{ data: me }, { data: categories }, { data: access }] = await Promise.all([
     supabase.rpc("partner_me"),
-    supabase.from("categories").select("id, name_en, department, parent_id").eq("is_active", true).order("sort_order"),
+    supabase.from("categories").select("id, name_en, department, parent_id, dept:departments(name_en, sort_order, sells_products)").eq("is_active", true).order("sort_order"),
     supabase.rpc("merchant_access"),
   ]);
   if ((access as { can_manage_products?: boolean } | null)?.can_manage_products !== true) {

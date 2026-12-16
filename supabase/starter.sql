@@ -12,7 +12,7 @@ insert into public.categories (id, department, slug, name_en, name_am, sort_orde
 on conflict do nothing;
 
 insert into public.categories (id, parent_id, department, slug, name_en, name_am, sort_order)
-select v.id::uuid, p.id, v.department::public.department, v.slug, v.name_en, v.name_am, v.sort_order
+select v.id::uuid, p.id, v.department, v.slug, v.name_en, v.name_am, v.sort_order
 from (values
   ('11000000-0000-0000-0000-000000000001', 'cosmetics',   'perfumes',           'Perfumes',               'ሽቶዎች',              1),
   ('11000000-0000-0000-0000-000000000002', 'cosmetics',   'skincare',           'Skincare',               'የቆዳ እንክብካቤ',        2),

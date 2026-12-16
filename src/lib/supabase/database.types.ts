@@ -125,17 +125,23 @@ isOneToOne: false
                   ]
                 },"categories": {
                   Row: {
-                    "created_at": string,"department": Database["public"]['Enums']["department"],"description_am": string | null,"description_en": string | null,"id": string,"image_path": string | null,"is_active": boolean,"name_am": string,"name_en": string,"parent_id": string | null,"slug": string,"sort_order": number,"updated_at": string
+                    "created_at": string,"department": string,"description_am": string | null,"description_en": string | null,"id": string,"image_path": string | null,"is_active": boolean,"name_am": string,"name_en": string,"parent_id": string | null,"slug": string,"sort_order": number,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"department": Database["public"]['Enums']["department"],"description_am"?: string | null,"description_en"?: string | null,"id"?: string,"image_path"?: string | null,"is_active"?: boolean,"name_am": string,"name_en": string,"parent_id"?: string | null,"slug": string,"sort_order"?: number,"updated_at"?: string
+                    "created_at"?: string,"department": string,"description_am"?: string | null,"description_en"?: string | null,"id"?: string,"image_path"?: string | null,"is_active"?: boolean,"name_am": string,"name_en": string,"parent_id"?: string | null,"slug": string,"sort_order"?: number,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"department"?: Database["public"]['Enums']["department"],"description_am"?: string | null,"description_en"?: string | null,"id"?: string,"image_path"?: string | null,"is_active"?: boolean,"name_am"?: string,"name_en"?: string,"parent_id"?: string | null,"slug"?: string,"sort_order"?: number,"updated_at"?: string
+                    "created_at"?: string,"department"?: string,"description_am"?: string | null,"description_en"?: string | null,"id"?: string,"image_path"?: string | null,"is_active"?: boolean,"name_am"?: string,"name_en"?: string,"parent_id"?: string | null,"slug"?: string,"sort_order"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "categories_department_fkey"
+      columns: ["department"]
+isOneToOne: false
+      referencedRelation: "departments"
+      referencedColumns: ["key"]
+    },{
       foreignKeyName: "categories_parent_id_fkey"
       columns: ["parent_id"]
 isOneToOne: false
@@ -319,6 +325,20 @@ isOneToOne: false
                   }
                   Update: {
                     "created_at"?: string,"estimated_days"?: string | null,"fee_etb"?: number,"id"?: string,"is_active"?: boolean,"name_am"?: string,"name_en"?: string,"sort_order"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"departments": {
+                  Row: {
+                    "created_at": string,"description_am": string,"description_en": string,"is_visible": boolean,"key": string,"name_am": string,"name_en": string,"sells_products": boolean,"sort_order": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"description_am"?: string,"description_en"?: string,"is_visible"?: boolean,"key": string,"name_am": string,"name_en": string,"sells_products"?: boolean,"sort_order"?: number,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"description_am"?: string,"description_en"?: string,"is_visible"?: boolean,"key"?: string,"name_am"?: string,"name_en"?: string,"sells_products"?: boolean,"sort_order"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -2630,7 +2650,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "department": "cosmetics"|"electronics"|"printing","fulfillment_method": "delivery"|"pickup","inventory_reason": "initial"|"restock"|"adjustment"|"damage"|"return"|"order_reserved"|"order_released","notification_status": "pending"|"processing"|"sent"|"failed"|"dead","order_item_type": "product"|"printing","order_status": "awaiting_payment"|"pending_verification"|"payment_rejected"|"confirmed"|"processing"|"ready_for_pickup"|"out_for_delivery"|"completed"|"cancelled"|"expired","payment_status": "unpaid"|"pending_verification"|"verified"|"rejected"|"refunded","print_color_mode": "bw"|"color","print_job_status": "submitted"|"awaiting_quote"|"awaiting_payment"|"payment_verification"|"printing"|"ready"|"completed"|"cancelled","print_sides": "single"|"double","product_status": "draft"|"active"|"archived","submission_status": "pending"|"verified"|"rejected"
+            "fulfillment_method": "delivery"|"pickup","inventory_reason": "initial"|"restock"|"adjustment"|"damage"|"return"|"order_reserved"|"order_released","notification_status": "pending"|"processing"|"sent"|"failed"|"dead","order_item_type": "product"|"printing","order_status": "awaiting_payment"|"pending_verification"|"payment_rejected"|"confirmed"|"processing"|"ready_for_pickup"|"out_for_delivery"|"completed"|"cancelled"|"expired","payment_status": "unpaid"|"pending_verification"|"verified"|"rejected"|"refunded","print_color_mode": "bw"|"color","print_job_status": "submitted"|"awaiting_quote"|"awaiting_payment"|"payment_verification"|"printing"|"ready"|"completed"|"cancelled","print_sides": "single"|"double","product_status": "draft"|"active"|"archived","submission_status": "pending"|"verified"|"rejected"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -2746,7 +2766,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "department": ["cosmetics", "electronics", "printing"],"fulfillment_method": ["delivery", "pickup"],"inventory_reason": ["initial", "restock", "adjustment", "damage", "return", "order_reserved", "order_released"],"notification_status": ["pending", "processing", "sent", "failed", "dead"],"order_item_type": ["product", "printing"],"order_status": ["awaiting_payment", "pending_verification", "payment_rejected", "confirmed", "processing", "ready_for_pickup", "out_for_delivery", "completed", "cancelled", "expired"],"payment_status": ["unpaid", "pending_verification", "verified", "rejected", "refunded"],"print_color_mode": ["bw", "color"],"print_job_status": ["submitted", "awaiting_quote", "awaiting_payment", "payment_verification", "printing", "ready", "completed", "cancelled"],"print_sides": ["single", "double"],"product_status": ["draft", "active", "archived"],"submission_status": ["pending", "verified", "rejected"]
+            "fulfillment_method": ["delivery", "pickup"],"inventory_reason": ["initial", "restock", "adjustment", "damage", "return", "order_reserved", "order_released"],"notification_status": ["pending", "processing", "sent", "failed", "dead"],"order_item_type": ["product", "printing"],"order_status": ["awaiting_payment", "pending_verification", "payment_rejected", "confirmed", "processing", "ready_for_pickup", "out_for_delivery", "completed", "cancelled", "expired"],"payment_status": ["unpaid", "pending_verification", "verified", "rejected", "refunded"],"print_color_mode": ["bw", "color"],"print_job_status": ["submitted", "awaiting_quote", "awaiting_payment", "payment_verification", "printing", "ready", "completed", "cancelled"],"print_sides": ["single", "double"],"product_status": ["draft", "active", "archived"],"submission_status": ["pending", "verified", "rejected"]
           }
         }
 } as const

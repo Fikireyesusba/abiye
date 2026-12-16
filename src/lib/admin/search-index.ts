@@ -35,6 +35,7 @@ const FEATURES: SearchPlace[] = [
   { label: "Admin sign-ins", href: "/admin/security?tab=logins", where: "Security", anyOf: ["audit.view"], words: "login session" },
   { label: "Blocked", href: "/admin/security?tab=blocked", where: "Security", anyOf: ["audit.view"], words: "ban block ip email" },
   { label: "Best sellers", href: "/admin/analytics?tab=best", where: "Analytics", anyOf: ["analytics.view", "reports.operational"], words: "top products" },
+  { label: "Departments (shop sections)", href: "/admin/categories?tab=departments", where: "Categories", anyOf: ["categories.manage"], words: "department section cosmetics electronics fashion menu" },
   { label: "Low stock", href: "/admin/inventory?filter=low", where: "Inventory", anyOf: ["inventory.manage"], words: "out of stock stock level" },
   { label: "My account (password, two-step login, lock PIN)", href: "/admin/account", where: "Account", anyOf: [], words: "password 2fa mfa pin profile" },
 ];

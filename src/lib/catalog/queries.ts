@@ -3,7 +3,8 @@ import { cache } from "react";
 import { getSupabasePublic } from "@/lib/supabase/public";
 import { PAGE_SIZE, searchFilter, type Sort } from "./search";
 
-export type Department = "cosmetics" | "electronics" | "printing";
+/** A department key (Admin → Categories → Departments), e.g. "cosmetics". */
+export type Department = string;
 export type Audience = "women" | "men" | "unisex";
 
 /** Columns anon may read (see column grants in migration 0008/0010). Never use select("*"). */

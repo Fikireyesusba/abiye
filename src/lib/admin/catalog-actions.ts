@@ -204,7 +204,7 @@ const categorySchema = z.object({
   name_en: text(80).min(1, "English name is required"),
   name_am: text(80).min(1, "Amharic name is required"),
   slug: text(100),
-  department: z.enum(["cosmetics", "electronics", "printing"]),
+  department: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Choose a department").max(40),
   parent_id: z.union([z.literal(""), guid]),
   sort_order: z.coerce.number().int().min(0).max(1000),
   is_active: z.literal("on").optional(),
@@ -240,6 +240,59 @@ export async function deleteCategory(_prev: ActionResult | null, fd: FormData): 
   }
   revalidatePath("/admin/categories");
   return ok("Category deleted.");
+}
+
+// ---------------------------------------------------------------- departments
+const DEPARTMENT_KEY = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const departmentSchema = z.object({
+  key: z.string().trim().toLowerCase().max(40),
+  is_new: z.enum(["0", "1"]),
+  name_en: text(60).min(1, "English name is required"),
+  name_am: text(60).min(1, "Amharic name is required"),
+  description_en: text(300),
+  description_am: text(300),
+  sort_order: z.coerce.number().int().min(0).max(1000),
+  is_visible: z.literal("on").optional(),
+});
+
+/** Admin → Categories → Departments: add a department (its own shop page /<key> and menu link) or change one. */
+export async function saveDepartment(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  await requirePermission("categories.manage");
+  const parsed = departmentSchema.safeParse(formObject(fd));
+  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Please check the form.");
+  const v = parsed.data;
+  const key = v.is_new === "1" ? (await slugify(v.key || v.name_en)).slice(0, 40).replace(/-+$/, "") : v.key;
+  if (!key || key.length < 2 || !DEPARTMENT_KEY.test(key)) return fail("Web address: at least 2 English letters or numbers, e.g. fashion.");
+  const row = {
+    name_en: v.name_en, name_am: v.name_am, description_en: v.description_en, description_am: v.description_am,
+    sort_order: v.sort_order, is_visible: v.is_visible === "on",
+  };
+  const supabase = await createSupabaseServerClient();
+  const { error } = v.is_new === "1"
+    ? await supabase.from("departments").insert({ key, ...row })
+    : await supabase.from("departments").update(row).eq("key", key);
+  if (error) {
+    if (error.code === "23505") return fail(`A department with the web address /${key} already exists.`);
+    if (error.code === "23514") return fail(`/${key} is already a page of the shop — choose another web address.`);
+    return dbError(error);
+  }
+  revalidatePath("/", "layout");
+  return ok(v.is_new === "1" ? `Department created — its page is /${key}.` : "Department saved.");
+}
+
+export async function deleteDepartment(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  await requirePermission("categories.manage");
+  const key = z.string().regex(DEPARTMENT_KEY).max(40).safeParse(fd.get("key"));
+  if (!key.success) return fail("Invalid request.");
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.from("departments").delete().eq("key", key.data).select("key");
+  if (error) {
+    if (error.code === "23503") return fail("This department still has categories. Move or delete them first, or hide the department instead.");
+    return dbError(error);
+  }
+  if (!data?.length) return fail("This department cannot be deleted.");
+  revalidatePath("/", "layout");
+  return ok("Department deleted.");
 }
 
 // ---------------------------------------------------------------- inventory

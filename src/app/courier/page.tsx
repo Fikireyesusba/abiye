@@ -33,6 +33,7 @@ export default async function CourierPage({ searchParams }: PageProps<"/courier"
       <CourierInstallCard />
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold">Jobs <span className="text-muted-foreground">({open.length})</span></h1>
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- full page load on purpose */}
         <a href="/courier" className="inline-flex items-center gap-1 rounded-md border px-3 py-1.5 text-sm hover:bg-secondary"><RefreshCw className="size-4" aria-hidden /> Refresh</a>
       </div>
       {cancelled.map((d) => (

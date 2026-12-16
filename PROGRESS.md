@@ -5,6 +5,21 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Departments managed in the admin (requested 2026-12-16)
+- ⏳ Owner runs `20261231000128_departments.sql` in production (Supabase SQL Editor; check should return true).
+- Migration `20261231000128_departments.sql`:
+  - New table `public.departments` (key = web address, English/Amharic name and short text, order, visible, `sells_products`). Cosmetics, Electronics and Printing (the printing service, `sells_products = false`) are seeded from the old fixed list.
+  - `categories.department` is now text with FK `categories_department_fkey` (delete/key change restricted); enum `public.department` dropped.
+  - Constraint `departments_key_free`: a key cannot be an existing shop page (cart, shop, terms, …). Trigger `departments_guard`: key and kind never change.
+  - RLS: everyone reads; `categories.manage` adds / changes / deletes product departments (not Printing).
+  - `categories_public_read` now also needs `private.department_visible(department)`: a hidden department hides its categories, and so its products, from the shop.
+- UI:
+  - Admin → Categories has tabs **Categories | Departments**. Departments: add (web address, names, short text, order, visible), edit, hide, delete when empty. The category form's Department list comes from the table. Added to the top search.
+  - Shop: `/cosmetics` and `/electronics` pages replaced by one `(shop)/[department]` page (404 for unknown or hidden). Menu, home tiles, About page and sitemap list departments from the table. New departments use the brand colour and a bag icon.
+  - Admin and Business product forms group categories by department from the table.
+  - `supabase/starter.sql` no longer casts to the dropped type.
+- Tests: new `99zzzzu_departments_test.sql` (20 checks); new e2e `departments.smoke.cjs` 14/14; storefront 56/56, admin 63/63, marketplace 53/53, admin-search 13/13, checkout 41/41, services 45/45, reviews 17/17.
+
 ## Staff pick the shop for new products; Terms & Agreement per app; chat screenshots; rules text removed (requested 2026-12-16)
 - ✅ Owner ran `20261231000127_shop_products_terms_chat_images.sql` in production (check true, 2026-12-16).
 - Migration `20261231000127_shop_products_terms_chat_images.sql`:

@@ -13,12 +13,17 @@ export interface ProductFormValues {
 
 export function ProductForm({ values = {}, categories, shops }: {
   values?: ProductFormValues;
-  categories: { id: string; name_en: string; department: string; parent_id: string | null }[];
+  categories: { id: string; name_en: string; department: string; parent_id: string | null; dept?: { name_en: string; sort_order: number; sells_products: boolean } | null }[];
   /** New product: partner shops staff may create it for (needs Products: approve). Empty / left out = Abiye shop only. */
   shops?: { id: string; name: string; sells: boolean }[];
 }) {
   const isNew = !values.id;
-  const groups = ["cosmetics", "electronics"].map((d) => ({ d, items: categories.filter((c) => c.department === d && c.parent_id) }));
+  // One group per product department (Admin → Categories → Departments), in menu order.
+  const depts = new Map<string, { name: string; order: number }>();
+  for (const c of categories) if (c.dept?.sells_products !== false) depts.set(c.department, { name: c.dept?.name_en ?? c.department, order: c.dept?.sort_order ?? 0 });
+  const groups = [...depts].sort((a, b) => a[1].order - b[1].order)
+    .map(([d, info]) => ({ d, name: info.name, items: categories.filter((c) => c.department === d && c.parent_id) }))
+    .filter((g) => g.items.length > 0);
   return (
     <ActionForm action={saveProduct} hidden={{ id: values.id ?? "" }} submitLabel={isNew ? "Create product" : "Save changes"} className="space-y-6">
       <div className="grid gap-4 md:grid-cols-2">
@@ -37,7 +42,7 @@ export function ProductForm({ values = {}, categories, shops }: {
           <select id="category_id" name="category_id" required defaultValue={values.category_id ?? ""} className={fieldClass}>
             <option value="" disabled>Choose a category</option>
             {groups.map((g) => (
-              <optgroup key={g.d} label={g.d[0].toUpperCase() + g.d.slice(1)}>
+              <optgroup key={g.d} label={g.name}>
                 {g.items.map((c) => <option key={c.id} value={c.id}>{c.name_en}</option>)}
               </optgroup>
             ))}

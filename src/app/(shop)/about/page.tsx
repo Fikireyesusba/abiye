@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
-import { Printer, Smartphone, Sparkles } from "lucide-react";
 import { PageShell } from "@/components/shop/page-shell";
 import { parseLegalText } from "@/content/legal";
 import { getSiteSettings } from "@/lib/catalog/settings";
 import type { Locale } from "@/i18n/config";
+import { departmentName, departmentText, getShopDepartments } from "@/lib/catalog/departments";
+import { departmentLook } from "@/lib/catalog/department-look";
 
 export async function generateMetadata(): Promise<Metadata> {
   const [t, s] = await Promise.all([getTranslations("pages"), getSiteSettings()]);
@@ -15,11 +16,8 @@ export default async function AboutPage() {
   const [t, s, locale] = await Promise.all([getTranslations(), getSiteSettings(), getLocale() as Promise<Locale>]);
   const pick = (v: { en: string; am: string }) => v[locale] || v.en;
   const items = [
-    ...(s.services.shop ? [
-      { icon: Sparkles, title: t("nav.cosmetics"), text: t("home.cosmeticsText"), tone: "bg-cosmetics/10 text-cosmetics" },
-      { icon: Smartphone, title: t("nav.electronics"), text: t("home.electronicsText"), tone: "bg-electronics/10 text-electronics" },
-    ] : []),
-    ...(s.services.printing ? [{ icon: Printer, title: t("nav.printing"), text: t("home.printingText"), tone: "bg-printing/10 text-printing" }] : []),
+    ...(s.services.shop ? (await getShopDepartments()).map((d) => ({ ...departmentLook(d.key), title: departmentName(d, locale), text: departmentText(d, locale) })) : []),
+    ...(s.services.printing ? [{ ...departmentLook("printing"), title: t("nav.printing"), text: t("home.printingText") }] : []),
   ];
   return (
     <PageShell title={pick(s.about.title) || t("pages.aboutTitle")}>

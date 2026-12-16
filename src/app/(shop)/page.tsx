@@ -1,7 +1,9 @@
 import Image from "next/image";
+import { departmentName, departmentText, getShopDepartments } from "@/lib/catalog/departments";
+import { departmentLook } from "@/lib/catalog/department-look";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
-import { ArrowRight, BadgeCheck, Printer, ShieldCheck, Smartphone, Sparkles, Truck, LogIn, UserPlus } from "lucide-react";
+import { ArrowRight, BadgeCheck, Printer, ShieldCheck, Truck, LogIn, UserPlus } from "lucide-react";
 import { getCustomerUser } from "@/lib/account/session";
 import { ProductGrid } from "@/components/shop/product-card";
 import { Button } from "@/components/ui/button";
@@ -47,11 +49,11 @@ export default async function HomePage() {
   const printingOn = s.services.printing;
   // Online shop switched off: departments, product lists, offers, banners, "Shop now" and search disappear too.
   const shopOn = s.services.shop;
+  // Departments come from Admin → Categories → Departments; Printing is the printing service.
   const departments = [
-    { key: "cosmetics", href: "/cosmetics", icon: Sparkles, text: t("home.cosmeticsText"), tone: "bg-cosmetics/10 text-cosmetics" },
-    { key: "electronics", href: "/electronics", icon: Smartphone, text: t("home.electronicsText"), tone: "bg-electronics/10 text-electronics" },
-    { key: "printing", href: "/printing", icon: Printer, text: t("home.printingText"), tone: "bg-printing/10 text-printing" },
-  ].filter((d) => (d.key === "printing" ? printingOn : shopOn));
+    ...(shopOn ? (await getShopDepartments()).map((d) => ({ key: d.key, href: `/${d.key}`, name: departmentName(d, locale), text: departmentText(d, locale), ...departmentLook(d.key) })) : []),
+    ...(printingOn ? [{ key: "printing", href: "/printing", name: t("nav.printing"), text: t("home.printingText"), ...departmentLook("printing") }] : []),
+  ];
 
   return (
     <>
@@ -119,7 +121,7 @@ export default async function HomePage() {
         {shopOn && departments.length > 0 && (
         <section aria-labelledby="home-categories" className="-mt-4 sm:mt-0">
           <h2 id="home-categories" className="mb-4 text-xl font-semibold tracking-tight sm:text-2xl">{t("home.departments")}</h2>
-          <div className={`grid ${departments.length === 3 ? "grid-cols-3" : "grid-cols-2"} gap-3 sm:gap-4`}>
+          <div className={`grid ${departments.length === 3 ? "grid-cols-3" : departments.length > 4 ? "grid-cols-2 lg:grid-cols-3" : "grid-cols-2"} gap-3 sm:gap-4`}>
             {departments.map((d) => (
               <Link key={d.key} href={d.href}
                 className="group flex flex-col items-center gap-2 rounded-2xl border bg-card p-3 text-center shadow-xs transition-shadow hover:shadow-md sm:flex-row sm:items-start sm:gap-4 sm:p-5 sm:text-left">
@@ -127,7 +129,7 @@ export default async function HomePage() {
                   <d.icon className="size-6" aria-hidden />
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-sm font-semibold sm:text-lg">{t(`nav.${d.key}`)}</span>
+                  <span className="block text-sm font-semibold sm:text-lg">{d.name}</span>
                   <span className="mt-1 hidden text-sm text-muted-foreground sm:block">{d.text}</span>
                 </span>
               </Link>

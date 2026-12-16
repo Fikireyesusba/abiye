@@ -2,18 +2,17 @@ import { ActionForm } from "@/components/admin/action-form";
 import { fieldClass } from "@/components/admin/ui";
 import { createMerchantProduct, updateMerchantProduct } from "@/lib/business/product-actions";
 
-export type MerchantCategory = { id: string; name_en: string; department: string; parent_id: string | null };
+export type MerchantCategory = { id: string; name_en: string; department: string; parent_id: string | null; dept?: { name_en: string; sells_products: boolean } | null };
 export type MerchantProductValues = { id?: string; name_en?: string; name_am?: string; description_en?: string; description_am?: string;
   brand?: string | null; category_id?: string; price_etb?: number | string; sale_price_etb?: number | string | null };
 
-const DEPT: Record<string, string> = { cosmetics: "Cosmetics", electronics: "Electronics" };
 
 /** Product details in the Business app. A new product goes to Abiye for approval; a live product's change waits for approval. */
 export function MerchantProductForm({ values = {}, categories, live = false }: { values?: MerchantProductValues; categories: MerchantCategory[]; live?: boolean }) {
   const isNew = !values.id;
   const parents = new Map(categories.filter((c) => !c.parent_id).map((c) => [c.id, c.name_en]));
-  const label = (c: MerchantCategory) => `${DEPT[c.department] ?? c.department} › ${c.parent_id ? `${parents.get(c.parent_id) ?? ""} › ` : ""}${c.name_en}`;
-  const sorted = [...categories].sort((a, b) => label(a).localeCompare(label(b)));
+  const label = (c: MerchantCategory) => `${c.dept?.name_en ?? c.department} › ${c.parent_id ? `${parents.get(c.parent_id) ?? ""} › ` : ""}${c.name_en}`;
+  const sorted = categories.filter((c) => c.dept?.sells_products !== false).sort((a, b) => label(a).localeCompare(label(b)));
   const field = (name: keyof MerchantProductValues, text: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
     <label className="block space-y-1 text-sm">
       <span className="font-medium">{text}</span>

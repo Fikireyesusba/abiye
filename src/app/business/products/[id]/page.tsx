@@ -24,7 +24,7 @@ export default async function BusinessProductPage({ params, searchParams }: Page
   const [{ data: me }, { data }, { data: categories }, { data: access }] = await Promise.all([
     supabase.rpc("partner_me"),
     supabase.rpc("merchant_products"),
-    supabase.from("categories").select("id, name_en, department, parent_id").eq("is_active", true).order("sort_order"),
+    supabase.from("categories").select("id, name_en, department, parent_id, dept:departments(name_en, sort_order, sells_products)").eq("is_active", true).order("sort_order"),
     supabase.rpc("merchant_access"),
   ]);
   const canEdit = (access as { can_manage_products?: boolean } | null)?.can_manage_products === true;

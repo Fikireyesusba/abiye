@@ -5,11 +5,11 @@ export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = process.env.APP_URL ?? "http://localhost:3000";
-  const statics = ["", "/shop", "/cosmetics", "/electronics", "/printing", "/about", "/contact", "/privacy", "/terms"].map((p) => ({
-    url: `${base}${p}`,
-    changeFrequency: "daily" as const,
-  }));
+  const page = (p: string) => ({ url: `${base}${p}`, changeFrequency: "daily" as const });
+  const statics = ["", "/shop", "/printing", "/about", "/contact", "/privacy", "/terms"].map(page);
   try {
+    const { data: depts } = await getSupabasePublic().from("departments").select("key").eq("is_visible", true).eq("sells_products", true).order("sort_order");
+    statics.splice(2, 0, ...(depts ?? []).map((d) => page(`/${d.key}`)));
     const { data } = await getSupabasePublic().from("products").select("slug, updated_at").eq("status", "active").limit(5000);
     return [...statics, ...(data ?? []).map((p) => ({ url: `${base}/products/${p.slug}`, lastModified: p.updated_at }))];
   } catch {
