@@ -6,7 +6,7 @@ import { Field, PageHeader, Panel, fieldClass } from "@/components/admin/ui";
 import { saveSettings } from "@/lib/admin/settings-actions";
 import { requirePermission } from "@/lib/auth/guards";
 import { getSiteSettings } from "@/lib/catalog/settings";
-import { LANGUAGE_APPS, SERVICE_KEYS, type LanguageApp, type ServiceKey } from "@/lib/validation/settings";
+import { SERVICE_KEYS, type ServiceKey } from "@/lib/validation/settings";
 
 export const metadata: Metadata = { title: "Manage services" };
 
@@ -19,16 +19,11 @@ const INFO: Record<ServiceKey, { label: string; off: string }> = {
   customer_id: { label: "Customer ID (Fayda / passport) — optional", off: "Customers give only name, email, phone and optional basic details. When on, their Profile shows an optional ID section (Fayda or passport number, expiry, date of birth); staff see it on the customer page." },
 };
 
-const LANG_INFO: Record<LanguageApp, { label: string; where: string }> = {
-  customer: { label: "Customer website & app", where: "Customers get an English / አማርኛ choice in the profile menu and on their Profile page." },
-  courier: { label: "Courier app", where: "Couriers get an EN / አማ switch at the top of the courier app." },
-  shop: { label: "Business app (shops)", where: "Shop owners and agents get an EN / አማ switch at the top of the Business app." },
-};
-
 /** Switch customer services on / off. The database refuses a switched-off service; customers see "temporarily unavailable". */
 export default async function ManageServicesPage() {
   await requirePermission("settings.manage");
   const { services, languages } = await getSiteSettings();
+  const amharicOn = languages.customer || languages.courier || languages.shop;
   const offCount = SERVICE_KEYS.filter((k) => !services[k]).length;
   return (
     <>
@@ -64,27 +59,25 @@ export default async function ManageServicesPage() {
       </Panel>
       <Panel title="Amharic version" className="mt-6 max-w-3xl">
         <p className="mb-3 text-sm text-muted-foreground">
-          Off: the app is English only and its users see no language switch. On: its users can switch between English and Amharic
-          (each phone remembers the choice; English stays the default). Turning it off puts everyone back to English.
+          One switch for all apps. Off: English only, no language switch. On: customers, couriers and shops can switch between English
+          and Amharic (each phone remembers the choice; English stays the default). Turning it off puts everyone back to English.
         </p>
         <div data-testid="amharic-switches">
           <ActionForm action={saveSettings} hidden={{ key: "languages" }} submitLabel="Save" className="space-y-4">
-            <ul className="divide-y rounded-lg border">
-              {LANGUAGE_APPS.map((k) => (
-                <li key={k} className="flex items-start gap-3 p-4" data-language-app={k}>
-                  <input id={`lang-${k}`} type="checkbox" name={k} defaultChecked={languages[k]} className="mt-1 size-5 accent-[var(--primary)]" />
-                  <label htmlFor={`lang-${k}`} className="min-w-0 flex-1 cursor-pointer">
-                    <span className="flex items-center gap-2 font-medium">
-                      {LANG_INFO[k].label}
-                      {languages[k]
-                        ? <span className="inline-flex items-center gap-1 text-xs font-normal text-success"><CheckCircle2 className="size-3.5" aria-hidden /> Amharic on</span>
-                        : <span className="text-xs font-normal text-muted-foreground">English only</span>}
-                    </span>
-                    <span className="block text-sm text-muted-foreground">{LANG_INFO[k].where}</span>
-                  </label>
-                </li>
-              ))}
-            </ul>
+            <div className="flex items-start gap-3 rounded-lg border p-4">
+              <input id="lang-all" type="checkbox" name="amharic" defaultChecked={amharicOn} className="mt-1 size-5 accent-[var(--primary)]" />
+              <label htmlFor="lang-all" className="min-w-0 flex-1 cursor-pointer">
+                <span className="flex items-center gap-2 font-medium">
+                  Amharic version for all apps
+                  {amharicOn
+                    ? <span className="inline-flex items-center gap-1 text-xs font-normal text-success" data-testid="amharic-state"><CheckCircle2 className="size-3.5" aria-hidden /> Amharic on</span>
+                    : <span className="text-xs font-normal text-muted-foreground" data-testid="amharic-state">English only</span>}
+                </span>
+                <span className="block text-sm text-muted-foreground">
+                  Customer website &amp; app (English / አማርኛ in the side menu and on Profile), courier app and Business app (EN / አማ at the top).
+                </span>
+              </label>
+            </div>
           </ActionForm>
         </div>
       </Panel>

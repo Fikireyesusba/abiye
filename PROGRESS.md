@@ -5,6 +5,10 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## One Amharic switch for all apps (requested 2026-12-16)
+- No SQL needed. Admin → Manage services → **Amharic version**: the three switches (customer website, courier app, Business app) are now one switch, "Amharic version for all apps". Saving sets `languages.customer/courier/shop` together; the apps still read those three values, so nothing else changed. The admin page shows it as on if any of the three was on before.
+- Tests: languages e2e 18/18 (one switch turns on and off all apps), services 45/45; check and test:db pass.
+
 ## Amharic names back in the admin forms (requested 2026-12-16)
 - No SQL needed (the `*_am` columns were kept). Optional **Name (Amharic)** / **Description (Amharic)** boxes next to the English ones: products (Admin → Products → edit / new), categories, departments (Amharic name now optional too) and delivery cities (Couriers & delivery → cities). The category and department lists show the Amharic name under the English one.
 - Empty box → the English text is saved there and shown in Amharic mode (`formObject`); the form shows the box empty again when it only holds that English copy (`amOnly()` in `src/lib/admin/result.ts`), so a later English rename is picked up.

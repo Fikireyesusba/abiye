@@ -40,17 +40,19 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     await k.goto(`${B}/courier`);
     check(await k.locator("[data-testid=app-lang]").count() === 0, "Amharic off: no EN / አማ switch in the courier app");
 
-    // ---- admin turns Amharic on for customers only
+    // ---- admin turns Amharic on: one switch for all apps
     const o = await (await b.newContext({ viewport: { width: 1280, height: 1000 } })).newPage();
     await adminLogin(o, B, OWNER.email, OWNER.password);
     await o.goto(`${B}/admin/services`);
     const box = o.locator("[data-testid=amharic-switches]");
-    check(await box.locator("input[type=checkbox]").count() === 3, "Manage services: Amharic switches for customers, courier app and Business app");
+    check(await box.locator("input[type=checkbox]").count() === 1, "Manage services: one Amharic switch for all apps");
     await box.locator("[data-testid=edit-unlock]").click();
-    await box.locator("#lang-customer").check();
+    await box.locator("#lang-all").check();
     await box.locator("button:has-text('Save')").click();
-    await toast(o, "Amharic switches saved");
-    check(sql("select value->>'customer' || ',' || (value->>'courier') from website_settings where key = 'languages'") === "true,false", "saved: customers on, courier app off");
+    await toast(o, "Amharic version saved");
+    check(sql("select concat_ws(',', value->>'customer', value->>'courier', value->>'shop') from website_settings where key = 'languages'") === "true,true,true", "saved: Amharic on for customers, courier app and Business app");
+    await o.reload();
+    check((await box.locator("[data-testid=amharic-state]").innerText()).includes("Amharic on"), "admin sees Amharic on");
 
     // ---- customer switches to Amharic
     await c.goto(`${B}/`);
@@ -62,8 +64,6 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     check((await c.locator("h1").innerText()) === "መገለጫ" && await c.locator("[data-testid=site-lang][data-lang=am]").count() === 1, "Profile page in Amharic, with the language choice");
     await c.goto(`${B}/cart`);
     check((await c.locator("[data-testid=cart-button]").innerText()).includes("ቅርጫት"), "the choice stays on other pages (header in Amharic)");
-    await k.reload();
-    check(await k.locator("[data-testid=app-lang]").count() === 0, "courier app still has no switch (only customers were turned on)");
 
     // ---- Amharic product name typed by staff shows in Amharic mode; an empty box shows the English name
     const prod = sql("select id || '|' || slug || '|' || name_en from products where sku = 'SMP-CH-001'").split("|");
@@ -87,24 +87,19 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     await o.reload();
     check((await o.locator("#name_am").inputValue()) === "", "edit form: Amharic box empty again (not filled with the English copy)");
 
-    // ---- courier app on
-    await o.goto(`${B}/admin/services`);
-    await box.locator("[data-testid=edit-unlock]").click();
-    await box.locator("#lang-courier").check();
-    await box.locator("button:has-text('Save')").click();
-    await toast(o, "Amharic switches saved");
+    // ---- the same switch turned the courier app on
     await k.reload();
     await k.click("[data-testid=app-lang-am]");
     await k.waitForSelector("[data-testid=app-lang][data-lang=am]");
-    check((await k.locator("nav[aria-label=Courier]").innerText()).includes("ሥራዎች"), "courier app switched on by the admin: the courier can use Amharic");
+    check((await k.locator("nav[aria-label=Courier]").innerText()).includes("ሥራዎች"), "the same switch turned the courier app on: the courier can use Amharic");
 
     // ---- admin turns everything off: back to English, no switch, even with Amharic chosen on the phone
     await o.goto(`${B}/admin/services`);
     await box.locator("[data-testid=edit-unlock]").click();
-    await box.locator("#lang-customer").uncheck();
-    await box.locator("#lang-courier").uncheck();
+    await box.locator("#lang-all").uncheck();
     await box.locator("button:has-text('Save')").click();
-    await toast(o, "Amharic switches saved");
+    await toast(o, "Amharic version saved");
+    check(sql("select concat_ws(',', value->>'customer', value->>'courier', value->>'shop') from website_settings where key = 'languages'") === "false,false,false", "saved: Amharic off everywhere");
     await c.goto(`${B}/account/profile`);
     check((await c.locator("h1").innerText()) === "Profile" && await c.locator("[data-testid=site-lang]").count() === 0, "customers: Amharic off → English again, no choice");
     await k.reload();

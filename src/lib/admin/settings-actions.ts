@@ -26,7 +26,8 @@ function build(key: SettingsKey, f: Record<string, string>, current: Record<stri
     case "hours":
       return pair(f, "hours");
     case "languages":
-      return { customer: f.customer === "on", courier: f.courier === "on", shop: f.shop === "on" };
+      // One switch for all apps (customer website, courier app, Business app).
+      return { customer: f.amharic === "on", courier: f.amharic === "on", shop: f.amharic === "on" };
     case "services":
       return { shop: f.shop === "on", printing: f.printing === "on", wallet: f.wallet === "on", reviews: f.reviews === "on", signup: f.signup === "on", customer_id: f.customer_id === "on", note: pair(f, "note") };
     case "social":
@@ -79,7 +80,7 @@ export async function saveSettings(_prev: ActionResult | null, fd: FormData): Pr
     : await supabase.from("website_settings").insert({ key, value: parsed.data as NonNullable<Json>, is_public: true });
   if (error) return dbError(error);
   revalidatePath("/", "layout");
-  if (key === "languages") return ok("Amharic switches saved — live in the apps now.");
+  if (key === "languages") return ok("Amharic version saved — live in all apps now.");
   return ok("Settings saved — live on the website now.");
 }
 

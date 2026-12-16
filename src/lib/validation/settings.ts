@@ -13,10 +13,6 @@ const optionalUrl = z.url({ protocol: /^https$/ }).nullable();
 export const SERVICE_KEYS = ["shop", "printing", "wallet", "reviews", "signup", "customer_id"] as const;
 export type ServiceKey = (typeof SERVICE_KEYS)[number];
 
-/** Apps whose users may switch to Amharic once the admin turns it on (Admin → Manage services → Amharic version). */
-export const LANGUAGE_APPS = ["customer", "courier", "shop"] as const;
-export type LanguageApp = (typeof LANGUAGE_APPS)[number];
-
 export const settingsSchemas = {
   languages: z.object({
     customer: z.boolean().default(false),
