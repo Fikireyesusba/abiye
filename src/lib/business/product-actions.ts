@@ -1,4 +1,5 @@
 "use server";
+import { AUDIENCES } from "@/lib/catalog/audience";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -19,6 +20,7 @@ const productSchema = z.object({
   description_en: z.string().trim().max(5000).default(""),
   description_am: z.string().trim().max(5000).default(""),
   brand: z.string().trim().max(80).default(""),
+  audience: z.enum(["", ...AUDIENCES]).default(""),
   category_id: z.guid({ message: "Choose a category." }),
   price_etb: z.coerce.number().positive("Price: more than 0.").max(10_000_000),
   sale_price_etb: z.union([z.literal(""), z.coerce.number().positive()]).default(""),

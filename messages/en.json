@@ -211,7 +211,8 @@
     "code": "Code: {code}",
     "percentOff": "{value}% off",
     "amountOff": "{amount} off",
-    "signIn": "Sign in"
+    "signIn": "Sign in",
+    "shopFor": "Shop for"
   },
   "services": {
     "off_shop": "Ordering products is temporarily unavailable.",
@@ -241,7 +242,8 @@
     "forLabel": "For",
     "forEveryone": "Everyone",
     "for_women": "Women",
-    "for_men": "Men"
+    "for_men": "Men",
+    "for_kids": "Kids"
   },
   "product": {
     "brand": "Brand",
@@ -270,7 +272,9 @@
     "notifyOff": "You won't be notified.",
     "notifyCancel": "Stop notifying me",
     "notifySignIn": "Sign in to be notified when it's back",
-    "notifyFailed": "Could not save. Please try again."
+    "notifyFailed": "Could not save. Please try again.",
+    "audience_kids": "Kids",
+    "audienceTag_kids": "For kids"
   },
   "cartPage": {
     "unavailable": "No longer available — please remove it.",

@@ -51,12 +51,13 @@ export function ProductForm({ values = {}, categories, shops }: {
           </select>
         </Field>
         <Field label="Brand (optional)" htmlFor="brand"><Input id="brand" name="brand" maxLength={80} defaultValue={values.brand ?? ""} /></Field>
-        <Field label="For (optional)" htmlFor="audience" hint="e.g. perfume for women or men. Customers can filter by it; Unisex shows under both.">
+        <Field label="For (optional)" htmlFor="audience" hint="Women, men or kids. Customers filter by it; Unisex shows under both Women and Men.">
           <select id="audience" name="audience" defaultValue={values.audience ?? ""} className={fieldClass}>
             <option value="">Everyone (not shown)</option>
             <option value="women">Women</option>
             <option value="men">Men</option>
             <option value="unisex">Unisex (women and men)</option>
+            <option value="kids">Kids</option>
           </select>
         </Field>
         <Field label="Price (ETB)" htmlFor="price_etb"><Input id="price_etb" name="price_etb" type="number" min="0.01" step="0.01" required defaultValue={values.price_etb} /></Field>

@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { AUDIENCE_FILTERS } from "@/lib/catalog/audience";
 import { departmentName, departmentText, getShopDepartments } from "@/lib/catalog/departments";
 import { departmentLook } from "@/lib/catalog/department-look";
 import Link from "next/link";
@@ -7,7 +8,7 @@ import { ArrowRight, BadgeCheck, ShieldCheck, Truck, LogIn, UserPlus } from "luc
 import { getCustomerUser } from "@/lib/account/session";
 import { ProductGrid } from "@/components/shop/product-card";
 import { Button } from "@/components/ui/button";
-import { getFeaturedProducts, getHomepageBanners, getHomepagePromotions, getOnSaleProducts } from "@/lib/catalog/queries";
+import { getFeaturedProducts, getHomepageBanners, getHomepagePromotions, getOnSaleProducts, hasAudienceProducts } from "@/lib/catalog/queries";
 import { getSiteSettings } from "@/lib/catalog/settings";
 import { formatETB, toSantim } from "@/lib/money";
 import { publicImageUrl } from "@/lib/storage";
@@ -40,6 +41,8 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
     getHomepageBanners(),
     getHomepagePromotions(),
   ]);
+  // "Shop for: Women / Men / Kids" once any product is marked for someone.
+  const shopFor = s.services.shop && (await hasAudienceProducts());
   // Signed-out visitors get "Sign in" and "Create account" buttons.
   const viewer = await getCustomerUser();
   const pick = (v: { en: string; am: string }) => v[locale] || v.en;
@@ -136,6 +139,18 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
             ))}
           </div>
         </section>
+        )}
+
+        {shopFor && (
+          <nav aria-label={t("home.shopFor")} className="-mt-4 flex flex-wrap items-center gap-2 sm:-mt-2" data-testid="home-shop-for">
+            <span className="text-sm font-medium text-muted-foreground">{t("home.shopFor")}:</span>
+            {AUDIENCE_FILTERS.map((a) => (
+              <Link key={a} href={`/shop?for=${a}`} data-testid={`home-for-${a}`}
+                className="rounded-full border bg-card px-4 py-1.5 text-sm font-medium shadow-xs transition-colors hover:border-primary hover:text-primary">
+                {t(`catalog.for_${a}`)}
+              </Link>
+            ))}
+          </nav>
         )}
 
         {/* Promotional banners (admin-managed) */}

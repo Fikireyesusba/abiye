@@ -84,7 +84,7 @@ export default async function BusinessProductPage({ params, searchParams }: Page
         <h2 className="font-medium">{t("Details")}</h2>
         <MerchantProductForm live={live} categories={categories ?? []} values={{
           id: p.id, name_en: p.name_en, name_am: p.name_am, description_en: p.description_en, description_am: p.description_am,
-          brand: p.brand, category_id: p.category_id, price_etb: p.price_etb, sale_price_etb: p.sale_price_etb,
+          brand: p.brand, audience: p.audience, category_id: p.category_id, price_etb: p.price_etb, sale_price_etb: p.sale_price_etb,
         }} />
       </section>
 

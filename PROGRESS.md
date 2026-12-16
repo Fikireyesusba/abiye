@@ -5,6 +5,13 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Women / Men / Kids for products (requested 2026-12-16) — ⏳ Owner runs 0133
+- Products can now be **For: Women, Men, Unisex (women and men) or Kids**. Before, there was no Kids option.
+- **Website:** the shop, department and category pages have a **For: Everyone / Women / Men / Kids** filter. Women and Men also show Unisex products; Kids shows only kids' products. Product cards show "For kids" and the product page shows "For: Kids". The home page has **Shop for: Women / Men / Kids** under the categories, shown once any product is marked; it opens all products for that group. Amharic texts included.
+- **Admin → Products:** the "For" list has Kids.
+- **Abiye Business app:** shops can now choose "For" when adding or editing a product (English / Amharic). For a live product the change waits for approval like the other details, and **Admin → Product approvals** shows "For" on new products and in changes.
+- **Owner:** paste `supabase/migrations/20261231000133_product_for_kids.sql` into the Supabase SQL Editor; the check query `product_for_kids_ready` should return `true`.
+
 ## No Sign in button in the website top bar; phone top bar fixed (requested 2026-12-16) — No SQL needed
 - **Phones:** the EN / አማ switch now sits in the top row next to the basket. Home, Knowledge base, About us and Contact have their own row underneath, so nothing overlaps; the row scrolls sideways only if it does not fit.
 - Visitors no longer see the green **Sign in** button in the top bar. They sign in with the **Sign in** / **Create account** buttons on the main page. Pages that need an account (orders, checkout, Help & support) still send them to sign-in.

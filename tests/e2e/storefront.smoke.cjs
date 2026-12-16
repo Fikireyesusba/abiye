@@ -135,12 +135,24 @@ function resetSampleStock() {
     check(await p.locator('a[href="/products/sample-oud-perfume-100ml"]').count() > 0 && (await p.locator('main').textContent()).includes('For men'), 'For: Men shows the men\'s perfume with its tag');
     await p.goto(B + '/cosmetics?for=women');
     check(await p.locator('a[href="/products/sample-oud-perfume-100ml"]').count() === 0, 'For: Women hides it');
-    check(await p.locator('nav a:text-is("Women")').count() === 1 && await p.locator('nav a:text-is("Men")').count() === 1, 'Women / Men filter offered');
+    check(await p.locator('nav a:text-is("Women")').count() === 1 && await p.locator('nav a:text-is("Men")').count() === 1 && await p.locator('nav a:text-is("Kids")').count() === 1, 'Women / Men / Kids filter offered');
     psqlq("update products set audience = 'unisex' where slug = 'sample-oud-perfume-100ml'");
     await p.goto(B + '/cosmetics?for=women');
     check(await p.locator('a[href="/products/sample-oud-perfume-100ml"]').count() > 0, 'unisex shows under Women too');
     await p.goto(B + '/products/sample-oud-perfume-100ml');
     check((await p.locator('main').textContent()).includes('Women and men'), 'product page shows who it is for');
+    // Kids: only kids' products (unisex is for women and men, not kids)
+    await p.goto(B + '/cosmetics?for=kids');
+    check(await p.locator('a[href="/products/sample-oud-perfume-100ml"]').count() === 0, 'For: Kids does not show a unisex (adult) product');
+    psqlq("update products set audience = 'kids' where slug = 'sample-oud-perfume-100ml'");
+    await p.goto(B + '/cosmetics?for=kids');
+    check(await p.locator('a[href="/products/sample-oud-perfume-100ml"]').count() > 0 && (await p.locator('main').textContent()).includes('For kids'), 'For: Kids shows kids\' products with the tag');
+    await p.goto(B + '/');
+    const sf = p.locator('[data-testid=home-shop-for]');
+    check(await sf.locator('a').count() === 3 && await sf.locator('a[href="/shop?for=kids"]').count() === 1, 'home: Shop for Women / Men / Kids');
+    await sf.locator('a[href="/shop?for=kids"]').click();
+    await p.waitForURL(/\/shop\?for=kids/);
+    check(await p.locator('a[href="/products/sample-oud-perfume-100ml"]').count() > 0 && await p.locator('nav a[aria-current=page]:text-is("Kids")').count() === 1, 'Shop for Kids → all products for kids, Kids selected');
   } finally {
     psqlq("update products set audience = null where slug = 'sample-oud-perfume-100ml'");
   }

@@ -2,7 +2,7 @@ import { Badge } from "@/components/ui/badge";
 import { englishT, type T } from "@/lib/i18n/app-text";
 
 export type MerchantProduct = {
-  id: string; sku: string | null; slug: string; name_en: string; name_am: string; description_en: string; description_am: string; brand: string | null;
+  id: string; sku: string | null; slug: string; name_en: string; name_am: string; description_en: string; description_am: string; brand: string | null; audience: string | null;
   category_id: string; category: string; price_etb: number; sale_price_etb: number | null; stock_quantity: number;
   status: "draft" | "active" | "archived"; review_status: "pending" | "approved" | "rejected"; review_note: string | null;
   submitted_at: string | null; approved_at: string | null;

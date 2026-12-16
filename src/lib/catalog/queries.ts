@@ -5,7 +5,8 @@ import { PAGE_SIZE, searchFilter, type Sort } from "./search";
 
 /** A department key (Admin → Categories → Departments), e.g. "cosmetics". */
 export type Department = string;
-export type Audience = "women" | "men" | "unisex";
+import { audienceMatches, type Audience, type AudienceFilter } from "./audience";
+export type { Audience };
 
 /** Columns anon may read (see column grants in migration 0008/0010). Never use select("*"). */
 const PRODUCT_CARD = `
@@ -82,8 +83,8 @@ export interface ProductListQuery {
   sort?: Sort;
   page?: number;
   inStockOnly?: boolean;
-  /** women / men: also includes unisex products. */
-  audience?: "women" | "men" | null;
+  /** women / men: also includes unisex products; kids: kids' products. */
+  audience?: AudienceFilter | null;
   /** Marketplace shop page: only this shop's products. */
   shopId?: string;
 }
@@ -98,7 +99,7 @@ export async function listProducts(q: ProductListQuery): Promise<{ products: Pro
   if (q.department) query = query.eq("category.department", q.department);
   if (q.categorySlug) query = query.eq("category.slug", q.categorySlug);
   if (q.inStockOnly) query = query.or("track_inventory.eq.false,stock_quantity.gt.0");
-  if (q.audience) query = query.in("audience", [q.audience, "unisex"]);
+  if (q.audience) query = query.in("audience", audienceMatches(q.audience));
   if (q.shopId) query = query.eq("shop_id", q.shopId);
   const filter = searchFilter(q.search ?? "");
   if (filter) query = query.or(filter);
@@ -128,7 +129,7 @@ export async function listProducts(q: ProductListQuery): Promise<{ products: Pro
   };
 }
 
-/** Whether any shown product in this list is marked for women / men (then the filter is offered). */
+/** Whether any shown product in this list is marked for women / men / kids (then the filter is offered). */
 export async function hasAudienceProducts(department?: Department, categorySlug?: string | null): Promise<boolean> {
   let query = getSupabasePublic()
     .from("products")

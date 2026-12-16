@@ -211,7 +211,8 @@
     "code": "ኮድ፦ {code}",
     "percentOff": "{value}% ቅናሽ",
     "amountOff": "{amount} ቅናሽ",
-    "signIn": "ይግቡ"
+    "signIn": "ይግቡ",
+    "shopFor": "ይግዙ ለ"
   },
   "services": {
     "off_shop": "ምርቶችን ማዘዝ ለጊዜው አይቻልም።",
@@ -241,7 +242,8 @@
     "forLabel": "ለ",
     "forEveryone": "ሁሉም",
     "for_women": "ሴቶች",
-    "for_men": "ወንዶች"
+    "for_men": "ወንዶች",
+    "for_kids": "ልጆች"
   },
   "product": {
     "brand": "ብራንድ",
@@ -270,7 +272,9 @@
     "notifyOff": "ማሳወቂያ አይደርስዎትም።",
     "notifyCancel": "ማሳወቂያውን አቁም",
     "notifySignIn": "ሲገኝ እንድናሳውቅዎ ይግቡ",
-    "notifyFailed": "ማስቀመጥ አልተቻለም። እባክዎ እንደገና ይሞክሩ።"
+    "notifyFailed": "ማስቀመጥ አልተቻለም። እባክዎ እንደገና ይሞክሩ።",
+    "audience_kids": "ለልጆች",
+    "audienceTag_kids": "ለልጆች"
   },
   "cartPage": {
     "unavailable": "ከአሁን በኋላ አይገኝም — እባክዎ ያስወግዱት።",

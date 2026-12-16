@@ -1,4 +1,5 @@
 "use server";
+import { AUDIENCES } from "@/lib/catalog/audience";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -44,7 +45,7 @@ const productSchema = z
     slug: text(100),
     sku: z.string().trim().regex(/^[A-Za-z0-9._-]{2,40}$/, "SKU: 2–40 letters, digits, . _ -"),
     brand: text(80),
-    audience: z.enum(["", "women", "men", "unisex"]).optional(),
+    audience: z.enum(["", ...AUDIENCES]).optional(),
     category_id: guid,
     price_etb: money,
     sale_price_etb: optMoney,

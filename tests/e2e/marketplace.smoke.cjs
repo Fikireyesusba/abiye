@@ -65,6 +65,7 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     await s.fill("input[name=name_en]", `Leather case ${RUN}`);
     await s.selectOption("select[name=category_id]", { index: 1 });
     await s.fill("input[name=price_etb]", "300");
+    await s.selectOption("[data-testid=merchant-audience]", "kids");
     await s.fill("input[name=stock_quantity]", "7");
     await s.fill("textarea[name=description_en]", "Fits most phones.");
     await s.click("button:has-text('Send for approval')");
@@ -75,7 +76,7 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     await toast(s, "Photo added");
     await s.waitForSelector("[data-testid=merchant-photos] li");
     check((await s.locator("[data-testid=merchant-photos]").innerText()).includes("waiting for approval"), "photo uploaded (checked on the server), waiting for approval");
-    check(sql(`select status || review_status || stock_quantity from products where id = '${pid}'`) === "draftpending7", "database: draft, pending, stock 7");
+    check(sql(`select status || review_status || stock_quantity || audience from products where id = '${pid}'`) === "draftpending7kids", "database: draft, pending, stock 7, for kids");
     check(await s.locator("[data-testid='tab-badge-My products']").count() === 1, "Products tab shows 1 waiting");
 
     // ---- staff: reject with a reason
@@ -83,6 +84,7 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     check(await o.locator("aside a[href='/admin/product-approvals']").count() === 1, "Product approvals in the admin menu");
     const card = o.locator(`[data-product="${pid}"]`);
     check(await card.count() === 1 && await card.locator("img").count() === 1 && (await card.innerText()).includes("Fits most phones"), "approval card shows details and the photo");
+    check((await card.locator("[data-testid=approval-audience]").innerText()) === "Kids", "approval card shows who it is for (Kids)");
     await card.locator("input[name=note]").fill("Please add the phone models it fits");
     await card.locator("button:has-text('Reject')").click();
     await toast(o, "Rejected");

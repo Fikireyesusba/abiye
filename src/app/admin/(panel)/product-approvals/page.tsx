@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AUDIENCE_LABEL, type Audience } from "@/lib/catalog/audience";
 import Image from "next/image";
 import Link from "next/link";
 import { ActionForm } from "@/components/admin/action-form";
@@ -12,16 +13,17 @@ import { publicImageUrl } from "@/lib/storage";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Product approvals" };
+const forLabel = (v: unknown) => (v ? AUDIENCE_LABEL[v as Audience] ?? String(v) : "Everyone");
 const etb = (n: unknown) => (n === null || n === undefined || n === "" ? "—" : formatETB(toSantim(Number(n))));
 
 type NewItem = { id: string; shop: string; name_en: string; name_am: string; description_en: string; description_am: string; brand: string | null;
-  category: string; price_etb: number; sale_price_etb: number | null; stock_quantity: number; submitted_at: string; images: string[] };
-type Fields = { name_en?: string; name_am?: string; description_en?: string; description_am?: string; brand?: string | null; category?: string;
+  audience: Audience | null; category: string; price_etb: number; sale_price_etb: number | null; stock_quantity: number; submitted_at: string; images: string[] };
+type Fields = { name_en?: string; name_am?: string; description_en?: string; description_am?: string; brand?: string | null; audience?: Audience | null; category?: string;
   price_etb?: number; sale_price_etb?: number | null };
 type ChangeItem = { id: string; product_id: string; slug: string; shop: string; created_at: string; current: Fields; changes: Fields; new_images: string[] };
 
 const LABELS: [keyof Fields, string, boolean?][] = [
-  ["name_en", "Name (English)"], ["name_am", "Name (Amharic)"], ["brand", "Brand"], ["category", "Category"],
+  ["name_en", "Name (English)"], ["name_am", "Name (Amharic)"], ["brand", "Brand"], ["audience", "For"], ["category", "Category"],
   ["price_etb", "Price", true], ["sale_price_etb", "Sale price", true], ["description_en", "Description (English)"], ["description_am", "Description (Amharic)"],
 ];
 
@@ -75,6 +77,7 @@ export default async function ProductApprovalsPage({ searchParams }: PageProps<"
                   <dt className="text-muted-foreground">Amharic name</dt><dd>{p.name_am}</dd>
                   <dt className="text-muted-foreground">Category</dt><dd>{p.category}</dd>
                   {p.brand && <><dt className="text-muted-foreground">Brand</dt><dd>{p.brand}</dd></>}
+                  <dt className="text-muted-foreground">For</dt><dd data-testid="approval-audience">{p.audience ? AUDIENCE_LABEL[p.audience] : "Everyone"}</dd>
                   <dt className="text-muted-foreground">Price</dt><dd>{etb(p.price_etb)}{p.sale_price_etb ? ` → sale ${etb(p.sale_price_etb)}` : ""}</dd>
                   <dt className="text-muted-foreground">Stock</dt><dd>{p.stock_quantity}</dd>
                   <dt className="text-muted-foreground">Sent</dt><dd>{formatDateTime(p.submitted_at, "en")}</dd>
@@ -103,8 +106,8 @@ export default async function ProductApprovalsPage({ searchParams }: PageProps<"
                         {rows.map(([k, label, money]) => (
                           <tr key={k} className="align-top">
                             <td className="py-1.5 pr-3 text-muted-foreground">{label}</td>
-                            <td className="py-1.5 pr-3 whitespace-pre-line line-through decoration-destructive/50">{money ? etb(c.current[k]) : String(c.current[k] ?? "—")}</td>
-                            <td className="py-1.5 whitespace-pre-line font-medium">{money ? etb(c.changes[k]) : String(c.changes[k] ?? "—")}</td>
+                            <td className="py-1.5 pr-3 whitespace-pre-line line-through decoration-destructive/50">{money ? etb(c.current[k]) : k === "audience" ? forLabel(c.current[k]) : String(c.current[k] ?? "—")}</td>
+                            <td className="py-1.5 whitespace-pre-line font-medium">{money ? etb(c.changes[k]) : k === "audience" ? forLabel(c.changes[k]) : String(c.changes[k] ?? "—")}</td>
                           </tr>
                         ))}
                       </tbody>

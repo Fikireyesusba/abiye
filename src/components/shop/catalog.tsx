@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AUDIENCE_FILTERS, isAudienceFilter } from "@/lib/catalog/audience";
 import { getLocale, getTranslations } from "next-intl/server";
 import { SearchX } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -46,7 +47,7 @@ export async function Catalog({
   const categorySlug = parseSlug(first(searchParams.category));
   const inStock = first(searchParams.stock) === "1";
   const forParam = first(searchParams.for);
-  const audience = forParam === "women" || forParam === "men" ? forParam : null;
+  const audience = isAudienceFilter(forParam) ? forParam : null;
 
   const subcategories = categories.filter(
     (c) => c.parent_id !== null && (!department || c.department === department),
@@ -114,7 +115,7 @@ export async function Catalog({
         <nav aria-label={t("forLabel")} className="-mx-4 mb-5 overflow-x-auto px-4">
           <ul className="flex w-max items-center gap-2 pb-1">
             <li className="pr-1 text-sm text-muted-foreground">{t("forLabel")}:</li>
-            {([null, "women", "men"] as const).map((a) => (
+            {([null, ...AUDIENCE_FILTERS] as const).map((a) => (
               <li key={a ?? "all"}>
                 <Link href={href(basePath, { ...keep, category: activeCategory?.slug, for: a ?? undefined })} aria-current={audience === a ? "page" : undefined} className={chip(audience === a)}>
                   {a ? t(`for_${a}`) : t("forEveryone")}
