@@ -1,7 +1,9 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import {
+  ChevronDown,
   Landmark,
   Inbox,
   Receipt,
@@ -53,7 +55,10 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   "/admin/reviews": Star,
   "/admin/reports": LineChart,
   "/admin/data": DatabaseBackup,
+  "/admin/hr": UserCheck,
 };
+
+const COLLAPSED_KEY = "abiye-admin-menu-collapsed";
 
 export interface NavItem {
   href: string;
@@ -92,15 +97,42 @@ function Links({ items, onNavigate }: { items: NavItem[]; onNavigate?: boolean }
     if (groups.at(-1)?.name === name) groups.at(-1)!.items.push(item);
     else groups.push({ name, items: [item] });
   }
+  // Related sections sit under one heading; a heading can be folded away (remembered in this browser only).
+  // The group with the open page always stays open.
+  const [collapsed, setCollapsed] = useState<string[]>([]);
+  useEffect(() => {
+    try {
+      const v = JSON.parse(window.localStorage.getItem(COLLAPSED_KEY) ?? "[]");
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from this browser after hydration
+      if (Array.isArray(v)) setCollapsed(v.filter((x) => typeof x === "string"));
+    } catch { /* storage blocked: everything open */ }
+  }, []);
+  const toggle = (name: string) => setCollapsed((c) => {
+    const next = c.includes(name) ? c.filter((x) => x !== name) : [...c, name];
+    try { window.localStorage.setItem(COLLAPSED_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+    return next;
+  });
+  const isActive = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname.startsWith(href));
   return (
-    <div className="space-y-4">
-      {groups.map((g) => (
+    <div className="space-y-3">
+      {groups.map((g) => {
+        const hasActive = g.items.some((i) => isActive(i.href));
+        const closed = !!g.name && !hasActive && collapsed.includes(g.name);
+        const waiting = g.items.reduce((s, i) => s + (badges[i.href as keyof typeof badges] ?? 0), 0);
+        return (
         <div key={g.name || "top"} role="group" aria-label={g.name || undefined} data-nav-group={g.name || undefined}>
-          {g.name && <p className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-sidebar-foreground/50">{g.name}</p>}
-          <ul className="space-y-1">
+          {g.name && (
+            <button type="button" onClick={() => toggle(g.name)} aria-expanded={!closed} data-nav-heading={g.name}
+              className="mb-1 flex w-full items-center gap-1 rounded px-3 py-0.5 text-left text-[11px] font-semibold uppercase tracking-wider text-sidebar-foreground/50 hover:text-sidebar-foreground/80">
+              <span className="flex-1">{g.name}</span>
+              {closed && <CountBadge count={waiting} label={`${waiting} waiting for action in ${g.name}`} className="min-w-4 px-1 text-[10px] leading-4" />}
+              <ChevronDown className={cn("size-3 transition-transform", closed && "-rotate-90")} aria-hidden />
+            </button>
+          )}
+          {!closed && <ul className="space-y-1">
       {g.items.map((item) => {
         const Icon = ICONS[item.href] ?? LayoutDashboard;
-        const active = item.href === "/admin" ? pathname === "/admin" : pathname.startsWith(item.href);
+        const active = isActive(item.href);
         const n = badges[item.href as keyof typeof badges] ?? 0;
         const why = `${n} ${BADGE_LABEL[item.href] ?? "waiting"} — action needed`;
         const link = (
@@ -122,9 +154,10 @@ function Links({ items, onNavigate }: { items: NavItem[]; onNavigate?: boolean }
         );
         return <li key={item.href}>{onNavigate ? <SheetClose asChild>{link}</SheetClose> : link}</li>;
       })}
-          </ul>
+          </ul>}
         </div>
-      ))}
+        );
+      })}
     </div>
   );
 }

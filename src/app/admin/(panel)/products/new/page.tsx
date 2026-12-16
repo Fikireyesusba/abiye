@@ -12,7 +12,7 @@ export default async function NewProductPage() {
   const { data: categories } = await supabase.from("categories").select("id, name_en, department, parent_id").eq("is_active", true).order("sort_order");
   return (
     <>
-      <PageHeader title="New product" description="Add images after creating the product." />
+      <PageHeader title="New product" description="Every product belongs to a shop: products made here belong to the Abiye shop (own store). Marketplace shops add theirs in the Business app. Add images after creating the product." />
       <Panel><ProductForm categories={categories ?? []} /></Panel>
     </>
   );

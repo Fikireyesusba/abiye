@@ -19,11 +19,15 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
   const q = sanitizeSearchTerm(first(sp.q));
   const status = ["draft", "active", "archived"].find((s) => s === first(sp.status)) as "draft" | "active" | "archived" | undefined;
   const supabase = await createSupabaseServerClient();
+  // Every product belongs to a shop (0125): Abiye's own products to the "Abiye" house shop.
+  const { data: shops } = await supabase.from("partner_shops").select("id, name, is_house").order("is_house", { ascending: false }).order("name");
+  const shop = (shops ?? []).find((s) => s.id === first(sp.shop))?.id;
   let query = supabase
     .from("products")
-    .select("id, name_en, sku, price_etb, sale_price_etb, stock_quantity, low_stock_threshold, track_inventory, status, is_featured, category:categories(name_en), images:product_images(storage_path, is_primary)")
+    .select("id, name_en, sku, price_etb, sale_price_etb, stock_quantity, low_stock_threshold, track_inventory, status, is_featured, category:categories(name_en), shop:partner_shops(id, name, is_house), images:product_images(storage_path, is_primary)")
     .order("updated_at", { ascending: false })
     .limit(200);
+  if (shop) query = query.eq("shop_id", shop);
   if (status) query = query.eq("status", status);
   else query = query.neq("status", "archived");
   if (q) query = query.or(`name_en.ilike.*${q}*,name_am.ilike.*${q}*,sku.ilike.*${q}*`);
@@ -40,9 +44,13 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
         <select name="status" defaultValue={status ?? ""} className={`${fieldClass} w-auto`} aria-label="Status">
           <option value="">Draft + active</option><option value="active">Active</option><option value="draft">Draft</option><option value="archived">Archived</option>
         </select>
+        <select name="shop" defaultValue={shop ?? ""} className={`${fieldClass} w-auto`} aria-label="Shop" data-testid="product-shop-filter">
+          <option value="">All shops</option>
+          {(shops ?? []).map((s) => <option key={s.id} value={s.id}>{s.is_house ? `${s.name} (own store)` : s.name}</option>)}
+        </select>
         <Button type="submit" variant="outline">Filter</Button>
       </form>
-      <Table scroll head={[<span key="img" className="sr-only">Photo</span>, "Product", "Category", "Price", "Stock", "Status"]} empty="No products found.">
+      <Table scroll head={[<span key="img" className="sr-only">Photo</span>, "Product", "Shop", "Category", "Price", "Stock", "Status"]} empty="No products found.">
         {products.map((p) => {
           const img = p.images.find((i) => i.is_primary) ?? p.images[0];
           const low = p.track_inventory && p.stock_quantity <= p.low_stock_threshold;
@@ -57,6 +65,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
                 <Link href={`/admin/products/${p.id}/edit`} className="font-medium text-primary hover:underline">{p.name_en}</Link>
                 <span className="block text-xs text-muted-foreground">{p.sku}{p.is_featured && " · Featured"}</span>
               </Td>
+              <Td className="text-xs"><span data-testid="product-shop">{p.shop ? <>{p.shop.name}{p.shop.is_house ? <span className="text-muted-foreground"> · own store</span> : null}</> : "—"}</span></Td>
               <Td>{p.category?.name_en}</Td>
               <Td className="tabular-nums">
                 {p.sale_price_etb ? <><span className="text-destructive">{formatETB(toSantim(p.sale_price_etb))}</span> <s className="text-xs text-muted-foreground">{formatETB(toSantim(p.price_etb))}</s></> : formatETB(toSantim(p.price_etb))}

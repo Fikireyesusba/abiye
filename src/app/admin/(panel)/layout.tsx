@@ -48,7 +48,6 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   // Excel exports are for the Super Admin only.
   const items: NavItem[] = ADMIN_ROUTES.filter((r) => r.anyOf.some((p) => ctx.permissions.has(p)) && (r.href !== "/admin/exports" || ctx.role === "super_admin"))
     .map((r) => ({ href: r.href, label: r.label, group: r.group }));
-  const canSearch = ctx.permissions.has("orders.view_all") || ctx.permissions.has("orders.view_assigned");
   const supabase = await createSupabaseServerClient();
   const [{ data: me }, { data: tq }] = await Promise.all([
     supabase.from("profiles").select("on_duty").eq("id", ctx.userId).maybeSingle(),
@@ -69,14 +68,13 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur print:hidden">
           <AdminMobileNav items={items} />
-          {canSearch && (
-            <form action="/admin/orders" method="get" role="search" className="relative max-w-sm flex-1">
-              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-              <label htmlFor="admin-search" className="sr-only">Search orders</label>
-              <input id="admin-search" name="q" type="search" maxLength={40} placeholder="Order number or phone…"
-                className="h-9 w-full rounded-md border border-input bg-card pr-3 pl-9 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50" />
-            </form>
-          )}
+          {/* Searches everything the person may see: pages & features, orders, products, people, shops, tickets. */}
+          <form action="/admin/search" method="get" role="search" className="relative max-w-md flex-1">
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+            <label htmlFor="admin-search" className="sr-only">Search everything</label>
+            <input id="admin-search" name="q" type="search" maxLength={60} placeholder="Search pages, products, people, orders…"
+              className="h-9 w-full rounded-md border border-input bg-card pr-3 pl-9 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50" />
+          </form>
           <div className="ml-auto flex items-center gap-2">
             {(queue.levels?.length ?? 0) > 0 && <TicketAvailability available={queue.available === true} levels={(queue.levels ?? []).filter((l) => l <= 3)} myOpen={Number(queue.my_open ?? 0)} />}
             <DutyToggle onDuty={me?.on_duty === true} autoAssigned={autoAssigned} />

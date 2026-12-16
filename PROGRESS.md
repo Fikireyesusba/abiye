@@ -5,6 +5,17 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Every product belongs to a shop; menu groups; search everything from the top bar (requested 2026-12-16)
+- ⏳ Owner runs `20261231000125_products_house_shop.sql` in the Supabase SQL Editor (check should return t).
+- Migration `20261231000125_products_house_shop.sql`:
+  - `partner_shops.is_house`: one house shop **"Abiye"** (Abiye's own store; `zone_id` may be null only for it). Constraint `partner_shops_house_check` (never sells on the marketplace, no pickup point, no commission); unique index `partner_shops_one_house`; triggers: cannot be deleted / un-housed (`partner_shops_house_guard`), no shop users (`partner_staff_not_house`).
+  - `products.shop_id` NOT NULL, default `private.house_shop_id()`; every product that had no shop moved to the house shop. `public.house_shop_id()` (anon) for the shop front.
+  - Everything that meant "no shop = Abiye's own" now means "the house shop": `create_order` (no shop part / commission for own products), stock alerts and counts (`alert_details`, `stock_level_changed`, `admin_low_stock_count`, `admin_dashboard_stats`, `admin_analytics`, `metrics_snapshot`), `products_review_guard`, `order_items_marketplace_guard`, `admin_review_product`, `order_has_own_items`; house shop not in `admin_finance_overview`. Policies `products_public_read` / `product_images_public_read` / `*_shop_read` rewritten.
+- UI: Products list has a **Shop** column + shop filter; product page shows its shop; new admin products go to the Abiye shop. Cart treats house products as Abiye's own (no extra pickup stop). Inventory = house-shop products. Documents → Partner shops tab hides the house shop.
+- Menu: groups now Sales & orders · Products · **Shops & marketplace** (Partner shops, Product approvals, Billing) · Delivery · Finance (+ Wallet) · Customers & app users · **Staff & HR** · Support · Reports · Security · System. Group headings fold (remembered per browser; the open page's group stays open; folded groups show their waiting count).
+- Top-bar search for everyone → `/admin/search`: pages & features (`src/lib/admin/search-index.ts`, permission-filtered; Excel exports Super Admin only), orders, products (with shop), customers, couriers, shop users, staff, partner shops, tickets, User ID — each only with its permission.
+- Tests: new `99zzzzr_house_shop_test.sql` (15 checks), `99zzzzf` updated; unit `admin-search-index.test.ts` (+5), admin-menu (+1); new e2e `admin-search.smoke.cjs` 13/13; checkout, marketplace 51/51, storefront, stock-alerts 14/14, reviews 17/17, instore-clear 11/11, reports 14/14, metrics 13/13, partner 50/50, app-users 17/17, documents 11/11, hr-identity 23/23, admin, courier 91/91; unit 215.
+
 ## HR and Finance tickets stay in their queue until someone takes them (requested 2026-12-16)
 - ✅ Owner ran `20261231000124_hr_finance_manual_pickup.sql` in production (check true, 2026-12-16).
 - Migration `20261231000124_hr_finance_manual_pickup.sql`: `private.auto_assign_ticket` never assigns level 4 / 5 (HR / Finance); `private.assign_waiting_tickets` sweeps levels 1–3 only. L1–L3 unchanged (available member idle the longest).

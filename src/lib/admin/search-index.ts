@@ -1,0 +1,65 @@
+import { ADMIN_ROUTES, type Permission } from "@/lib/auth/permissions";
+
+/** One place in the admin portal the top search bar can open (a section or a feature inside it). */
+export interface SearchPlace { label: string; href: string; where: string; anyOf: readonly Permission[]; words?: string }
+
+/** Features inside sections (tabs), with extra words people may type. Every section itself is added from ADMIN_ROUTES. */
+const FEATURES: SearchPlace[] = [
+  { label: "Customers", href: "/admin/app-users?tab=customers", where: "App users", anyOf: ["app_users.manage", "customers.view"], words: "client buyer account" },
+  { label: "Couriers (app users)", href: "/admin/app-users?tab=couriers", where: "App users", anyOf: ["app_users.manage"], words: "rider driver delivery person" },
+  { label: "Shop users (owners & agents)", href: "/admin/app-users?tab=shops", where: "App users", anyOf: ["app_users.manage"], words: "merchant seller agent owner" },
+  { label: "Add a courier or shop user", href: "/admin/app-users?tab=add", where: "App users", anyOf: ["app_users.manage"], words: "create new invite" },
+  { label: "Dispatch (assign couriers)", href: "/admin/couriers?tab=dispatch", where: "Couriers & delivery", anyOf: ["couriers.manage", "orders.manage"], words: "assign courier rider" },
+  { label: "Courier trip pay", href: "/admin/couriers?tab=trips", where: "Couriers & delivery", anyOf: ["couriers.manage"], words: "earnings fee rider pay" },
+  { label: "Delivery settings (prices, cities, discounts)", href: "/admin/couriers?tab=delivery", where: "Couriers & delivery", anyOf: ["couriers.manage"], words: "delivery price fee city zone discount free delivery" },
+  { label: "Courier ringtone", href: "/admin/couriers?tab=ringtone", where: "Couriers & delivery", anyOf: ["couriers.manage"], words: "sound alert" },
+  { label: "Vehicles", href: "/admin/documents?tab=vehicles", where: "Documents & vehicles", anyOf: ["documents.manage"], words: "motorcycle car plate insurance" },
+  { label: "Expiring documents", href: "/admin/documents?tab=expiring", where: "Documents & vehicles", anyOf: ["documents.manage", "hr.manage"], words: "expiry licence insurance fayda passport" },
+  { label: "Shop documents (licences)", href: "/admin/documents?tab=shops", where: "Documents & vehicles", anyOf: ["documents.manage"], words: "business licence tin trade registration" },
+  { label: "Shop payouts", href: "/admin/finance?tab=shops", where: "Shop & courier payments", anyOf: ["finance.payouts"], words: "pay shop payout settlement" },
+  { label: "Courier payouts", href: "/admin/finance?tab=couriers", where: "Shop & courier payments", anyOf: ["finance.payouts"], words: "pay courier payout settlement" },
+  { label: "Staff permissions (per person)", href: "/admin/permissions?tab=people", where: "Permissions", anyOf: ["staff.manage"], words: "access rights role" },
+  { label: "Courier & shop permissions", href: "/admin/permissions?tab=external", where: "Permissions", anyOf: ["staff.manage"], words: "external access rights" },
+  { label: "Permission sets (roles)", href: "/admin/permissions?tab=sets", where: "Permissions", anyOf: ["staff.manage"], words: "role group access" },
+  { label: "Who has which permission", href: "/admin/permissions?tab=who", where: "Permissions", anyOf: ["staff.manage"], words: "access audit" },
+  { label: "Queue members", href: "/admin/queues/members", where: "Ticket queues", anyOf: ["queue.manage"], words: "agents l1 l2 l3 hr finance team" },
+  { label: "HR queue", href: "/admin/queues?level=4", where: "Ticket queues", anyOf: ["queue.hr"], words: "human resources tickets" },
+  { label: "Finance queue", href: "/admin/queues?level=5", where: "Ticket queues", anyOf: ["queue.finance"], words: "money tickets refund" },
+  { label: "Bank accounts", href: "/admin/settings?tab=banks", where: "Settings", anyOf: ["bank_accounts.manage"], words: "bank transfer account number cbe telebirr" },
+  { label: "Business details", href: "/admin/settings?tab=general", where: "Settings", anyOf: ["settings.manage"], words: "name logo company" },
+  { label: "Contact & opening hours", href: "/admin/settings?tab=contact", where: "Settings", anyOf: ["settings.manage"], words: "phone address hours" },
+  { label: "Homepage", href: "/admin/settings?tab=homepage", where: "Settings", anyOf: ["settings.manage"], words: "banner home page" },
+  { label: "Telegram groups & alerts", href: "/admin/notifications?tab=telegram", where: "Notifications", anyOf: ["settings.manage"], words: "bot group chat alert" },
+  { label: "Customer emails & phone messages", href: "/admin/notifications?tab=customers", where: "Notifications", anyOf: ["settings.manage"], words: "email sms resend" },
+  { label: "Active security alerts", href: "/admin/security?tab=alerts", where: "Security", anyOf: ["audit.view"], words: "alarm suspicious" },
+  { label: "Admin sign-ins", href: "/admin/security?tab=logins", where: "Security", anyOf: ["audit.view"], words: "login session" },
+  { label: "Blocked", href: "/admin/security?tab=blocked", where: "Security", anyOf: ["audit.view"], words: "ban block ip email" },
+  { label: "Best sellers", href: "/admin/analytics?tab=best", where: "Analytics", anyOf: ["analytics.view", "reports.operational"], words: "top products" },
+  { label: "Low stock", href: "/admin/inventory?filter=low", where: "Inventory", anyOf: ["inventory.manage"], words: "out of stock stock level" },
+  { label: "My account (password, two-step login, lock PIN)", href: "/admin/account", where: "Account", anyOf: [], words: "password 2fa mfa pin profile" },
+];
+
+/** Every place the person may open, from the menu and the features above. */
+export function searchPlaces(has: (p: Permission) => boolean, superAdmin = false): SearchPlace[] {
+  const allowed = (anyOf: readonly Permission[]) => anyOf.length === 0 || anyOf.some(has);
+  // Same rule as the menu: Excel exports are Super Admin only.
+  const sections = ADMIN_ROUTES.filter((r) => r.href !== "/admin/exports" || superAdmin).map((r) => ({ label: r.label, href: r.href, where: r.group || "Menu", anyOf: r.anyOf }));
+  return [...sections, ...FEATURES].filter((p) => allowed(p.anyOf));
+}
+
+/** Places matching what was typed: every word must appear in the label, section or extra words. Best (label start) first. */
+export function matchPlaces(places: SearchPlace[], query: string, limit = 12): SearchPlace[] {
+  const words = query.toLowerCase().split(/\s+/).filter((w) => w.length > 0).slice(0, 6);
+  if (words.length === 0) return [];
+  const scored = places
+    .map((p) => {
+      const label = p.label.toLowerCase();
+      const hay = `${label} ${p.where.toLowerCase()} ${p.words ?? ""}`;
+      if (!words.every((w) => hay.includes(w))) return null;
+      const score = (label.startsWith(words[0]) ? 0 : label.includes(words[0]) ? 1 : 2);
+      return { p, score };
+    })
+    .filter((x): x is { p: SearchPlace; score: number } => x !== null)
+    .sort((a, b) => a.score - b.score || a.p.label.localeCompare(b.p.label));
+  return scored.slice(0, limit).map((x) => x.p);
+}

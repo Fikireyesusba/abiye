@@ -1,6 +1,6 @@
 "use server";
 import { z } from "zod";
-import { getDeliveryZones, getMarketplaceExtraStopPct, getPartnerShops, getProductsByIds, type DeliveryZone, type PartnerShop } from "@/lib/catalog/queries";
+import { getDeliveryZones, getHouseShopId, getMarketplaceExtraStopPct, getPartnerShops, getProductsByIds, type DeliveryZone, type PartnerShop } from "@/lib/catalog/queries";
 import { getSiteSettings } from "@/lib/catalog/settings";
 import { getCustomerUser } from "@/lib/account/session";
 import { getJobsForCart } from "@/lib/printing/access";
@@ -52,13 +52,14 @@ const inputSchema = z.object({
 /** Fresh catalog data for the cart page. Read-only; anything missing is no longer for sale. */
 export async function getCartDetails(input: unknown): Promise<CartDetails> {
   const { productIds: ids, printing } = inputSchema.parse(input);
-  const [products, zones, settings, jobs, partnerShops, extraStopPct] = await Promise.all([
+  const [products, zones, settings, jobs, partnerShops, extraStopPct, houseShop] = await Promise.all([
     getProductsByIds([...new Set(ids)]),
     getDeliveryZones(),
     getSiteSettings(),
     getCustomerUser().then((u) => getJobsForCart(printing, u?.id)),
     getPartnerShops().catch(() => [] as PartnerShop[]),
     getMarketplaceExtraStopPct(),
+    getHouseShopId(),
   ]);
   return {
     printing: jobs.map((j) => ({
@@ -79,7 +80,8 @@ export async function getCartDetails(input: unknown): Promise<CartDetails> {
       available: p.track_inventory ? p.stock_quantity : null,
       imageUrl: publicImageUrl("product-images", p.images[0]?.storage_path),
       department: p.category.department,
-      shopId: p.shop_id ?? null,
+      // Abiye's own products (house shop) are not marketplace items: no extra pickup stop.
+      shopId: p.shop_id && p.shop_id !== houseShop ? p.shop_id : null,
     })),
     zones,
     partnerShops,

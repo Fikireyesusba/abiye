@@ -265,6 +265,12 @@ export interface PartnerShop {
 }
 
 /** Partner shops customers can collect from (active shop in an active city). */
+/** The "Abiye" house shop: Abiye's own products belong to it (0125); every other shop is a marketplace shop. */
+export const getHouseShopId = cache(async (): Promise<string | null> => {
+  const { data } = await getSupabasePublic().rpc("house_shop_id");
+  return typeof data === "string" ? data : null;
+});
+
 export const getPartnerShops = cache(async (): Promise<PartnerShop[]> => {
   const { data, error } = await getSupabasePublic().rpc("public_partner_shops");
   if (error) throw new Error(`partner shops: ${error.message}`);

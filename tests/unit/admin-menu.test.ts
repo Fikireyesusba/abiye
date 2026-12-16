@@ -16,4 +16,8 @@ describe("admin menu groups", () => {
     const people = ["/admin/app-users", "/admin/approvals", "/admin/users", "/admin/staff", "/admin/hr", "/admin/permissions", "/admin/duty", "/admin/performance"].map((h) => hrefs.indexOf(h));
     expect(Math.max(...people) - Math.min(...people)).toBe(people.length - 1);
   });
+  it("shop-related sections share one group", () => {
+    const shops = ADMIN_ROUTES.filter((r) => ["/admin/partners", "/admin/product-approvals", "/admin/billing"].includes(r.href));
+    expect(new Set(shops.map((r) => r.group))).toEqual(new Set(["Shops & marketplace"]));
+  });
 });

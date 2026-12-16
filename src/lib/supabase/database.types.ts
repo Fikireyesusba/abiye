@@ -751,14 +751,14 @@ isOneToOne: false
                   ]
                 },"partner_shops": {
                   Row: {
-                    "address_line": string,"commission_pct": number | null,"created_at": string,"handling_fee_etb": number,"id": string,"is_active": boolean,"is_pickup": boolean,"landmark": string | null,"map_url": string | null,"name": string,"opening_hours": string | null,"phone": string,"sells": boolean,"slug": string,"updated_at": string,"zone_id": string
+                    "address_line": string,"commission_pct": number | null,"created_at": string,"handling_fee_etb": number,"id": string,"is_active": boolean,"is_house": boolean,"is_pickup": boolean,"landmark": string | null,"map_url": string | null,"name": string,"opening_hours": string | null,"phone": string,"sells": boolean,"slug": string,"updated_at": string,"zone_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "address_line": string,"commission_pct"?: number | null,"created_at"?: string,"handling_fee_etb"?: number,"id"?: string,"is_active"?: boolean,"is_pickup"?: boolean,"landmark"?: string | null,"map_url"?: string | null,"name": string,"opening_hours"?: string | null,"phone": string,"sells"?: boolean,"slug": string,"updated_at"?: string,"zone_id": string
+                    "address_line": string,"commission_pct"?: number | null,"created_at"?: string,"handling_fee_etb"?: number,"id"?: string,"is_active"?: boolean,"is_house"?: boolean,"is_pickup"?: boolean,"landmark"?: string | null,"map_url"?: string | null,"name": string,"opening_hours"?: string | null,"phone": string,"sells"?: boolean,"slug": string,"updated_at"?: string,"zone_id"?: string | null
                   }
                   Update: {
-                    "address_line"?: string,"commission_pct"?: number | null,"created_at"?: string,"handling_fee_etb"?: number,"id"?: string,"is_active"?: boolean,"is_pickup"?: boolean,"landmark"?: string | null,"map_url"?: string | null,"name"?: string,"opening_hours"?: string | null,"phone"?: string,"sells"?: boolean,"slug"?: string,"updated_at"?: string,"zone_id"?: string
+                    "address_line"?: string,"commission_pct"?: number | null,"created_at"?: string,"handling_fee_etb"?: number,"id"?: string,"is_active"?: boolean,"is_house"?: boolean,"is_pickup"?: boolean,"landmark"?: string | null,"map_url"?: string | null,"name"?: string,"opening_hours"?: string | null,"phone"?: string,"sells"?: boolean,"slug"?: string,"updated_at"?: string,"zone_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -989,14 +989,14 @@ isOneToOne: false
                   ]
                 },"products": {
                   Row: {
-                    "approved_at": string | null,"archived_at": string | null,"audience": string | null,"brand": string | null,"category_id": string,"created_at": string,"created_by": string | null,"description_am": string,"description_en": string,"effective_price_etb": number | null,"id": string,"is_featured": boolean,"low_stock_threshold": number,"name_am": string,"name_en": string,"price_etb": number,"rating_avg": number | null,"rating_count": number,"review_note": string | null,"review_status": string,"reviewed_by": string | null,"sale_price_etb": number | null,"shop_id": string | null,"sku": string,"slug": string,"status": Database["public"]['Enums']["product_status"],"stock_quantity": number,"submitted_at": string | null,"track_inventory": boolean,"updated_at": string,"updated_by": string | null
+                    "approved_at": string | null,"archived_at": string | null,"audience": string | null,"brand": string | null,"category_id": string,"created_at": string,"created_by": string | null,"description_am": string,"description_en": string,"effective_price_etb": number | null,"id": string,"is_featured": boolean,"low_stock_threshold": number,"name_am": string,"name_en": string,"price_etb": number,"rating_avg": number | null,"rating_count": number,"review_note": string | null,"review_status": string,"reviewed_by": string | null,"sale_price_etb": number | null,"shop_id": string,"sku": string,"slug": string,"status": Database["public"]['Enums']["product_status"],"stock_quantity": number,"submitted_at": string | null,"track_inventory": boolean,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "approved_at"?: string | null,"archived_at"?: string | null,"audience"?: string | null,"brand"?: string | null,"category_id": string,"created_at"?: string,"created_by"?: string | null,"description_am"?: string,"description_en"?: string,"effective_price_etb"?: never,"id"?: string,"is_featured"?: boolean,"low_stock_threshold"?: number,"name_am": string,"name_en": string,"price_etb": number,"rating_avg"?: number | null,"rating_count"?: number,"review_note"?: string | null,"review_status"?: string,"reviewed_by"?: string | null,"sale_price_etb"?: number | null,"shop_id"?: string | null,"sku": string,"slug": string,"status"?: Database["public"]['Enums']["product_status"],"stock_quantity"?: number,"submitted_at"?: string | null,"track_inventory"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                    "approved_at"?: string | null,"archived_at"?: string | null,"audience"?: string | null,"brand"?: string | null,"category_id": string,"created_at"?: string,"created_by"?: string | null,"description_am"?: string,"description_en"?: string,"effective_price_etb"?: never,"id"?: string,"is_featured"?: boolean,"low_stock_threshold"?: number,"name_am": string,"name_en": string,"price_etb": number,"rating_avg"?: number | null,"rating_count"?: number,"review_note"?: string | null,"review_status"?: string,"reviewed_by"?: string | null,"sale_price_etb"?: number | null,"shop_id"?: string,"sku": string,"slug": string,"status"?: Database["public"]['Enums']["product_status"],"stock_quantity"?: number,"submitted_at"?: string | null,"track_inventory"?: boolean,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "approved_at"?: string | null,"archived_at"?: string | null,"audience"?: string | null,"brand"?: string | null,"category_id"?: string,"created_at"?: string,"created_by"?: string | null,"description_am"?: string,"description_en"?: string,"effective_price_etb"?: never,"id"?: string,"is_featured"?: boolean,"low_stock_threshold"?: number,"name_am"?: string,"name_en"?: string,"price_etb"?: number,"rating_avg"?: number | null,"rating_count"?: number,"review_note"?: string | null,"review_status"?: string,"reviewed_by"?: string | null,"sale_price_etb"?: number | null,"shop_id"?: string | null,"sku"?: string,"slug"?: string,"status"?: Database["public"]['Enums']["product_status"],"stock_quantity"?: number,"submitted_at"?: string | null,"track_inventory"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                    "approved_at"?: string | null,"archived_at"?: string | null,"audience"?: string | null,"brand"?: string | null,"category_id"?: string,"created_at"?: string,"created_by"?: string | null,"description_am"?: string,"description_en"?: string,"effective_price_etb"?: never,"id"?: string,"is_featured"?: boolean,"low_stock_threshold"?: number,"name_am"?: string,"name_en"?: string,"price_etb"?: number,"rating_avg"?: number | null,"rating_count"?: number,"review_note"?: string | null,"review_status"?: string,"reviewed_by"?: string | null,"sale_price_etb"?: number | null,"shop_id"?: string,"sku"?: string,"slug"?: string,"status"?: Database["public"]['Enums']["product_status"],"stock_quantity"?: number,"submitted_at"?: string | null,"track_inventory"?: boolean,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -2279,6 +2279,9 @@ isOneToOne: false
                            },
 "expire_unpaid_orders":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"house_shop_id":
+{ Args: Record<PropertyKey, never>; Returns: string
                            },
 "internal_ticket_counts":
 { Args: Record<PropertyKey, never>; Returns: Json

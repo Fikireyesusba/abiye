@@ -14,11 +14,11 @@ select '5e000000-0000-0000-0000-00000000000a', 'refund-shop-lamp', 'S-RF1', 'Lam
 select pg_temp.ok(position('S-RF1' in public.metrics_snapshot()::text) = 0 and position('S-RF1' in private.alert_details()::text) = 0,
   'shop product not in Abiye''s low-stock list / alert details');
 select pg_temp.ok((public.metrics_snapshot() ->> 'products_low_stock')::int
-                  = (select count(*) from public.products where status = 'active' and track_inventory and shop_id is null and stock_quantity > 0 and stock_quantity <= low_stock_threshold),
+                  = (select count(*) from public.products where status = 'active' and track_inventory and shop_id = private.house_shop_id() and stock_quantity > 0 and stock_quantity <= low_stock_threshold),
   'Grafana low-stock count: our products only');
 select pg_temp.login(:super);
 select pg_temp.ok((public.admin_dashboard_stats() ->> 'low_stock')::int
-                  = (select count(*) from public.products where status = 'active' and track_inventory and shop_id is null and stock_quantity > 0 and stock_quantity <= low_stock_threshold),
+                  = (select count(*) from public.products where status = 'active' and track_inventory and shop_id = private.house_shop_id() and stock_quantity > 0 and stock_quantity <= low_stock_threshold),
   'dashboard low-stock card: our products only');
 reset role;
 

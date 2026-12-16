@@ -23,7 +23,7 @@ export default async function DocumentsPage({ searchParams }: PageProps<"/admin/
     supabase.from("documents").select("profile_id, vehicle_id, shop_id, expires_on"),
     supabase.from("vehicles").select("*, rider:profiles(full_name)").order("status").order("plate_number"),
     supabase.rpc("admin_expiring", { p_days: 60 }),
-    supabase.from("partner_shops").select("id, name, is_active").order("name"),
+    supabase.from("partner_shops").select("id, name, is_active").eq("is_house", false).order("name"),
     supabase.from("shop_legal").select("shop_id, business_licence_number, licence_expiry, owner_id_expiry"),
   ]);
   const legalOf = new Map((legal ?? []).map((l) => [l.shop_id, l]));

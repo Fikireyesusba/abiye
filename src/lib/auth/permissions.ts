@@ -106,45 +106,46 @@ export function parseAdminContext(raw: unknown): AdminContext | null {
 }
 
 /** Menu groups, in order. Related sections sit together under one heading. */
-export const ADMIN_GROUPS = ["", "Sales & orders", "Products", "Delivery", "Finance", "Customers & app users", "Staff", "Support", "Reports", "Security", "System"] as const;
+export const ADMIN_GROUPS = ["", "Sales & orders", "Products", "Shops & marketplace", "Delivery", "Finance", "Customers & app users", "Staff & HR", "Support", "Reports", "Security", "System"] as const;
 export type AdminGroup = (typeof ADMIN_GROUPS)[number];
 
 /** Admin navigation and the permission each entry needs (used by sidebar + guards), grouped as shown in the menu. */
 export const ADMIN_ROUTES: ReadonlyArray<{ href: string; label: string; group: AdminGroup; anyOf: readonly Permission[] }> = [
   { href: "/admin", label: "Dashboard", group: "", anyOf: ["dashboard.view"] },
-  // Sales & orders
+
   { href: "/admin/orders", label: "Orders", group: "Sales & orders", anyOf: ["orders.view_all", "orders.view_assigned"] },
   { href: "/admin/payments", label: "Payments", group: "Sales & orders", anyOf: ["payments.view"] },
   { href: "/admin/in-store", label: "In-store sales", group: "Sales & orders", anyOf: ["orders.manage"] },
   { href: "/admin/printing", label: "Printing", group: "Sales & orders", anyOf: ["printing.view"] },
-  { href: "/admin/wallet", label: "Wallet", group: "Sales & orders", anyOf: ["wallet.manage"] },
   { href: "/admin/follow-up", label: "Stalled checkouts", group: "Sales & orders", anyOf: ["customers.view"] },
-  // Products
+
   { href: "/admin/products", label: "Products", group: "Products", anyOf: ["products.view"] },
-  { href: "/admin/product-approvals", label: "Product approvals", group: "Products", anyOf: ["products.approve"] },
   { href: "/admin/categories", label: "Categories", group: "Products", anyOf: ["categories.manage"] },
   { href: "/admin/inventory", label: "Inventory", group: "Products", anyOf: ["inventory.manage"] },
   { href: "/admin/promotions", label: "Promotions", group: "Products", anyOf: ["promotions.manage"] },
   { href: "/admin/reviews", label: "Reviews", group: "Products", anyOf: ["reviews.manage"] },
-  // Delivery
+
+  { href: "/admin/partners", label: "Partner shops", group: "Shops & marketplace", anyOf: ["partners.manage"] },
+  { href: "/admin/product-approvals", label: "Product approvals", group: "Shops & marketplace", anyOf: ["products.approve"] },
+  { href: "/admin/billing", label: "Billing (commission & licences)", group: "Shops & marketplace", anyOf: ["billing.manage"] },
+
   { href: "/admin/couriers", label: "Couriers & delivery", group: "Delivery", anyOf: ["couriers.manage", "orders.manage"] },
   { href: "/admin/delivery-monitor", label: "Delivery monitor", group: "Delivery", anyOf: ["couriers.manage", "orders.manage", "partners.manage"] },
-  { href: "/admin/partners", label: "Partner shops", group: "Delivery", anyOf: ["partners.manage"] },
   { href: "/admin/documents", label: "Documents & vehicles", group: "Delivery", anyOf: ["documents.manage", "hr.manage"] },
-  // Customers & app users (customers live under App users; staff with only customers.view land on the read-only customer list from there)
+
   { href: "/admin/finance", label: "Shop & courier payments", group: "Finance", anyOf: ["finance.payouts"] },
-  { href: "/admin/billing", label: "Billing (commission & licences)", group: "Finance", anyOf: ["billing.manage"] },
+  { href: "/admin/wallet", label: "Wallet", group: "Finance", anyOf: ["wallet.manage"] },
 
   { href: "/admin/app-users", label: "App users", group: "Customers & app users", anyOf: ["app_users.manage", "customers.view"] },
   { href: "/admin/approvals", label: "Account approvals", group: "Customers & app users", anyOf: ["customers.approve"] },
   { href: "/admin/users", label: "Signed-in users", group: "Customers & app users", anyOf: ["security.manage", "customers.view"] },
-  // Staff
-  { href: "/admin/staff", label: "Staff", group: "Staff", anyOf: ["staff.manage"] },
-  { href: "/admin/hr", label: "HR (people & documents)", group: "Staff", anyOf: ["hr.manage"] },
-  { href: "/admin/permissions", label: "Permissions", group: "Staff", anyOf: ["staff.manage"] },
-  { href: "/admin/duty", label: "Duty board", group: "Staff", anyOf: ["staff.duty_manage"] },
-  { href: "/admin/performance", label: "Staff performance", group: "Staff", anyOf: ["kpi.view"] },
-  // Support
+
+  { href: "/admin/staff", label: "Staff", group: "Staff & HR", anyOf: ["staff.manage"] },
+  { href: "/admin/hr", label: "HR (people & documents)", group: "Staff & HR", anyOf: ["hr.manage"] },
+  { href: "/admin/permissions", label: "Permissions", group: "Staff & HR", anyOf: ["staff.manage"] },
+  { href: "/admin/duty", label: "Duty board", group: "Staff & HR", anyOf: ["staff.duty_manage"] },
+  { href: "/admin/performance", label: "Staff performance", group: "Staff & HR", anyOf: ["kpi.view"] },
+
   { href: "/admin/queues", label: "Ticket queues (L1 / L2 / L3 / HR / Finance)", group: "Support", anyOf: ["support.view", "queue.level_one", "queue.level_two", "queue.level_three", "queue.hr", "queue.finance", "queue.manage"] },
   { href: "/admin/support", label: "Support tickets", group: "Support", anyOf: ["support.view"] },
   { href: "/admin/internal-tickets", label: "Internal requests", group: "Support", anyOf: ["internal_tickets.create", "internal_tickets.engineering"] },

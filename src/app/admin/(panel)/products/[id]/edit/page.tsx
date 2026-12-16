@@ -21,7 +21,7 @@ export default async function EditProductPage({ params, searchParams }: PageProp
   if (!isGuid(id)) notFound();
   const supabase = await createSupabaseServerClient();
   const [{ data: product }, { data: categories }] = await Promise.all([
-    supabase.from("products").select("*, images:product_images(id, storage_path, is_primary, sort_order)").eq("id", id).maybeSingle(),
+    supabase.from("products").select("*, shop:partner_shops(name, is_house), images:product_images(id, storage_path, is_primary, sort_order)").eq("id", id).maybeSingle(),
     supabase.from("categories").select("id, name_en, department, parent_id").order("sort_order"),
   ]);
   if (!product) notFound();
@@ -36,7 +36,7 @@ export default async function EditProductPage({ params, searchParams }: PageProp
   return (
     <>
       <Link href="/admin/products" className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> Products</Link>
-      <PageHeader title={product.name_en} description={`SKU ${product.sku} · stock ${product.track_inventory ? product.stock_quantity : "not tracked"} (change in Inventory)`}
+      <PageHeader title={product.name_en} description={`Shop: ${product.shop?.name ?? "—"}${product.shop?.is_house ? " (own store)" : ""} · SKU ${product.sku} · stock ${product.track_inventory ? product.stock_quantity : "not tracked"} (change in Inventory)`}
         actions={product.status === "active" && <Link href={`/products/${product.slug}`} target="_blank" className="inline-flex items-center gap-1 text-sm text-primary hover:underline">View in shop <ExternalLink className="size-3.5" /></Link>} />
       {first(sp.created) && <p className="mb-4 rounded-md bg-success/10 p-3 text-sm text-success">Product created. Add images below, then set it to Active.</p>}
       <SubTabs base={`/admin/products/${product.id}/edit`} tabs={TABS} active={tab} />
