@@ -6,7 +6,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
 ## Departments managed in the admin (requested 2026-12-16)
-- ⏳ Owner runs `20261231000128_departments.sql` in production (Supabase SQL Editor; check should return true).
+- ✅ Owner ran `20261231000128_departments.sql` in production (check true, 2026-12-16).
 - Migration `20261231000128_departments.sql`:
   - New table `public.departments` (key = web address, English/Amharic name and short text, order, visible, `sells_products`). Cosmetics, Electronics and Printing (the printing service, `sells_products = false`) are seeded from the old fixed list.
   - `categories.department` is now text with FK `categories_department_fkey` (delete/key change restricted); enum `public.department` dropped.
