@@ -6,7 +6,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
 ## Staff edit only Abiye shop products; Excel only on Excel exports (requested 2026-12-16)
-- ⏳ Owner runs `20261231000126_products_abiye_only_edit.sql` in production (Supabase SQL Editor).
+- ✅ Owner ran `20261231000126_products_abiye_only_edit.sql` in production (check true, 2026-12-16).
 - Migration `20261231000126_products_abiye_only_edit.sql`:
   - `products_admin_insert` / `_update` / `_delete` and `product_images_admin_write` need `products.manage` **and** a house-shop product. Who has the permission is unchanged.
   - Storage `product images: admin write/update/delete` only under `products/…` (shops keep `shops/<shop>/…`).
