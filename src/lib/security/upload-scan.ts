@@ -11,14 +11,14 @@ const EXT_OF: Record<string, string[]> = {
   "application/pdf": [".pdf"],
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"],
 };
-type Source = "payment_receipt" | "topup_receipt" | "printing_file" | "staff_document";
+type Source = "payment_receipt" | "topup_receipt" | "staff_document";
 
 /**
  * Scan one customer upload (after the content-type check). Clean → null. Otherwise the error code to show
  * the customer, and a security event (Admin → Security + security Telegram group) with the User ID,
  * where it was uploaded and what was found. The caller deletes the stored file.
  * Every scan (clean or not) is kept in upload_scans (Admin → Security → File scans), matched to the
- * payment / top-up / printing file by its fingerprint (sha256).
+ * payment / top-up receipt or staff document by its fingerprint (sha256).
  */
 export async function scanCustomerUpload(
   bytes: Uint8Array,

@@ -28,8 +28,6 @@ const serverEnvSchema = z.object({
   // Third / fourth bot (optional): stock alerts, and the receipt file of every payment decision.
   TELEGRAM_RECEIPTS_BOT_TOKEN: z.string().regex(/^\d+:[A-Za-z0-9_-]{30,}$/, "Invalid Telegram bot token format").optional(),
   TELEGRAM_RECEIPTS_CHAT_ID: z.string().regex(/^-?\d+$/, "Chat id must be numeric").optional(),
-  TELEGRAM_PRINTING_BOT_TOKEN: z.string().regex(/^\d+:[A-Za-z0-9_-]{30,}$/, "Invalid Telegram bot token format").optional(),
-  TELEGRAM_PRINTING_CHAT_ID: z.string().regex(/^-?\d+$/, "Chat id must be numeric").optional(),
   TELEGRAM_SUPPORT_BOT_TOKEN: z.string().regex(/^\d+:[A-Za-z0-9_-]{30,}$/, "Invalid Telegram bot token format").optional(),
   TELEGRAM_SUPPORT_CHAT_ID: z.string().regex(/^-?\d+$/, "Chat id must be numeric").optional(),
   TELEGRAM_DELIVERY_BOT_TOKEN: z.string().regex(/^\d+:[A-Za-z0-9_-]{30,}$/, "Invalid Telegram bot token format").optional(),
@@ -78,7 +76,7 @@ export type ServerEnv = z.infer<typeof serverEnvSchema>;
 let cached: ServerEnv | undefined;
 
 const OPTIONAL = new Set([
-  "TELEGRAM_BOT_TOKEN", "TELEGRAM_ADMIN_CHAT_ID", "TELEGRAM_SECURITY_BOT_TOKEN", "TELEGRAM_SECURITY_CHAT_ID", "TELEGRAM_RECEIPTS_BOT_TOKEN", "TELEGRAM_RECEIPTS_CHAT_ID", "TELEGRAM_PRINTING_BOT_TOKEN", "TELEGRAM_PRINTING_CHAT_ID", "TELEGRAM_SUPPORT_BOT_TOKEN", "TELEGRAM_SUPPORT_CHAT_ID", "TELEGRAM_DELIVERY_BOT_TOKEN", "TELEGRAM_DELIVERY_CHAT_ID", "TELEGRAM_SHOPS_BOT_TOKEN", "CLOUDMERSIVE_API_KEY", "CLOUDMERSIVE_API_BASE", "CLOUDMERSIVE_MAX_MB", "RESEND_API_KEY", "EMAIL_FROM", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT",
+  "TELEGRAM_BOT_TOKEN", "TELEGRAM_ADMIN_CHAT_ID", "TELEGRAM_SECURITY_BOT_TOKEN", "TELEGRAM_SECURITY_CHAT_ID", "TELEGRAM_RECEIPTS_BOT_TOKEN", "TELEGRAM_RECEIPTS_CHAT_ID", "TELEGRAM_SUPPORT_BOT_TOKEN", "TELEGRAM_SUPPORT_CHAT_ID", "TELEGRAM_DELIVERY_BOT_TOKEN", "TELEGRAM_DELIVERY_CHAT_ID", "TELEGRAM_SHOPS_BOT_TOKEN", "CLOUDMERSIVE_API_KEY", "CLOUDMERSIVE_API_BASE", "CLOUDMERSIVE_MAX_MB", "RESEND_API_KEY", "EMAIL_FROM", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT",
 ]);
 const optionalProblems: Record<string, string> = {};
 
@@ -104,8 +102,6 @@ export function getServerEnv(): ServerEnv {
     TELEGRAM_SECURITY_CHAT_ID: process.env.TELEGRAM_SECURITY_CHAT_ID || undefined,
     TELEGRAM_RECEIPTS_BOT_TOKEN: process.env.TELEGRAM_RECEIPTS_BOT_TOKEN || undefined,
     TELEGRAM_RECEIPTS_CHAT_ID: process.env.TELEGRAM_RECEIPTS_CHAT_ID || undefined,
-    TELEGRAM_PRINTING_BOT_TOKEN: process.env.TELEGRAM_PRINTING_BOT_TOKEN || undefined,
-    TELEGRAM_PRINTING_CHAT_ID: process.env.TELEGRAM_PRINTING_CHAT_ID || undefined,
     TELEGRAM_SUPPORT_BOT_TOKEN: process.env.TELEGRAM_SUPPORT_BOT_TOKEN || undefined,
     TELEGRAM_SUPPORT_CHAT_ID: process.env.TELEGRAM_SUPPORT_CHAT_ID || undefined,
     TELEGRAM_DELIVERY_BOT_TOKEN: process.env.TELEGRAM_DELIVERY_BOT_TOKEN || undefined,

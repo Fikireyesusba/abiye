@@ -13,10 +13,10 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 export const metadata: Metadata = { title: "Export & reset" };
 export const maxDuration = 60;
 
-const REMOVED = ["All orders, order items, payment receipts and status history", "All printing jobs and their documents", "All customer accounts (sign-in), customers and addresses",
+const REMOVED = ["All orders, order items, payment receipts and status history", "All customer accounts (sign-in), customers and addresses",
   "Wallet top-ups and balance history", "Product reviews and back-in-stock requests", "Saved carts and phone-notification subscriptions",
   "Queued messages, security events and the activity log (except reset records)"];
-const KEPT = ["Products, photos, categories and current stock levels", "Promotions and homepage banners", "Settings, bank accounts, delivery zones and printing prices",
+const KEPT = ["Products, photos, categories and current stock levels", "Promotions and homepage banners", "Settings, bank accounts, delivery zones",
   "Staff accounts and their two-step login", "Blocked emails"];
 
 export default async function DataPage() {
@@ -35,7 +35,7 @@ export default async function DataPage() {
       <PageHeader title="Export & reset" description="Download all your data, and clear test data before launch. Super Admin only." />
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="1. Export everything">
-          <p className="mb-3 text-sm text-muted-foreground">One Excel file with a sheet for every area: orders, items, payments, printing, customers, wallet, reviews, products, categories, inventory, promotions, settings, staff, activity log and more. Secrets (access codes) and files (receipts, documents) are not included. Each export is recorded.</p>
+          <p className="mb-3 text-sm text-muted-foreground">One Excel file with a sheet for every area: orders, items, payments, customers, wallet, reviews, products, categories, inventory, promotions, settings, staff, activity log and more. Secrets (access codes) and files (receipts, documents) are not included. Each export is recorded.</p>
           {ctx.role === "super_admin" ? <Button asChild><Link href="/admin/exports" data-testid="data-export-link">Open Excel exports → Everything</Link></Button> : <p className="text-sm text-muted-foreground">Only the Super Admin can download Excel files.</p>}
           <p className="mt-2 text-xs text-muted-foreground">
             {lastExport ? <>Your last export: {formatDateTime(lastExport.created_at, "en")}{exportedRecently ? " ✓ (reset allowed for 30 minutes)" : ""}</> : "You have not exported yet."}
@@ -51,7 +51,7 @@ export default async function DataPage() {
             <p className="flex items-center gap-2 rounded-md bg-muted p-3 text-sm"><ShieldAlert className="size-4 text-destructive" aria-hidden /> Download “Export everything” first; the reset unlocks for 30 minutes after it.</p>
           ) : (
             <ActionForm action={resetTestData} submitLabel="Reset test data" variant="destructive" keepSuccess
-              confirm="Last check: permanently delete all orders, payments, printing jobs, customer accounts and test logs?">
+              confirm="Last check: permanently delete all orders, payments, customer accounts and test logs?">
               <label className="block text-sm">Type <code className="rounded bg-muted px-1 font-semibold">{phrase}</code>
                 <Input name="phrase" required autoComplete="off" spellCheck={false} className="mt-1" aria-label="Confirmation phrase" />
               </label>
@@ -68,7 +68,7 @@ export default async function DataPage() {
           <ul className="space-y-1 text-sm">
             {(resets ?? []).map((r) => {
               const m = (r.metadata ?? {}) as Record<string, number>;
-              return <li key={r.id}>{formatDateTime(r.created_at, "en")} — {m.orders ?? 0} orders, {m.printing_jobs ?? 0} printing jobs, {m.customer_accounts ?? 0} customer accounts removed</li>;
+              return <li key={r.id}>{formatDateTime(r.created_at, "en")} — {m.orders ?? 0} orders, {m.customer_accounts ?? 0} customer accounts removed</li>;
             })}
           </ul>
         </Panel>

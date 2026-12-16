@@ -12,7 +12,7 @@ const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "sw
 
 export const metadata: Metadata = {
   title: { default: "Abiye", template: "%s · Abiye" },
-  description: "Cosmetics, electronics and printing services in Ethiopia.",
+  description: "Cosmetics and electronics in Ethiopia.",
   // Installed app (iPhone "Add to Home Screen"; Android uses app/manifest.ts).
   appleWebApp: { capable: true, title: "Abiye", statusBarStyle: "default" },
   icons: {

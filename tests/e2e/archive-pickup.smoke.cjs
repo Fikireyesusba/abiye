@@ -1,5 +1,5 @@
 /**
- * (1) Printing documents deleted when the job is marked collected; (2) receipt archive by email (MOCK Resend).
+ * Receipt archive by email (MOCK Resend).
  * Starts its own app instance (port 3104) pointed at the mock, using the existing production build.
  *   npm run build && NODE_PATH=$(npm root -g):$(pwd)/node_modules node --env-file=.env.local tests/e2e/archive-pickup.smoke.cjs
  * Mutates the LOCAL database only.
@@ -10,7 +10,7 @@ const { spawn, execSync } = require("child_process");
 const { chromium } = require("playwright");
 const { createClient } = require("@supabase/supabase-js");
 const { adminLogin, edit } = require("./_admin.cjs");
-const { ensureCustomer, loginCustomer } = require("./_customer.cjs");
+const { ensureCustomer } = require("./_customer.cjs");
 
 if (!/127\.0\.0\.1|localhost/.test(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "")) throw new Error("Local Supabase only");
 const DB = "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
@@ -148,29 +148,6 @@ async function paidOrder(cid, ref, bytes) {
     await o.click("button:has-text('Save address')");
     check(await waitFor(() => mails(ARCHIVE, "Archive address changed").length === 1), "previous address notified of the change");
     check(sql("select count(*) from audit_logs where action = 'receipt_archive_set' and after_data->>'email' = '" + ARCHIVE2 + "'") === "1", "change in the Activity log");
-
-    // ---- (1) printing: collected → documents deleted
-    const jobId = sql("select gen_random_uuid()");
-    const docPath = `jobs/${jobId}/doc.pdf`;
-    const pdf = Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n");
-    const upd = await storage.from("printing-files").upload(docPath, pdf, { contentType: "application/pdf" });
-    if (upd.error) throw new Error(`doc upload: ${upd.error.message}`);
-    sql(`set role service_role; select public.create_printing_job_for_user('${cid}', jsonb_build_object('id','${jobId}','access_token_hash',encode(sha256('job-${jobId}'::bytea),'hex'),
-      'customer',jsonb_build_object('full_name','Print ${RUN}','phone','+251933445566'),'color_mode','bw','paper_size','A4','sides','single','copies',1,'fulfillment_method','pickup',
-      'files',jsonb_build_array(jsonb_build_object('path','${docPath}','original_name','thesis.pdf','mime','application/pdf','size',${pdf.length},'sha256','${sha(pdf)}','page_count',2))))`);
-    sql(`update printing_jobs set status = 'printing' where id = '${jobId}'; update printing_jobs set status = 'ready' where id = '${jobId}';`);
-    await o.goto(`${B}/admin/printing/${jobId}`);
-    check(await o.locator("button:has-text('Mark collected / delivered (deletes documents)')").count() === 1, "button says the documents will be deleted");
-    await o.click("button:has-text('Mark collected / delivered')");
-    await o.waitForSelector("[data-sonner-toast]:has-text('1 document deleted')");
-    check(sql(`select status || '|' || (files_deleted_at is not null) from printing_jobs where id = '${jobId}'`) === "completed|true", "job completed, files recorded as deleted");
-    const dl = await storage.from("printing-files").download(docPath);
-    check(!dl.data, "the document is gone from storage");
-    check(sql(`select count(*) from audit_logs where action = 'printing_files_deleted' and entity_id = '${jobId}'`) === "1", "deletion recorded in the Activity log");
-    const c = await (await b.newContext()).newPage();
-    await loginCustomer(c, B, email, "ArchiveE2E2026x");
-    await c.goto(`${B}/printing/jobs/${jobId}`);
-    check((await c.locator("main").innerText()).includes("Your files have been deleted from our system."), "customer sees the files were deleted");
   } catch (e) {
     check(false, `crashed: ${e.message.split("\n")[0]}`);
     console.log(logs.join("").slice(-2000));

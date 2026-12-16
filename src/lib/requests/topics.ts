@@ -5,7 +5,7 @@ export const SHOP_TOPICS = ["order", "product", "earnings", "bank", "team", "app
 export const TOPIC_LABEL: Record<string, string> = {
   order: "An order", product: "Products", earnings: "Earnings & payments", bank: "Bank account", team: "Team / agents",
   delivery: "A delivery", app: "App problem", account: "My account", other: "Something else",
-  payment: "Payment", printing: "Printing", wallet: "Balance",
+  payment: "Payment", wallet: "Balance",
 };
 
 export const TICKET_STATUS: Record<string, { label: string; variant: "secondary" | "success" | "destructive" | "accent" | "warning" | "info" }> = {

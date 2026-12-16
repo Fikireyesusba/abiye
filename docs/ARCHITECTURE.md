@@ -1,6 +1,6 @@
 # Technical Architecture
 
-Ethiopian multi-service e-commerce platform: **cosmetics**, **electronics** and **printing services**, with a public storefront and a private admin dashboard in one Next.js application, backed by Supabase.
+Ethiopian multi-service e-commerce platform: **cosmetics** and **electronics** (the printing service was removed in migration 0130), with a public storefront and a private admin dashboard in one Next.js application, backed by Supabase.
 
 > Status of each part is tracked in [`PROGRESS.md`](../PROGRESS.md). This document describes the target design; anything marked _(Phase N)_ is designed but not yet built.
 
@@ -53,7 +53,7 @@ flowchart LR
 1. **Browser → Next.js server.** Nothing from the browser is trusted: prices, totals, delivery fees, stock and statuses are always recomputed in the database. Inputs are Zod-validated and rate-limited.
 2. **Next.js server → Postgres.** Two clients:
    - *User-session client* (publishable key + the admin's cookie session): used for all admin reads/writes, so **RLS applies** on top of the app's own permission checks (defence in depth).
-   - *Privileged client* (secret key, `server-only`): used only for guest flows that have no user session — checkout, receipt submission, order lookup by token, printing uploads — and for cron jobs. It calls narrowly scoped `SECURITY DEFINER` functions rather than writing tables directly.
+   - *Privileged client* (secret key, `server-only`): used only for guest flows that have no user session — checkout, receipt submission, order lookup by token — and for cron jobs. It calls narrowly scoped `SECURITY DEFINER` functions rather than writing tables directly.
 3. **Postgres.** The final authority. Money, stock and status transitions live in transactional SQL functions with row locks. RLS denies by default.
 
 ---
@@ -80,23 +80,19 @@ erDiagram
   orders ||--o{ inventory_movements : reserves
   bank_accounts ||--o{ orders : "shown on (snapshot)"
   delivery_zones ||--o{ orders : "delivered to"
-  printing_jobs ||--o{ printing_files : has
-  printing_jobs ||--o{ printing_job_history : logs
-  printing_jobs |o--o| order_items : "billed as"
   profiles ||--o{ orders : "assigned"
 ```
 
 | Area | Tables | Notes |
 |---|---|---|
 | Staff & RBAC | `profiles`, `admin_roles`, `admin_permissions`, `role_permissions` | Staff = users with a `profiles` row. Roles → permissions are data, editable without code changes. |
-| Customer accounts | `customer_accounts` (1:1 `auth.users`, auto-created on sign-up) | Email + password, email confirmation required. **Ordering requires a confirmed account** — enforced in the DB (`create_order_for_user` / `create_printing_job_for_user` wrappers + BEFORE INSERT trigger); customers read only their own orders/jobs (RLS). Signing up never grants admin access. |
-| Customer account management | `customer_accounts.deactivated_*`, `customer_carts`, `admin_*customer*` functions (0018) | `customers.manage` (Super Admin): reset email, invite, deactivate (Supabase ban + DB refusal + RLS), delete (only without orders). Timeline merges `audit_logs`, `auth.audit_log_entries`, orders/payments/printing. Global activity log over `audit_logs` (`audit.view`). Stalled checkouts: unpaid orders/printing + saved baskets older than N hours. |
+| Customer accounts | `customer_accounts` (1:1 `auth.users`, auto-created on sign-up) | Email + password, email confirmation required. **Ordering requires a confirmed account** — enforced in the DB (`create_order_for_user` wrapper + BEFORE INSERT trigger); customers read only their own orders/jobs (RLS). Signing up never grants admin access. |
+| Customer account management | `customer_accounts.deactivated_*`, `customer_carts`, `admin_*customer*` functions (0018) | `customers.manage` (Super Admin): reset email, invite, deactivate (Supabase ban + DB refusal + RLS), delete (only without orders). Timeline merges `audit_logs`, `auth.audit_log_entries`, orders/payments. Global activity log over `audit_logs` (`audit.view`). Stalled checkouts: unpaid orders + saved baskets older than N hours. |
 | Promotions & analytics | `promotions` (+ `max_redemptions`, `once_per_customer`), `homepage_banners`, `admin_analytics()` (0019) | Codes are priced only inside `create_order` via `private.apply_promotion` (preview `quote_promotion`, server-only). Analytics: counts with `reports.operational`, money with `analytics.view`. |
 | Catalog | `categories` (department + parent), `products` (incl. generated `effective_price_etb`), `product_images`, `inventory_movements` | Products are archived, not deleted, once ordered (FK `RESTRICT`). `stock_quantity` can only change via functions — the column is excluded from the `UPDATE` grant. |
 | Customers | `customers` (unique normalized phone), `addresses` | Upserted at checkout. |
 | Orders | `orders`, `order_items`, `order_status_history`, `order_notes` | Items snapshot name/SKU/unit price. Order snapshots bank details (`bank_snapshot`) so history survives bank edits. CHECK `total = subtotal + delivery − discount`. |
 | Payments | `payment_submissions` | One pending submission per order (partial unique index). Reviewer + time recorded. Reused transaction references flagged. |
-| Printing | `printing_jobs`, `printing_files`, `printing_job_history`, `printing_price_rules` | Authoritative `total_etb` set by auto-pricing or admin quote; a job cannot be paid before it has one (CHECK). |
 | Config | `website_settings` (key → jsonb, `is_public`), `bank_accounts`, `delivery_zones` (spec: *delivery_settings*), `promotions`, `homepage_banners` | Settings shapes validated by Zod (`src/lib/validation/settings.ts`). |
 | Operations | `notifications_outbox`, `audit_logs` (append-only), `rate_limits` | Outbox + rate limits are service-role only. |
 | Carts | — | Carts live in the browser (`localStorage`, ids + quantities only); the cart page re-reads live prices/stock via a server action, and checkout recomputes everything in the DB, so a `carts` table adds no security. |
@@ -133,13 +129,12 @@ stateDiagram-v2
 |---|---|---|
 | `create_order(jsonb)` | server (secret key) | Idempotent per client key; locks product rows in id order (no deadlocks); recomputes prices, delivery fee, free-delivery threshold; reserves stock + logs movements; snapshots bank account; upserts customer. |
 | `submit_payment(jsonb)` | server | Verifies order access-token hash; enforces payment deadline; idempotent on same receipt hash; enqueues `new_order` / `payment_resubmitted` notification in the same transaction. |
-| `create_printing_job(jsonb)` | server | Files must live under `jobs/<job id>/`; auto-prices when page count known, otherwise `awaiting_quote`. |
 | `expire_unpaid_orders()` | cron | `SKIP LOCKED`, releases reserved stock idempotently. |
 | `claim_notifications(n)` / `complete_notification(id, ok, err)` | cron worker | `SKIP LOCKED` claims, exponential backoff, `dead` after max attempts. |
 | `check_rate_limit(key, limit, window)` | server | Fixed-window counter shared by all serverless instances. |
 | `admin_review_payment` | admin (`payments.verify`) | Locks order then submission; reason required to reject; audit + notification. |
 | `admin_update_order_status` | admin | State machine above; staff limited to fulfillment on assigned orders; cancel needs `orders.manage` + reason, releases stock. |
-| `admin_adjust_stock`, `admin_assign_order`, `admin_quote_printing_job`, `admin_update_printing_status`, `admin_set_staff_role` | admin | Permission-checked; no self-escalation; never removes the last Super Admin. |
+| `admin_adjust_stock`, `admin_assign_order`, `admin_set_staff_role` | admin | Permission-checked; no self-escalation; never removes the last Super Admin. |
 | `bootstrap_super_admin(user, name)` | service role only | Works only while no active Super Admin exists. |
 
 Errors are raised as stable codes (e.g. `out_of_stock`) that the app maps to translated messages (`src/lib/errors.ts`, `messages/*.json`).
@@ -159,8 +154,6 @@ Errors are raised as stable codes (e.g. `out_of_stock`) that the app maps to tra
 | orders.view_assigned | ✓ | | ✓ |
 | orders.update_fulfillment | ✓ | ✓ | ✓ |
 | payments.view / payments.verify | ✓ | ✓ ¹ | |
-| printing.view / printing.manage | ✓ | ✓ | ✓ |
-| printing.pricing | ✓ | ✓ | |
 | customers.view | ✓ | ✓ | |
 | reports.operational | ✓ | ✓ | |
 | analytics.view (revenue) | ✓ | | |
@@ -184,7 +177,7 @@ Errors are raised as stable codes (e.g. `out_of_stock`) that the app maps to tra
 | XSS | React escaping; the only `dangerouslySetInnerHTML` is product JSON-LD with `<` escaped; Telegram messages sent as escaped HTML. CSP added in Phase 7. |
 | CSRF | Server Actions are POST-only with Origin checks (Next.js); admin auth cookies are `SameSite=Lax`. |
 | SQL / filter injection | Parameterized PostgREST/RPC calls only; catalog search terms stripped to letters/digits/spaces/hyphens before entering an `or=` filter; `SECURITY DEFINER` functions pin `search_path = ''` and fully qualify objects. |
-| Brute force / abuse | `check_rate_limit` on checkout, receipt upload, tracking lookups, printing uploads, admin login. |
+| Brute force / abuse | `check_rate_limit` on checkout, receipt upload, tracking lookups, admin login. |
 | Lost notifications | Transactional outbox; retries with backoff; dedupe key prevents duplicates. |
 | Repudiation | Append-only `audit_logs` (trigger blocks UPDATE/DELETE) for bank accounts, settings, prices, roles, payment decisions, stock, status changes. |
 | Clickjacking / transport | `X-Frame-Options: DENY`, HSTS, `nosniff`, strict Referrer-Policy, Permissions-Policy. |
@@ -197,14 +190,12 @@ Errors are raised as stable codes (e.g. `out_of_stock`) that the app maps to tra
 
 | Route | Purpose | Data source |
 |---|---|---|
-| `/` | Hero, departments, featured products, offers, printing. Before sign-in also the landing sections (numbers, why-us, how it works, sell/deliver with us, reviews, visit us), all switchable in Admin → Settings → Landing page (`website_settings.landing`). The announcement bar (same setting) is on every page. The top bar is the same on phones and laptops (menu top left, logo, search, basket; no department links), and the shop pages use the full screen width. | `website_settings`, `homepage_banners`, `promotions`, products |
+| `/` | Hero, departments, featured products, offers. Before sign-in also the landing sections (numbers, why-us, how it works, sell/deliver with us, reviews, visit us), all switchable in Admin → Settings → Landing page (`website_settings.landing`). The announcement bar (same setting) is on every page. The top bar is the same on phones and laptops (menu top left, logo, search, basket; no department links), and the shop pages use the full screen width. | `website_settings`, `homepage_banners`, `promotions`, products |
 | `/shop`, `/cosmetics`, `/electronics` | Catalog with search, category filter, price sort | `products` (RLS: active only) |
-| `/printing` | Price list, upload, options, live estimate | `printing_price_rules`, `create_printing_job` |
-| `/printing/jobs/[jobId]?t=token` | Job status, price or quote, add to basket | token-verified lookup |
 | `/products/[slug]` | Gallery, bilingual description, stock, quantity | `products`, `product_images` |
 | `/cart` | Basket (localStorage), totals preview | display mirror `src/lib/pricing/cart.ts` |
 | `/checkout` | Signed-in customers only: contact (prefilled), fulfillment, accept terms → creates order | `create_order_for_user` |
-| `/account`, `/account/login`, `/account/signup`, `/account/forgot-password`, `/account/reset-password` | Customer accounts, my orders & printing jobs | Supabase Auth, RLS |
+| `/account`, `/account/login`, `/account/signup`, `/account/forgot-password`, `/account/reset-password` | Customer accounts, my orders | Supabase Auth, RLS |
 | `/auth/confirm` | Email links (confirm sign-up, reset password) via `token_hash` | `verifyOtp` |
 | `/order-success/[orderId]?t=token` | Bank instructions, copy button, receipt upload, tracking code | `submit_payment` |
 | `/track-order` | Order number + tracking code → status | rate-limited lookup |
@@ -212,7 +203,7 @@ Errors are raised as stable codes (e.g. `out_of_stock`) that the app maps to tra
 
 ### Admin (`/admin/*`, all server-guarded)
 
-`/admin/login`, `/admin` (dashboard), `/admin/products` (+ `/new`, `/[id]/edit`), `/admin/categories`, `/admin/inventory`, `/admin/orders` (+ `/[id]`), `/admin/payments`, `/admin/printing`, `/admin/customers`, `/admin/analytics`, `/admin/promotions`, `/admin/staff`, `/admin/settings`. Navigation and required permissions: `ADMIN_ROUTES` in `src/lib/auth/permissions.ts`. Admin reads/writes use the signed-in user's Supabase session (RLS enforced); the secret-key client is used only for creating staff auth accounts and listing staff emails, after `requirePermission('staff.manage')`. Dashboard aggregates come from `admin_dashboard_stats()` (permission-scoped). `/admin/account` lets staff change their password.
+`/admin/login`, `/admin` (dashboard), `/admin/products` (+ `/new`, `/[id]/edit`), `/admin/categories`, `/admin/inventory`, `/admin/orders` (+ `/[id]`), `/admin/payments`, `/admin/customers`, `/admin/analytics`, `/admin/promotions`, `/admin/staff`, `/admin/settings`. Navigation and required permissions: `ADMIN_ROUTES` in `src/lib/auth/permissions.ts`. Admin reads/writes use the signed-in user's Supabase session (RLS enforced); the secret-key client is used only for creating staff auth accounts and listing staff emails, after `requirePermission('staff.manage')`. Dashboard aggregates come from `admin_dashboard_stats()` (permission-scoped). `/admin/account` lets staff change their password.
 
 ### Server endpoints
 
@@ -222,13 +213,13 @@ Errors are raised as stable codes (e.g. `out_of_stock`) that the app maps to tra
 | `prepareReceiptUpload` / `submitPaymentProof` (Server Actions) | Signed upload URL for a server-chosen private path, then content verification + `submit_payment` |
 | `GET /api/cron/expire-orders` | Vercel Cron, `CRON_SECRET` bearer (constant-time check) |
 | `GET /api/cron/notifications` _(Phase 6)_ | Drain the Telegram outbox |
-| `GET /api/cron/printing-retention` | Delete expired printing files (never jobs in production) |
+| `GET /api/cron/storage-maintenance` | Delete abandoned receipt uploads, old security events and unsent Telegram feed messages |
 
 ---
 
 ## 5. UI design system
 
-- **Palette** (`src/app/globals.css`): ivory background, deep emerald primary (trust/premium), warm gold accent; department hues — cosmetics rose, electronics blue, printing amber. All colors are OKLCH CSS variables consumed through Tailwind tokens (`bg-primary`, `text-cosmetics`, …). Dark tokens exist for the admin.
+- **Palette** (`src/app/globals.css`): ivory background, deep emerald primary (trust/premium), warm gold accent; department hues — cosmetics rose, electronics blue. All colors are OKLCH CSS variables consumed through Tailwind tokens (`bg-primary`, `text-cosmetics`, …). Dark tokens exist for the admin.
 - **Typography**: Inter (Latin) + Noto Sans Ethiopic (Ge'ez script), self-hosted via `next/font`; Amharic gets taller line-height.
 - **Components**: shadcn/ui (new-york) in `src/components/ui`; status pills via `StatusBadge` (translated + color-coded).
 - **Principles**: mobile-first (most Ethiopian shoppers are on phones and slower networks), large tap targets, prices always shown as `4,500 ETB` / `4,500 ብር`, reduced-motion respected, server-rendered pages with minimal client JS.
@@ -237,7 +228,7 @@ Errors are raised as stable codes (e.g. `out_of_stock`) that the app maps to tra
 
 ## 6. Internationalization
 
-`next-intl` without URL prefixes. Locale = `NEXT_LOCALE` cookie → `Accept-Language` → English. UI strings in `messages/en.json` / `messages/am.json` (key parity enforced by a unit test). Catalog content is stored bilingually in the DB (`name_en`/`name_am`, …); `localized()` picks the active language with English fallback. Order/payment/printing statuses and every DB error code are translated (enforced by tests).
+`next-intl` without URL prefixes. Locale = `NEXT_LOCALE` cookie → `Accept-Language` → English. UI strings in `messages/en.json` / `messages/am.json` (key parity enforced by a unit test). Catalog content is stored bilingually in the DB (`name_en`/`name_am`, …); `localized()` picks the active language with English fallback. Order/payment statuses and every DB error code are translated (enforced by tests).
 
 ### Knowledge base & Fikir
 
@@ -255,8 +246,8 @@ Answers quote article sections and never generate text. "No answer" hands off to
 
 | Suite | Command | Covers |
 |---|---|---|
-| Database | `npm run test:db` | Spins up a throwaway PostgreSQL, emulates Supabase roles/auth/storage, applies all migrations + seed, runs SQL assertions: RLS per role, permissions, checkout pricing, idempotency, oversell, payment review, state machine, expiry, printing, outbox, rate limits, storage policies. |
-| Unit | `npm test` | Phone normalization, money, cart & printing price mirrors, tokens, upload sniffing, Zod schemas, TS↔SQL consistency (permissions, error codes, enum translations). |
+| Database | `npm run test:db` | Spins up a throwaway PostgreSQL, emulates Supabase roles/auth/storage, applies all migrations + seed, runs SQL assertions: RLS per role, permissions, checkout pricing, idempotency, oversell, payment review, state machine, expiry, outbox, rate limits, storage policies. |
+| Unit | `npm test` | Phone normalization, money, cart price mirrors, tokens, upload sniffing, Zod schemas, TS↔SQL consistency (permissions, error codes, enum translations). |
 | Static | `npm run lint`, `npm run typecheck`, `npm run build` | |
 | E2E _(Phase 7)_ | Playwright | Checkout → receipt → admin verification on mobile viewports |
 
@@ -270,6 +261,5 @@ Answers quote article sections and never generate text. "No answer" hands off to
 | **2 Storefront** | Layout (header, search, cart icon, language switcher, footer), homepage from settings, catalog/filter/sort/search, product page, cart (localStorage) | Real data from Supabase, mobile-first, bilingual |
 | **3 Checkout** | Checkout form, `create_order` action, bank instructions + copy, signed receipt upload + verification, success page, tracking, expiry cron | Full guest purchase works end-to-end against Supabase |
 | **4 Admin** | Login, layout, dashboard, products/images, categories, inventory, orders, payments review (signed receipt URLs), customers, staff invites, settings, super-admin bootstrap script | Each role verified against the permission matrix |
-| **5 Printing** | Upload + PDF page counting, options & live estimate, quotes, job management, retention cron | Auto-priced and quoted flows work end-to-end |
 | **6 Telegram** | Bot service, outbox worker (cron), receipt attachment, failure handling | Notifications delivered; outages retried without data loss |
 | **7 Finalization** | Promotions/analytics polish, CSP, security review, E2E + mobile testing, deployment docs, production checklist | Production deploy on custom domain |

@@ -123,7 +123,7 @@ export async function removeStaff(_prev: ActionResult | null, fd: FormData): Pro
     console.error("[staff] sign-in block failed:", banError.message);
     return ok(`${name} was removed and has no dashboard access. (Their sign-in could not be blocked right now — they still cannot open the dashboard.)`);
   }
-  return ok(`${name} was deleted. They can no longer sign in, and their open orders and printing jobs are unassigned.`);
+  return ok(`${name} was deleted. They can no longer sign in, and their open orders are unassigned.`);
 }
 
 /** Super Admin: a staff member's personal details (name, phone, date of birth, sex). */

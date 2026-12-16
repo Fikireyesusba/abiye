@@ -49,14 +49,6 @@ create function pg_temp.order_payload(p_key uuid, p_items jsonb, p_method text d
     'items', p_items)
 $$;
 
-create function pg_temp.job_payload(p_id uuid, p_pages integer, p_size text default 'A4') returns jsonb language sql as $$
-  select jsonb_build_object('id', p_id, 'access_token_hash', pg_temp.hash('job-' || p_id),
-    'customer', jsonb_build_object('full_name', 'Print Customer', 'phone', '+251933445566'),
-    'color_mode', 'bw', 'paper_size', p_size, 'sides', 'single', 'copies', 2, 'fulfillment_method', 'pickup',
-    'files', jsonb_build_array(jsonb_build_object('path', 'jobs/' || p_id || '/doc.pdf', 'original_name', 'thesis.pdf',
-      'mime', 'application/pdf', 'size', 2048, 'sha256', repeat('d', 64), 'page_count', p_pages)))
-$$;
-
 -- Test users
 insert into auth.users (id, email) values
   ('aaaaaaaa-0000-0000-0000-000000000001', 'super@test.local'),

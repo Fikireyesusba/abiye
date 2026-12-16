@@ -191,7 +191,7 @@ export async function deleteCustomer(_prev: ActionResult | null, fd: FormData): 
   const parsed = userIdSchema.safeParse(formObject(fd));
   if (!parsed.success) return fail("Invalid request.");
   const supabase = await createSupabaseServerClient();
-  // Refuses staff and accounts with orders/printing jobs; returns what to keep in the log.
+  // Refuses staff and accounts with orders; returns what to keep in the log.
   const { data: snapshot, error } = await supabase.rpc("admin_prepare_customer_delete", { p_user_id: parsed.data.userId });
   if (error) return dbError(error);
 

@@ -56,9 +56,9 @@ The owner works only in the GitHub, Vercel, Resend and Supabase websites. Nothin
 2. **Create the database** — once:
    - On GitHub open `supabase/production-setup.sql` and click **Copy raw file** (the copy icon above the file).
    - Supabase → **SQL Editor → New query** → paste → **Run**.
-   - The result shows `cosmetics 6, electronics 7, printing 1`. It is one transaction: if anything fails, nothing is changed, and it refuses to run twice.
+   - The result shows `cosmetics 6, electronics 7`. It is one transaction: if anything fails, nothing is changed, and it refuses to run twice.
    - It contains all migrations, the security rules, storage buckets, default settings (business name "Abiye") and the category structure — **no sample products, no fake bank details**.
-3. Check **Storage**: `payment-receipts` and `printing-files` are private; `product-images` and `site-assets` are public.
+3. Check **Storage**: `payment-receipts` is private; `product-images` and `site-assets` are public.
 4. **Authentication → Sign In / Providers → Email**: email enabled, **Confirm email = ON**, **Allow new users to sign up = ON**. Password: minimum 8, letters and digits.
 5. **Project Settings → API Keys**: you will copy the publishable key (`sb_publishable_…`) and a secret key (`sb_secret_…`) into Vercel (§5). Never anywhere else.
 
@@ -126,8 +126,8 @@ It refuses to run again once an active Super Admin exists. (Developers can inste
 4. In BotFather: `/setjoingroups` → **Disable** (nobody can add your bot to other groups) and `/setprivacy` → **Enable**. If the group stops members from sending messages, make the bot an **admin with every right switched off** (admins can always post); otherwise Telegram answers "not enough rights to send text messages".
 5. In Vercel → Settings → Environment Variables (Production), add `TELEGRAM_BOT_TOKEN` and `TELEGRAM_ADMIN_CHAT_ID` (mark the token **Sensitive**), then redeploy.
 6. Sign in to `/admin/notifications` and press **Send test message**. You should see the test message in the group.
-7. **Second bot for security** (recommended): repeat steps 1–4 for a new bot and a separate private group (e.g. "Abiye Security"), then add `TELEGRAM_SECURITY_BOT_TOKEN` (Sensitive) and `TELEGRAM_SECURITY_CHAT_ID` in Vercel and redeploy. Security events, 🚨 alerts, admin sign-ins and admin actions go there; orders, payments, printing, top-ups, stock and customer-message copies stay in the first group. Test it with the security group's **Send test message**.
-8. Optional third bot, same way: **receipts** (`TELEGRAM_RECEIPTS_BOT_TOKEN`, `TELEGRAM_RECEIPTS_CHAT_ID`; the receipt file of every verified / rejected payment), and a fifth for **printing** (`TELEGRAM_PRINTING_BOT_TOKEN`, `TELEGRAM_PRINTING_CHAT_ID`; every document of a printing job, as a file, as soon as the customer submits the payment), and a sixth for **support** (`TELEGRAM_SUPPORT_BOT_TOKEN`, `TELEGRAM_SUPPORT_CHAT_ID`; every new Support & feedback ticket and customer reply). Each group has its own test button.
+7. **Second bot for security** (recommended): repeat steps 1–4 for a new bot and a separate private group (e.g. "Abiye Security"), then add `TELEGRAM_SECURITY_BOT_TOKEN` (Sensitive) and `TELEGRAM_SECURITY_CHAT_ID` in Vercel and redeploy. Security events, 🚨 alerts, admin sign-ins and admin actions go there; orders, payments, top-ups, stock and customer-message copies stay in the first group. Test it with the security group's **Send test message**.
+8. Optional third bot, same way: **receipts** (`TELEGRAM_RECEIPTS_BOT_TOKEN`, `TELEGRAM_RECEIPTS_CHAT_ID`; the receipt file of every verified / rejected payment), and a sixth for **support** (`TELEGRAM_SUPPORT_BOT_TOKEN`, `TELEGRAM_SUPPORT_CHAT_ID`; every new Support & feedback ticket and customer reply). Each group has its own test button.
 9. Optional **shop bot** (`TELEGRAM_SHOPS_BOT_TOKEN`, no chat id): messages each marketplace shop in the shop's *own* Telegram chat or group when an order with its products is paid (products, prices, Abiye fee, what the shop receives — no customer details). Create a bot with @BotFather (e.g. "Abiye Shops"), add the token in Vercel (**Sensitive**), redeploy. Without it the orders bot is used. Shop owners choose where orders go in the Business app (My shop → Telegram): a **Telegram username** (e.g. @abebe_shop — that person opens the shop bot with the button in the Business app and taps Start once; Telegram does not let a bot write to anyone who has not). The bot answers nobody else; in BotFather turn **Allow Groups** off; the webhook (`/api/telegram/shops`) is set automatically the first time. If you later change the bot, shops must connect again. **Admin → Notifications → Telegram → Shop bot** shows whether Telegram reaches the site (and its last error), with a button to connect the bot again.
 
 **How delivery works.** Every order event writes a row to `notifications_outbox` in the same database transaction, so an order can never be lost because Telegram is down. The message is sent immediately after the customer's request finishes (Next.js `after()`), with the payment receipt attached as a photo (or PDF). Failed sends retry with backoff (1, 2, 4 … minutes, 8 attempts) whenever the next event happens or the retry job runs; `/admin/notifications` shows failures and has a **Retry** button.
@@ -143,7 +143,7 @@ It refuses to run again once an active Super Admin exists. (Developers can inste
 3. Set `APP_URL=https://yourshop.com`.
 4. **Domains**: add `yourshop.com` and `www.yourshop.com`, follow the DNS instructions (A/CNAME at your registrar), redirect `www` → apex.
 5. In Supabase **Auth → URL Configuration**: Site URL `https://yourshop.com`, redirect URL `https://yourshop.com/admin/**`.
-6. Cron: `vercel.json` schedules `/api/cron/expire-orders`, `/api/cron/printing-retention` (storage maintenance: expired printing files + abandoned uploads older than a day) and `/api/cron/notifications` daily (Hobby plan limit). Vercel sends `Authorization: Bearer $CRON_SECRET` automatically once `CRON_SECRET` is set. On the Pro plan, change the schedule to hourly (e.g. `17 * * * *`).
+6. Cron: `vercel.json` schedules `/api/cron/expire-orders`, `/api/cron/storage-maintenance` (abandoned receipt uploads older than a day, old security events) and `/api/cron/notifications` daily (Hobby plan limit). Vercel sends `Authorization: Bearer $CRON_SECRET` automatically once `CRON_SECRET` is set. On the Pro plan, change the schedule to hourly (e.g. `17 * * * *`).
 
 ## 6. Database updates after launch (browser only)
 
@@ -185,7 +185,7 @@ To switch the split off again, delete the four variables and redeploy.
 - **Courier app** (bottom tabs): **Deliveries** (assigned to me; Picked up → Delivered with the customer's PIN / Couldn't deliver; **Decline** before pickup with a reason — the order goes back to Dispatch and the courier is set off duty), **Earnings** (today, month, to be paid, payments), **Notifications** (red badge), **Profile** (phone; vehicle and documents shown, set by the office). **Go on duty** → tick the cities you can deliver to; **Go off duty**. The app **rings** when a delivery is assigned (while open; checks every 20 s) until the courier taps the banner — the Super Admin's ringtone or a built-in ring; phones also vibrate. Going on / off duty is not a Telegram alert.
 - **Pay:** for each order delivered with the customer's PIN the courier earns the **full delivery price of that city** (Couriers & delivery → Delivery settings → cities & fees), even when the customer paid less thanks to the bigger-purchase discount.
 - **Admin → Couriers & delivery**: **Online now** (who is on duty, for which cities, vehicle, load); **Dispatch** (paid delivery orders waiting; couriers on duty for the order's city first; courier pay shown); **Couriers**; **Ringtone** (Super Admin: upload MP3 / OGG / WAV / M4A, max 2 MB); **Excel** (Super Admin: orders handled by couriers, by dates and courier). Courier page (Super Admin): vehicle (on foot / bicycle / motorcycle / car — motorcycle and car need make, model, plate, insurance company + policy + expiry and driving licence number + expiry), unpaid deliveries → **Mark as paid**, payments.
-- **Delivery discount for bigger purchases** (Super Admin, Couriers & delivery → Delivery settings): e.g. from 5,000 ETB 10 % off, from 10,000 ETB 30 % off the delivery fee (a 1,000 ETB delivery becomes 900, then 700). The purchase is products + printing before any promo code; checkout shows it. (Migration 0072 replaced the old item-count steps — set them again.)
+- **Delivery discount for bigger purchases** (Super Admin, Couriers & delivery → Delivery settings): e.g. from 5,000 ETB 10 % off, from 10,000 ETB 30 % off the delivery fee (a 1,000 ETB delivery becomes 900, then 700). The purchase is the products before any promo code; checkout shows it. (Migration 0072 replaced the old item-count steps — set them again.)
 - **Cities:** about 85 Ethiopian cities are listed (switched off) under Couriers & delivery → Delivery settings → "Other Ethiopian cities": set the fee, tick Available and press Save to open one. "Order" is the position in the city list at checkout (lower numbers first).
 - **HR details** (Staff → a person → HR details; staff.manage): job title, start date, Fayda number, passport (optional), address, city, emergency contact, notes. Never copied into the Activity log or Telegram.
 
@@ -262,11 +262,11 @@ The office cannot move a delivery forward by hand; while it waits for pickup the
 
 ## 6b-2. New customer accounts need approval
 
-New sign-ups are **Under verification**: they can sign in, browse and use Support & feedback, but cannot order, top up, use printing or write reviews until approved. The security Telegram group announces each new account. **Admin → Account approvals** (permission "Approve or reject new customer accounts" — Super Admin; add it to other permission sets under Staff if needed): see the details, **Approve** (customer emailed, can order) or **Reject, delete & block** with a reason (customer emailed "due to security reasons…", account deleted, email on the block list with the reason). Customers invited from Admin → Customers are approved at once; existing customers stay approved.
+New sign-ups are **Under verification**: they can sign in, browse and use Support & feedback, but cannot order, top up or write reviews until approved. The security Telegram group announces each new account. **Admin → Account approvals** (permission "Approve or reject new customer accounts" — Super Admin; add it to other permission sets under Staff if needed): see the details, **Approve** (customer emailed, can order) or **Reject, delete & block** with a reason (customer emailed "due to security reasons…", account deleted, email on the block list with the reason). Customers invited from Admin → Customers are approved at once; existing customers stay approved.
 
 ## 6c. Virus scan of customer uploads (Cloudmersive)
 
-Every file a customer uploads — payment receipts, wallet top-up receipts and printing documents — is checked by content (real file type) and then sent to Cloudmersive's **advanced virus scan** before it is accepted. It must be clean: no virus / malware, no programs, scripts, macros, embedded HTML or XML external entities, not broken or disguised, **not password-protected**, and of the expected format (`.pdf`, `.jpg`, `.png`, `.docx`).
+Every file a customer uploads — payment receipts and wallet top-up receipts — is checked by content (real file type) and then sent to Cloudmersive's **advanced virus scan** before it is accepted. It must be clean: no virus / malware, no programs, scripts, macros, embedded HTML or XML external entities, not broken or disguised, **not password-protected**, and of the expected format (`.pdf`, `.jpg`, `.png`, `.docx`).
 
 - **Not clean** → the file is deleted at once, the customer is asked for another file (e.g. a screenshot or an unlocked PDF), and a **security event** is recorded (Admin → Security; security Telegram group with the User ID and what was found). The account becomes an active alert.
 - **Scanner unavailable** (key missing or wrong, monthly limit used up, outage) → the upload is **refused** ("try again in a few minutes"); nothing unscanned is kept. Admin → Security → Site health shows it, and the security Telegram group is told.
@@ -277,9 +277,9 @@ Setup (browser only):
 3. Admin → Security → Site health should say "Virus scanning of customer uploads active". Upload a test receipt to check.
 
 Plan limits: the free plan has a monthly scan limit and scans files up to **3.5 MB**. The website matches it:
-- Large **photos** (JPG / PNG receipts or print images) are made smaller in the customer's browser before upload (a phone camera photo of several MB becomes about 1 MB, still easy to read; print images keep high quality and are only reduced if over the limit).
+- Large **photos** (JPG / PNG receipts) are made smaller in the customer's browser before upload (a phone camera photo of several MB becomes about 1 MB, still easy to read).
 - **PDF / Word files** larger than the limit are stopped at once with "This file is larger than 3.5 MB … please upload a smaller file" — no scan is used and no false "scanner unavailable" alert. The upload forms show "Largest file: 3.5 MB".
-- After upgrading Cloudmersive, set `CLOUDMERSIVE_MAX_MB` in Vercel to the new limit (e.g. `10`) and redeploy. The printing limit is also capped by Admin → Settings → printing max file size and 25 MB.
+- After upgrading Cloudmersive, set `CLOUDMERSIVE_MAX_MB` in Vercel to the new limit (e.g. `10`) and redeploy.
 - When the monthly scan count is used up, uploads are refused ("security check unavailable") until the next month or an upgrade; Site health and the security Telegram group show it.
 
 ## 6d. Grafana monitoring (optional, migration 0077)
@@ -307,7 +307,7 @@ Every admin account (Super Admin, Manager, Staff) signs in with password **and**
 
 ## 9. Customer email notifications (Resend)
 
-Customers get an email (English + Amharic) when: the order is placed (amount, bank details, deadline, link to upload the receipt), the payment is verified, the payment is rejected (with the reason), the order is ready for pickup / out for delivery / completed / cancelled / expired, and a printing price is ready or the printing is ready.
+Customers get an email (English + Amharic) when: the order is placed (amount, bank details, deadline, link to upload the receipt), the payment is verified, the payment is rejected (with the reason), the order is ready for pickup / out for delivery / completed / cancelled / expired.
 
 1. Resend → **API Keys** → Create API key: permission **Sending access**, domain `abiye.site`. Copy it (shown once) — do not paste it anywhere else.
 2. Vercel → Project → Settings → **Environment Variables** (Production):

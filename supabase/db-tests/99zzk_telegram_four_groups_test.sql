@@ -10,21 +10,19 @@ select private.enqueue_notification('order_cancelled', 'x:3', '{}');
 select private.enqueue_notification('new_order', 'x:4', '{}');
 select private.enqueue_notification('payment_resubmitted', 'x:5', '{}');
 select private.enqueue_notification('wallet_topup', 'x:6', '{}');
-select private.enqueue_notification('printing_request', 'x:7', '{}');
 select pg_temp.ok((select array_agg(event_type order by event_type) from public.notifications_outbox)
-                  = array['payment_verified', 'wallet_topup'], 'defaults: approved payments and top-ups to verify (0059); order payments waiting and printing requests off');
+                  = array['payment_verified', 'wallet_topup'], 'defaults: approved payments and top-ups to verify (0059); order payments waiting off');
 delete from public.notifications_outbox;
 insert into public.website_settings (key, value, is_public) values ('telegram_feed', '{"pending_payments": true}', false);
 select private.enqueue_notification('new_order', 'x:4b', '{}');
 select private.enqueue_notification('wallet_topup', 'x:6b', '{}');
 select pg_temp.ok((select count(*) from public.notifications_outbox where dedupe_key in ('x:4b', 'x:6b')) = 2, 'waiting-for-approval alerts can be switched on');
 select pg_temp.login(:super);
-select public.admin_set_telegram_feed(true, true, false, true, false);
+select public.admin_set_telegram_feed(true, true, false, true);
 reset role;
 select private.enqueue_notification('order_placed', 'x:8', '{}');
-select private.enqueue_notification('printing_request', 'x:9', '{}');
-select pg_temp.ok(not exists (select 1 from public.notifications_outbox where dedupe_key = 'x:8') and not exists (select 1 from public.notifications_outbox where dedupe_key = 'x:9'),
-                  'order steps never sent (0045); printing requests can be switched off');
+select pg_temp.ok(not exists (select 1 from public.notifications_outbox where dedupe_key = 'x:8') ,
+                  'order steps never sent (0045)');
 
 -- routing
 select pg_temp.ok(private.telegram_group('low_stock') = 'stock' and private.telegram_group('receipt_record') = 'receipts'

@@ -90,11 +90,11 @@ const owner = (id) => sql(`select coalesce(assigned_to::text, 'none') from suppo
     await o.waitForSelector("[data-testid=priority-rules]");
     check((await o.locator("[data-testid=rule-app-critical]").inputValue()) === "1" && (await o.locator("[data-testid=rule-payment-other]").inputValue()) === "2",
       "Priority rules: cannot access = P1, money topic “something else” = P2");
-    await o.selectOption("[data-testid=rule-printing-other]", "2");
-    await o.locator("[data-testid=priority-rule][data-topic=printing] form").filter({ has: o.locator("[data-testid=rule-printing-other]") }).locator("button:has-text('Save')").click();
+    await o.selectOption("[data-testid=rule-product-other]", "2");
+    await o.locator("[data-testid=priority-rule][data-topic=product] form").filter({ has: o.locator("[data-testid=rule-product-other]") }).locator("button:has-text('Save')").click();
     await o.waitForSelector("[data-sonner-toast]:has-text('Saved: P2')");
-    check(sql(`select priority from private.ticket_priority_rules where scope = 'support' and category = 'printing' and impact = 'other'`) === "2", "rule changed");
-    sql(`update private.ticket_priority_rules set priority = 3 where scope = 'support' and category = 'printing' and impact = 'other'`);
+    check(sql(`select priority from private.ticket_priority_rules where scope = 'support' and category = 'product' and impact = 'other'`) === "2", "rule changed");
+    sql(`update private.ticket_priority_rules set priority = 3 where scope = 'support' and category = 'product' and impact = 'other'`);
     await o.goto(`${B}/admin/support/${t3}`);
     await o.selectOption("[data-testid=priority-select]", "1");
     await o.click("button:has-text('Change priority')");

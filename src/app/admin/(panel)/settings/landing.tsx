@@ -35,7 +35,7 @@ export function LandingSettings({ s }: { s: SiteSettings }) {
       <p className="mb-4 text-sm text-muted-foreground">
         What people see on the <Link href="/" target="_blank" className="text-primary underline">home page</Link> before they sign in, in this order:
         headline and image (Homepage tab) → numbers → why shop with us → categories → banners (<Link href="/admin/promotions?tab=banners" className="text-primary underline">Promotions → Homepage banners</Link>) → featured products →
-        how it works → special offers → printing → sell / deliver with us → customer reviews → visit us. Turn off any section you don’t want.
+        how it works → special offers → sell / deliver with us → customer reviews → visit us. Turn off any section you don’t want.
         Leave a text empty to use the standard wording. Links: a page like <code className="rounded bg-muted px-1">/shop</code> or an <code className="rounded bg-muted px-1">https://</code> address.
       </p>
       <ActionForm action={saveSettings} hidden={{ key: "landing" }} submitLabel="Save landing page">

@@ -20,7 +20,6 @@ interface Stats {
   products_active: number | null;
   low_stock: number | null;
   out_of_stock: number | null;
-  printing_open: number | null;
   revenue_verified_total: number | null;
   revenue_verified_period: number | null;
   orders_cancelled_paid?: number;
@@ -88,7 +87,6 @@ export default async function DashboardPage({ searchParams }: PageProps<"/admin"
           <StatCard label="Low / out of stock" value={`${s.low_stock} / ${s.out_of_stock}`} href="/admin/inventory?filter=low"
             tone={(s.out_of_stock ?? 0) > 0 ? "danger" : (s.low_stock ?? 0) > 0 ? "warning" : undefined} />
         )}
-        {s.printing_open !== null && <StatCard label="Open printing jobs" value={s.printing_open} />}
         {stalled && (
           <StatCard label="Stalled checkouts (2h+)" value={stalled.length} href="/admin/follow-up" hint="Not paid or cart left"
             tone={stalled.length > 0 ? "warning" : undefined} />

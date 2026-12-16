@@ -168,11 +168,11 @@ async function watchCsp(context) {
     });
     check(up.ok, "orphan test upload");
     sql(`update storage.objects set created_at = now() - interval '2 days' where name = '${orphan}'`);
-    const cron = await (await fetch(`${B}/api/cron/printing-retention`, { headers: { authorization: `Bearer ${process.env.CRON_SECRET}` } })).json();
+    const cron = await (await fetch(`${B}/api/cron/storage-maintenance`, { headers: { authorization: `Bearer ${process.env.CRON_SECRET}` } })).json();
     check(cron.orphans >= 1 && sql(`select count(*) from storage.objects where name = '${orphan}'`) === "0", `abandoned uploads are deleted (${JSON.stringify(cron)})`);
 
     // ------------------------------------------------------------ CSP across key pages
-    for (const u of ["/", "/shop", "/products/sample-usb-c-fast-charger", "/cart", "/printing", "/contact", "/terms", "/account"]) await cp.goto(B + u);
+    for (const u of ["/", "/shop", "/products/sample-usb-c-fast-charger", "/cart", "/contact", "/terms", "/account"]) await cp.goto(B + u);
     for (const u of ["/admin", "/admin/orders", "/admin/products", `/admin/customers`, "/admin/settings", "/admin/activity"]) await op.goto(B + u);
     const res = await cp.goto(B);
     check(/script-src[^;]*'nonce-/.test(res.headers()["content-security-policy"] ?? ""), "pages send a nonce-based CSP");

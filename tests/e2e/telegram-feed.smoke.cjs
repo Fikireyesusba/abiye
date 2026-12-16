@@ -19,7 +19,6 @@ const MAIL_PORT = 4596;
 const TOKEN = "7000000001:AAFakeTokenForLocalTestsOnly_abcdefghijk";
 const SEC_TOKEN = "7000000002:AAFakeSecurityTokenForLocalTestsOnly_abcd";
 const REC_TOKEN = "7000000004:AAFakeReceiptsTokenForLocalTestsOnly_abcde";
-const PRINT_TOKEN = "7000000005:AAFakePrintingTokenForLocalTestsOnly_abcd";
 const KEY = "re_TestKeyForLocalOnly_1234567890";
 const OWNER = { email: "owner@abiye.local", password: process.env.ADMIN_E2E_PASSWORD ?? "LocalDevOwner2026" };
 const results = [];
@@ -32,8 +31,6 @@ let rightsError = false; // simulate "member cannot send messages"
 const secMsgs = [];
 const orderMsgs = [];
 const recMsgs = [];
-const printMsgs = [];
-const printFiles = [];
 const tgServer = http.createServer((req, res) => {
   const chunks = [];
   req.on("data", (c) => chunks.push(c));
@@ -45,9 +42,13 @@ const tgServer = http.createServer((req, res) => {
       res.writeHead(400, { "content-type": "application/json" });
       return res.end(JSON.stringify({ ok: false, error_code: 400, description: "Bad Request: not enough rights to send text messages to the chat" }));
     }
+    // Bot set-up calls (getMe, setWebhook, getWebhookInfo) are not messages.
+    if (!/\/send[A-Z]/.test(req.url)) {
+      res.writeHead(200, { "content-type": "application/json" });
+      return res.end(JSON.stringify({ ok: true, result: true }));
+    }
     tg.push(text ?? "");
-    ({ [SEC_TOKEN]: secMsgs, [REC_TOKEN]: recMsgs, [PRINT_TOKEN]: printMsgs }[token] ?? orderMsgs).push(text ?? "");
-    if (token === PRINT_TOKEN) printFiles.push(body.match(/filename="([^"]+)"/)?.[1] ?? "");
+    ({ [SEC_TOKEN]: secMsgs, [REC_TOKEN]: recMsgs }[token] ?? orderMsgs).push(text ?? "");
     res.writeHead(200, { "content-type": "application/json" });
     res.end(JSON.stringify({ ok: true, result: { message_id: tg.length } }));
   });
@@ -77,7 +78,7 @@ const cron = () => fetch(`${B}/api/cron/notifications`, { headers: { authorizati
     env: { ...process.env, TELEGRAM_BOT_TOKEN: TOKEN, TELEGRAM_ADMIN_CHAT_ID: "-100123", TELEGRAM_API_BASE: `http://127.0.0.1:${TG_PORT}`,
            TELEGRAM_SECURITY_BOT_TOKEN: SEC_TOKEN, TELEGRAM_SECURITY_CHAT_ID: "-100456",
            TELEGRAM_RECEIPTS_BOT_TOKEN: REC_TOKEN, TELEGRAM_RECEIPTS_CHAT_ID: "-100321",
-           TELEGRAM_PRINTING_BOT_TOKEN: PRINT_TOKEN, TELEGRAM_PRINTING_CHAT_ID: "-100654",
+           
            RESEND_API_KEY: KEY, EMAIL_FROM: "Abiye <orders@example.com>", EMAIL_API_BASE: `http://127.0.0.1:${MAIL_PORT}`, APP_URL: B },
     stdio: ["ignore", "pipe", "pipe"], detached: true,
   });
@@ -169,30 +170,6 @@ const cron = () => fetch(`${B}/api/cron/notifications`, { headers: { authorizati
     check(await o.locator("nav[aria-label=Sub-sections] a:has-text('Security & admin')").count() === 1 && await o.locator("nav[aria-label=Sub-sections] a:has-text('Payments & wallet')").count() === 1, "notifications grouped by category");
     await o.goto(`${B}/admin/notifications?tab=telegram`);
 
-    // ---- printing group: documents as soon as the payment is submitted (not before)
-    const jobId = sql("select gen_random_uuid()");
-    sql(`insert into printing_jobs (id, user_id, access_token_hash, customer_name, customer_phone, color_mode, paper_size, sides, copies, page_count, total_etb, status)
-         values ('${jobId}', '${cid}', encode(sha256('pj${RUN}'::bytea),'hex'), 'Print Buyer', '+251911223393', 'color', 'A4', 'double', 2, 4, 80, 'awaiting_payment');
-         insert into printing_files (job_id, storage_path, original_name, mime_type, size_bytes, sha256, page_count)
-         values ('${jobId}', 'e2e/${RUN}/thesis.pdf', 'My thesis.pdf', 'application/pdf', 20, encode(sha256('doc${RUN}'::bytea),'hex'), 4);`);
-    const up = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/printing-files/e2e/${RUN}/thesis.pdf`, {
-      method: "POST", headers: { apikey: process.env.SUPABASE_SECRET_KEY, authorization: `Bearer ${process.env.SUPABASE_SECRET_KEY}`, "content-type": "application/pdf" },
-      body: Buffer.from("%PDF-1.4 test document"),
-    });
-    check(up.ok, "test document stored");
-    await cron();
-    await sleep(1000);
-    check(printMsgs.length === 0, "nothing sent to the printing group before the payment");
-    sql(`update printing_jobs set status = 'payment_verification' where id = '${jobId}'`);
-    await cron();
-    await sleep(1000);
-    check(printMsgs.length === 0, "payment submitted: no document yet (only once approved)");
-    sql(`update printing_jobs set status = 'printing' where id = '${jobId}'`);
-    await cron();
-    check(await waitFor(() => printMsgs.some((t) => t.includes("PRINT — PAID") && t.includes("My thesis.pdf") && t.includes("double-sided"))), "payment approved: document sent to the printing group with the print options");
-    check(printFiles.includes("My thesis.pdf"), "as a file with the customer's file name");
-    check(!orderMsgs.some((t) => t.includes("PRINT —")) && !recMsgs.some((t) => t.includes("PRINT —")), "only in the printing group");
-
     // ---- every Excel export: a copy (the file) in the receipts group
     const tday = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Warsaw" }).format(new Date());
     const exp = await o.request.get(`${B}/admin/orders/export?from=${tday}&to=${tday}&status=all`);
@@ -234,7 +211,7 @@ const cron = () => fetch(`${B}/api/cron/notifications`, { headers: { authorizati
     await o.goto(`${B}/admin/notifications?tab=telegram`);
     check(await o.locator("input[name=security]").count() === 0 && await o.locator("[data-testid=grafana-alerts-toggle]").count() === 0
       && !(await o.locator("main").innerText()).includes("Stock group"), "no security / Grafana switches and no Stock group in the admin");
-    check(tg.every((t) => /Service: .+ · Type: .+/.test(t)), `every message has service + type (${tg.length} messages)`);
+    check(tg.every((t) => /Service: .+ · Type: .+/.test(t)), `every message has service + type (${tg.length} messages${tg.filter((t) => !/Service: .+ · Type: .+/.test(t)).map((t) => `; missing: ${t.slice(0, 120)}`).join("")})`);
   } catch (e) {
     check(false, `crashed: ${e.message.split("\n")[0]}`);
     console.log(logs.join("").slice(-1500));

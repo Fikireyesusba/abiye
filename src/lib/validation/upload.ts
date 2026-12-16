@@ -29,12 +29,6 @@ export function detectFileType(bytes: Uint8Array, originalName = ""): DetectedTy
 
 export const RECEIPT_TYPES: readonly DetectedType[] = ["image/jpeg", "image/png", "application/pdf"];
 export const RECEIPT_MAX_BYTES = 10 * 1024 * 1024;
-export const PRINT_TYPES: readonly DetectedType[] = [
-  "application/pdf",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  "image/jpeg",
-  "image/png",
-];
 export const PRODUCT_IMAGE_TYPES: readonly DetectedType[] = ["image/jpeg", "image/png", "image/webp"];
 
 export type UploadCheck =

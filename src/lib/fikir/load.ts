@@ -42,7 +42,7 @@ export async function getKbIndex(app: FikirApp): Promise<KbIndex> {
     getSiteSettings(),
   ]);
   const services = settings.services;
-  const stamp = `${services.shop}${services.printing}${services.wallet}|` + (heads ?? []).map((h) => `${h.id}:${h.updated_at}`).join("|");
+  const stamp = `${services.shop}${services.wallet}|` + (heads ?? []).map((h) => `${h.id}:${h.updated_at}`).join("|");
   const hit = cache.get(app);
   if (hit && hit.stamp === stamp) return hit.index;
   const { data } = await db.from("kb_articles").select(ARTICLE_FIELDS).eq("app", app).eq("status", "published");
@@ -67,14 +67,12 @@ export async function getFikirRules(app: FikirApp): Promise<{ synonyms: FikirSyn
   return { synonyms: (syn.data ?? []) as FikirSynonym[], intents: (int.data ?? []) as FikirIntent[] };
 }
 
-/** {name}, {minutes}, {days}, {mb}, {receiptMb} in article texts, from the live settings. */
+/** {name}, {minutes}, {receiptMb} in article texts, from the live settings. */
 export async function kbPlaceholders(lang: Lang): Promise<Placeholders> {
   const s = await getSiteSettings();
   return {
     name: s.business.name[lang] || s.business.name.en,
     minutes: String(s.delivery.payment_window_minutes ?? 30),
-    days: String(s.printing.retention_days),
-    mb: String(s.printing.max_file_mb),
     receiptMb: String(RECEIPT_MAX_BYTES / 1024 / 1024),
   };
 }

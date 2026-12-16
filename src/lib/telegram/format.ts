@@ -78,7 +78,7 @@ export function suggestedAction(row: OutboxRow): string | null {
       return "Find this amount and reference in the bank statement, then Verify or Reject the payment under Payments.";
     case "payment_verified":
     case "wallet_order_paid":
-      return "Prepare the order (pack or print it), then mark it Ready for pickup / Out for delivery.";
+      return "Prepare the order (pack it), then mark it Ready for pickup / Out for delivery.";
     case "wallet_topup":
       return "Find this amount and reference in the bank statement, then Approve or Reject the top-up under Wallet.";
     case "topup_verified":
@@ -87,8 +87,6 @@ export function suggestedAction(row: OutboxRow): string | null {
       return "Nothing to do — the customer was told the reason. If the money arrives later, ask them to send a new top-up.";
     case "receipt_record":
       return "Keep this receipt for your accounting.";
-    case "printing_document":
-      return "Print with the options shown, then mark the job Ready in Printing.";
     case "low_stock":
       return "Reorder this product, then add the new stock under Inventory.";
     case "out_of_stock":
@@ -149,7 +147,7 @@ export function suggestedAction(row: OutboxRow): string | null {
       return "Answer the customer under Support tickets.";
     case "support_rating":
       return Number(p.rating) <= 2 ? "Low rating — read the ticket and follow up with the customer." : "Nothing to do — thank the team.";
-    case "security_test": case "stock_test": case "receipts_test": case "printing_test": case "support_test": case "delivery_test": case "test_message":
+    case "security_test": case "stock_test": case "receipts_test": case "support_test": case "delivery_test": case "test_message":
       return "Nothing to do — this group is connected.";
     default:
       return null;
@@ -173,8 +171,8 @@ const CHANNEL: Record<string, string> = { email: "Customer email", push: "Phone 
 const CUSTOMER_EVENT: Record<string, string> = {
   customer_order_placed: "Order placed (how to pay)", customer_order_confirmed: "Payment confirmed", customer_order_payment_rejected: "Payment rejected",
   customer_order_ready_for_pickup: "Ready for pickup", customer_order_out_for_delivery: "Out for delivery", customer_order_completed: "Order completed",
-  customer_order_cancelled: "Order cancelled", customer_order_expired: "Order expired", customer_printing_quote_ready: "Printing price ready",
-  customer_printing_ready: "Printing ready", customer_topup_verified: "Top-up verified", customer_topup_rejected: "Top-up rejected",
+  customer_order_cancelled: "Order cancelled", customer_order_expired: "Order expired",
+  customer_topup_verified: "Top-up verified", customer_topup_rejected: "Top-up rejected",
   customer_back_in_stock: "Back in stock", customer_promo_gift: "Personal discount code sent", staff_low_stock: "Low stock (staff email)", staff_out_of_stock: "Sold out (staff email)",
   receipt_archive: "Receipt archived",
 };
@@ -182,12 +180,8 @@ const ORDER_STEP: Record<string, string> = {
   processing: "Being prepared", ready_for_pickup: "Ready for pickup", out_for_delivery: "Out for delivery",
   completed: "Collected / delivered (completed)", expired: "Expired (not paid in time)",
 };
-const PRINT_STEP: Record<string, string> = {
-  awaiting_payment: "Price quoted (awaiting payment)", printing: "Paid — printing", ready: "Ready for pickup",
-  completed: "Collected / delivered (completed)", cancelled: "Cancelled",
-};
 const SUPPORT_TOPIC: Record<string, string> = {
-  order: "An order", payment: "A payment", delivery: "Delivery or pickup", printing: "Printing service", wallet: "Wallet",
+  order: "An order", payment: "A payment", delivery: "Delivery or pickup", wallet: "Wallet",
   account: "My account", product: "A product", app: "Website or app problem", other: "Other",
   bank: "Bank account", team: "Team / agents", earnings: "Earnings & payments",
 };
@@ -206,10 +200,9 @@ const PROMO_CHANGE: Record<string, string> = {
 export function describe(row: OutboxRow): [string, string] {
   const p = row.payload ?? {};
   switch (row.event_type) {
-    case "new_order": return [p.printing ? "Printing payments" : "Payments", "Receipt uploaded — verify payment"];
+    case "new_order": return ["Payments", "Receipt uploaded — verify payment"];
     case "order_placed": return ["Orders", "Order placed (awaiting payment)"];
     case "order_status": return ["Orders", ORDER_STEP[String(p.to)] ?? titleCase(String(p.to ?? ""))];
-    case "printing_status": return ["Printing", PRINT_STEP[String(p.to)] ?? titleCase(String(p.to ?? ""))];
     case "security_test": return ["Security group", "Test message"];
     case "stock_test": return ["Stock group", "Test message"];
     case "receipts_test": return ["Receipts group", "Test message"];
@@ -223,17 +216,14 @@ export function describe(row: OutboxRow): [string, string] {
     case "internal_ticket": return ["Internal requests", `${ITICKET_KIND[String(p.kind)] ?? "Request"}: ${ITICKET_STEP[String(p.step)] ?? titleCase(String(p.step ?? ""))}`];
     case "delivery_alert": return ["Delivery monitor", MONITOR_KIND[String(p.kind)] ?? titleCase(String(p.kind ?? "alert"))];
     case "delivery_pin_alert": return [p.app === "business" ? "Abiye Business app" : "Courier app", `Wrong PINs: ${PIN_KIND[String(p.pin)] ?? String(p.pin ?? "")}`];
-    case "printing_test": return ["Printing group", "Test message"];
     case "support_test": return ["Support group", "Test message"];
     case "delivery_test": return ["Delivery group", "Test message"];
     case "support_ticket": return ["Support", "New ticket"];
     case "ticket_level": return ["Ticket queues", `Moved to ${queue(p.to_level, p.to_queue)}`];
     case "support_reply": return ["Support", "Customer replied"];
     case "support_rating": return ["Support", "Ticket rated"];
-    case "printing_document": return ["Printing", p.stage === "payment_submitted" ? "Document (payment submitted)" : "Document to print (paid)"];
     case "receipt_record": return [p.kind === "wallet_topup" ? "Wallet top-up receipt" : "Payment receipt", p.result === "rejected" ? "Rejected" : "Verified"];
     case "payment_resubmitted": return ["Payments", "Receipt resubmitted"];
-    case "printing_request": return ["Printing", "New printing request"];
     case "payment_verified": return ["Payments", "Payment verified"];
     case "topup_verified": return ["Wallet", "Top-up approved"];
     case "topup_rejected": return ["Wallet", "Top-up rejected"];
@@ -304,8 +294,7 @@ function buildBody(row: OutboxRow, appUrl: string): BuiltMessage {
       return {
         attachment,
         text: [
-          p.printing ? `🖨 <b>PRINTING ORDER — ${p.resubmission || row.event_type === "payment_resubmitted" ? "PAYMENT RESUBMITTED" : "PAYMENT TO VERIFY"}</b>`
-            : p.resubmission || row.event_type === "payment_resubmitted" ? "🔁 <b>PAYMENT RESUBMITTED</b>" : "🛒 <b>NEW CUSTOMER ORDER</b>",
+          p.resubmission || row.event_type === "payment_resubmitted" ? "🔁 <b>PAYMENT RESUBMITTED</b>" : "🛒 <b>NEW CUSTOMER ORDER</b>",
           "",
           line("Order ID", p.order_number),
           line("Customer", p.customer_name),
@@ -323,23 +312,6 @@ function buildBody(row: OutboxRow, appUrl: string): BuiltMessage {
           "Payment Status: Pending Verification",
           line("Delivery Address", address),
         ].join("\n") + orderLink,
-      };
-    }
-    case "printing_request": {
-      const opts = `${p.color_mode === "color" ? "Colour" : "B/W"} · ${esc(p.paper_size)} · ${esc(p.sides)}-sided · ${esc(p.copies)} cop${p.copies === 1 ? "y" : "ies"}`;
-      return {
-        attachment: null,
-        text: [
-          "🖨 <b>NEW PRINTING REQUEST</b>",
-          "",
-          line("Job", p.job_number),
-          line("Customer", p.customer_name),
-          line("Phone", phone(p.customer_phone)),
-          `Options: ${opts}`,
-          line("Files", p.file_count),
-          p.page_count ? line("Pages", p.page_count) : "Pages: not counted (Word file)",
-          p.total_etb ? `Price: <b>${esc(etb(p.total_etb))}</b> (waiting for payment)` : "⚠️ <b>Needs a quote</b> before the customer can pay",
-        ].join("\n") + (p.job_id ? admin(`/admin/printing/${p.job_id}`) : ""),
       };
     }
     case "payment_verified":
@@ -680,23 +652,6 @@ function buildBody(row: OutboxRow, appUrl: string): BuiltMessage {
         ].join("\n") + orderLink,
       };
     }
-    case "printing_status": {
-      return {
-        attachment: null,
-        text: [
-          `🖨 <b>PRINTING ${esc((PRINT_STEP[String(p.to)] ?? String(p.to)).toUpperCase())}</b>`,
-          "",
-          line("Job", p.job_number),
-          line("Customer", p.customer_name),
-          line("Phone", phone(p.customer_phone)),
-          ...(p.total_etb ? [line("Price", etb(p.total_etb))] : []),
-          ...(p.page_count ? [line("Pages × copies", `${p.page_count} × ${p.copies}`)] : []),
-          line("Status", `${titleCase(String(p.from ?? ""))} → ${titleCase(String(p.to ?? ""))}`),
-          line("By", p.by ?? "System"),
-          ...(p.note ? [line("Note", p.note)] : []),
-        ].join("\n") + (p.job_id ? admin(`/admin/printing/${p.job_id}`) : ""),
-      };
-    }
     case "receipt_record": {
       const ok = p.result === "verified";
       return {
@@ -715,23 +670,6 @@ function buildBody(row: OutboxRow, appUrl: string): BuiltMessage {
         ].join("\n") + (p.order_id ? admin(`/admin/orders/${p.order_id}`) : ""),
       };
     }
-    case "printing_document":
-      return {
-        attachment,
-        text: [
-          p.stage === "payment_submitted"
-            ? `🖨️ <b>PRINT — PAYMENT SUBMITTED</b> (print once the payment is verified) · ${esc(p.job_number)} · file ${esc(p.n)} of ${esc(p.of)}`
-            : `🖨️ <b>PRINT — PAID</b> · ${esc(p.job_number)} · file ${esc(p.n)} of ${esc(p.of)}`,
-          "",
-          line("File", p.file_name),
-          ...(p.pages ? [line("Pages in this file", p.pages)] : []),
-          line("Print", `${p.color_mode === "color" ? "Colour" : "Black & white"} · ${p.paper_size} · ${p.sides === "double" ? "double-sided" : "single-sided"} · ${p.copies} cop${Number(p.copies) === 1 ? "y" : "ies"}`),
-          ...(p.page_count ? [line("Pages in the job", p.page_count)] : []),
-          line("Customer", [p.customer, phone(p.phone)].filter(Boolean).join(" · ")),
-          line("Hand-over", p.fulfillment === "delivery" ? "Delivery" : "Pickup at the shop"),
-          ...(p.notes ? [line("Customer note", p.notes)] : []),
-        ].join("\n") + (p.job_id ? admin(`/admin/printing/${p.job_id}`) : ""),
-      };
     case "support_ticket":
     case "support_reply": {
       const isNew = row.event_type === "support_ticket";
@@ -787,8 +725,6 @@ function buildBody(row: OutboxRow, appUrl: string): BuiltMessage {
       return { attachment: null, text: `✅ <b>Test message — delivery group</b>\n\nDelivery steps (picked up, delivered, declined, could not deliver, at the partner shop) will arrive here.\n${line("Requested by", p.requested_by)}` };
     case "support_test":
       return { attachment: null, text: `✅ <b>Test message — support group</b>\n\nNew support tickets and customer replies will arrive here.\n${line("Requested by", p.requested_by)}` };
-    case "printing_test":
-      return { attachment: null, text: `✅ <b>Test message — printing group</b>\n\nThe documents of each printing job will arrive here as soon as the customer submits the payment.\n${line("Requested by", p.requested_by)}` };
     case "stock_test":
       return { attachment: null, text: `✅ <b>Test message — stock group</b>\n\nLow-stock and sold-out alerts will arrive here.\n${line("Requested by", p.requested_by)}` };
     case "receipts_test":
@@ -796,7 +732,7 @@ function buildBody(row: OutboxRow, appUrl: string): BuiltMessage {
     case "security_test":
       return { attachment: null, text: `✅ <b>Test message — security group</b>\n\nSecurity alerts, sign-ins and admin actions will arrive here.\n${line("Requested by", p.requested_by)}` };
     case "test_message":
-      return { attachment: null, text: "✅ <b>Test message — orders & payments group</b>\n\nOrders, payments, printing, top-ups and stock alerts will arrive here." };
+      return { attachment: null, text: "✅ <b>Test message — orders & payments group</b>\n\nOrders, payments, top-ups and stock alerts will arrive here." };
     default:
       return { attachment: null, text: `ℹ️ ${esc(row.event_type)}${p.order_number ? `\n${line("Order", p.order_number)}` : ""}` };
   }

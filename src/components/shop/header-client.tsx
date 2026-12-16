@@ -4,7 +4,7 @@ import Link from "next/link";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Bell, BookOpen, House, Menu, Headset, History, Info, Mail, Megaphone, Printer, ShoppingBag, UserRound, Wallet, X } from "lucide-react";
+import { Bell, BookOpen, House, Menu, Headset, History, Info, Mail, Megaphone, ShoppingBag, UserRound, Wallet, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useCartCount } from "@/lib/cart/store";
 import { cn } from "@/lib/utils";
@@ -32,13 +32,12 @@ export interface DrawerViewer { name: string; email: string; memberId: string | 
 
 /**
  * Menu icon (☰, top left) → full-height side menu: a header with the customer's name and "View profile",
- * one row per section, and a printing card at the bottom. Signed-out visitors get Sign in / Create account.
+ * one row per section. Signed-out visitors get Sign in / Create account.
  */
 /** Which customer services are switched on (Admin → Manage services); a switched-off one is not shown. */
-export type DrawerServices = { printing: boolean; wallet: boolean; signup: boolean; amharic?: boolean };
+export type DrawerServices = { wallet: boolean; signup: boolean; amharic?: boolean };
 
 export function AccountMenu({ viewer, services }: { viewer: DrawerViewer | null; services: DrawerServices }) {
-  const printingOn = services.printing;
   const t = useTranslations("drawer");
   const ta = useTranslations("account");
   const [open, setOpen] = useState(false);
@@ -124,15 +123,6 @@ export function AccountMenu({ viewer, services }: { viewer: DrawerViewer | null;
               ))}
             </nav>
             {services.amharic && <CustomerLanguageSwitch className="border-t px-5 py-3.5 text-[15px]" />}
-            {printingOn && (
-              <Link href="/printing" onClick={() => setOpen(false)} className="mx-4 mt-auto mb-6 flex items-center gap-3 rounded-2xl bg-primary/10 p-4 hover:bg-primary/15" data-testid="drawer-printing">
-                <span className="min-w-0 flex-1">
-                  <span className="block font-semibold text-primary">{t("printTitle")}</span>
-                  <span className="block text-sm text-muted-foreground">{t("printText")}</span>
-                </span>
-                <Printer className="size-10 shrink-0 text-primary" aria-hidden />
-              </Link>
-            )}
           </div>
         </div>,
         document.body,

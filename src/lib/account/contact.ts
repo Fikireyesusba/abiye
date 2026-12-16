@@ -4,7 +4,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getCustomerAccount } from "./session";
 
 /**
- * Name and phone for an order or printing job: always the ones on the account (never the browser's).
+ * Name and phone for an order: always the ones on the account (never the browser's).
  * Only a value the account does not have yet (e.g. a phone never given) is taken from the form,
  * and is then saved to the account once (it is locked after that).
  */

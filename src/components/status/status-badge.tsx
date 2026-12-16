@@ -22,21 +22,10 @@ const PAYMENT: Record<string, Variant> = {
   rejected: "destructive",
   refunded: "secondary",
 };
-const PRINT: Record<string, Variant> = {
-  submitted: "secondary",
-  awaiting_quote: "warning",
-  awaiting_payment: "warning",
-  payment_verification: "info",
-  printing: "info",
-  ready: "accent",
-  completed: "success",
-  cancelled: "secondary",
-};
-
-/** Translated, color-coded status pill for orders, payments and printing jobs. */
-export function StatusBadge({ kind, status }: { kind: "order" | "payment" | "print"; status: string }) {
-  const ns = kind === "order" ? "orderStatus" : kind === "payment" ? "paymentStatus" : "printStatus";
+/** Translated, color-coded status pill for orders and payments. */
+export function StatusBadge({ kind, status }: { kind: "order" | "payment"; status: string }) {
+  const ns = kind === "order" ? "orderStatus" : "paymentStatus";
   const t = useTranslations(ns);
-  const map = kind === "order" ? ORDER : kind === "payment" ? PAYMENT : PRINT;
+  const map = kind === "order" ? ORDER : PAYMENT;
   return <Badge variant={map[status] ?? "outline"}>{t.has(status) ? t(status) : status}</Badge>;
 }

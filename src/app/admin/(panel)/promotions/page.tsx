@@ -206,7 +206,7 @@ export default async function PromotionsPage({ searchParams }: PageProps<"/admin
         </ul>
         </Frame>
         <p className="text-xs text-muted-foreground">
-          The discount is calculated by the system at checkout from current prices (never by the customer’s browser). Printing jobs are not discounted.
+          The discount is calculated by the system at checkout from current prices (never by the customer’s browser).
           For a simple price cut on one product, you can also set a sale price on the product.
         </p>
       </section>

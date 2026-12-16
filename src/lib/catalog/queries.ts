@@ -287,22 +287,6 @@ export const getDeliveryZones = cache(async (): Promise<DeliveryZone[]> => {
   return data;
 });
 
-export interface PrintPriceRow {
-  color_mode: "bw" | "color";
-  paper_size: string;
-  sides: "single" | "double";
-  price_per_page_etb: number;
-}
-
-export async function getPrintingPrices(): Promise<PrintPriceRow[]> {
-  const { data, error } = await getSupabasePublic()
-    .from("printing_price_rules")
-    .select("color_mode, paper_size, sides, price_per_page_etb")
-    .order("sort_order");
-  if (error) throw new Error(`printing prices: ${error.message}`);
-  return data;
-}
-
 /** Marketplace: each extra pickup stop costs this % of the delivery price (same setting create_order uses). */
 export async function getMarketplaceExtraStopPct(): Promise<number> {
   const { data, error } = await getSupabasePublic().rpc("marketplace_public");

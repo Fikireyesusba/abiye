@@ -103,7 +103,6 @@ export default async function CategoriesPage({ searchParams }: PageProps<"/admin
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-xs text-muted-foreground">Printing is a service with its own page (Admin → Manage services).</p>
         </Panel>
       </>
     );

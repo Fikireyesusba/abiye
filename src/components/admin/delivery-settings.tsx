@@ -48,7 +48,7 @@ async function DeliveryTab({ s, supabase, superAdmin }: { s: Awaited<ReturnType<
         </ActionForm>
       </Panel>
       <Panel title="Delivery discount for bigger purchases">
-        <p className="mb-3 text-sm text-muted-foreground">The bigger the purchase (products and printing, before any promo code), the lower the delivery fee the customer pays — e.g. from 5,000 ETB 10 % off, from 10,000 ETB 30 % off (a 1,000 ETB delivery becomes 900, then 700). The courier still earns the city&apos;s full delivery price.</p>
+        <p className="mb-3 text-sm text-muted-foreground">The bigger the purchase (before any promo code), the lower the delivery fee the customer pays — e.g. from 5,000 ETB 10 % off, from 10,000 ETB 30 % off (a 1,000 ETB delivery becomes 900, then 700). The courier still earns the city&apos;s full delivery price.</p>
         {superAdmin ? (
           <ActionForm action={saveDeliveryDiscounts} submitLabel="Save discounts" className="space-y-2">
             {[0, 1, 2, 3, 4].map((i) => (

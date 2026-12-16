@@ -1,6 +1,6 @@
 # Ethiopian Multi-Service E-Commerce Platform
 
-Storefront + private admin dashboard for a business selling **cosmetics**, **electronics** and **printing services** in Ethiopia. Prices in ETB, English & Amharic, manual bank-transfer payments verified by staff, Telegram order alerts.
+Storefront + private admin dashboard for a business selling **cosmetics** and **electronics** in Ethiopia. Prices in ETB, English & Amharic, manual bank-transfer payments verified by staff, Telegram order alerts.
 
 **Stack:** Next.js 16 (App Router, TypeScript) · Tailwind CSS v4 · shadcn/ui · Supabase (Postgres, Auth, RLS, Storage) · Zod · next-intl · Vercel
 

@@ -3,7 +3,25 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 
 export type Database = {
   
-  "public": {
+  "graphql_public": {
+          Tables: {
+            [_ in never]: never
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            "graphql":
+{ Args: { "extensions"?: Json,"operationName"?: string,"query"?: string,"variables"?: Json }; Returns: Json
+                           }
+          }
+          Enums: {
+            [_ in never]: never
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        },"public": {
           Tables: {
             "addresses": {
                   Row: {
@@ -673,14 +691,14 @@ isOneToOne: false
                   ]
                 },"order_items": {
                   Row: {
-                    "created_at": string,"id": string,"item_type": Database["public"]['Enums']["order_item_type"],"line_total_etb": number,"name_am": string,"name_en": string,"order_id": string,"printing_job_id": string | null,"product_id": string | null,"quantity": number,"sku": string | null,"unit_price_etb": number
+                    "created_at": string,"id": string,"item_type": Database["public"]['Enums']["order_item_type"],"line_total_etb": number,"name_am": string,"name_en": string,"order_id": string,"product_id": string | null,"quantity": number,"sku": string | null,"unit_price_etb": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"item_type": Database["public"]['Enums']["order_item_type"],"line_total_etb": number,"name_am": string,"name_en": string,"order_id": string,"printing_job_id"?: string | null,"product_id"?: string | null,"quantity": number,"sku"?: string | null,"unit_price_etb": number
+                    "created_at"?: string,"id"?: string,"item_type": Database["public"]['Enums']["order_item_type"],"line_total_etb": number,"name_am": string,"name_en": string,"order_id": string,"product_id"?: string | null,"quantity": number,"sku"?: string | null,"unit_price_etb": number
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"item_type"?: Database["public"]['Enums']["order_item_type"],"line_total_etb"?: number,"name_am"?: string,"name_en"?: string,"order_id"?: string,"printing_job_id"?: string | null,"product_id"?: string | null,"quantity"?: number,"sku"?: string | null,"unit_price_etb"?: number
+                    "created_at"?: string,"id"?: string,"item_type"?: Database["public"]['Enums']["order_item_type"],"line_total_etb"?: number,"name_am"?: string,"name_en"?: string,"order_id"?: string,"product_id"?: string | null,"quantity"?: number,"sku"?: string | null,"unit_price_etb"?: number
                   }
                   Relationships: [
                     {
@@ -688,12 +706,6 @@ isOneToOne: false
       columns: ["order_id"]
 isOneToOne: false
       referencedRelation: "orders"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "order_items_printing_job_id_fkey"
-      columns: ["printing_job_id"]
-isOneToOne: false
-      referencedRelation: "printing_jobs"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "order_items_product_id_fkey"
@@ -976,92 +988,6 @@ isOneToOne: false
       referencedRelation: "orders"
       referencedColumns: ["id"]
     }
-                  ]
-                },"printing_files": {
-                  Row: {
-                    "created_at": string,"deleted_at": string | null,"id": string,"job_id": string,"mime_type": string,"original_name": string,"page_count": number | null,"sha256": string,"size_bytes": number,"storage_path": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "created_at"?: string,"deleted_at"?: string | null,"id"?: string,"job_id": string,"mime_type": string,"original_name": string,"page_count"?: number | null,"sha256": string,"size_bytes": number,"storage_path": string
-                  }
-                  Update: {
-                    "created_at"?: string,"deleted_at"?: string | null,"id"?: string,"job_id"?: string,"mime_type"?: string,"original_name"?: string,"page_count"?: number | null,"sha256"?: string,"size_bytes"?: number,"storage_path"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "printing_files_job_id_fkey"
-      columns: ["job_id"]
-isOneToOne: false
-      referencedRelation: "printing_jobs"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"printing_job_history": {
-                  Row: {
-                    "changed_by": string | null,"created_at": string,"from_status": Database["public"]['Enums']["print_job_status"] | null,"id": number,"job_id": string,"note": string | null,"to_status": Database["public"]['Enums']["print_job_status"]
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "changed_by"?: string | null,"created_at"?: string,"from_status"?: Database["public"]['Enums']["print_job_status"] | null,"id"?: never,"job_id": string,"note"?: string | null,"to_status": Database["public"]['Enums']["print_job_status"]
-                  }
-                  Update: {
-                    "changed_by"?: string | null,"created_at"?: string,"from_status"?: Database["public"]['Enums']["print_job_status"] | null,"id"?: never,"job_id"?: string,"note"?: string | null,"to_status"?: Database["public"]['Enums']["print_job_status"]
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "printing_job_history_job_id_fkey"
-      columns: ["job_id"]
-isOneToOne: false
-      referencedRelation: "printing_jobs"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"printing_jobs": {
-                  Row: {
-                    "access_token_hash": string,"assigned_to": string | null,"color_mode": Database["public"]['Enums']["print_color_mode"],"copies": number,"created_at": string,"customer_id": string | null,"customer_name": string,"customer_notes": string | null,"customer_phone": string,"estimated_total_etb": number | null,"files_delete_after": string,"files_deleted_at": string | null,"fulfillment_method": Database["public"]['Enums']["fulfillment_method"],"id": string,"job_number": string,"order_id": string | null,"page_count": number | null,"page_count_source": string | null,"paper_size": string,"price_per_page_etb": number | null,"quoted_at": string | null,"quoted_by": string | null,"service_charge_etb": number,"sides": Database["public"]['Enums']["print_sides"],"status": Database["public"]['Enums']["print_job_status"],"total_etb": number | null,"updated_at": string,"user_id": string | null
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "access_token_hash": string,"assigned_to"?: string | null,"color_mode": Database["public"]['Enums']["print_color_mode"],"copies": number,"created_at"?: string,"customer_id"?: string | null,"customer_name": string,"customer_notes"?: string | null,"customer_phone": string,"estimated_total_etb"?: number | null,"files_delete_after"?: string,"files_deleted_at"?: string | null,"fulfillment_method"?: Database["public"]['Enums']["fulfillment_method"],"id"?: string,"job_number"?: string,"order_id"?: string | null,"page_count"?: number | null,"page_count_source"?: string | null,"paper_size": string,"price_per_page_etb"?: number | null,"quoted_at"?: string | null,"quoted_by"?: string | null,"service_charge_etb"?: number,"sides": Database["public"]['Enums']["print_sides"],"status"?: Database["public"]['Enums']["print_job_status"],"total_etb"?: number | null,"updated_at"?: string,"user_id"?: string | null
-                  }
-                  Update: {
-                    "access_token_hash"?: string,"assigned_to"?: string | null,"color_mode"?: Database["public"]['Enums']["print_color_mode"],"copies"?: number,"created_at"?: string,"customer_id"?: string | null,"customer_name"?: string,"customer_notes"?: string | null,"customer_phone"?: string,"estimated_total_etb"?: number | null,"files_delete_after"?: string,"files_deleted_at"?: string | null,"fulfillment_method"?: Database["public"]['Enums']["fulfillment_method"],"id"?: string,"job_number"?: string,"order_id"?: string | null,"page_count"?: number | null,"page_count_source"?: string | null,"paper_size"?: string,"price_per_page_etb"?: number | null,"quoted_at"?: string | null,"quoted_by"?: string | null,"service_charge_etb"?: number,"sides"?: Database["public"]['Enums']["print_sides"],"status"?: Database["public"]['Enums']["print_job_status"],"total_etb"?: number | null,"updated_at"?: string,"user_id"?: string | null
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "printing_jobs_assigned_to_fkey"
-      columns: ["assigned_to"]
-isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "printing_jobs_customer_id_fkey"
-      columns: ["customer_id"]
-isOneToOne: false
-      referencedRelation: "customers"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "printing_jobs_order_id_fkey"
-      columns: ["order_id"]
-isOneToOne: false
-      referencedRelation: "orders"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"printing_price_rules": {
-                  Row: {
-                    "color_mode": Database["public"]['Enums']["print_color_mode"],"created_at": string,"id": string,"is_active": boolean,"paper_size": string,"price_per_page_etb": number,"sides": Database["public"]['Enums']["print_sides"],"sort_order": number,"updated_at": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "color_mode": Database["public"]['Enums']["print_color_mode"],"created_at"?: string,"id"?: string,"is_active"?: boolean,"paper_size": string,"price_per_page_etb": number,"sides": Database["public"]['Enums']["print_sides"],"sort_order"?: number,"updated_at"?: string
-                  }
-                  Update: {
-                    "color_mode"?: Database["public"]['Enums']["print_color_mode"],"created_at"?: string,"id"?: string,"is_active"?: boolean,"paper_size"?: string,"price_per_page_etb"?: number,"sides"?: Database["public"]['Enums']["print_sides"],"sort_order"?: number,"updated_at"?: string
-                  }
-                  Relationships: [
-                    
                   ]
                 },"product_change_requests": {
                   Row: {
@@ -1841,9 +1767,6 @@ isOneToOne: false
 "admin_low_stock_count":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
-"admin_mark_printing_files_deleted":
-{ Args: { "p_job_id": string }; Returns: number
-                           },
 "admin_mark_ready":
 { Args: { "p_courier"?: string,"p_order_id": string }; Returns: undefined
                            },
@@ -1949,9 +1872,6 @@ isOneToOne: false
                            },
 "admin_queue_test_notification":
 { Args: Record<PropertyKey, never>; Returns: undefined
-                           },
-"admin_quote_printing_job":
-{ Args: { "p_job_id": string,"p_note"?: string,"p_page_count": number,"p_total_etb"?: number }; Returns: Json
                            },
 "admin_receipt_archive_status":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -2095,7 +2015,7 @@ isOneToOne: false
 { Args: { "p_team_id": number,"p_user_id": string }; Returns: undefined
                            },
 "admin_set_telegram_feed":
-{ Args: { "p_admin": boolean,"p_notifications": boolean,"p_order_progress"?: boolean,"p_printing_requests"?: boolean,"p_security": boolean }; Returns: undefined
+{ Args: { "p_admin": boolean,"p_notifications": boolean,"p_order_progress"?: boolean,"p_security": boolean }; Returns: undefined
                            },
 "admin_set_trip_pay":
 { Args: { "p": Json }; Returns: undefined
@@ -2113,7 +2033,7 @@ isOneToOne: false
                            },
 "admin_staff_kpis":
 { Args: { "p_from": string,"p_to": string }; Returns: {
-              "full_name": string,"instore_sales": number,"instore_sales_etb": number,"is_active": boolean,"member_id": string,"order_steps": number,"orders_completed": number,"payment_review_minutes": number,"payments_approved": number,"payments_rejected": number,"printing_completed": number,"role_name": string,"ticket_first_reply_hours": number,"ticket_rating": number,"ticket_replies": number,"ticket_resolution_hours": number,"tickets_resolved": number,"topups_approved": number,"topups_rejected": number,"user_id": string
+              "full_name": string,"instore_sales": number,"instore_sales_etb": number,"is_active": boolean,"member_id": string,"order_steps": number,"orders_completed": number,"payment_review_minutes": number,"payments_approved": number,"payments_rejected": number,"role_name": string,"ticket_first_reply_hours": number,"ticket_rating": number,"ticket_replies": number,"ticket_resolution_hours": number,"tickets_resolved": number,"topups_approved": number,"topups_rejected": number,"user_id": string
             }[]
                            },
 "admin_stalled_checkouts":
@@ -2198,9 +2118,6 @@ isOneToOne: false
                            },
 "admin_update_order_status":
 { Args: { "p_note"?: string,"p_order_id": string,"p_status": Database["public"]['Enums']["order_status"] }; Returns: undefined
-                           },
-"admin_update_printing_status":
-{ Args: { "p_job_id": string,"p_note"?: string,"p_status": Database["public"]['Enums']["print_job_status"] }; Returns: undefined
                            },
 "admin_update_staff_details":
 { Args: { "p_date_of_birth": string,"p_full_name": string,"p_phone": string,"p_sex": string,"p_user_id": string }; Returns: undefined
@@ -2411,12 +2328,6 @@ isOneToOne: false
 "create_order_for_user":
 { Args: { "p_input": Json,"p_user_id": string }; Returns: Json
                            },
-"create_printing_job":
-{ Args: { "p_input": Json }; Returns: Json
-                           },
-"create_printing_job_for_user":
-{ Args: { "p_input": Json,"p_user_id": string }; Returns: Json
-                           },
 "customer_cancel_order":
 { Args: { "p_order_id": string,"p_reason"?: string }; Returns: undefined
                            },
@@ -2469,9 +2380,6 @@ isOneToOne: false
                            },
 "login_email_for_phone":
 { Args: { "p_phone": string }; Returns: string
-                           },
-"mark_printing_files_deleted":
-{ Args: { "p_file_ids": (string)[] }; Returns: number
                            },
 "marketplace_public":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -2620,11 +2528,6 @@ isOneToOne: false
 "payout_schedule":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
-"printing_files_due_for_deletion":
-{ Args: { "p_limit"?: number }; Returns: {
-              "file_id": string,"job_id": string,"storage_path": string
-            }[]
-                           },
 "public_partner_shops":
 { Args: Record<PropertyKey, never>; Returns: {
               "address_line": string,"city": string,"city_am": string,"fee_etb": number,"id": string,"landmark": string,"map_url": string,"name": string,"opening_hours": string,"phone": string,"zone_id": string
@@ -2651,9 +2554,6 @@ isOneToOne: false
                            },
 "queue_excel_copy":
 { Args: { "p_by"?: string,"p_file_name": string,"p_path": string,"p_rows"?: number,"p_title": string }; Returns: undefined
-                           },
-"quote_printing":
-{ Args: { "p_color": Database["public"]['Enums']["print_color_mode"],"p_copies": number,"p_page_count": number,"p_paper_size": string,"p_sides": Database["public"]['Enums']["print_sides"] }; Returns: Json
                            },
 "quote_promotion":
 { Args: { "p_code": string,"p_items": Json,"p_user_id": string }; Returns: Json
@@ -2764,7 +2664,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "fulfillment_method": "delivery"|"pickup","inventory_reason": "initial"|"restock"|"adjustment"|"damage"|"return"|"order_reserved"|"order_released","notification_status": "pending"|"processing"|"sent"|"failed"|"dead","order_item_type": "product"|"printing","order_status": "awaiting_payment"|"pending_verification"|"payment_rejected"|"confirmed"|"processing"|"ready_for_pickup"|"out_for_delivery"|"completed"|"cancelled"|"expired","payment_status": "unpaid"|"pending_verification"|"verified"|"rejected"|"refunded","print_color_mode": "bw"|"color","print_job_status": "submitted"|"awaiting_quote"|"awaiting_payment"|"payment_verification"|"printing"|"ready"|"completed"|"cancelled","print_sides": "single"|"double","product_status": "draft"|"active"|"archived","submission_status": "pending"|"verified"|"rejected"
+            "fulfillment_method": "delivery"|"pickup","inventory_reason": "initial"|"restock"|"adjustment"|"damage"|"return"|"order_reserved"|"order_released","notification_status": "pending"|"processing"|"sent"|"failed"|"dead","order_item_type": "product","order_status": "awaiting_payment"|"pending_verification"|"payment_rejected"|"confirmed"|"processing"|"ready_for_pickup"|"out_for_delivery"|"completed"|"cancelled"|"expired","payment_status": "unpaid"|"pending_verification"|"verified"|"rejected"|"refunded","product_status": "draft"|"active"|"archived","submission_status": "pending"|"verified"|"rejected"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -2878,9 +2778,13 @@ export type CompositeTypes<
   : never
 
 export const Constants = {
-  "public": {
+  "graphql_public": {
           Enums: {
-            "fulfillment_method": ["delivery", "pickup"],"inventory_reason": ["initial", "restock", "adjustment", "damage", "return", "order_reserved", "order_released"],"notification_status": ["pending", "processing", "sent", "failed", "dead"],"order_item_type": ["product", "printing"],"order_status": ["awaiting_payment", "pending_verification", "payment_rejected", "confirmed", "processing", "ready_for_pickup", "out_for_delivery", "completed", "cancelled", "expired"],"payment_status": ["unpaid", "pending_verification", "verified", "rejected", "refunded"],"print_color_mode": ["bw", "color"],"print_job_status": ["submitted", "awaiting_quote", "awaiting_payment", "payment_verification", "printing", "ready", "completed", "cancelled"],"print_sides": ["single", "double"],"product_status": ["draft", "active", "archived"],"submission_status": ["pending", "verified", "rejected"]
+            
+          }
+        },"public": {
+          Enums: {
+            "fulfillment_method": ["delivery", "pickup"],"inventory_reason": ["initial", "restock", "adjustment", "damage", "return", "order_reserved", "order_released"],"notification_status": ["pending", "processing", "sent", "failed", "dead"],"order_item_type": ["product"],"order_status": ["awaiting_payment", "pending_verification", "payment_rejected", "confirmed", "processing", "ready_for_pickup", "out_for_delivery", "completed", "cancelled", "expired"],"payment_status": ["unpaid", "pending_verification", "verified", "rejected", "refunded"],"product_status": ["draft", "active", "archived"],"submission_status": ["pending", "verified", "rejected"]
           }
         }
 } as const

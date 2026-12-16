@@ -6,7 +6,7 @@ export interface SalesReport {
   from: string;
   to: string;
   totals: {
-    orders_placed: number; orders_paid: number; sales: number; products_sales: number; printing_sales: number; delivery_fees: number;
+    orders_placed: number; orders_paid: number; sales: number; products_sales: number; delivery_fees: number;
     discounts: number; average_order: number; paid_by_bank: number; paid_by_wallet: number;
     in_store_sales?: number; in_store_count?: number; in_store_cash?: number; in_store_mobile?: number; in_store_bank?: number; topups_count: number; topups_amount: number;
     cash_in: number; cancelled_after_payment_count: number; cancelled_after_payment_bank: number; wallet_refunds: number;
@@ -60,7 +60,6 @@ export async function buildSalesWorkbook(r: SalesReport, meta: { business: strin
     ["Orders paid (payment verified in the period)", n(t.orders_paid)],
     ["Sales (paid orders)", n(t.sales), true],
     ["  products", n(t.products_sales), true],
-    ["  printing", n(t.printing_sales), true],
     ["  delivery fees", n(t.delivery_fees), true],
     ["  discounts given", -n(t.discounts), true],
     ["Average paid order", n(t.average_order), true],

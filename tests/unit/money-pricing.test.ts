@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatETB, santim, toSantim } from "@/lib/money";
 import { computeCartTotals, deliveryDiscountPercent, effectivePrice, pickupStops } from "@/lib/pricing/cart";
-import { quotePrinting, type PrintPriceRule } from "@/lib/pricing/printing";
 
 describe("money", () => {
   it("converts ETB to integer santim without float error", () => {
@@ -50,31 +49,6 @@ describe("cart totals (mirror of public.create_order)", () => {
   });
 });
 
-describe("printing quote (mirror of public.quote_printing)", () => {
-  const rules: PrintPriceRule[] = [
-    { colorMode: "bw", paperSize: "A4", sides: "single", pricePerPage: toSantim(3), isActive: true },
-    { colorMode: "color", paperSize: "A4", sides: "double", pricePerPage: toSantim(10), isActive: true },
-    { colorMode: "color", paperSize: "A3", sides: "double", pricePerPage: toSantim(30), isActive: false },
-  ];
-  const zero = santim(0);
-  it("B/W A4 single: 10 pages × 3 copies × 3 = 90", () => {
-    expect(quotePrinting(rules, zero, { colorMode: "bw", paperSize: "A4", sides: "single", pageCount: 10, copies: 3 })?.total).toBe(9000);
-  });
-  it("Color A4 double: 7 × 2 × 10 = 140, 4 sheets per copy", () => {
-    const q = quotePrinting(rules, zero, { colorMode: "color", paperSize: "A4", sides: "double", pageCount: 7, copies: 2 });
-    expect(q?.total).toBe(14000);
-    expect(q?.sheetsPerCopy).toBe(4);
-  });
-  it("adds the service charge", () => {
-    expect(quotePrinting(rules, toSantim(15), { colorMode: "bw", paperSize: "A4", sides: "single", pageCount: 10, copies: 3 })?.total).toBe(10500);
-  });
-  it("returns null when a quote is required", () => {
-    expect(quotePrinting(rules, zero, { colorMode: "bw", paperSize: "A4", sides: "single", pageCount: null, copies: 1 })).toBeNull();
-    expect(quotePrinting(rules, zero, { colorMode: "color", paperSize: "A3", sides: "double", pageCount: 5, copies: 1 })).toBeNull();
-    expect(quotePrinting(rules, zero, { colorMode: "bw", paperSize: "A4", sides: "single", pageCount: 5, copies: 0 })).toBeNull();
-  });
-});
-
 describe("delivery discount for bigger purchases (same rule as the database)", () => {
   const steps = [{ min_amount_etb: 300, percent: 10 }, { min_amount_etb: 600, percent: 25 }];
   it("highest step reached by the purchase amount", () => {
@@ -104,10 +78,10 @@ describe("marketplace: delivery per pickup stop (same as create_order)", () => {
   const line = [{ unitPrice: santim(40000), quantity: 1 }];
   const base = { fulfillment: "delivery" as const, zoneFee: santim(15000), freeDeliveryThreshold: null };
   it("counts our office once and each shop once", () => {
-    expect(pickupStops([null, null], false)).toBe(1);
-    expect(pickupStops(["a", "a"], false)).toBe(1);
-    expect(pickupStops([null, "a", "b", "a"], false)).toBe(3);
-    expect(pickupStops(["a"], true)).toBe(2);
+    expect(pickupStops([null, null])).toBe(1);
+    expect(pickupStops(["a", "a"])).toBe(1);
+    expect(pickupStops([null, "a", "b", "a"])).toBe(3);
+    expect(pickupStops(["a"])).toBe(1);
   });
   it("each extra stop adds the % of the delivery price", () => {
     expect(computeCartTotals(line, { ...base, stops: 1, extraStopPct: 100 }).deliveryFee).toBe(15000);

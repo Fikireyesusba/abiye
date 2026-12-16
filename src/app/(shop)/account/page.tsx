@@ -24,7 +24,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
   const sp = await searchParams;
   const [t, locale, account, settings] = await Promise.all([getTranslations(), getLocale() as Promise<Locale>, getCustomerAccount(user.id), getSiteSettings()]);
   const walletOn = settings.services.wallet;
-  // RLS: a customer can only read their own orders and printing jobs.
+  // RLS: a customer can only read their own orders.
   const supabase = await createSupabaseServerClient();
   const [{ count: orderCount }, { data: offers }] = await Promise.all([
     supabase.from("orders").select("id", { count: "exact", head: true }).eq("user_id", user.id).in("payment_status", ["verified", "refunded"]),

@@ -53,7 +53,7 @@ export function CheckoutForm({
   walletBalance?: number;
   /** Show "pay with my balance" (also when the balance is too low, with a Top up link). */
   walletEnabled?: boolean;
-  /** Paused-service notices, shown only for the kinds of lines in the basket. */
+  /** Notice while the shop is switched off. */
   notices?: ServiceNotices;
 }) {
   const t = useTranslations();
@@ -80,15 +80,11 @@ export function CheckoutForm({
     if (!details) return null;
     const byId = new Map(details.products.map((p) => [p.id, p]));
     const lines = productItems.map((item) => ({ item, product: byId.get(item.productId) ?? null }));
-    const jobs = new Map(details.printing.map((j) => [j.id, j]));
-    const printLines = items.filter((i) => i.type === "printing").map((i) => jobs.get(i.printingJobId) ?? null);
-    const problem =
-      lines.some(({ item, product }) => !product || (product.available !== null && product.available < item.quantity)) ||
-      printLines.some((j) => !j?.payable);
+    const problem = lines.some(({ item, product }) => !product || (product.available !== null && product.available < item.quantity));
     const partnerOk = details.partnerShops.length > 0;
     // Marketplace: shop items travel with a courier (no collection at our office); each extra place costs more delivery.
     const okLines = lines.filter((l) => l.product);
-    const stops = pickupStops(okLines.map((l) => l.product!.shopId), printLines.some((j) => j?.payable));
+    const stops = pickupStops(okLines.map((l) => l.product!.shopId));
     const shopItems = okLines.some((l) => l.product!.shopId);
     const pickupOk = details.pickupEnabled && !shopItems;
     const method: "delivery" | "pickup" | "partner" =
@@ -100,7 +96,6 @@ export function CheckoutForm({
     const totals = computeCartTotals(
       [
         ...lines.filter((l) => l.product).map((l) => ({ unitPrice: toSantim(l.product!.unit_price_etb), quantity: l.item.quantity })),
-        ...printLines.filter((j) => j?.payable).map((j) => ({ unitPrice: toSantim(j!.total_etb!), quantity: 1 })),
       ],
       {
         fulfillment: method === "partner" ? "delivery" : method,
@@ -110,19 +105,15 @@ export function CheckoutForm({
         stops, extraStopPct: details.extraStopPct,
       },
     );
-    return { lines, printLines, problem, method, zone, shop, totals, stops, shopItems, pickupOk };
-  }, [details, items, productItems, prefs]);
+    return { lines, problem, method, zone, shop, totals, stops, shopItems, pickupOk };
+  }, [details, productItems, prefs]);
 
   // The previewed discount depends on the basket: it is dropped after any change.
   const basketKey = JSON.stringify(items);
   const promo = applied && applied.basket === basketKey ? applied : null;
 
   const cartLines = () =>
-    items.map((i) =>
-      i.type === "product"
-        ? { type: "product" as const, productId: i.productId, quantity: i.quantity }
-        : { type: "printing" as const, printingJobId: i.printingJobId, accessToken: i.accessToken },
-    );
+    items.map((i) => ({ type: "product" as const, productId: i.productId, quantity: i.quantity }));
   const applyPromo = () => {
     const code = promoInput.trim();
     if (!code) return;
@@ -130,7 +121,7 @@ export function CheckoutForm({
     startPromo(async () => {
       const res = await previewPromotion(
         code,
-        cartLines().map((l) => (l.type === "product" ? l : { type: l.type, printingJobId: l.printingJobId })),
+        cartLines(),
       ).catch(() => ({ ok: false as const, error: "unexpected" as AppErrorCode }));
       if (res.ok) {
         setPromo({ ...res, basket: basketKey });
@@ -225,7 +216,7 @@ export function CheckoutForm({
         setPromo(null);
         setPromoError({ code: result.error, detail: "detail" in result ? result.detail : undefined });
       } else setError(result.error);
-      if (["out_of_stock", "product_unavailable", "printing_job_not_payable", "printing_job_not_found"].includes(result.error)) refresh();
+      if (["out_of_stock", "product_unavailable"].includes(result.error)) refresh();
     });
   };
 
@@ -234,13 +225,12 @@ export function CheckoutForm({
   const useWallet = payMethod === "wallet" && walletCovers;
 
   const stockError =
-    error === "out_of_stock" || error === "product_unavailable" || error === "printing_job_not_payable" || error === "printing_job_not_found" || view.problem;
+    error === "out_of_stock" || error === "product_unavailable" || view.problem;
 
   return (
     <form onSubmit={submit} noValidate className="grid items-start gap-6 lg:grid-cols-[1fr_24rem]">
       <div className="min-w-0 space-y-6">
-        {items.some((i) => i.type === "product") && notices.shop}
-        {items.some((i) => i.type === "printing") && notices.printing}
+        {items.length > 0 && notices.shop}
         {removed.length > 0 && (
           <p role="status" className="flex items-center gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm" data-testid="soldout-removed">
             <AlertTriangle className="size-4 shrink-0" aria-hidden /> {t("cartPage.soldOutRemoved", { items: removed.filter(Boolean).join(", ") || "—" })}
@@ -376,12 +366,6 @@ export function CheckoutForm({
                   {product ? localized(product, "name", locale) : t("cartPage.unavailable")} <span className="text-muted-foreground">× {item.quantity}</span>
                 </span>
                 {product && <span className="shrink-0 tabular-nums">{formatETB(toSantim(product.unit_price_etb * item.quantity), locale)}</span>}
-              </li>
-            ))}
-            {view.printLines.map((j, i) => (
-              <li key={j?.id ?? i} className="flex justify-between gap-3">
-                <span className="min-w-0">{j ? t("printJob.title", { number: j.job_number }) : t("cartPage.unavailable")}</span>
-                {j?.payable && <span className="shrink-0 tabular-nums">{formatETB(toSantim(j.total_etb!), locale)}</span>}
               </li>
             ))}
           </ul>

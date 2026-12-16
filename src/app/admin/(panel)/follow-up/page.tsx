@@ -49,16 +49,13 @@ export default async function FollowUpPage({ searchParams }: PageProps<"/admin/f
   const ids = await memberIds(rows.map((r) => r.user_id));
   const now = new Date();
   const orders = rows.filter((r) => r.kind === "unpaid_order");
-  const printing = rows.filter((r) => r.kind === "unpaid_printing");
   const baskets = rows.filter((r) => r.kind === "basket");
   const money = (n: number | null) => (n === null ? "—" : formatETB(toSantim(n)));
   const canOpenOrders = ctx.permissions.has("orders.view_all");
-  const canOpenPrinting = ctx.permissions.has("printing.view");
 
   const TABS = [
     { key: "orders", label: "Orders not paid", count: orders.length },
     { key: "baskets", label: "Carts not checked out", count: baskets.length },
-    { key: "printing", label: "Printing jobs not paid", count: printing.length },
   ];
   const tab = pickTab(TABS, sp.tab);
 
@@ -110,20 +107,6 @@ export default async function FollowUpPage({ searchParams }: PageProps<"/admin/f
         </Table>
       </section>}
 
-      {tab === "printing" && <section className="space-y-3">
-        <h2 className="text-base font-semibold">Printing jobs not paid ({printing.length})</h2>
-        <p className="text-sm text-muted-foreground">Priced printing jobs that have not been added to an order and paid.</p>
-        <Table scroll head={["Customer", "Job", "Price", "Waiting"]} empty="None.">
-          {printing.map((r) => (
-            <tr key={`p-${r.entity_id}`} className="align-top">
-              <Td><Contact r={r} ids={ids} /></Td>
-              <Td>{canOpenPrinting ? <Link href={`/admin/printing/${r.entity_id}`} className="text-primary underline underline-offset-2">{r.reference}</Link> : r.reference}</Td>
-              <Td className="tabular-nums">{money(r.amount_etb)}</Td>
-              <Td className="tabular-nums">{waitingFor(r.since, now)}</Td>
-            </tr>
-          ))}
-        </Table>
-      </section>}
     </>
   );
 }

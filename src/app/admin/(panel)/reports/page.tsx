@@ -72,7 +72,6 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
             <Row label="Orders placed" value={t.orders_placed} />
             <Row label="Orders paid" value={t.orders_paid} />
             <Row label="Products" value={etb(t.products_sales)} muted />
-            <Row label="Printing" value={etb(t.printing_sales)} muted />
             <Row label="Delivery fees" value={etb(t.delivery_fees)} muted />
             <Row label="Discounts given" value={`−${etb(t.discounts)}`} muted />
             <Row label="Sales (paid orders)" value={etb(t.sales)} strong />

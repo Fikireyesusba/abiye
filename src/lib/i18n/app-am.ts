@@ -315,7 +315,6 @@ export const AM: Record<string, string> = {
   "Please enter a reason.": "እባክዎ ምክንያት ያስገቡ።",
   "Price (ETB)": "ዋጋ (ብር)",
   "Price: more than 0.": "ዋጋ፦ ከ0 በላይ።",
-  "Printing": "ህትመት",
   "Priority": "ቅድሚያ",
   "Product ID": "የምርት መለያ ቁጥር",
   "Product name (Amharic) — optional": "የምርት ስም (አማርኛ) — አማራጭ",

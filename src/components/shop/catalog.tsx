@@ -49,7 +49,7 @@ export async function Catalog({
   const audience = forParam === "women" || forParam === "men" ? forParam : null;
 
   const subcategories = categories.filter(
-    (c) => c.parent_id !== null && c.department !== "printing" && (!department || c.department === department),
+    (c) => c.parent_id !== null && (!department || c.department === department),
   );
   const activeCategory = subcategories.find((c) => c.slug === categorySlug) ?? null;
 

@@ -7,12 +7,11 @@ import { dispatchCustomerEmails } from "@/lib/email/dispatch";
 import { dispatchReceiptArchive } from "@/lib/email/archive";
 import { dispatchCustomerPush } from "@/lib/push/dispatch";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
-import { deleteDuePrintingFilesQuietly } from "@/lib/printing/retention";
 import { sendMedia, sendMessage, type SendResult, type TelegramConfig } from "./client";
 import { buildMessage, CAPTION_LIMIT, esc, MESSAGE_LIMIT, truncate, type OutboxRow } from "./format";
 import { dispatchShops, shopsBotToken } from "./shops";
 
-const ATTACHMENT_BUCKETS = new Set(["payment-receipts", "printing-files"]);
+const ATTACHMENT_BUCKETS = new Set(["payment-receipts"]);
 const FEED_EVENTS = new Set(["notification_copy", "security_test", "receipts_test"]);
 
 /** Orders & payments group (first bot). */
@@ -23,8 +22,8 @@ export function telegramConfig(): TelegramConfig | null {
 }
 
 /** Website Telegram groups (work messages). Monitoring, security and stock alerts come from Grafana (migration 0086). */
-export type TelegramGroup = "orders" | "security" | "receipts" | "printing" | "support" | "delivery";
-export const TELEGRAM_GROUPS = ["orders", "security", "receipts", "printing", "support", "delivery"] as const;
+export type TelegramGroup = "orders" | "security" | "receipts" | "support" | "delivery";
+export const TELEGRAM_GROUPS = ["orders", "security", "receipts", "support", "delivery"] as const;
 
 function configFrom(token: string | undefined, chatId: string | undefined): TelegramConfig | null {
   if (!token || !chatId) return null;
@@ -38,7 +37,6 @@ export function groupConfig(group: TelegramGroup): TelegramConfig | null {
     case "orders": return configFrom(env.TELEGRAM_BOT_TOKEN, env.TELEGRAM_ADMIN_CHAT_ID);
     case "security": return configFrom(env.TELEGRAM_SECURITY_BOT_TOKEN, env.TELEGRAM_SECURITY_CHAT_ID);
     case "receipts": return configFrom(env.TELEGRAM_RECEIPTS_BOT_TOKEN, env.TELEGRAM_RECEIPTS_CHAT_ID);
-    case "printing": return configFrom(env.TELEGRAM_PRINTING_BOT_TOKEN, env.TELEGRAM_PRINTING_CHAT_ID);
     case "support": return configFrom(env.TELEGRAM_SUPPORT_BOT_TOKEN, env.TELEGRAM_SUPPORT_CHAT_ID);
     case "delivery": return configFrom(env.TELEGRAM_DELIVERY_BOT_TOKEN, env.TELEGRAM_DELIVERY_CHAT_ID);
   }
@@ -74,13 +72,6 @@ async function deliver(cfg: TelegramConfig, row: OutboxRow, group: TelegramGroup
     const res = await sendMedia(cfg, "document", blob, name, truncate(msg.text, CAPTION_LIMIT));
     if (res.ok) await store.remove([msg.attachment.path]);
     return res;
-  }
-  // Printing documents: always as a file, with the customer's file name.
-  if (row.event_type === "printing_document" && msg.attachment) {
-    const { data: blob } = await getSupabaseAdmin().storage.from(msg.attachment.bucket).download(msg.attachment.path);
-    if (!blob) return { ok: false, kind: "permanent", error: "document no longer in storage" };
-    const name = String(row.payload.file_name ?? msg.attachment.path.split("/").pop() ?? "document").replace(/[\\/\r\n]/g, "_").slice(0, 120);
-    return sendMedia(cfg, "document", blob, name, truncate(msg.text, CAPTION_LIMIT));
   }
   if (msg.attachment && ATTACHMENT_BUCKETS.has(msg.attachment.bucket) && msg.text.length > CAPTION_LIMIT) {
     // Too long for a photo caption (many products): the receipt with a short caption, then the full message.
@@ -205,7 +196,5 @@ export function dispatchSoon() {
     if (archive.status === "rejected") console.error("[archive] dispatch failed:", (archive.reason as Error).message);
     // Copies of the customer messages just sent go to Telegram too.
     await dispatchNotifications().catch((e: Error) => console.error("[telegram] dispatch failed:", e.message));
-    // Printing documents of cancelled / rejected jobs: deleted once their Telegram copy has gone out.
-    await deleteDuePrintingFilesQuietly();
   });
 }

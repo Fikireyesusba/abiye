@@ -337,7 +337,7 @@ export default async function SecurityPage({ searchParams }: PageProps<"/admin/s
     const { data } = await query;
     const rows = data ?? [];
     const count = (r: string) => rows.filter((x) => x.result === r).length;
-    const SOURCE: Record<string, string> = { payment_receipt: "Payment receipt", topup_receipt: "Top-up receipt", printing_file: "Printing document" };
+    const SOURCE: Record<string, string> = { payment_receipt: "Payment receipt", topup_receipt: "Top-up receipt", staff_document: "Staff document" };
     return (
       <>
         <p className="mb-3 text-sm text-muted-foreground">Every file a customer uploaded, scanned by Cloudmersive <strong>before</strong> it reached the admin portal or Telegram. Only clean files are kept; blocked or unscanned files were deleted at once. Kept for 1 year.</p>

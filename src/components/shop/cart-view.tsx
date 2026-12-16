@@ -2,7 +2,7 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { AlertTriangle, Printer, ShoppingBag, Trash2 } from "lucide-react";
+import { AlertTriangle, ShoppingBag, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
@@ -16,17 +16,11 @@ import { QuantityStepper } from "./add-to-cart";
 import { Price } from "./price";
 import { ProductImage } from "./product-image";
 
-/** "Temporarily unavailable" notices of switched-off services, shown only when the basket holds that kind of item. */
-export type ServiceNotices = { shop?: React.ReactNode; printing?: React.ReactNode };
+/** "Temporarily unavailable" notice while the shop is switched off. */
+export type ServiceNotices = { shop?: React.ReactNode };
 export function CartView({ notices = {} }: { notices?: ServiceNotices }) {
   const { items, productItems, details, error, removed } = useCartDetails();
-  // A paused service only matters for the lines of that kind (printing off never blocks products and vice versa).
-  const serviceNotices = (
-    <>
-      {items.some((i) => i.type === "product") && notices.shop}
-      {items.some((i) => i.type === "printing") && notices.printing}
-    </>
-  );
+  const serviceNotices = items.length > 0 ? notices.shop : null;
   const locale = useLocale() as Locale;
   const t = useTranslations();
   const lines = useMemo(() => {
@@ -39,12 +33,6 @@ export function CartView({ notices = {} }: { notices?: ServiceNotices }) {
       return { item, product, unavailable, short };
     });
   }, [productItems, details]);
-
-  const printLines = useMemo(() => {
-    if (!details) return [];
-    const byId = new Map(details.printing.map((j) => [j.id, j]));
-    return items.filter((i) => i.type === "printing").map((i) => ({ id: i.printingJobId, job: byId.get(i.printingJobId) ?? null }));
-  }, [items, details]);
 
   const removedNotice = removed.length > 0 && (
     <p role="status" className="mb-4 flex items-center gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm" data-testid="soldout-removed">
@@ -86,16 +74,14 @@ export function CartView({ notices = {} }: { notices?: ServiceNotices }) {
 
   // Delivery or pickup (and the city) are chosen once, at checkout. The basket shows the items only.
   const valid = lines.filter((l) => !l.unavailable && l.product);
-  const payablePrint = printLines.filter((l) => l.job?.payable);
   const totals = computeCartTotals(
     [
       ...valid.map((l) => ({ unitPrice: toSantim(l.product!.unit_price_etb), quantity: l.item.quantity })),
-      ...payablePrint.map((l) => ({ unitPrice: toSantim(l.job!.total_etb!), quantity: 1 })),
     ],
     { fulfillment: "pickup", zoneFee: null, freeDeliveryThreshold: null },
   );
-  const anythingToPay = valid.length > 0 || payablePrint.length > 0;
-  const hasIssues = lines.some((l) => l.unavailable || l.short) || printLines.some((l) => !l.job?.payable);
+  const anythingToPay = valid.length > 0;
+  const hasIssues = lines.some((l) => l.unavailable || l.short);
 
   return (
     <>
@@ -150,36 +136,6 @@ export function CartView({ notices = {} }: { notices?: ServiceNotices }) {
             </li>
           );
         })}
-        {printLines.map(({ id, job }) => (
-          <li key={id} className="flex gap-3 p-3 sm:gap-4 sm:p-4">
-            <div className="flex w-20 shrink-0 items-center justify-center self-start rounded-lg border bg-printing/10 text-printing sm:w-24 aspect-square">
-              <Printer className="size-7" aria-hidden />
-            </div>
-            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-              <div className="flex items-start justify-between gap-2">
-                {job ? (
-                  <Link href={`/printing/jobs/${id}`} className="font-medium hover:text-primary">{t("printJob.title", { number: job.job_number })}</Link>
-                ) : (
-                  <span className="text-muted-foreground">{t("cartPage.unavailable")}</span>
-                )}
-                <Button variant="ghost" size="icon" className="-mt-1 -mr-1 size-8 shrink-0" onClick={() => cart.remove(id)} aria-label={t("cart.remove")}>
-                  <Trash2 className="size-4" />
-                </Button>
-              </div>
-              {job && (
-                <p className="text-sm text-muted-foreground">
-                  {t(`printing.${job.summary.color_mode}`)} · {job.summary.paper_size} · {t(`printing.${job.summary.sides}`)} · {t("printJob.copiesN", { count: job.summary.copies })}
-                  {job.summary.page_count ? ` · ${t("printJob.pagesN", { count: job.summary.page_count })}` : ""}
-                </p>
-              )}
-              {job?.payable ? (
-                <span className="text-sm font-semibold tabular-nums">{formatETB(toSantim(job.total_etb!), locale)}</span>
-              ) : (
-                <p className="flex items-center gap-1.5 text-sm text-destructive"><AlertTriangle className="size-4" aria-hidden /> {t("printJob.notPayable")}</p>
-              )}
-            </div>
-          </li>
-        ))}
       </ul>
 
       <Card className="lg:sticky lg:top-24">

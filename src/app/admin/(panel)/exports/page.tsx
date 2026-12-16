@@ -20,7 +20,6 @@ const ITEMS: Item[] = [
   { title: "Customers", text: "Every customer account: User ID, name, email, phone, sex, date of birth, orders, balance, sign-in.", href: "/admin/exports/download", perm: "customers.view", extra: { kind: "customers" } },
   { title: "Products & stock", text: "All products with prices, stock levels, low-stock level, status and ratings.", href: "/admin/exports/download", perm: "products.view", extra: { kind: "products" } },
   { title: "Wallet", text: "Current customer balances and the top-ups of the chosen dates.", href: "/admin/exports/download", perm: "wallet.manage", dated: true, extra: { kind: "wallet" } },
-  { title: "Printing jobs", text: "Printing jobs with options, pages, price and status.", href: "/admin/exports/download", perm: "printing.view", dated: true, extra: { kind: "printing" } },
   { title: "Support tickets", text: "Tickets with topic, details, status, staff, messages and the customer's rating.", href: "/admin/exports/download", perm: "support.view", dated: true, extra: { kind: "support" }, clear: "tickets" },
   { title: "Staff performance", text: "KPIs per staff member with their targets and % reached.", href: "/admin/exports/download", perm: "kpi.view", dated: true, extra: { kind: "kpi" } },
   { title: "Courier orders", text: "Orders handled by couriers: courier (User ID), city, times, delivery fee, courier earned and paid out.", href: "/admin/exports/download", perm: "couriers.manage", dated: true, extra: { kind: "courier_orders" }, form: "courier" },
@@ -37,7 +36,7 @@ const ITEMS: Item[] = [
 
 /** Every Excel export in one place. Each export is recorded and a copy goes to the receipts Telegram group. */
 export default async function ExportsPage() {
-  const ctx = await requirePermission("orders.view_all", "payments.view", "customers.view", "products.view", "wallet.manage", "printing.view",
+  const ctx = await requirePermission("orders.view_all", "payments.view", "customers.view", "products.view", "wallet.manage",
     "support.view", "audit.view", "settings.manage", "security.manage", "data.manage", "kpi.view", "promotions.manage", "couriers.manage", "finance.payouts",
     "partners.manage", "analytics.view", "refunds.manage");
   if (ctx.role !== "super_admin") notFound(); // Excel downloads: Super Admin only

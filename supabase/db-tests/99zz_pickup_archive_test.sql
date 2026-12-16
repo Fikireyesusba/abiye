@@ -1,25 +1,5 @@
--- Printing documents due on pickup; payment receipts archived by email on decision
+-- Payment receipts archived by email on decision
 \ir _helpers.sql
-
--- ---- (1) picked up → files due for deletion
-set role service_role;
-select public.create_printing_job_for_user('cccccccc-0000-0000-0000-000000000001', pg_temp.job_payload('c9000000-0000-0000-0000-000000000001', 4));
-reset role;
-update public.printing_jobs set files_delete_after = now() + interval '30 days' where id = 'c9000000-0000-0000-0000-000000000001';
-select pg_temp.ok(not exists (select 1 from public.printing_files_due_for_deletion(1000) where job_id = 'c9000000-0000-0000-0000-000000000001'),
-                  'files kept while the job is open');
-update public.printing_jobs set status = 'ready' where id = 'c9000000-0000-0000-0000-000000000001';
-select pg_temp.ok(not exists (select 1 from public.printing_files_due_for_deletion(1000) where job_id = 'c9000000-0000-0000-0000-000000000001'),
-                  'files kept while waiting for pickup');
-update public.printing_jobs set status = 'completed' where id = 'c9000000-0000-0000-0000-000000000001';
-select pg_temp.ok((select files_delete_after <= now() from public.printing_jobs where id = 'c9000000-0000-0000-0000-000000000001'), 'picked up → due now');
-select pg_temp.ok(exists (select 1 from public.printing_files_due_for_deletion(1000) where job_id = 'c9000000-0000-0000-0000-000000000001'),
-                  'the daily clean-up picks the files up');
-select pg_temp.login(:manager);
-select pg_temp.ok(public.admin_mark_printing_files_deleted('c9000000-0000-0000-0000-000000000001') = 1, 'files marked deleted after removal');
-reset role;
-select pg_temp.ok((select files_deleted_at is not null from public.printing_jobs where id = 'c9000000-0000-0000-0000-000000000001'), 'job shows files deleted');
-select pg_temp.ok((select count(*) from public.printing_jobs where id = 'c9000000-0000-0000-0000-000000000001') = 1, 'the job record is kept');
 
 -- ---- (2) receipt archive
 create function pg_temp.paid_order(p_key uuid, p_ref text) returns uuid language plpgsql as $$

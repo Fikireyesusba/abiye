@@ -14,7 +14,7 @@ export interface KbFullArticle extends KbListItem { body_en: string; body_am: st
 
 /** Category names of the seeded articles (an admin-made category shows as typed). */
 const CATEGORY_AM: Record<string, string> = {
-  "Getting started": "መጀመሪያ", Shopping: "ግብይት", "Orders & payment": "ትዕዛዝ እና ክፍያ", Delivery: "ማድረስ", Printing: "ህትመት",
+  "Getting started": "መጀመሪያ", Shopping: "ግብይት", "Orders & payment": "ትዕዛዝ እና ክፍያ", Delivery: "ማድረስ",
   Offers: "ቅናሾች", Wallet: "ዋሌት", Support: "ድጋፍ", Account: "መለያ", App: "መተግበሪያ", Deliveries: "ማድረሶች", Pay: "ክፍያ",
   Money: "ገንዘብ", Orders: "ትዕዛዞች", Products: "ምርቶች", Team: "ቡድን",
 };

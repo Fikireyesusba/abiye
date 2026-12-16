@@ -5,7 +5,7 @@ export const TICKET_VARIANT: Record<string, "default" | "secondary" | "success" 
   open: "destructive", in_progress: "secondary", waiting_customer: "warning", resolved: "success", closed: "outline",
 };
 export const TICKET_TOPIC: Record<string, string> = {
-  order: "Order", payment: "Payment", delivery: "Delivery / pickup", printing: "Printing", wallet: "Balance",
+  order: "Order", payment: "Payment", delivery: "Delivery / pickup", wallet: "Balance",
   account: "Account", product: "Product", app: "Website / app", other: "Other",
   bank: "Bank account", team: "Team / agents", earnings: "Earnings & payments",
 };

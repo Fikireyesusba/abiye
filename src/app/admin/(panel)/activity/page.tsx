@@ -15,10 +15,10 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 export const metadata: Metadata = { title: "Activity log" };
 
 const CATS = [
-  { key: "orders", label: "Orders & printing", hint: "Status changes, assignments, quotes, file deletions" },
+  { key: "orders", label: "Orders", hint: "Status changes and assignments" },
   { key: "payments", label: "Payments & wallet", hint: "Payments verified / rejected, top-ups, balance corrections" },
   { key: "customers", label: "Customers", hint: "Accounts deactivated / deleted, invitations, profile changes, promo codes" },
-  { key: "catalog", label: "Products & catalog", hint: "Products, categories, promotions, delivery zones, printing prices, reviews" },
+  { key: "catalog", label: "Products & catalog", hint: "Products, categories, promotions, delivery zones, reviews" },
   { key: "staff", label: "Staff & settings", hint: "Staff, roles, two-step resets, bank accounts, website settings" },
   { key: "security", label: "Security & data", hint: "Blocked emails, cleared alerts, exports, activity clearing, resets" },
 ] as const;
@@ -29,7 +29,6 @@ function entityHref(type: string, id: string | null): string | null {
   if (!id) return null;
   switch (type) {
     case "order": return `/admin/orders/${id}`;
-    case "printing_job": return `/admin/printing/${id}`;
     case "customer_account": return `/admin/customers/${id}`;
     case "products": return `/admin/products/${id}`;
     case "support_ticket": return `/admin/support/${id}`;

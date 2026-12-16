@@ -17,42 +17,32 @@ const RUN = Date.now().toString(36);
 const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }).toString().trim().split("\n").pop() ?? "";
 
 (async () => {
-  sql("delete from rate_limits; update website_settings set value = value || '{\"shop\": true, \"printing\": true, \"wallet\": true, \"reviews\": true, \"signup\": true}' where key = 'services'");
+  sql("delete from rate_limits; update website_settings set value = value || '{\"shop\": true, \"wallet\": true, \"reviews\": true, \"signup\": true}' where key = 'services'");
   const b = await chromium.launch();
   try {
     const o = await (await b.newContext({ viewport: { width: 1280, height: 1000 } })).newPage();
     o.on("dialog", (d) => d.accept());
     await adminLogin(o, B, OWNER.email, OWNER.password);
     await o.goto(`${B}/admin/services`);
-    check(await o.locator("aside a[href='/admin/services']").count() === 1 && await o.locator("[data-service]").count() === 6, "Manage services section with 6 services");
-    await edit(o, "#svc-printing");
-    await o.uncheck("#svc-printing");
+    check(await o.locator("aside a[href='/admin/services']").count() === 1 && await o.locator("[data-service]").count() === 5 && await o.locator("#svc-printing").count() === 0, "Manage services section with 5 services (no printing)");
+    await edit(o, "#svc-shop");
     await o.uncheck("#svc-shop");
     await o.fill("#note_en", `Back on Monday ${RUN}`);
     await o.click("button:has-text('Save')");
     await o.waitForSelector("[data-sonner-toast]:has-text('Settings saved')");
-    check(sql("select (value->>'printing') || (value->>'shop') from website_settings where key = 'services'") === "falsefalse", "printing and shop paused");
+    check(sql("select (value->>'shop') from website_settings where key = 'services'") === "false", "shop paused");
 
     const email = `svc-${RUN}@example.com`;
     await ensureCustomer(email, "ServiceE2E2026x");
     const c = await (await b.newContext()).newPage();
     await loginCustomer(c, B, email, "ServiceE2E2026x");
-    await c.goto(`${B}/printing`);
-    check(await c.locator("[data-service-off=printing]").count() === 1 && (await c.locator("main").innerText()).includes(`Back on Monday ${RUN}`), "printing page: temporarily unavailable, with the message");
-    check(await c.locator("#print-files").count() === 0, "no upload form while printing is paused");
-    await c.goto(`${B}/`);
-    check(await c.locator("a[href='/printing']").count() === 0, "printing paused: no printing link anywhere on the home page (menu, department tiles, hero, call-out)");
-    await c.goto(`${B}/about`);
-    check(await c.locator("main li h2:text-is('Printing')").count() === 0, "printing paused: not listed on About us");
-    await c.goto(`${B}/kb`);
-    check(await c.locator("a[href='/kb/printing']").count() === 0 && (await c.goto(`${B}/kb/printing`)).status() === 404, "printing paused: no printing article in the knowledge base");
     const man = await (await c.request.get(`${B}/manifest.webmanifest`)).json();
-    check(!(man.shortcuts ?? []).some((x) => x.url === "/printing"), "printing paused: no Printing app shortcut");
+    check(!(man.shortcuts ?? []).some((x) => x.url === "/printing"), "no Printing app shortcut");
     // shop paused too: departments, products, search, Shop now — and the basket (nothing can go in it)
     await c.goto(`${B}/`);
     check(await c.locator("a[href='/shop'], a[href='/cosmetics'], a[href='/electronics']").count() === 0 && await c.locator("input[name=q]").count() === 0
       && await c.locator("main article").count() === 0, "shop paused: no departments, product lists, Shop now or search on the home page");
-    check(await c.locator("a[href='/cart']").count() === 0, "shop and printing paused: no basket button");
+    check(await c.locator("a[href='/cart']").count() === 0, "shop paused: no basket button");
     check(!(man.shortcuts ?? []).some((x) => x.url === "/shop"), "shop paused: no Shop app shortcut");
     await c.goto(`${B}/kb`);
     check(await c.locator("a[href='/kb/shopping']").count() === 0, "shop paused: no shopping article in the knowledge base");
@@ -71,16 +61,13 @@ const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }
 
     // back on
     await o.goto(`${B}/admin/services`);
-    await edit(o, "#svc-printing");
-    await o.check("#svc-printing");
+    await edit(o, "#svc-shop");
     await o.check("#svc-shop");
     await o.fill("#note_en", "");
     await o.click("button:has-text('Save')");
     await o.waitForSelector("[data-sonner-toast]:has-text('Settings saved')");
-    await c.goto(`${B}/printing`);
-    check(await c.locator("[data-service-off]").count() === 0 && await c.locator("#print-files").count() === 1, "back on: printing form is back");
     await c.goto(`${B}/`);
-    check(await c.locator("a[href='/printing']").count() >= 2, "back on: printing links are back on the home page (category tile + call-out)");
+    check(await c.locator("a[href='/printing']").count() === 0, "no printing links on the home page");
     check(await c.locator("a[href='/shop']").count() >= 1 && await c.locator("a[href='/cart']").count() === 1 && await c.locator("input[name=q]").count() >= 1
       && await c.locator("main article").count() > 0, "back on: Shop now, search, basket and products are back");
     check((await c.locator("[data-testid=cart-button]").innerText()).trim().startsWith("Cart"), "basket button shows the word Cart next to the icon");
@@ -95,18 +82,16 @@ const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }
     await c.locator("[role=dialog] button[aria-label]").last().click().catch(() => {});
     await c.keyboard.press("Escape").catch(() => {});
 
-    // printing paused only: shopping still works, no printing notice for a products-only basket
-    sql("update website_settings set value = value || '{\"printing\": false}' where key = 'services'");
+    // shopping works end to end: basket and checkout show no service notice
     await c.goto(`${B}/products/sample-usb-c-fast-charger`);
     await c.click("main button:has-text('Add to cart')");
     await c.waitForTimeout(800);
     await c.goto(`${B}/cart`);
     await c.waitForSelector("a[href='/checkout']");
-    check(await c.locator("[data-service-off]").count() === 0, "printing paused: basket with products shows no printing notice");
+    check(await c.locator("[data-service-off]").count() === 0, "basket with products shows no service notice");
     await c.goto(`${B}/checkout`);
     await c.waitForSelector("main form button[type=submit]");
-    check(await c.locator("[data-service-off]").count() === 0 && await c.locator("form button[type=submit]").count() >= 1, "printing paused: checkout for products works, no printing notice");
-    sql("update website_settings set value = value || '{\"printing\": true}' where key = 'services'");
+    check(await c.locator("[data-service-off]").count() === 0 && await c.locator("form button[type=submit]").count() >= 1, "checkout for products works, no service notice");
 
     // sign-ups paused
     sql("update website_settings set value = value || '{\"signup\": false}' where key = 'services'");
@@ -169,7 +154,7 @@ const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }
   } catch (e) {
     check(false, `crashed: ${e.message.split("\n")[0]}`);
   } finally {
-    sql("update website_settings set value = value || '{\"shop\": true, \"printing\": true, \"wallet\": true, \"reviews\": true, \"signup\": true, \"note\": {\"en\": \"\", \"am\": \"\"}}' where key = 'services'");
+    sql("update website_settings set value = value || '{\"shop\": true, \"wallet\": true, \"reviews\": true, \"signup\": true, \"note\": {\"en\": \"\", \"am\": \"\"}}' where key = 'services'");
     await b.close();
   }
   console.log(results.join("\n"));

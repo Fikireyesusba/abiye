@@ -54,9 +54,8 @@ const TICKET_STATUS: Record<string, [string, string]> = {
 
 function spec(row: EmailRow, ctx: EmailContext): Spec | null {
   const p = row.payload;
-  const n = esc(p.order_number ?? p.job_number);
+  const n = esc(p.order_number);
   const orderUrl = typeof p.order_id === "string" ? `${ctx.appUrl}/order-success/${p.order_id}` : ctx.appUrl;
-  const jobUrl = typeof p.job_id === "string" ? `${ctx.appUrl}/printing/jobs/${p.job_id}` : ctx.appUrl;
   const totalEn = esc(money(p.total_etb, "en"));
   const totalAm = esc(money(p.total_etb, "am"));
   const viewOrder = { href: orderUrl, en: "View your order", am: "ትዕዛዝዎን ይመልከቱ" };
@@ -193,20 +192,6 @@ function spec(row: EmailRow, ctx: EmailContext): Spec | null {
         am: { title: `ክፍያው በጊዜው ስላልደረሰን ትዕዛዝ ${n} ጊዜው አልፏል።`, lines: ["ዕቃዎቹ ተለቀዋል። እንደገና ማዘዝ ይችላሉ።"] },
         button: { href: `${ctx.appUrl}/shop`, en: "Shop again", am: "እንደገና ይግዙ" },
       };
-    case "customer_printing_quote_ready":
-      return {
-        subject: `Printing job ${n}: price ready — ${totalEn} / ዋጋ ተዘጋጅቷል`,
-        en: { title: `The price for printing job ${n} is ready: ${totalEn}.`, lines: ["Open the job, add it to your cart and pay to start printing."] },
-        am: { title: `የህትመት ስራ ${n} ዋጋ ተዘጋጅቷል፦ ${totalAm}።`, lines: ["ህትመቱ እንዲጀመር ስራውን ይክፈቱ፣ ወደ ጋሪ ያስገቡ እና ይክፈሉ።"] },
-        button: { href: jobUrl, en: "View the price", am: "ዋጋውን ይመልከቱ" },
-      };
-    case "customer_printing_ready":
-      return {
-        subject: `Printing job ${n} is ready / ህትመቱ ዝግጁ ነው`,
-        en: { title: `Printing job ${n} is ready.`, lines: [pickup ? (ctx.address.en ? `Collect it at: ${esc(ctx.address.en)}` : "You can collect it at our shop.") : "We will deliver it soon."] },
-        am: { title: `የህትመት ስራ ${n} ዝግጁ ነው።`, lines: [pickup ? "ከሱቃችን መውሰድ ይችላሉ።" : "በቅርቡ እናደርሳለን።"] },
-        button: { href: jobUrl, en: "View job", am: "ስራውን ይመልከቱ" },
-      };
     case "customer_ticket_update": {
       const st = TICKET_STATUS[String(p.status)] ?? ["Updated", "ተዘምኗል"];
       return {
@@ -221,8 +206,8 @@ function spec(row: EmailRow, ctx: EmailContext): Spec | null {
     case "customer_account_approved":
       return {
         subject: "Your account is approved / መለያዎ ጸድቋል",
-        en: { title: `${p.name ? `${esc(String(p.name).split(" ")[0])}, your` : "Your"} account is approved — welcome to ${esc(ctx.business.en)}!`, lines: ["You can now order, top up your balance and use our printing service."] },
-        am: { title: "መለያዎ ጸድቋል — እንኳን ደህና መጡ!", lines: ["አሁን ማዘዝ፣ ቀሪ ሂሳብ መሙላት እና የህትመት አገልግሎታችንን መጠቀም ይችላሉ።"] },
+        en: { title: `${p.name ? `${esc(String(p.name).split(" ")[0])}, your` : "Your"} account is approved — welcome to ${esc(ctx.business.en)}!`, lines: ["You can now order, top up your balance."] },
+        am: { title: "መለያዎ ጸድቋል — እንኳን ደህና መጡ!", lines: ["አሁን ማዘዝ እና ቀሪ ሂሳብ መሙላት ይችላሉ።"] },
         button: { href: `${ctx.appUrl}/`, en: "Start shopping", am: "ግዢ ይጀምሩ" },
       };
     case "customer_account_rejected":

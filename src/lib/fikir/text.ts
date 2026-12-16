@@ -77,7 +77,7 @@ export function wordMatch(q: string, t: string): number {
   if (q === t) return 1;
   const short = Math.min(q.length, t.length);
   if (short >= (isEthiopic(q) ? 2 : 4) && (t.startsWith(q) || q.startsWith(t)) && Math.max(q.length, t.length) - short <= 4) return isEthiopic(q) ? 0.8 : 0.7;
-  // Amharic prefixes (የ, በ, ለ, ከ, እንደ): "የህትመት" is "ህትመት".
+  // Amharic prefixes (የ, በ, ለ, ከ, እንደ): "የትዕዛዝ" is "ትዕዛዝ".
   if (isEthiopic(q) && unprefix(q) === unprefix(t)) return 0.95;
   if (isEthiopic(q) && short >= 2 && (t.includes(q) || q.includes(t)) && Math.max(q.length, t.length) - short <= 3) return 0.65;
   // Three-letter words: only swapped letters ("pya" → "pay").

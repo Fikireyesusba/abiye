@@ -8,7 +8,6 @@ const http = require("http");
 const { spawn, execSync } = require("child_process");
 const { chromium } = require("playwright");
 const { adminLogin } = require("./_admin.cjs");
-const { PDFDocument } = require("pdf-lib");
 const { ensureCustomer, loginCustomer, fillIfEditable } = require("./_customer.cjs");
 
 if (!/127\.0\.0\.1|localhost/.test(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "")) throw new Error("Local Supabase only");
@@ -123,15 +122,8 @@ const cron = (auth = true) => fetch(`${B}/api/cron/notifications`, { headers: au
     // ---- 2. Telegram outage: order flow unaffected, message retried later, sent exactly once
     mode = "fail500";
     const before = received.length;
-    await p.goto(`${B}/printing`);
-    const doc = await PDFDocument.create(); doc.addPage(); doc.addPage();
-    await p.setInputFiles("#print-files", { name: "cv.pdf", mimeType: "application/pdf", buffer: Buffer.from(await doc.save()) });
-    await fillIfEditable(p, "#pfullName", "Outage Test");
-    await fillIfEditable(p, "#pphone", "0911 44 33 22");
-    await p.click("aside button[type=submit]");
-    await p.waitForURL(/printing\/jobs/);
-    check(/PR-\d+/.test(await p.locator("h1").textContent()), "printing request succeeds while Telegram is down");
-    // A staff alert (new printing requests no longer alert staff, so use a payment alert) sent while Telegram is down.
+    check((await p.goto(`${B}/account/orders`)).status() === 200 && (await p.locator("main h1").count()) >= 1, "customer pages keep working while Telegram is down");
+    // A staff payment alert sent while Telegram is down.
     const jobNumber = `ET-9${String(Date.now()).slice(-7)}`;
     sql(`select private.enqueue_notification('new_order', 'e2e-outage-${RUN}', jsonb_build_object('order_number', '${jobNumber}', 'job_number', '${jobNumber}'))`);
     await cron();
@@ -144,8 +136,8 @@ const cron = (auth = true) => fetch(`${B}/api/cron/notifications`, { headers: au
     sql(`update notifications_outbox set next_attempt_at = now() where payload->>'job_number' = '${jobNumber}'`);
     const r = await (await cron()).json();
     check(r.sent >= 1 && sql(`select status from notifications_outbox where payload->>'job_number' = '${jobNumber}'`) === "sent", "cron delivers it once Telegram is back");
-    const printMsgs = received.slice(before).filter((x) => x.text?.includes(jobNumber) && x.method === "sendMessage");
-    check(printMsgs.length === 2 && printMsgs[1].text.includes("NEW CUSTOMER ORDER"), "exactly one failed + one successful delivery attempt (no duplicates)");
+    const outageMsgs = received.slice(before).filter((x) => x.text?.includes(jobNumber) && x.method === "sendMessage");
+    check(outageMsgs.length === 2 && outageMsgs[1].text.includes("NEW CUSTOMER ORDER"), "exactly one failed + one successful delivery attempt (no duplicates)");
 
     // ---- 3. Rate limit (429): stop the batch, nothing lost
     sql(`select private.enqueue_notification('test_message', 'e2e-rl-${RUN}-1', '{}'::jsonb); select private.enqueue_notification('test_message', 'e2e-rl-${RUN}-2', '{}'::jsonb);`);

@@ -25,7 +25,7 @@ select pg_temp.throws(format($$select public.admin_save_role(%s::smallint, 'Cash
 select public.admin_set_staff_role(:staff, 'cashier', true);
 reset role;
 select pg_temp.login(:staff);
-select pg_temp.ok(private.has_permission('orders.manage') and not private.has_permission('printing.view'), 'staff now has exactly the Cashier permissions');
+select pg_temp.ok(private.has_permission('orders.manage') and not private.has_permission('payments.verify'), 'staff now has exactly the Cashier permissions');
 select pg_temp.ok(public.my_admin_context() ->> 'role_name' = 'Cashier', 'context shows the set name');
 reset role;
 -- edit the built-in Manager set

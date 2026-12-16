@@ -107,8 +107,6 @@ set role service_role;
 select pg_temp.throws($$select public.create_order_for_user('cccccccc-0000-0000-0000-000000000001', pg_temp.order_payload('f7000000-0000-0000-0000-000000000002',
   jsonb_build_array(jsonb_build_object('type','product','product_id','20000000-0000-0000-0000-000000000007','quantity',1))))$$,
   'account_deactivated', 'deactivated customers cannot order');
-select pg_temp.throws($$select public.create_printing_job_for_user('cccccccc-0000-0000-0000-000000000001', pg_temp.job_payload('f7000000-0000-0000-0000-0000000000aa', 3))$$,
-  'account_deactivated', 'deactivated customers cannot submit printing jobs');
 reset role;
 
 select pg_temp.login(:customer);

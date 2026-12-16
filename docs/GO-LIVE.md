@@ -55,7 +55,6 @@ Each should say "Success. No rows returned". If Supabase warns about RLS, choose
 - [ ] **Bank accounts**: your real account(s) — double-check the account number. Remove/disable any sample account.
 - [ ] **Delivery**: cities and fees, free-delivery threshold, payment window (hours), pickup on/off, shop address.
 - [ ] **Contact & social**: phone, email, WhatsApp, Telegram, Instagram, TikTok, Facebook, map link, opening hours.
-- [ ] **Printing**: prices per page (B/W / colour, A4 / A3, single / double), service charge, max file size, file retention days.
 - [ ] **Terms & privacy**: read both (English and Amharic), edit to match how you really work, then tick **Approved** (removes the "draft" notice).
 - [ ] **Customer emails**: `RESEND_API_KEY` and `EMAIL_FROM` set in Vercel (docs/DEPLOYMENT.md §9); place a test order and check the email arrives.
 - [ ] **Phone notifications**: keys created in Admin → Notifications and added to Vercel (docs/DEPLOYMENT.md §10); turn them on in My account on your phone and place a test order.
@@ -72,7 +71,6 @@ Each should say "Success. No rows returned". If Supabase warns about RLS, choose
 
 - [ ] As a customer (phone): add to basket → checkout → pay a small real amount by bank transfer → upload the receipt.
 - [ ] As admin: Telegram message arrives → Payments → open receipt → **check your bank app** → Verify → move the order to Completed.
-- [ ] Printing: upload a PDF, pay, mark ready.
 - [ ] Afterwards cancel/refund the test order as you normally would.
 - [ ] **Clear test data** (Admin → Export & reset): *Export everything* (keep the file), then *Reset test data* (type the phrase + authenticator code). Orders start again at ET-10001. Do this once, just before announcing the shop.
 

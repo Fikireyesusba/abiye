@@ -8,7 +8,7 @@ import {
   Inbox,
   Receipt,
   BadgeCheck, Store, Smartphone, KeyRound, ToggleRight, Ticket, Power, LifeBuoy, UserCheck, Truck, Building2, Activity, FileText, Star, LineChart, DatabaseBackup, MonitorSmartphone, FileSpreadsheet, ScrollText, Target, BookOpen,
-  BarChart3, Bell, Boxes, ShieldAlert, Wallet, Clock, History, Megaphone, CreditCard, FolderTree, LayoutDashboard, Menu, Package, Printer, Settings, ShoppingCart, UserCog, Users,
+  BarChart3, Bell, Boxes, ShieldAlert, Wallet, Clock, History, Megaphone, CreditCard, FolderTree, LayoutDashboard, Menu, Package, Settings, ShoppingCart, UserCog, Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CountBadge, badgeTotal, useAdminBadges } from "./admin-badges";
@@ -21,7 +21,6 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   "/admin/payments": CreditCard,
   "/admin/in-store": Store,
   "/admin/wallet": Wallet,
-  "/admin/printing": Printer,
   "/admin/products": Package,
   "/admin/categories": FolderTree,
   "/admin/inventory": Boxes,
@@ -73,7 +72,6 @@ const BADGE_LABEL: Record<string, string> = {
   "/admin/payments": "payments waiting for verification",
   "/admin/wallet": "top-ups waiting for verification",
   "/admin/orders": "paid orders waiting to be processed",
-  "/admin/printing": "printing jobs waiting for a quote or printing",
   "/admin/notifications": "failed Telegram notifications",
   "/admin/security": "high-risk emails to review",
   "/admin/support": "open support tickets",

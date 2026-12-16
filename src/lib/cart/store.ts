@@ -12,15 +12,8 @@ export interface CartProductItem {
   productId: string;
   quantity: number;
 }
-/** A priced printing job. The token proves ownership; the price is re-read on the server. */
-export interface CartPrintingItem {
-  type: "printing";
-  printingJobId: string;
-  /** Absent when added by the signed-in owner (ownership is checked on the server). */
-  accessToken?: string;
-}
-export type CartItem = CartProductItem | CartPrintingItem;
-export const itemKey = (i: CartItem) => (i.type === "product" ? i.productId : i.printingJobId);
+export type CartItem = CartProductItem;
+export const itemKey = (i: CartItem) => i.productId;
 
 export interface FulfillmentPrefs {
   method: "delivery" | "pickup" | "partner";
@@ -38,21 +31,12 @@ const EMPTY: CartItem[] = [];
 let cachedRaw: string | null = null;
 let cachedItems: CartItem[] = EMPTY;
 
-const TOKEN = /^[A-Za-z0-9_-]{43}$/;
-
 function sanitize(value: unknown): CartItem[] {
   if (!Array.isArray(value)) return EMPTY;
   const seen = new Map<string, CartItem>();
   for (const v of value) {
     if (!v || typeof v !== "object") continue;
     const r = v as Record<string, unknown>;
-    if (r.type === "printing") {
-      if (typeof r.printingJobId === "string" && GUID.test(r.printingJobId)) {
-        const token = typeof r.accessToken === "string" && TOKEN.test(r.accessToken) ? r.accessToken : undefined;
-        seen.set(r.printingJobId, { type: "printing", printingJobId: r.printingJobId, ...(token ? { accessToken: token } : {}) });
-      }
-      continue;
-    }
     const { type, productId, quantity } = r;
     if (type !== "product" || typeof productId !== "string" || !GUID.test(productId)) continue;
     if (!Number.isInteger(quantity) || (quantity as number) < 1) continue;
@@ -106,21 +90,18 @@ export function useCart(): CartItem[] {
 }
 
 export function useCartCount(): number {
-  return useCart().reduce((n, i) => n + (i.type === "product" ? i.quantity : 1), 0);
+  return useCart().reduce((n, i) => n + i.quantity, 0);
 }
 
 export const cart = {
   add(productId: string, quantity = 1) {
     write(sanitize([...read(), { type: "product", productId, quantity }]));
   },
-  addPrinting(printingJobId: string, accessToken?: string | null) {
-    write(sanitize([...read(), { type: "printing", printingJobId, ...(accessToken ? { accessToken } : {}) }]));
-  },
   setQuantity(productId: string, quantity: number) {
     const q = Math.max(1, Math.min(MAX_LINE_QUANTITY, Math.trunc(quantity)));
-    write(read().map((i) => (i.type === "product" && i.productId === productId ? { ...i, quantity: q } : i)));
+    write(read().map((i) => (i.productId === productId ? { ...i, quantity: q } : i)));
   },
-  /** Remove a product (by product id) or a printing job (by job id). */
+  /** Remove a product (by product id). */
   remove(key: string) {
     write(read().filter((i) => itemKey(i) !== key));
   },

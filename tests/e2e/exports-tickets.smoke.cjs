@@ -46,7 +46,7 @@ const OK = "20000000-0000-0000-0000-000000000007";
     await sm.goto(`${B}/`);
     await sm.click("header button[aria-controls=account-menu]");
     check(await sm.locator("#account-menu a[href='/account/orders']").count() === 1 && await sm.locator("#account-menu a[href='/account/wallet']").count() === 1
-      && await sm.locator("[data-testid=drawer-printing]").count() === 1, "side menu: balance, orders, … and the printing card");
+      && await sm.locator("[data-testid=drawer-printing]").count() === 0, "side menu: balance, orders, … (no printing card)");
     await sm.click("[data-testid=view-profile]");
     await sm.waitForURL(/\/account\/profile$/);
     check((await sm.locator("[data-testid=profile-user-id]").innerText()).includes(sql(`select member_id from customer_accounts where id = '${uid}'`)), "profile shows the User ID");

@@ -28,9 +28,8 @@ type Row = { id: number; channel: string; event_type: string; status: "pending" 
   last_error: string | null; created_at: string; sent_at: string | null; reference: string | null };
 const CATEGORIES = [
   { key: "payments", label: "Payments & wallet", hint: "Receipts and top-ups waiting for approval, completed payments (verified, paid with balance)", group: "orders" },
-  { key: "orders", label: "Orders & printing", hint: "Printing requests to quote (and older order-step messages)", group: "orders" },
+  { key: "orders", label: "Orders", hint: "Older order-step messages", group: "orders" },
   { key: "receipts", label: "Receipt files", hint: "Every verified / rejected receipt, with the file", group: "receipts" },
-  { key: "printing", label: "Printing documents", hint: "Each document of a printing job, once its payment is approved", group: "printing" },
   { key: "security", label: "Security & admin", hint: "New accounts to approve, promotions, internal requests (older: security events and admin actions, now sent by Grafana)", group: "security" },
   { key: "customers", label: "Customer messages", hint: "Emails and phone notifications to customers, receipt-archive emails (and their copies in Telegram)", group: "orders" },
   { key: "other", label: "Tests", hint: "Test messages", group: "orders" },
@@ -40,7 +39,6 @@ function categoryOf(r: Pick<Row, "channel" | "event_type">): (typeof CATEGORIES)
   if (["security_event", "security_alert", "admin_action", "security_test", "account_pending", "promotion_alert", "internal_ticket", "low_stock", "out_of_stock", "stock_test"].includes(r.event_type)) return "security";
   if (["new_order", "payment_resubmitted", "payment_verified", "payment_rejected", "wallet_topup", "topup_verified", "topup_rejected", "wallet_order_paid"].includes(r.event_type)) return "payments";
   if (["receipt_record", "receipts_test"].includes(r.event_type)) return "receipts";
-  if (["printing_document", "printing_test"].includes(r.event_type)) return "printing";
   if (r.event_type === "test_message") return "other";
   return "orders";
 }
@@ -49,7 +47,6 @@ const LIST_LABEL: Record<string, string> = {
   security_event: "Security event", security_alert: "🚨 Security alert", admin_action: "Admin action",
   notification_copy: "Copy of a customer message", security_test: "Test message (security group)", test_message: "Test message (orders group)",
   stock_test: "Test message (stock group)", receipts_test: "Test message (receipts group)", receipt_record: "Receipt file",
-  printing_test: "Test message (printing group)", printing_document: "Document to print",
 };
 const CHANNEL_LABEL: Record<string, string> = { telegram: "Telegram", email: "Email", push: "Phone", archive: "Archive email" };
 const TONE = { sent: "success", pending: "secondary", processing: "info", failed: "warning", dead: "destructive" } as const;
@@ -59,7 +56,6 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
   const configured = !!telegramConfig();
   const securityConfigured = !!securityTelegramConfig();
   const receiptsConfigured = !!groupConfig("receipts");
-  const printingConfigured = !!groupConfig("printing");
   const supportConfigured = !!groupConfig("support");
   const deliveryConfigured = !!groupConfig("delivery");
   const emailOn = emailConfigured();
@@ -92,7 +88,7 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
   ]);
   const monitoring = (monitoringRow?.value ?? {}) as { metrics_token_hash?: string; metrics_token_at?: string };
   const appUrl = getServerEnv().APP_URL;
-  const feed = (feedRaw ?? null) as { security: boolean; admin: boolean; notifications: boolean; order_progress?: boolean; printing_requests?: boolean; pending_payments?: boolean } | null;
+  const feed = (feedRaw ?? null) as { security: boolean; admin: boolean; notifications: boolean; order_progress?: boolean; pending_payments?: boolean } | null;
   const today = zoneToday();
   const monthAgo = new Date(Date.parse(`${today}T00:00:00Z`) - 30 * 86400000).toISOString().slice(0, 10);
   const sp = sq;
@@ -192,7 +188,7 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
             {configured ? <CheckCircle2 className="size-5 text-success" aria-hidden /> : <XCircle className="size-5 text-destructive" aria-hidden />}
             {configured ? "Connected (TELEGRAM_BOT_TOKEN / TELEGRAM_ADMIN_CHAT_ID)." : "Not connected — set TELEGRAM_BOT_TOKEN and TELEGRAM_ADMIN_CHAT_ID in Vercel, then redeploy."}
           </p>
-          <p className="mb-3 text-xs text-muted-foreground">Payments only: receipts and wallet top-ups waiting for your approval, and completed payments (verified, or paid with balance) — for orders and printing. Plus printing requests that need a price (switch below). No order steps or copies of customer messages.</p>
+          <p className="mb-3 text-xs text-muted-foreground">Payments only: receipts and wallet top-ups waiting for your approval, and completed payments (verified, or paid with balance) — for orders. No order steps or copies of customer messages.</p>
           <ActionForm action={sendTestNotification} submitLabel="Send test message" variant="outline" size="sm" />
         </Panel>
         <Panel title="Security group">
@@ -210,14 +206,6 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
           </p>
           <p className="mb-3 text-xs text-muted-foreground">The receipt file of every verified or rejected payment and top-up, with order, amount, reference, bank account, customer, who decided and why — in addition to the receipt-archive email. Also a copy of every Excel export (orders, payments, activity, notifications, sales reports, full export).</p>
           <ActionForm action={sendGroupTest} hidden={{ group: "receipts" }} submitLabel="Send test message" variant="outline" size="sm" />
-        </Panel>
-        <Panel title="Printing group">
-          <p className="mb-2 flex items-center gap-2 text-sm">
-            {printingConfigured ? <CheckCircle2 className="size-5 text-success" aria-hidden /> : <XCircle className="size-5 text-destructive" aria-hidden />}
-            {printingConfigured ? "Connected (TELEGRAM_PRINTING_BOT_TOKEN / TELEGRAM_PRINTING_CHAT_ID)." : "Not connected — create a bot and a group for printing, then set TELEGRAM_PRINTING_BOT_TOKEN and TELEGRAM_PRINTING_CHAT_ID in Vercel and redeploy. Until then documents wait 2 days, then are dropped (they stay on the printing job page)."}
-          </p>
-          <p className="mb-3 text-xs text-muted-foreground">Each document of a printing job, as a file ready to print, with the print options and customer — sent only once the payment is approved. Nothing is sent before that; if the payment is rejected the documents are deleted.</p>
-          <ActionForm action={sendGroupTest} hidden={{ group: "printing" }} submitLabel="Send test message" variant="outline" size="sm" />
         </Panel>
         <Panel title="Delivery group">
           <p className="mb-2 flex items-center gap-2 text-sm">
@@ -265,7 +253,7 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
       </div>
       {feed && (
         <Panel title="Telegram activity feed" className="mb-6">
-          <p className="mb-3 text-sm text-muted-foreground">Approved payments go to the orders & payments group (payments waiting for approval only if switched on below); receipt files, printing documents and support tickets to their groups. Monitoring and security alerts (late deliveries, PINs, documents, stock, failed sign-ins, suspicious emails, admin changes) come only from <strong>Grafana</strong>, with the User IDs / order numbers and a link.</p>
+          <p className="mb-3 text-sm text-muted-foreground">Approved payments go to the orders & payments group (payments waiting for approval only if switched on below); receipt files and support tickets to their groups. Monitoring and security alerts (late deliveries, PINs, documents, stock, failed sign-ins, suspicious emails, admin changes) come only from <strong>Grafana</strong>, with the User IDs / order numbers and a link.</p>
           {ctx.role === "super_admin" && (
             <div className="mb-4 space-y-2 border-b pb-4 text-sm" data-testid="grafana-token">
               <p><strong>Grafana metrics link:</strong> <span className="font-mono">{appUrl.replace(/\/$/, "")}/api/metrics</span> —{" "}
@@ -328,7 +316,7 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
       <SubTabs base="/admin/notifications" param="cat" level={2} keep={{ tab: "messages", q: nq || undefined, from: nFrom || undefined, to: nTo || undefined }} active={cat.key}
         tabs={cats.map((c) => ({ key: c.key, label: c.failed ? `${c.label} · ${c.failed} failed` : c.label, count: c.list.length }))} />
       <section data-category={cat.key} className="space-y-2">
-        <p className="text-xs text-muted-foreground">{cat.hint}{cat.key !== "customers" && ` · ${({ security: "Security group", receipts: "Receipts group", printing: "Printing group", orders: "Orders & payments group" } as Record<string, string>)[cat.group]}`}
+        <p className="text-xs text-muted-foreground">{cat.hint}{cat.key !== "customers" && ` · ${({ security: "Security group", receipts: "Receipts group", orders: "Orders & payments group" } as Record<string, string>)[cat.group]}`}
           {cat.waiting > 0 && <Badge variant="info" className="ml-2">{cat.waiting} waiting</Badge>}</p>
         <Table scroll head={["#", "Event", "Via", "About", "Status", "Attempts", "Created", "Last error", ""]} empty="Nothing yet.">
           {cat.list.map((r) => (

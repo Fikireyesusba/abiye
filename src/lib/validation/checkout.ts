@@ -21,19 +21,11 @@ export const ethiopianPhoneSchema = z
     return n;
   });
 
-export const cartItemSchema = z.discriminatedUnion("type", [
-  z.object({
-    type: z.literal("product"),
-    productId: z.guid(),
-    quantity: z.int().min(1).max(MAX_LINE_QUANTITY),
-  }),
-  z.object({
-    type: z.literal("printing"),
-    printingJobId: z.guid(),
-    // Optional: a signed-in owner may pay for their job without the private-link token.
-    accessToken: z.string().regex(/^[A-Za-z0-9_-]{43}$/).optional(),
-  }),
-]);
+export const cartItemSchema = z.object({
+  type: z.literal("product"),
+  productId: z.guid(),
+  quantity: z.int().min(1).max(MAX_LINE_QUANTITY),
+});
 
 /** Promo code as typed by the customer (validity and discount are decided by the database). */
 export const promotionCodeSchema = z.string().trim().regex(/^[A-Za-z0-9_-]{3,30}$/);

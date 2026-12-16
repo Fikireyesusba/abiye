@@ -33,9 +33,6 @@ select pg_temp.throws($$insert into public.orders (access_token_hash, tracking_c
   fulfillment_method, subtotal_etb, total_etb, bank_snapshot, payment_due_at)
   select repeat('a',64), repeat('b',64), gen_random_uuid(), id, 'x', phone, 'pickup', 1, 1, '{}', now() from public.customers limit 1$$,
   'login_required', 'even a direct insert without a user is refused');
-select public.create_printing_job_for_user(:customer, pg_temp.job_payload('c0000000-0000-0000-0000-0000000000aa', 2));
-select pg_temp.throws(format($$select public.create_printing_job(%L)$$, pg_temp.job_payload(gen_random_uuid(), 2)), '%permission denied%',
-  'printing jobs also require the account wrapper');
 reset role;
 
 -- Customer reads only their own data
@@ -43,7 +40,6 @@ select pg_temp.login(:customer);
 select pg_temp.ok((select count(*) from public.orders) = 1, 'customer sees exactly their own order');
 select pg_temp.ok((select count(*) from public.order_items) = 1, 'customer sees only their own order items');
 select pg_temp.ok((select count(*) from public.order_status_history) = 1, 'customer sees only their own order history');
-select pg_temp.ok((select count(*) from public.printing_jobs) = 1, 'customer sees only their own printing jobs');
 select pg_temp.ok((select count(*) from public.customer_accounts) = 1, 'customer sees only their own account');
 select pg_temp.ok((select count(*) from public.payment_submissions) = 0 and (select count(*) from public.customers) = 0,
   'customer sees no payment receipts or customer directory');

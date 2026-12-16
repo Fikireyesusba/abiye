@@ -5,7 +5,6 @@ update auth.users set email_confirmed_at = now() where id in (:customer, :custom
 -- some test data
 select public.create_order_for_user(:customer, pg_temp.order_payload('d3000000-0000-0000-0000-000000000001', jsonb_build_array(
   jsonb_build_object('type', 'product', 'product_id', :charger, 'quantity', 2))));
-select public.create_printing_job_for_user(:customer, pg_temp.job_payload('c3000000-0000-0000-0000-000000000001', 3));
 update public.orders set status = 'completed', payment_status = 'verified', payment_verified_at = now() where idempotency_key = 'd3000000-0000-0000-0000-000000000001';
 -- activity by a customer (its actor is removed with the account)
 insert into public.audit_logs (actor_id, action, entity_type, entity_id) values (:customer, 'profile_updated', 'customer_account', :customer);
@@ -24,9 +23,9 @@ select pg_temp.login(:super);
 select pg_temp.ok((select count(*) from public.admin_data_export('orders')) >= 1, 'orders exported');
 select pg_temp.ok(not exists (select 1 from public.admin_data_export('orders') r where r ? 'access_token_hash' or r ? 'tracking_code_hash' or r ? 'idempotency_key'),
                   'order secrets are not exported');
-select pg_temp.ok(not exists (select 1 from public.admin_data_export('printing_jobs') r where r ? 'access_token_hash'), 'printing secrets are not exported');
+select pg_temp.throws($$select * from public.admin_data_export('printing_jobs')$$, 'invalid_request', 'printing is no longer an export area (0130)');
 select pg_temp.ok((select bool_and(r ? 'email') from public.admin_data_export('customer_accounts') r), 'customer accounts include the email');
-select pg_temp.ok((select count(*) from unnest(public.admin_data_export_areas()) a) >= 25, 'all areas listed');
+select pg_temp.ok((select count(*) from unnest(public.admin_data_export_areas()) a) = 26, 'all areas listed');
 select pg_temp.throws($$select * from public.admin_data_export('push_subscriptions')$$, 'invalid_request', 'only listed areas (no push keys, no rate limits)');
 
 -- reset: needs a recent export by the same admin and the exact phrase
@@ -39,7 +38,6 @@ reset role;
 select pg_temp.ok((select (r ->> 'orders')::int >= 1 and (r ->> 'customer_accounts')::int >= 2 from t_reset), 'reports what was removed');
 select pg_temp.ok(not exists (select 1 from public.orders) and not exists (select 1 from public.order_items) and not exists (select 1 from public.payment_submissions),
                   'orders and payments removed');
-select pg_temp.ok(not exists (select 1 from public.printing_jobs) and not exists (select 1 from public.printing_files), 'printing jobs removed');
 select pg_temp.ok(not exists (select 1 from public.customers) and not exists (select 1 from public.customer_accounts a where not exists (select 1 from public.profiles p where p.id = a.id)), 'customers removed (staff kept)');
 select pg_temp.ok(not exists (select 1 from auth.users where id in (:customer, :customer2)), 'customer sign-in accounts removed');
 select pg_temp.ok(not exists (select 1 from public.wallet_ledger) and not exists (select 1 from public.wallet_topups), 'wallet history removed');

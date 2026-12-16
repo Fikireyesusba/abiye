@@ -17,7 +17,6 @@ export default async function AboutPage() {
   const pick = (v: { en: string; am: string }) => v[locale] || v.en;
   const items = [
     ...(s.services.shop ? (await getShopDepartments()).map((d) => ({ ...departmentLook(d.key), title: departmentName(d, locale), text: departmentText(d, locale) })) : []),
-    ...(s.services.printing ? [{ ...departmentLook("printing"), title: t("nav.printing"), text: t("home.printingText") }] : []),
   ];
   return (
     <PageShell title={pick(s.about.title) || t("pages.aboutTitle")}>

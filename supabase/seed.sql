@@ -7,8 +7,7 @@
 -- Departments (top-level) and subcategories
 insert into public.categories (id, department, slug, name_en, name_am, sort_order) values
   ('10000000-0000-0000-0000-000000000001', 'cosmetics',   'cosmetics',   'Cosmetics',   'የውበት ምርቶች', 1),
-  ('10000000-0000-0000-0000-000000000002', 'electronics', 'electronics', 'Electronics', 'ኤሌክትሮኒክስ', 2),
-  ('10000000-0000-0000-0000-000000000003', 'printing',    'printing',    'Printing',    'ህትመት',      3)
+  ('10000000-0000-0000-0000-000000000002', 'electronics', 'electronics', 'Electronics', 'ኤሌክትሮኒክስ', 2)
 on conflict do nothing; -- already present if supabase/starter.sql was run
 
 insert into public.categories (id, parent_id, department, slug, name_en, name_am, sort_order) values
@@ -77,14 +76,6 @@ insert into public.delivery_zones (id, name_en, name_am, fee_etb, estimated_days
   ('40000000-0000-0000-0000-000000000002', 'Adama',       'አዳማ',     350.00, '2–3 days', 2),
   ('40000000-0000-0000-0000-000000000003', 'Bahir Dar',   'ባሕር ዳር',   500.00, '3–5 days', 3),
   ('40000000-0000-0000-0000-000000000004', 'Hawassa',     'ሀዋሳ',     450.00, '3–5 days', 4);
-
-insert into public.printing_price_rules (color_mode, paper_size, sides, price_per_page_etb, sort_order) values
-  ('bw',    'A4', 'single', 3.00, 1),
-  ('bw',    'A4', 'double', 2.50, 2),
-  ('color', 'A4', 'single', 12.00, 3),
-  ('color', 'A4', 'double', 10.00, 4),
-  ('bw',    'A3', 'single', 8.00, 5),
-  ('color', 'A3', 'single', 25.00, 6);
 
 -- LOCAL ONLY: test accounts use example / test domains; production allows @gmail.com only (migration 0046).
 insert into public.website_settings (key, value, is_public)

@@ -7,8 +7,7 @@
 -- Fixed ids (same as the development seed) so both files can be used together.
 insert into public.categories (id, department, slug, name_en, name_am, sort_order) values
   ('10000000-0000-0000-0000-000000000001', 'cosmetics',   'cosmetics',   'Cosmetics',   'የውበት ምርቶች', 1),
-  ('10000000-0000-0000-0000-000000000002', 'electronics', 'electronics', 'Electronics', 'ኤሌክትሮኒክስ', 2),
-  ('10000000-0000-0000-0000-000000000003', 'printing',    'printing',    'Printing',    'ህትመት',      3)
+  ('10000000-0000-0000-0000-000000000002', 'electronics', 'electronics', 'Electronics', 'ኤሌክትሮኒክስ', 2)
 on conflict do nothing;
 
 insert into public.categories (id, parent_id, department, slug, name_en, name_am, sort_order)

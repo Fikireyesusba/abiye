@@ -104,17 +104,6 @@ describe("Telegram messages", () => {
     expect(text).toContain("also used on another order");
   });
 
-  it("formats printing requests (priced and needing a quote)", () => {
-    const base = { id: 2, event_type: "printing_request", attachment_bucket: null, attachment_path: null };
-    const priced = buildMessage({ ...base, payload: { job_id: "j", job_number: "PR-10001", customer_name: "M", customer_phone: "+251911000000", color_mode: "color", paper_size: "A4", sides: "double", copies: 2, page_count: 3, total_etb: 60, file_count: 1 } }, "https://a.b");
-    expect(priced.text).toContain("NEW PRINTING REQUEST");
-    expect(priced.text).toContain("Colour · A4 · double-sided · 2 copies");
-    expect(priced.text).toContain("60 ETB");
-    expect(priced.text).toContain("/admin/printing/j");
-    const quote = buildMessage({ ...base, payload: { job_number: "PR-10002", copies: 1, page_count: null, total_etb: null } }, "");
-    expect(quote.text).toContain("Needs a quote");
-  });
-
   it("cancellation of a paid order warns about a refund", () => {
     const { text } = buildMessage({ id: 3, event_type: "order_cancelled", attachment_bucket: null, attachment_path: null, payload: { order_number: "ET-1", note: "Out of stock", refund_required: true } }, "");
     expect(text).toContain("ORDER CANCELLED");
@@ -145,16 +134,6 @@ describe("Telegram activity feed", () => {
     expect(m.text).toContain("Where: data_reset");
     expect(m.text).toContain("2026-11-20 08:00 (Warsaw time)");
   });
-  it("printing document: file, print options and customer, with the file attached", () => {
-    const m = buildMessage({ ...row("printing_document", { job_id: "j1", job_number: "PR-10001", file_name: "thesis<1>.pdf", n: 1, of: 2, pages: 12,
-      color_mode: "bw", paper_size: "A4", sides: "single", copies: 3, customer: "Abebe", phone: "+251911223344", fulfillment: "pickup" }),
-      attachment_bucket: "printing-files", attachment_path: "jobs/j1/a.pdf" }, "https://shop.example");
-    expect(m.text).toContain("PRINT — PAID");
-    expect(m.text).toContain("file 1 of 2");
-    expect(m.text).toContain("thesis&lt;1&gt;.pdf");
-    expect(m.text).toContain("Black &amp; white · A4 · single-sided · 3 copies");
-    expect(m.attachment).toEqual({ bucket: "printing-files", path: "jobs/j1/a.pdf" });
-  });
   it("high-risk alert, admin action and notification copy", () => {
     const a = buildMessage(row("security_alert", { email: "bad@example.com", score: 9, is_staff: true, last_kind: "admin_login_failed" }), "");
     expect(a.text).toContain("SECURITY ALERT");
@@ -183,10 +162,5 @@ describe("Telegram activity feed", () => {
     for (const t of ["EXCEL EXPORT", "Service: Exports · Type: Excel: Promotion uses", "Action by User ID: 123456", "Rows: 3", "Suggested action"]) expect(x.text).toContain(t);
     expect(x.attachment).toEqual({ bucket: "excel-exports", path: "11111111-1111-1111-1111-111111111111.xlsx" });
     expect(x.text.length).toBeLessThanOrEqual(CAPTION_LIMIT);
-  });
-  it("printing order payment: own title, orders & payments group", () => {
-    const m = buildMessage({ ...order, payload: { ...order.payload, printing: true } }, "");
-    expect(m.text).toContain("🖨 <b>PRINTING ORDER — PAYMENT TO VERIFY</b>");
-    expect(m.text).toContain("Service: Printing payments · Type: Receipt uploaded — verify payment");
   });
 });

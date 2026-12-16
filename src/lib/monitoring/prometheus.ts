@@ -115,7 +115,6 @@ export function toPrometheus(s: Snap, adminBase: string | null = null): string {
     one("abiye_couriers_online", "Couriers on duty now", s.couriers_online),
     one("abiye_couriers_active", "Active courier accounts", s.couriers_active),
     one("abiye_wrong_pins_today", "Wrong PINs entered today (courier and Business apps)", s.wrong_pins_today),
-    byLabel("abiye_printing_jobs", "Open printing jobs by status", "status", s.printing_jobs),
     one("abiye_support_open", "Open support tickets", s.support_open),
     one("abiye_accounts_pending_approval", "New customer accounts waiting for approval", s.accounts_pending_approval),
     one("abiye_signups_today", "Customer accounts created today", s.signups_today),

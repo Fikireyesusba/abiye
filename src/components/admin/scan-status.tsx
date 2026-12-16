@@ -2,7 +2,7 @@ import { ShieldAlert, ShieldCheck } from "lucide-react";
 import { formatDateTime } from "@/lib/datetime";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-/** The virus scan of this exact file (matched by its fingerprint) — shown next to receipts and printing files. */
+/** The virus scan of this exact file (matched by its fingerprint) — shown next to receipts and documents. */
 export async function ScanStatus({ sha256, className }: { sha256: string; className?: string }) {
   const { data } = await (await createSupabaseServerClient()).from("upload_scans")
     .select("result, created_at, findings").eq("sha256", sha256).eq("result", "clean").order("id", { ascending: false }).limit(1).maybeSingle();

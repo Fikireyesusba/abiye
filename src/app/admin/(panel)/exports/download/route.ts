@@ -20,7 +20,6 @@ const KINDS: Record<string, { perm: Permission; title: string; dated: boolean }>
   customers: { perm: "customers.view", title: "Customers", dated: false },
   products: { perm: "products.view", title: "Products & stock", dated: false },
   wallet: { perm: "wallet.manage", title: "Wallet", dated: true },
-  printing: { perm: "printing.view", title: "Printing jobs", dated: true },
   kpi: { perm: "kpi.view", title: "Staff performance (KPIs)", dated: true },
   promotions: { perm: "promotions.manage", title: "Promotion uses", dated: true },
   courier_orders: { perm: "couriers.manage", title: "Courier orders", dated: true },
@@ -238,21 +237,6 @@ export async function GET(request: Request) {
       rows: (data ?? []).map((r) => [r.order_number, r.shop ?? "", r.city ?? "", r.status, r.courier_user_id ?? "", at(r.paid_at), at(r.picked_up_at), at(r.at_shop_at),
         at(r.collected_at), Number(r.delivery_fee_etb), r.delivery_fee_full_etb === null ? "" : Number(r.delivery_fee_full_etb), Number(r.order_total_etb),
         r.shop_earned_etb === null ? "" : Number(r.shop_earned_etb), at(r.paid_out_at)]),
-    });
-  } else if (kind === "printing") {
-    const { data, error } = await supabase.from("printing_jobs")
-      .select("job_number, user_id, color_mode, paper_size, sides, copies, page_count, total_etb, fulfillment_method, status, created_at, order:orders(order_number)")
-      .gte("created_at", pFrom!).lt("created_at", pTo!).order("created_at").limit(5000);
-    if (error) return fail("printing jobs");
-    const ids = await memberIds((data ?? []).map((j) => j.user_id));
-    sheets.push({
-      name: "Printing jobs",
-      columns: [
-        { header: "Job", width: 10 }, { header: "User ID", width: 9 }, { header: "Order", width: 12 }, { header: "Colour", width: 8 }, { header: "Paper", width: 7 }, { header: "Sides", width: 8 },
-        { header: "Copies", width: 7 }, { header: "Pages", width: 7 }, { header: "Total (ETB)", width: 11 }, { header: "Hand-over", width: 10 }, { header: "Status", width: 18 }, { header: "Created", width: 17 },
-      ],
-      rows: (data ?? []).map((j) => [j.job_number, j.user_id ? ids.get(j.user_id) ?? "" : "", (j.order as { order_number?: string } | null)?.order_number ?? "",
-        j.color_mode === "color" ? "Colour" : "B/W", j.paper_size, j.sides, j.copies, j.page_count ?? "", j.total_etb === null ? "" : Number(j.total_etb), j.fulfillment_method, j.status, at(j.created_at)]),
     });
   }
 

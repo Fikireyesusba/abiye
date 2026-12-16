@@ -21,10 +21,7 @@ export type PromoPreview =
 
 const previewItems = z
   .array(
-    z.discriminatedUnion("type", [
-      z.object({ type: z.literal("product"), productId: z.guid(), quantity: z.number().int().min(1).max(100) }),
-      z.object({ type: z.literal("printing"), printingJobId: z.guid() }),
-    ]),
+    z.object({ type: z.literal("product"), productId: z.guid(), quantity: z.number().int().min(1).max(100) }),
   )
   .min(1)
   .max(60);
@@ -47,9 +44,7 @@ export async function previewPromotion(code: unknown, items: unknown): Promise<P
   const { data, error } = await getSupabaseAdmin().rpc("quote_promotion", {
     p_code: c.data,
     p_user_id: user.id,
-    p_items: i.data.map((x) =>
-      x.type === "product" ? { type: "product", product_id: x.productId, quantity: x.quantity } : { type: "printing", printing_job_id: x.printingJobId },
-    ),
+    p_items: i.data.map((x) => ({ type: "product", product_id: x.productId, quantity: x.quantity })),
   });
   if (error || !data) {
     const e = toAppError(error);
@@ -105,21 +100,7 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
   // Opportunistically release stock held by overdue unpaid orders (cheap, SKIP LOCKED).
   await db.rpc("expire_unpaid_orders");
 
-  // Printing jobs: the private-link token proves ownership; without it, the job must belong to this account.
-  const items = [];
-  for (const i of v.items) {
-    if (i.type === "product") {
-      items.push({ type: "product", product_id: i.productId, quantity: i.quantity });
-      continue;
-    }
-    let hash = i.accessToken ? sha256Hex(i.accessToken) : null;
-    if (!hash) {
-      const { data: job } = await db.from("printing_jobs").select("access_token_hash").eq("id", i.printingJobId).eq("user_id", user.id).maybeSingle();
-      if (!job) return { ok: false, error: "printing_job_not_found" };
-      hash = job.access_token_hash;
-    }
-    items.push({ type: "printing", printing_job_id: i.printingJobId, access_token_hash: hash });
-  }
+  const items = v.items.map((i) => ({ type: "product", product_id: i.productId, quantity: i.quantity }));
 
   const accessToken = generateAccessToken();
   const trackingCode = generateTrackingCode();

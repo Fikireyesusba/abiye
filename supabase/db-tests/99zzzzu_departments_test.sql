@@ -1,7 +1,7 @@
 -- 0128: departments managed in the admin (Categories → Departments).
 \ir _helpers.sql
 
-select pg_temp.ok((select string_agg(key, ',' order by sort_order) from public.departments) = 'cosmetics,electronics,printing', 'the old fixed departments are rows now');
+select pg_temp.ok((select string_agg(key, ',' order by sort_order) from public.departments) = 'cosmetics,electronics', 'the old fixed departments are rows now (printing removed in 0130)');
 select pg_temp.ok(to_regtype('public.department') is null, 'the old enum type is gone');
 select pg_temp.ok((select data_type from information_schema.columns where table_schema = 'public' and table_name = 'categories' and column_name = 'department') = 'text', 'categories.department is text');
 
@@ -24,9 +24,7 @@ insert into public.categories (parent_id, department, slug, name_en, name_am) se
 select pg_temp.ok((select count(*) from public.categories where department = 'fashion') = 2, 'categories go under the new department');
 select pg_temp.throws($$insert into public.categories (department, slug, name_en, name_am) values ('nope', 'nope', 'X', 'X')$$, '%categories_department_fkey%', 'a category needs an existing department');
 select pg_temp.throws($$delete from public.departments where key = 'fashion'$$, '%categories_department_fkey%', 'a department with categories cannot be deleted');
-delete from public.departments where key = 'printing';
 reset role;
-select pg_temp.ok(exists (select 1 from public.departments where key = 'printing'), 'the printing service department cannot be deleted');
 
 -- hidden department: its categories (and so its products) disappear from the shop
 set role anon;

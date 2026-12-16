@@ -37,7 +37,7 @@ function uniquePhone() {
   return `09${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}`;
 }
 
-/** Checkout / printing contact fields come from the account (read-only once set): fill only when editable.
+/** Checkout contact fields come from the account (read-only once set): fill only when editable.
  *  Phone fields get a fresh unique number (the value given is only an example). */
 async function fillIfEditable(page, selector, value) {
   const el = page.locator(selector);

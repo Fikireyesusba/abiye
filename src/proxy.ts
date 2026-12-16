@@ -5,7 +5,7 @@ import { ACTIVE_COOKIE, IDLE_MINUTES, SESSION_COOKIE } from "@/lib/security/idle
 import { homePathForSurface, pathAllowed, surfaceForHost } from "@/lib/security/hosts";
 
 /** Paths that read the Supabase session (cookie refresh needed). */
-const SESSION_PATHS = [/^\/courier(\/|$)/, /^\/business(\/|$)/, /^\/track-order$/, /^\/support(\/|$)/, /^\/admin(\/|$)/, /^\/account(\/|$)/, /^\/checkout$/, /^\/order-success\//, /^\/printing(\/|$)/];
+const SESSION_PATHS = [/^\/courier(\/|$)/, /^\/business(\/|$)/, /^\/track-order$/, /^\/support(\/|$)/, /^\/admin(\/|$)/, /^\/account(\/|$)/, /^\/checkout$/, /^\/order-success\//];
 
 /**
  * Runs before every page:

@@ -70,13 +70,4 @@ select pg_temp.login(:customer);
 select pg_temp.throws($$select * from public.claim_outbox('email', 1)$$, '%permission denied%', 'only the server can claim emails');
 reset role;
 
--- Printing: quote ready and ready to collect
-insert into public.printing_jobs (id, access_token_hash, customer_name, customer_phone, color_mode, paper_size, sides, copies, status, user_id)
-values ('e6000000-0000-0000-0000-0000000000aa', pg_temp.hash('job-e6'), 'Print Customer', '+251933445566', 'bw', 'A4', 'single', 1, 'awaiting_quote', :customer);
-select pg_temp.login(:manager);
-select public.admin_quote_printing_job('e6000000-0000-0000-0000-0000000000aa', 10);
-reset role;
-select pg_temp.ok(pg_temp.emails('customer_printing_quote_ready') = 1, 'printing quote ready: email');
-update public.printing_jobs set status = 'ready' where id = 'e6000000-0000-0000-0000-0000000000aa';
-select pg_temp.ok(pg_temp.emails('customer_printing_ready') = 1, 'printing ready: email');
 rollback;

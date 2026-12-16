@@ -15,9 +15,6 @@ export const PERMISSIONS = [
   "orders.update_fulfillment",
   "payments.view",
   "payments.verify",
-  "printing.view",
-  "printing.manage",
-  "printing.pricing",
   "customers.view",
   "customers.manage",
   "wallet.manage",
@@ -121,7 +118,6 @@ export const ADMIN_ROUTES: ReadonlyArray<{ href: string; label: string; group: A
   { href: "/admin/orders", label: "Orders", group: "Sales & orders", anyOf: ["orders.view_all", "orders.view_assigned"] },
   { href: "/admin/payments", label: "Payments", group: "Sales & orders", anyOf: ["payments.view"] },
   { href: "/admin/in-store", label: "In-store sales", group: "Sales & orders", anyOf: ["orders.manage"] },
-  { href: "/admin/printing", label: "Printing", group: "Sales & orders", anyOf: ["printing.view"] },
   { href: "/admin/follow-up", label: "Stalled checkouts", group: "Sales & orders", anyOf: ["customers.view"] },
 
   { href: "/admin/products", label: "Products", group: "Products", anyOf: ["products.view"] },
@@ -158,7 +154,7 @@ export const ADMIN_ROUTES: ReadonlyArray<{ href: string; label: string; group: A
   // Reports
   { href: "/admin/analytics", label: "Analytics", group: "Reports", anyOf: ["analytics.view", "reports.operational"] },
   { href: "/admin/reports", label: "Sales reports", group: "Reports", anyOf: ["analytics.view"] },
-  { href: "/admin/exports", label: "Excel exports", group: "Reports", anyOf: ["orders.view_all", "payments.view", "customers.view", "products.view", "wallet.manage", "printing.view", "support.view", "audit.view", "settings.manage", "security.manage", "data.manage", "kpi.view", "promotions.manage", "couriers.manage", "finance.payouts", "partners.manage", "analytics.view", "refunds.manage"] },
+  { href: "/admin/exports", label: "Excel exports", group: "Reports", anyOf: ["orders.view_all", "payments.view", "customers.view", "products.view", "wallet.manage", "support.view", "audit.view", "settings.manage", "security.manage", "data.manage", "kpi.view", "promotions.manage", "couriers.manage", "finance.payouts", "partners.manage", "analytics.view", "refunds.manage"] },
   // Security
   { href: "/admin/security", label: "Security", group: "Security", anyOf: ["audit.view"] },
   { href: "/admin/activity", label: "Activity log", group: "Security", anyOf: ["audit.view"] },

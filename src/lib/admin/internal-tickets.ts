@@ -45,7 +45,6 @@ export const PERMISSION_LABEL: Record<string, string> = {
   "products.view": "See products", "products.manage": "Add / edit products", "categories.manage": "Manage categories", "inventory.manage": "Manage stock",
   "orders.view_all": "See all orders", "orders.view_assigned": "See my assigned orders", "orders.manage": "Manage orders", "orders.update_fulfillment": "Update order progress",
   "payments.view": "See payments", "payments.verify": "Approve / reject payments",
-  "printing.view": "See printing jobs", "printing.manage": "Manage printing jobs", "printing.pricing": "Printing prices",
   "customers.view": "See customers", "customers.manage": "Edit customers", "customers.approve": "Approve new accounts",
   "wallet.manage": "Wallet top-ups", "wallet.adjust": "Adjust wallet balances",
   "security.manage": "Security settings", "reports.operational": "Operational reports", "analytics.view": "Analytics & sales reports",

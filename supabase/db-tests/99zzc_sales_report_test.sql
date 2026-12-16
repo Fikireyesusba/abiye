@@ -22,9 +22,9 @@ reset role;
 select pg_temp.ok((select (r -> 'totals' ->> 'orders_paid')::int from t_r) >= 2, 'orders paid today counted');
 select pg_temp.ok((select (r -> 'totals' ->> 'sales')::numeric = (r -> 'totals' ->> 'paid_by_bank')::numeric + (r -> 'totals' ->> 'paid_by_wallet')::numeric from t_r),
                   'sales = paid by bank + paid with balance');
-select pg_temp.ok((select (r -> 'totals' ->> 'sales')::numeric = (r -> 'totals' ->> 'products_sales')::numeric + (r -> 'totals' ->> 'printing_sales')::numeric
+select pg_temp.ok((select (r -> 'totals' ->> 'sales')::numeric = (r -> 'totals' ->> 'products_sales')::numeric
                           + (r -> 'totals' ->> 'delivery_fees')::numeric - (r -> 'totals' ->> 'discounts')::numeric from t_r),
-                  'sales = products + printing + delivery − discounts');
+                  'sales = products + delivery − discounts');
 select pg_temp.ok((select (r -> 'totals' ->> 'cash_in')::numeric = (r -> 'totals' ->> 'paid_by_bank')::numeric + (r -> 'totals' ->> 'topups_amount')::numeric from t_r),
                   'money into the bank = bank-paid orders + top-ups');
 select pg_temp.ok((select sum((b ->> 'total')::numeric) from t_r, jsonb_array_elements(r -> 'by_bank') b) = (select (r -> 'totals' ->> 'cash_in')::numeric from t_r),

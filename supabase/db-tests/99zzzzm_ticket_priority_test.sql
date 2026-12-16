@@ -52,7 +52,7 @@ select pg_temp.ok((select array_agg(priority order by ord) from (select priority
   'the queue lists P1 / P2 before P3 / P4');
 
 -- rules: list and change (queue.manage)
-select pg_temp.ok((select count(*) from public.admin_priority_rules() where scope = 'support') = 48, 'rules: 12 support topics × 4');
+select pg_temp.ok((select count(*) from public.admin_priority_rules() where scope = 'support') = 44, 'rules: 11 support topics × 4 (printing removed in 0130)');
 select public.admin_set_priority_rule('support', 'delivery', 'other', 2);
 select pg_temp.throws($$select public.admin_set_priority_rule('support', 'nope', 'other', 2)$$, 'not_found', 'unknown rule');
 reset role;

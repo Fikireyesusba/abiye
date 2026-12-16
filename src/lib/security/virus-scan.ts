@@ -2,7 +2,7 @@ import "server-only";
 import { getServerEnv } from "@/lib/env";
 
 /**
- * Cloudmersive advanced virus scan for files customers upload (payment / top-up receipts, printing documents).
+ * Cloudmersive advanced virus scan for files customers upload (payment / top-up receipts).
  * Fails CLOSED: a file is accepted only when Cloudmersive says it is clean. Not configured, unreachable,
  * over the monthly limit or an unexpected answer → "unavailable", and the caller refuses the upload.
  *

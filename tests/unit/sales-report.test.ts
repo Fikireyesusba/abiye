@@ -19,7 +19,7 @@ describe("sales report Excel", () => {
   it("has every sheet with numbers", async () => {
     const r: SalesReport = {
       from: "2026-11-01", to: "2026-11-30",
-      totals: { orders_placed: 10, orders_paid: 8, sales: 9000, products_sales: 8500, printing_sales: 300, delivery_fees: 400, discounts: 200, average_order: 1125,
+      totals: { orders_placed: 10, orders_paid: 8, sales: 9000, products_sales: 8500, delivery_fees: 400, discounts: 200, average_order: 1125,
         paid_by_bank: 7000, paid_by_wallet: 2000, topups_count: 2, topups_amount: 3000, cash_in: 10000, cancelled_after_payment_count: 1,
         cancelled_after_payment_bank: 500, wallet_refunds: 0 },
       by_bank: [{ bank: "CBE", account: "1000123", orders: 7, orders_amount: 7000, topups: 2, topups_amount: 3000, total: 10000 }],

@@ -17,15 +17,15 @@ const RUN = Date.now().toString(36);
 const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }).toString().trim().split("\n").pop() ?? "";
 
 (async () => {
-  sql("delete from rate_limits; delete from website_settings where key = 'landing'; update website_settings set value = value || '{\"shop\": true, \"printing\": true, \"signup\": true}' where key = 'services'");
+  sql("delete from rate_limits; delete from website_settings where key = 'landing'; update website_settings set value = value || '{\"shop\": true, \"signup\": true}' where key = 'services'");
   const langBefore = sql("select value::text from website_settings where key = 'languages'");
   const b = await chromium.launch();
   try {
     // ── Laptop: same top bar as the phone, full width ──
     const v = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
     await v.goto(`${B}/`);
-    const deptLinks = await v.locator("header a[href='/cosmetics'], header a[href='/electronics'], header a[href='/printing']").count();
-    check(deptLinks === 0, "laptop header: no Cosmetics / Electronics / Printing links (same as phones)");
+    const deptLinks = await v.locator("header a[href='/cosmetics'], header a[href='/electronics']").count();
+    check(deptLinks === 0, "laptop header: no Cosmetics / Electronics links (same as phones)");
     const menu = await v.locator("header button[aria-haspopup], header button[aria-label]").first().boundingBox();
     check(menu && menu.x < 48, `laptop: menu button at the top left (x=${menu && Math.round(menu.x)})`);
     const header = await v.locator("header > div").nth(0).boundingBox().catch(() => null);

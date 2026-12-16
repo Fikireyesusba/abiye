@@ -50,7 +50,7 @@ on conflict (version) do nothing;
 
 commit;
 
--- Result check (should list: cosmetics 6, electronics 7, printing 1)
+-- Result check (should list: cosmetics 6, electronics 7)
 select department, count(*) as categories from public.categories group by department order by department;
 `);
 

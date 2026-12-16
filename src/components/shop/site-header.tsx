@@ -39,7 +39,7 @@ export async function SiteHeader() {
   const name = settings.business.name[locale] || settings.business.name.en;
   const logo = publicImageUrl("site-assets", settings.business.logo_path);
   // Same top bar on phones and laptops: menu (top left), logo, search, basket.
-  // Departments and printing are on the home page and in the side menu, not in the bar.
+  // Departments are on the home page, not in the bar.
   const shopOn = settings.services.shop;
   // The side menu shows who is signed in (customer only; a staff session is not a customer).
   const user = await getCustomerUser();
@@ -54,7 +54,7 @@ export async function SiteHeader() {
         {t("header.skipToContent")}
       </a>
       <div className="mx-auto flex h-16 items-center gap-2 px-4 sm:px-6 lg:px-8 sm:gap-4">
-        <AccountMenu viewer={viewer} services={{ printing: settings.services.printing, wallet: settings.services.wallet, signup: settings.services.signup, amharic: settings.languages.customer }} />
+        <AccountMenu viewer={viewer} services={{ wallet: settings.services.wallet, signup: settings.services.signup, amharic: settings.languages.customer }} />
         <Link href="/" aria-label={name} className="flex shrink-0 items-center gap-2 font-semibold tracking-tight">
           {logo ? (
             <Image src={logo} alt={name} width={120} height={36} className="h-9 w-auto" priority />
@@ -66,9 +66,8 @@ export async function SiteHeader() {
           <span className="hidden max-w-[12rem] truncate text-lg xl:inline">{name}</span>
         </Link>
         {shopOn && <SearchForm className="ml-auto hidden w-full max-w-xs md:block" />}
-        {/* The basket also holds printing jobs: it goes only when both services are off. */}
         <div className={cn("ml-auto flex items-center gap-1", shopOn && "md:ml-0")}>
-          {(shopOn || settings.services.printing) && <CartButton />}
+          {shopOn && <CartButton />}
         </div>
       </div>
       {shopOn && (

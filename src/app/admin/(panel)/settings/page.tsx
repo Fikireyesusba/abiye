@@ -28,7 +28,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/admin/s
     ...(canSettings ? [{ k: "general", l: "Business" }, { k: "contact", l: "Contact & hours" }, { k: "social", l: "Social media" },
       { k: "homepage", l: "Homepage" }, { k: "landing", l: "Landing page" }, { k: "about", l: "About us" }] : []),
     ...(canBanks ? [{ k: "banks", l: "Bank accounts" }] : []),
-    ...(canSettings ? [{ k: "legal", l: "Terms & privacy" }, { k: "printing", l: "Printing" }] : []),
+    ...(canSettings ? [{ k: "legal", l: "Terms & privacy" }] : []),
   ];
   const requested = first((await searchParams).tab);
   // Delivery settings moved to Couriers & delivery.
@@ -132,7 +132,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/admin/s
                 <Textarea name="body_am" rows={14} maxLength={10000} defaultValue={amOnly(s.about.body.en, s.about.body.am)} lang="am" data-testid="about-body-am" />
               </Field>
             </div>
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="show_services" defaultChecked={s.about.show_services} className="size-4 accent-[var(--primary)]" /> Show our services (cosmetics, electronics, printing) below the text</label>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="show_services" defaultChecked={s.about.show_services} className="size-4 accent-[var(--primary)]" /> Show our services (the shop departments) below the text</label>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="show_why_us" defaultChecked={s.about.show_why_us} className="size-4 accent-[var(--primary)]" /> Show the “Why shop with us” points (from Homepage)</label>
           </ActionForm>
         </Panel>
@@ -164,19 +164,6 @@ export default async function SettingsPage({ searchParams }: PageProps<"/admin/s
         </Panel>
       )}
       {tab === "banks" && <BanksTab supabase={supabase} />}
-      {tab === "printing" && (
-        <Panel title="Printing service" className="max-w-2xl">
-          <ActionForm action={saveSettings} hidden={{ key: "printing" }} submitLabel="Save printing settings">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Service charge per job (ETB)"><Input name="service_charge_etb" type="number" min={0} step="0.01" defaultValue={s.printing.service_charge_etb} /></Field>
-              <Field label="Max file size (MB, ≤ 25)"><Input name="max_file_mb" type="number" min={1} max={25} defaultValue={s.printing.max_file_mb} /></Field>
-              <Field label="Max copies per job"><Input name="max_copies" type="number" min={1} max={1000} defaultValue={s.printing.max_copies} /></Field>
-              <Field label="Delete customer files after (days)" hint="Files are deleted as soon as a job is marked Completed (picked up); this is the latest they are kept otherwise."><Input name="retention_days" type="number" min={1} max={365} defaultValue={s.printing.retention_days} /></Field>
-            </div>
-          </ActionForm>
-          <p className="mt-3 text-xs text-muted-foreground">Per-page prices: <Link href="/admin/printing/prices" className="text-primary hover:underline">Printing → Price list</Link>.</p>
-        </Panel>
-      )}
     </>
   );
 }

@@ -6,13 +6,12 @@ import { settingsSchemas, type Settings, type SettingsKey } from "@/lib/validati
 
 const DEFAULTS: { [K in SettingsKey]: Settings<K> } = {
   languages: { customer: false, courier: false, shop: false },
-  services: { shop: true, printing: true, wallet: true, reviews: true, signup: true, customer_id: false, note: { en: "", am: "" } },
+  services: { shop: true, wallet: true, reviews: true, signup: true, customer_id: false, note: { en: "", am: "" } },
   business: { name: { en: "Abiye", am: "አብዬ" }, tagline: { en: "", am: "" }, logo_path: null, app_icon_path: null },
   contact: { phone: "", email: null, telegram: null, whatsapp: null, address: { en: "", am: "" }, map_url: null },
   hours: { en: "", am: "" },
   social: { facebook: null, instagram: null, tiktok: null, telegram: null },
   delivery: { pickup_enabled: true, delivery_enabled: true, free_delivery_threshold_etb: null, payment_window_hours: 1, payment_window_minutes: 30, delivery_discounts: [] },
-  printing: { service_charge_etb: 0, max_file_mb: 25, max_copies: 500, retention_days: 30 },
   legal: {
     terms: { en: toLegalText(terms.en), am: toLegalText(terms.am) },
     privacy: { en: toLegalText(privacy.en), am: toLegalText(privacy.am) },

@@ -3,7 +3,7 @@ import { departmentName, departmentText, getShopDepartments } from "@/lib/catalo
 import { departmentLook } from "@/lib/catalog/department-look";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
-import { ArrowRight, BadgeCheck, Printer, ShieldCheck, Truck, LogIn, UserPlus } from "lucide-react";
+import { ArrowRight, BadgeCheck, ShieldCheck, Truck, LogIn, UserPlus } from "lucide-react";
 import { getCustomerUser } from "@/lib/account/session";
 import { ProductGrid } from "@/components/shop/product-card";
 import { Button } from "@/components/ui/button";
@@ -49,14 +49,11 @@ export default async function HomePage() {
   // Advertising sections (Admin → Settings → Landing page): only before sign-in.
   const landing = !viewer;
 
-  // Printing switched off (Admin → Manage services): it disappears from the home page.
-  const printingOn = s.services.printing;
   // Online shop switched off: departments, product lists, offers, banners, "Shop now" and search disappear too.
   const shopOn = s.services.shop;
-  // Departments come from Admin → Categories → Departments; Printing is the printing service.
+  // Departments come from Admin → Categories → Departments.
   const departments = [
     ...(shopOn ? (await getShopDepartments()).map((d) => ({ key: d.key, href: `/${d.key}`, name: departmentName(d, locale), text: departmentText(d, locale), ...departmentLook(d.key) })) : []),
-    ...(printingOn ? [{ key: "printing", href: "/printing", name: t("nav.printing"), text: t("home.printingText"), ...departmentLook("printing") }] : []),
   ];
 
   return (
@@ -76,11 +73,6 @@ export default async function HomePage() {
                 <Link href="/shop" data-testid="home-shop">
                   {t("home.shopNow")} <ArrowRight />
                 </Link>
-              </Button>
-            )}
-            {printingOn && (
-              <Button size="lg" variant="outline" className="border-white/30 bg-transparent text-sidebar-foreground hover:bg-white/10 hover:text-sidebar-foreground" asChild>
-                <Link href="/printing" data-testid="home-printing">{t("nav.printing")}</Link>
               </Button>
             )}
             {!viewer && (
@@ -122,7 +114,6 @@ export default async function HomePage() {
         )}
 
         {/* Shop by category: departments, then their sub-categories */}
-        {/* Shop switched off: printing has its own call-out below, so no category tiles. */}
         {shopOn && departments.length > 0 && (
         <section aria-labelledby="home-categories" className="-mt-4 sm:mt-0">
           <h2 id="home-categories" className="mb-4 text-xl font-semibold tracking-tight sm:text-2xl">{t("home.departments")}</h2>
@@ -199,21 +190,6 @@ export default async function HomePage() {
             )}
             {onSale.length > 0 && <ProductGrid products={onSale} />}
           </section>
-        )}
-
-        {/* Printing call-out */}
-        {printingOn && (
-        <section className="grid items-center gap-6 overflow-hidden rounded-2xl border bg-printing/8 p-6 sm:grid-cols-[1fr_auto] sm:p-10" data-testid="home-printing-cta">
-          <div className="space-y-2">
-            <h2 className="text-xl font-semibold sm:text-2xl">{t("home.printingCta")}</h2>
-            <p className="max-w-xl text-muted-foreground">{t("home.printingText")}</p>
-          </div>
-          <Button size="lg" asChild>
-            <Link href="/printing">
-              <Printer /> {t("home.seePrices")}
-            </Link>
-          </Button>
-        </section>
         )}
 
         {landing && <LandingPartners s={s} name={name} />}

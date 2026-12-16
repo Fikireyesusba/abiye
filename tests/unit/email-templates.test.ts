@@ -6,13 +6,12 @@ const order = { order_id: "11111111-1111-1111-1111-111111111111", order_number: 
 const EVENTS = [
   "customer_order_placed", "customer_order_confirmed", "customer_order_payment_rejected", "customer_order_ready_for_pickup",
   "customer_order_out_for_delivery", "customer_order_completed", "customer_order_cancelled", "customer_order_expired",
-  "customer_printing_quote_ready", "customer_printing_ready",
 ];
 
 describe("customer emails", () => {
   it("builds every event in English only (no Amharic since 2026-11-23) with a link", () => {
     for (const event_type of EVENTS) {
-      const e = buildCustomerEmail({ event_type, payload: { ...order, job_id: "22222222-2222-2222-2222-222222222222", job_number: "PR-7" } }, ctx);
+      const e = buildCustomerEmail({ event_type, payload: { ...order } }, ctx);
       expect(e, event_type).not.toBeNull();
       expect(e!.html).toContain('lang="en"');
       expect(e!.html).not.toContain('lang="am"');

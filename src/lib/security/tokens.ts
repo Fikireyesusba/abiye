@@ -2,7 +2,7 @@ import "server-only";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 
 /**
- * Order / printing-job access secrets.
+ * Order access secrets.
  *  - accessToken: 256-bit, base64url — embedded in the private order link.
  *  - trackingCode: 50-bit, Crockford base32 "XXXXX-XXXXX" — short enough to
  *    type on the /track-order page; paired with the order number and

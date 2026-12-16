@@ -2,7 +2,7 @@
 \ir _helpers.sql
 create function pg_temp.services(p jsonb) returns void language sql as $$
   update public.website_settings set value = value || p where key = 'services' $$;
-select pg_temp.ok(private.service_on('shop') and private.service_on('printing') and private.service_on('unknown'), 'everything on by default');
+select pg_temp.ok(private.service_on('shop') and private.service_on('wallet') and private.service_on('unknown'), 'everything on by default');
 
 -- shop off: no product orders, no receipts for product orders
 set role service_role;
@@ -25,12 +25,6 @@ select public.submit_payment(jsonb_build_object('order_id', (select id from publ
 reset role;
 select pg_temp.ok((select status = 'pending_verification' from public.orders where idempotency_key = 'db000000-0000-0000-0000-000000000001'), 'back on: works again');
 
--- printing off: no new jobs
-select pg_temp.services('{"printing": false}');
-select pg_temp.throws($$insert into public.printing_jobs (user_id, access_token_hash, customer_name, customer_phone, color_mode, paper_size, sides, copies)
-  values ('cccccccc-0000-0000-0000-000000000001', repeat('e', 64), 'P Buyer', '+251911223344', 'bw', 'A4', 'single', 1)$$, 'service_unavailable', 'printing off: uploads refused');
-select pg_temp.services('{"printing": true}');
-
 -- wallet off: no top-ups
 select pg_temp.services('{"wallet": false}');
 select pg_temp.throws(format($$insert into public.wallet_topups (user_id, amount_etb, receipt_path, receipt_mime, receipt_size_bytes, receipt_sha256)
@@ -45,5 +39,5 @@ select pg_temp.throws(format($$insert into public.product_reviews (product_id, u
 
 -- visitors can read the switches (to show "temporarily unavailable")
 set role anon;
-select pg_temp.ok((select value ? 'printing' from public.website_settings where key = 'services'), 'switches are public');
+select pg_temp.ok((select value ? 'shop' and not value ? 'printing' from public.website_settings where key = 'services'), 'switches are public');
 reset role;

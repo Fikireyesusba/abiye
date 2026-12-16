@@ -127,7 +127,7 @@ export default async function StaffPage({ searchParams }: PageProps<"/admin/staf
                 <Td>
                   {!self && (
                     <ActionForm action={removeStaff} hidden={{ userId: p.id }} submitLabel="Delete" size="sm" variant="destructive" keepSuccess className="space-y-2"
-                      confirm={`Delete ${p.full_name} permanently? They can no longer sign in, their open orders and printing jobs are unassigned, and this cannot be undone. Their name stays in the activity history.`} />
+                      confirm={`Delete ${p.full_name} permanently? They can no longer sign in, their open orders are unassigned, and this cannot be undone. Their name stays in the activity history.`} />
                   )}
                 </Td>
               </tr>

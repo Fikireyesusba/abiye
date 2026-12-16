@@ -19,27 +19,33 @@ describe("TypeScript ↔ SQL consistency", () => {
   it("permission list matches public.admin_permissions", () => {
     // Every "insert into public.admin_permissions" across all migrations.
     const blocks = sql.split("insert into public.admin_permissions").slice(1).map((b) => b.split(";")[0]);
-    const dbPerms = blocks.flatMap((b) => [...b.matchAll(/\('([a-z_]+\.[a-z_]+)'/g)].map((m) => m[1])).sort();
+    const removed = new Set(
+      [...sql.matchAll(/delete from public\.admin_permissions where key in \(([^)]*)\)/g)].flatMap((m) => [...m[1].matchAll(/'([a-z_.]+)'/g)].map((x) => x[1])),
+    );
+    const dbPerms = blocks.flatMap((b) => [...b.matchAll(/\('([a-z_]+\.[a-z_]+)'/g)].map((m) => m[1])).filter((p) => !removed.has(p)).sort();
     expect([...PERMISSIONS].sort()).toEqual(dbPerms);
   });
 
   it("every app_error code raised in SQL is known to the app and translated", () => {
-    const raised = new Set([...sql.matchAll(/app_error\('([a-z_]+)'/g)].map((m) => m[1]));
+    // Codes raised only by the printing functions dropped in 20261231000130_remove_printing.sql.
+    const retired = new Set(["printing_job_not_found", "printing_job_not_payable", "too_many_copies", "invalid_page_count", "no_price_rule"]);
+    const raised = new Set([...sql.matchAll(/app_error\('([a-z_]+)'/g)].map((m) => m[1]).filter((c) => !retired.has(c)));
     for (const code of raised) {
       expect(APP_ERROR_CODES, `missing code ${code}`).toContain(code);
     }
+    for (const code of retired) expect(APP_ERROR_CODES as readonly string[]).not.toContain(code);
     for (const code of APP_ERROR_CODES) {
       expect(en.errors, `en missing errors.${code}`).toHaveProperty(code);
       expect(am.errors, `am missing errors.${code}`).toHaveProperty(code);
     }
   });
 
-  it("every order/payment/print status enum value is translated", () => {
+  it("every order/payment status enum value is translated", () => {
     const enumValues = (name: string) => {
       const body = sql.match(new RegExp(`create type public\\.${name} as enum \\(([\\s\\S]*?)\\n\\);`))?.[1] ?? "";
       return [...body.replace(/--.*$/gm, "").matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
     };
-    for (const [type, ns] of [["order_status", "orderStatus"], ["payment_status", "paymentStatus"], ["print_job_status", "printStatus"]] as const) {
+    for (const [type, ns] of [["order_status", "orderStatus"], ["payment_status", "paymentStatus"]] as const) {
       const values = enumValues(type);
       expect(values.length).toBeGreaterThan(0);
       expect(Object.keys(en[ns]).sort()).toEqual([...values].sort());

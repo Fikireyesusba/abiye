@@ -5,7 +5,8 @@ import { EXPORT_AREAS, buildFullExport } from "@/lib/admin/data-export";
 
 describe("export everything", () => {
   it("covers exactly the areas the database exports", () => {
-    const sql = readFileSync("supabase/migrations/20261120000034_data_export_reset.sql", "utf8");
+    // The latest definition of admin_data_export_areas() (printing areas removed in 0130).
+    const sql = readFileSync("supabase/migrations/20261231000130_remove_printing.sql", "utf8").split("FUNCTION public.admin_data_export_areas()")[1];
     const list = sql.match(/select array\[([\s\S]*?)\]/)![1].match(/'([a-z_]+)'/g)!.map((s) => s.slice(1, -1));
     expect(EXPORT_AREAS.map((a) => a.area)).toEqual(list);
     for (const a of EXPORT_AREAS) expect(a.sheet.length).toBeLessThanOrEqual(31);

@@ -27,7 +27,7 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     id: "/",
     name,
     short_name: name.slice(0, 12),
-    description: s.business.tagline.en || ([s.services.shop && "Cosmetics, electronics", s.services.printing && "printing services"].filter(Boolean).join(" and ") || "Abiye") + " in Ethiopia.",
+    description: s.business.tagline.en || "Cosmetics and electronics in Ethiopia.",
     start_url: "/?source=app",
     scope: "/",
     display: "standalone",
@@ -44,8 +44,6 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     ],
     shortcuts: [
       ...(s.services.shop ? [{ name: "Shop", url: "/shop", icons: [{ src: "/app-icon/192", sizes: "192x192" }] }] : []),
-      // App shortcut (long-press the icon) only while printing is switched on.
-      ...(s.services.printing ? [{ name: "Printing", url: "/printing", icons: [{ src: "/app-icon/192", sizes: "192x192" }] }] : []),
       { name: "My orders", url: "/account", icons: [{ src: "/app-icon/192", sizes: "192x192" }] },
     ],
   };

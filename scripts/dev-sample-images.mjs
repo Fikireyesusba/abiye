@@ -20,7 +20,7 @@ if (!["127.0.0.1", "localhost"].includes(new URL(url).hostname)) {
 }
 
 const db = createClient(url, key, { auth: { persistSession: false } });
-const HUES = { cosmetics: 5, electronics: 255, printing: 55 };
+const HUES = { cosmetics: 5, electronics: 255 };
 
 const { data: products, error } = await db
   .from("products")

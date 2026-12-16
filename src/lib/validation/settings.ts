@@ -12,7 +12,7 @@ const optionalUrl = z.url({ protocol: /^https$/ }).nullable();
 export const siteLink = z.string().trim().max(300).regex(/^(\/(?![\/\\])\S*|https:\/\/[^\s/]+\S*)$/, "Use a page like /shop or an https:// address").nullable();
 
 /** Customer services that can be switched off (Admin → Manage services). */
-export const SERVICE_KEYS = ["shop", "printing", "wallet", "reviews", "signup", "customer_id"] as const;
+export const SERVICE_KEYS = ["shop", "wallet", "reviews", "signup", "customer_id"] as const;
 export type ServiceKey = (typeof SERVICE_KEYS)[number];
 
 export const settingsSchemas = {
@@ -23,7 +23,6 @@ export const settingsSchemas = {
   }),
   services: z.object({
     shop: z.boolean().default(true),
-    printing: z.boolean().default(true),
     wallet: z.boolean().default(true),
     reviews: z.boolean().default(true),
     signup: z.boolean().default(true),
@@ -63,12 +62,6 @@ export const settingsSchemas = {
     // (Old item-count steps are ignored.)
     delivery_discounts: z.array(z.object({ min_amount_etb: z.number().positive().max(100_000_000), percent: z.number().min(1).max(100) }))
       .max(5).catch([]).default([]),
-  }),
-  printing: z.object({
-    service_charge_etb: z.number().nonnegative().max(10000),
-    max_file_mb: z.int().min(1).max(25),
-    max_copies: z.int().min(1).max(1000),
-    retention_days: z.int().min(1).max(365),
   }),
   legal: z.object({ terms: longText, privacy: longText, approved: z.boolean() }),
   // About us page (Admin → Settings → About us). Empty text → the page shows the standard description.

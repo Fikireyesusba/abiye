@@ -12,7 +12,7 @@ const art = (slug: string, title: string, body: string, extra: Partial<KbArticle
 const ARTICLES: KbArticle[] = [
   art("paying", "How to pay for your order", "## Bank transfer\nSend the money by bank transfer within {minutes} minutes.\n- Use the order number as reference\n## Upload the receipt\nUpload a photo of the receipt.", { tags: ["payment", "bank"] }),
   art("tracking", "Track your order", "## Where is my order\nOpen My orders to see the status and the courier.", { tags: ["status", "where"] }),
-  art("printing", "Printing documents", "## Upload a file\nUpload a PDF or Word document and choose copies and colour.", { tags: ["print", "pdf"] }),
+  art("delivery", "Delivery to your door", "## Delivery fee\nThe courier brings the parcel; the fee depends on your city.", { tags: ["courier", "city"] }),
   art("wallet", "Your wallet balance", "## Top up\nAdd money to your wallet by bank transfer. Refunds go to the wallet.", { tags: ["balance", "refund"] }),
   art("returns", "Cancellations and returns", "## Cancel\nYou can cancel until the payment is approved. Refund rules follow the terms.", { tags: ["cancel", "refund"] }),
 ];
@@ -48,9 +48,9 @@ describe("knowledge base body", () => {
     expect(fillPlaceholders("{minutes} min, {x}", { minutes: "30" })).toBe("30 min, {x}");
   });
   it("hides articles of a switched-off service (customer only)", () => {
-    expect(kbVisible("customer", "printing", { printing: false })).toBe(false);
-    expect(kbVisible("customer", "printing", { printing: true })).toBe(true);
-    expect(kbVisible("courier", "printing", { printing: false })).toBe(true);
+    expect(kbVisible("customer", "wallet", { wallet: false })).toBe(false);
+    expect(kbVisible("customer", "wallet", { wallet: true })).toBe(true);
+    expect(kbVisible("courier", "wallet", { wallet: false })).toBe(true);
   });
 });
 
@@ -69,7 +69,7 @@ describe("Fikir answers only from the articles", () => {
     expect(r.answer?.excerpt).toContain("30 minutes");
   });
   it("handles typos", () => {
-    expect(ask("how to prnt a pdf documnet").answer?.slug).toBe("printing");
+    expect(ask("how much is the delivry fee for my cty").answer?.slug).toBe("delivery");
   });
   it("asks which topic when two articles fit equally (synonyms count)", () => {
     const r = ask("money back");

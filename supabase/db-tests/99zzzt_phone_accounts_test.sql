@@ -30,7 +30,7 @@ select pg_temp.ok((select phone from public.customer_accounts where id = '888888
                   and not private.phone_in_use('+251966000666'), 'unconfirmed email sign-up does not take the phone');
 update auth.users set email_confirmed_at = now() where id = '88888888-0000-0000-0000-000000000003';
 select pg_temp.ok((select phone from public.customer_accounts where id = '88888888-0000-0000-0000-000000000003') = '+251966000666', 'confirmed: the phone is now theirs');
--- emails: no order / payment / printing / top-up emails; phone accounts get none; phone notifications still queued
+-- emails: no order / payment / top-up emails; phone accounts get none; phone notifications still queued
 delete from public.notifications_outbox;
 insert into public.push_subscriptions (user_id, endpoint, p256dh, auth)
 values (:customer, 'https://fcm.googleapis.com/fcm/send/phone-test', repeat('B', 87), repeat('a', 22)) on conflict do nothing;

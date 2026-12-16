@@ -13,7 +13,6 @@ export const metadata: Metadata = { title: "Manage services" };
 
 const INFO: Record<ServiceKey, { label: string; off: string }> = {
   shop: { label: "Online shop (products)", off: "Products can still be browsed, but nobody can add them to the cart, check out or send a payment receipt for a product order." },
-  printing: { label: "Printing", off: "No new documents can be uploaded and printing orders cannot be paid. The price list stays visible." },
   wallet: { label: "Wallet (shop balance)", off: "No top-ups and no paying with the balance. Existing balances are kept." },
   reviews: { label: "Product reviews", off: "Customers cannot write new reviews. Approved reviews stay visible." },
   signup: { label: "New accounts (sign-up)", off: "Nobody can create a new customer account. Existing customers can still sign in." },
@@ -28,7 +27,7 @@ export default async function ManageServicesPage() {
   const offCount = SERVICE_KEYS.filter((k) => !services[k]).length;
   return (
     <>
-      <PageHeader title="Manage services" description="Pause a service the shop is not offering right now. Customers see it as temporarily unavailable (a switched-off Online shop or Printing also disappears from the customer menu, home page, About us, Help and the app shortcut); the database refuses it, so it cannot be used by mistake. Takes effect immediately." />
+      <PageHeader title="Manage services" description="Pause a service the shop is not offering right now. Customers see it as temporarily unavailable (a switched-off Online shop also disappears from the customer menu, home page, About us, the knowledge base and the app shortcut); the database refuses it, so it cannot be used by mistake. Takes effect immediately." />
       <Panel title={offCount ? `${offCount} service${offCount === 1 ? "" : "s"} paused` : "All services are on"} className="max-w-3xl">
         <ActionForm action={saveSettings} hidden={{ key: "services" }} submitLabel="Save" className="space-y-4"
           confirm="Save the service switches? Paused services become unavailable for customers immediately.">

@@ -26,7 +26,7 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     await adminLogin(o, B, OWNER.email, OWNER.password);
     await o.goto(`${B}/admin/categories?tab=departments`);
     const list = await o.locator("[data-testid=department-list]").innerText();
-    check(list.includes("Cosmetics") && list.includes("Electronics") && !list.includes("Printing\n"), "Departments tab lists Cosmetics and Electronics");
+    check(list.includes("Cosmetics") && list.includes("Electronics"), "Departments tab lists Cosmetics and Electronics");
 
     // ---- add a department
     const f = o.locator("[data-testid=department-form]");
@@ -66,7 +66,7 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     // ---- shop: menu link, home tile, own page
     const c = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
     await c.goto(`${B}/`);
-    check(await c.locator(`header a[href="/${KEY}"]`).count() >= 1, "shop menu links to the new department");
+    check(await c.locator(`header a[href="/${KEY}"]`).count() === 0, "top bar has no department links (same as phones; departments are on the home page)");
     check(await c.locator(`main a[href="/${KEY}"]`).count() >= 1, "home page shows the new department");
     const r = await c.goto(`${B}/${KEY}`);
     check(r.status() === 200 && (await c.locator("h1").first().innerText()).includes(`Fashion ${RUN}`) && (await c.locator("main").innerText()).includes("Clothes, shoes and bags."), "the department has its own page");

@@ -7,7 +7,6 @@ export const KPI_METRICS = [
   { key: "payments_approved", label: "Payments approved", unit: "", better: "higher", help: "Bank payments this person verified." },
   { key: "payment_review_minutes", label: "Payment review time", unit: "min", better: "lower", help: "Average minutes from receipt upload to this person's decision." },
   { key: "topups_approved", label: "Top-ups approved", unit: "", better: "higher", help: "Wallet top-ups this person verified." },
-  { key: "printing_completed", label: "Printing jobs completed", unit: "", better: "higher", help: "Printing jobs this person marked Completed." },
   { key: "instore_sales", label: "In-store sales", unit: "", better: "higher", help: "Sales this person recorded in the shop (not voided)." },
 ] as const;
 export type KpiMetric = (typeof KPI_METRICS)[number]["key"];

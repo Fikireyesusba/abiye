@@ -12,9 +12,8 @@ type Locale = "en" | "am";
 const money = (v: unknown, l: Locale) => (v === undefined || v === null ? "" : formatETB(toSantim(Number(v)), l));
 
 export function buildPush(event: string, p: Record<string, unknown>, locale: Locale, business: string): PushMessage | null {
-  const n = String(p.order_number ?? p.job_number ?? "");
+  const n = String(p.order_number ?? "");
   const order = typeof p.order_id === "string" ? `/order-success/${p.order_id}` : null;
-  const job = typeof p.job_id === "string" ? `/printing/jobs/${p.job_id}` : null;
   const am = locale === "am";
   const total = money(p.total_etb, locale);
   const m = (en: [string, string], amh: [string, string], url: string | null): PushMessage | null =>
@@ -45,10 +44,6 @@ export function buildPush(event: string, p: Record<string, unknown>, locale: Loc
       return m([`Order ${n} cancelled`, `Contact us if you already paid.`], [`ትዕዛዝ ${n} ተሰርዟል`, `አስቀድመው ከፍለው ከሆነ ያግኙን።`], order);
     case "customer_order_expired":
       return m([`Order ${n} expired`, `We did not receive the payment in time. You can order again.`], [`ትዕዛዝ ${n} ጊዜው አልፏል`, `ክፍያው በጊዜው አልደረሰም። እንደገና ማዘዝ ይችላሉ።`], order);
-    case "customer_printing_quote_ready":
-      return m([`Printing price ready`, `Job ${n}: ${total}. Tap to add it to your cart.`], [`የህትመት ዋጋ ተዘጋጅቷል`, `ስራ ${n}፦ ${total}። ወደ ጋሪ ለማስገባት ይንኩ።`], job);
-    case "customer_printing_ready":
-      return m([`Printing ready`, `Job ${n} is ready.`], [`ህትመቱ ዝግጁ ነው`, `ስራ ${n} ዝግጁ ነው።`], job);
     case "customer_ticket_update":
       return {
         title: am ? `የድጋፍ ጥያቄ ${String(p.number)}` : `Support ticket ${String(p.number)}`,

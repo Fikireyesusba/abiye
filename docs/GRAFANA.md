@@ -43,7 +43,7 @@ orders cancelled after payment — exactly the same figure as the admin dashboar
 ## 4. Alerts from Grafana to Telegram
 
 Grafana sends the **monitoring alerts** (numbers crossing a limit). The website keeps sending the **event messages**
-(payments with the receipt, printing documents, support tickets, Excel files, account approvals, promotions, internal requests).
+(payments with the receipt, support tickets, Excel files, account approvals, promotions, internal requests).
 Security (failed sign-ins, suspicious emails) and sensitive admin changes also come from Grafana once the switch is on; the details
 are in Admin → Security and the Activity log.
 
@@ -163,7 +163,6 @@ the label `team = delivery`. To send them to the delivery Telegram group instead
 | **Orders & payments** | Website | Payments to verify (with the receipt; switch: Admin → Notifications), payment verified, wallet top-ups, refunds. |
 | **Delivery** (new bot) | Website + Grafana | Delivery steps (picked up, delivered, declined, could not deliver, at the partner shop); with the route in 4d also Grafana's delivery alerts. |
 | **Security & admin** | Website | New account waiting for approval, promotions changed / used, internal requests, test messages. |
-| **Printing** | Website | Printing documents once the payment is verified. |
 | **Support** | Website | New support tickets, customer replies, ratings. |
 | **Receipts** | Website | Copy of every verified / rejected receipt, every Excel export. |
 
@@ -182,7 +181,7 @@ Only do this if you are comfortable keeping that key in Grafana; the shop metric
 `abiye_refunds_today_etb`, `abiye_refunds_month_etb`, `abiye_refunds_due_etb`, `abiye_orders_cancelled_after_payment_month`,
 `abiye_security_events_15m{kind}`, `abiye_security_high_risk_emails`, `abiye_staff_signins_today`, `abiye_admin_changes_15m`, `abiye_admin_changes_today`, `abiye_payments_pending`,
 `abiye_payments_oldest_pending_minutes`, `abiye_topups_pending`, `abiye_deliveries{stage}`, `abiye_deliveries_late{kind}`,
-`abiye_delivered_today`, `abiye_couriers_online`, `abiye_couriers_active`, `abiye_wrong_pins_today`, `abiye_printing_jobs{status}`,
+`abiye_delivered_today`, `abiye_couriers_online`, `abiye_couriers_active`, `abiye_wrong_pins_today`,
 `abiye_support_open`, `abiye_accounts_pending_approval`, `abiye_signups_today`, `abiye_customers_total`, `abiye_products_active`,
 `abiye_products_low_stock`, `abiye_products_out_of_stock`, `abiye_notifications_24h{status}`, `abiye_notifications_backlog`,
 `abiye_security_events_24h{kind}`, `abiye_upload_scans_24h{result}`, `abiye_documents_expiring_30d`, `abiye_documents_expired`,

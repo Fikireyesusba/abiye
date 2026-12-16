@@ -1,4 +1,4 @@
--- 0052: activity with User IDs, signed-in users + sign out, app installs, printing rejection, support tickets
+-- 0052: activity with User IDs, signed-in users + sign out, app installs, support tickets
 \ir _helpers.sql
 create temp table t_ids as select (select member_id from public.customer_accounts where id = :customer) as cust, (select member_id from public.customer_accounts where id = :super) as sup;
 grant select on t_ids to authenticated;
@@ -47,28 +47,11 @@ select pg_temp.ok((select count(*) from public.admin_app_installs()) = 2 and (se
   'installs counted per device, linked to the account, with User ID');
 reset role;
 
--- ---------------------------------------------------------------- printing: rejected payment → job + order cancelled, files due now
-set role service_role;
-select public.create_printing_job_for_user(:customer, pg_temp.job_payload('c9900000-0000-0000-0000-000000000001', 5));
-select pg_temp.ok(not exists (select 1 from public.notifications_outbox where dedupe_key like 'printing_job:c9900000%' or dedupe_key like 'printing_document:%'), 'no alert for a new printing request');
-select public.create_order_for_user(:customer, pg_temp.order_payload('b9900000-0000-0000-0000-000000000001', jsonb_build_array(
-  jsonb_build_object('type', 'printing', 'printing_job_id', 'c9900000-0000-0000-0000-000000000001', 'access_token_hash', pg_temp.hash('job-c9900000-0000-0000-0000-000000000001'))), 'pickup'));
-select public.submit_payment(jsonb_build_object('order_id', (select id from public.orders where idempotency_key = 'b9900000-0000-0000-0000-000000000001'),
-  'access_token_hash', pg_temp.hash('tok-b9900000-0000-0000-0000-000000000001'),
-  'receipt', jsonb_build_object('path', 'orders/p/r9.pdf', 'mime', 'application/pdf', 'size', 5000, 'sha256', repeat('9', 64))));
-select pg_temp.ok((select count(*) from public.notifications_outbox where event_type = 'printing_document' and payload ->> 'job_id' = 'c9900000-0000-0000-0000-000000000001') = 0,
-  'payment submitted: no document in Telegram yet (sent once approved, 0057)');
-reset role;
-select pg_temp.login(:super);
-select public.admin_review_payment((select s.id from public.payment_submissions s join public.orders o on o.id = s.order_id where o.idempotency_key = 'b9900000-0000-0000-0000-000000000001'),
-  'rejected', 'Wrong amount');
-reset role;
-select pg_temp.ok((select status from public.printing_jobs where id = 'c9900000-0000-0000-0000-000000000001') = 'cancelled'
-  and (select status from public.orders where idempotency_key = 'b9900000-0000-0000-0000-000000000001') = 'cancelled', 'payment rejected: printing job and order cancelled');
-select pg_temp.ok((select files_delete_after <= now() from public.printing_jobs where id = 'c9900000-0000-0000-0000-000000000001'), 'its documents are due for deletion now');
-select pg_temp.ok(exists (select 1 from public.printing_files_due_for_deletion(100) where job_id = 'c9900000-0000-0000-0000-000000000001'), 'deleted from storage right away');
-
 -- ---------------------------------------------------------------- support tickets
+set role service_role;
+select public.create_order_for_user(:customer, pg_temp.order_payload('b9900000-0000-0000-0000-000000000001', jsonb_build_array(
+  jsonb_build_object('type', 'product', 'product_id', :charger, 'quantity', 1))));
+reset role;
 select pg_temp.login(:customer);
 select pg_temp.throws($$select public.customer_create_ticket('order', '', '', 'My order did not arrive yet')$$, 'order_not_found', 'order topic needs an order number');
 select pg_temp.throws($$select public.customer_create_ticket('order', 'ET-99999999', '', 'My order did not arrive yet')$$, 'order_not_found', 'only the customer''s own orders');

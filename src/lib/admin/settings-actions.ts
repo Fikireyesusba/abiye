@@ -29,7 +29,7 @@ function build(key: SettingsKey, f: Record<string, string>, current: Record<stri
       // One switch for all apps (customer website, courier app, Business app).
       return { customer: f.amharic === "on", courier: f.amharic === "on", shop: f.amharic === "on" };
     case "services":
-      return { shop: f.shop === "on", printing: f.printing === "on", wallet: f.wallet === "on", reviews: f.reviews === "on", signup: f.signup === "on", customer_id: f.customer_id === "on", note: pair(f, "note") };
+      return { shop: f.shop === "on", wallet: f.wallet === "on", reviews: f.reviews === "on", signup: f.signup === "on", customer_id: f.customer_id === "on", note: pair(f, "note") };
     case "social":
       return { facebook: nullable(f.facebook), instagram: nullable(f.instagram), tiktok: nullable(f.tiktok), telegram: nullable(f.telegram) };
     case "delivery":
@@ -38,8 +38,6 @@ function build(key: SettingsKey, f: Record<string, string>, current: Record<stri
         free_delivery_threshold_etb: num(f.free_delivery_threshold_etb), payment_window_minutes: Number(f.payment_window_minutes), payment_window_hours: Math.max(1, Math.ceil(Number(f.payment_window_minutes) / 60)),
         delivery_discounts: Array.isArray(current.delivery_discounts) ? current.delivery_discounts : [], // edited separately (Super Admin)
       };
-    case "printing":
-      return { service_charge_etb: Number(f.service_charge_etb), max_file_mb: Number(f.max_file_mb), max_copies: Number(f.max_copies), retention_days: Number(f.retention_days) };
     case "legal": {
       const long = (k: string) => ({ en: (f[`${k}_en`] ?? "").trim(), am: (f[`${k}_am`] ?? "").trim() });
       return { terms: long("terms"), privacy: long("privacy"), approved: f.approved === "on" };

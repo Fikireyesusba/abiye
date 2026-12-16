@@ -97,11 +97,10 @@ reset role;
 insert into storage.objects (bucket_id, name, created_at) values
   ('payment-receipts', 'orders/x/orphan.png', now() - interval '2 days'),
   ('payment-receipts', 'orders/x/fresh.png', now()),
-  ('printing-files', 'jobs/x/orphan.pdf', now() - interval '2 days'),
   ('product-images', 'products/x/keep.png', now() - interval '2 days');
 set role service_role;
 create temp table t_o as select * from public.storage_orphans();
-select pg_temp.ok((select count(*) from t_o where name in ('orders/x/orphan.png', 'jobs/x/orphan.pdf')) = 2, 'old unattached customer uploads are found');
+select pg_temp.ok((select count(*) from t_o where name in ('orders/x/orphan.png')) = 1, 'old unattached customer uploads are found');
 select pg_temp.ok((select count(*) from t_o where name in ('orders/x/fresh.png', 'products/x/keep.png')) = 0, 'recent uploads and other buckets are left alone');
 select pg_temp.ok((select count(*) from public.storage_orphans(interval '1 minute') where name = 'orders/x/fresh.png') = 0, 'minimum age is at least 6 hours');
 reset role;

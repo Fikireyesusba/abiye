@@ -34,7 +34,7 @@ export async function reviewPayment(_prev: ActionResult | null, fd: FormData): P
         : `Payment verified — no courier on duty for ${o.city ?? "that city"} right now: the order is open in the courier app (couriers for that city can take it) and under Couriers & delivery → Dispatch.`);
     }
   }
-  return ok(decision === "verified" ? "Payment verified — order confirmed." : "Payment rejected — the order was cancelled automatically (stock released; printing documents deleted from storage, kept in Telegram).");
+  return ok(decision === "verified" ? "Payment verified — order confirmed." : "Payment rejected — the order was cancelled automatically (stock released).");
 }
 
 export async function updateOrderStatus(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {

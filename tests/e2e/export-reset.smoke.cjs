@@ -66,7 +66,7 @@ const toast = (p, text) => p.waitForSelector(`[data-sonner-toast]:has-text("${te
     const [dl] = await Promise.all([o.waitForEvent("download", { timeout: 60000 }), o.click("[data-testid='export-Everything']")]);
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.readFile(await dl.path());
-    check(wb.worksheets.length === 30 && wb.worksheets[0].name === "About", `About + 29 data sheets (${wb.worksheets.length})`);
+    check(wb.worksheets.length === 27 && wb.worksheets[0].name === "About" && !wb.worksheets.some((w) => /print/i.test(w.name)), `About + 26 data sheets, none for printing (${wb.worksheets.length})`);
     const orders = wb.getWorksheet("Orders");
     const header = orders.getRow(1).values.filter(Boolean);
     let found = false;

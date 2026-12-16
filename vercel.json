@@ -9,7 +9,7 @@
       "schedule": "17 3 * * *"
     },
     {
-      "path": "/api/cron/printing-retention",
+      "path": "/api/cron/storage-maintenance",
       "schedule": "41 2 * * *"
     },
     {

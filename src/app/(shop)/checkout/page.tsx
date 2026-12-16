@@ -29,7 +29,7 @@ export default async function CheckoutPage() {
         }}
         walletBalance={s.services.wallet ? Number(account?.wallet_balance_etb ?? 0) : 0}
         walletEnabled={s.services.wallet}
-        notices={{ shop: <ServiceNotice service="shop" />, printing: <ServiceNotice service="printing" /> }}
+        notices={{ shop: <ServiceNotice service="shop" /> }}
       />
     </div>
   );

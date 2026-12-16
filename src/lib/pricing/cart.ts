@@ -67,9 +67,9 @@ export function effectivePrice(price: Santim, salePrice: Santim | null): Santim 
   return salePrice !== null && salePrice > 0 && salePrice < price ? salePrice : price;
 }
 
-/** Places the courier collects from: our office (own products / printing) + each marketplace shop. Same rule as create_order. */
-export function pickupStops(productShopIds: readonly (string | null)[], hasPrinting: boolean): number {
+/** Places the courier collects from: our office (own products) + each marketplace shop. Same rule as create_order. */
+export function pickupStops(productShopIds: readonly (string | null)[]): number {
   const shops = new Set(productShopIds.filter((s): s is string => !!s));
-  const own = hasPrinting || productShopIds.some((s) => !s);
+  const own = productShopIds.some((s) => !s);
   return (own ? 1 : 0) + shops.size;
 }

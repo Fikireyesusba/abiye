@@ -16,7 +16,7 @@ export const getDepartments = cache(async (): Promise<DepartmentRow[]> => {
   return (data ?? []) as DepartmentRow[];
 });
 
-/** Product departments shown in the shop (menu, home page, own page). Printing is a service with its own page. */
+/** Product departments shown in the shop (menu, home page, own page). */
 export async function getShopDepartments(): Promise<DepartmentRow[]> {
   return (await getDepartments()).filter((d) => d.is_visible && d.sells_products);
 }

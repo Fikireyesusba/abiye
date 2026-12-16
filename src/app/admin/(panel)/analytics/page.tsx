@@ -18,7 +18,7 @@ interface Analytics {
   bucket: "day" | "week" | "month";
   totals: {
     orders_placed: number; orders_paid: number; orders_expired: number; orders_cancelled: number; items_sold: number;
-    revenue: number | null; products_revenue: number | null; printing_revenue: number | null; delivery_fees: number | null;
+    revenue: number | null; products_revenue: number | null; delivery_fees: number | null;
     discounts: number | null; average_order: number | null;
   };
   series: { bucket: string; orders: number; paid: number; revenue: number | null }[];
@@ -106,7 +106,7 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/admin/
       </div>
 
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4 [&>*]:min-w-0">
-        {a.money && <StatCard label="Revenue (verified)" value={etb(t.revenue)} hint={`Products ${etb(t.products_revenue)} · Printing ${etb(t.printing_revenue)}`} />}
+        {a.money && <StatCard label="Revenue (verified)" value={etb(t.revenue)} hint={`Products ${etb(t.products_revenue)}`} />}
         {a.money && <StatCard label="Average order" value={etb(t.average_order)} hint={`Delivery fees ${etb(t.delivery_fees)} · Discounts ${etb(t.discounts)}`} />}
         <StatCard label="Orders placed" value={t.orders_placed} hint={`${t.orders_paid} paid${conversion !== null ? ` · ${conversion}% of placed` : ""}`} />
         <StatCard label="Items sold" value={t.items_sold} hint={`${t.orders_expired} expired · ${t.orders_cancelled} cancelled`} />

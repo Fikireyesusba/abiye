@@ -28,11 +28,12 @@ function resetSampleStock() {
   p.on('response', r => { if (r.status() === 404) errors.push('404 ' + r.url()); });
   p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
 
-  for (const path of ['/', '/shop', '/cosmetics', '/electronics', '/printing', '/about', '/contact', '/privacy', '/terms', '/cart']) {
+  for (const path of ['/', '/shop', '/cosmetics', '/electronics', '/about', '/contact', '/privacy', '/terms', '/cart']) {
     const r = await p.goto(B + path, { waitUntil: 'networkidle' });
     check(r.status() === 200, `${path} → ${r.status()}`);
   }
   check((await p.goto(B + '/products/does-not-exist')).status() === 404, 'unknown product → 404');
+  check((await p.goto(B + '/printing')).status() === 404, 'the printing page is gone → 404');
   check((await p.goto(B + '/products/sample-draft-phone-case')).status() === 404, 'draft product → 404 (not public)');
 
   errors.length = 0; // the two 404s above are intentional

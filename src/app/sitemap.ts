@@ -6,7 +6,7 @@ export const revalidate = 3600;
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = process.env.APP_URL ?? "http://localhost:3000";
   const page = (p: string) => ({ url: `${base}${p}`, changeFrequency: "daily" as const });
-  const statics = ["", "/shop", "/printing", "/about", "/contact", "/privacy", "/terms"].map(page);
+  const statics = ["", "/shop", "/about", "/contact", "/privacy", "/terms"].map(page);
   try {
     const { data: depts } = await getSupabasePublic().from("departments").select("key").eq("is_visible", true).eq("sells_products", true).order("sort_order");
     statics.splice(2, 0, ...(depts ?? []).map((d) => page(`/${d.key}`)));

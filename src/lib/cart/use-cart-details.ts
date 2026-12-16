@@ -1,14 +1,13 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getCartDetails, type CartDetails } from "./actions";
-import { cart, useCart, type CartPrintingItem, type CartProductItem } from "./store";
+import { cart, useCart, type CartProductItem } from "./store";
 
 /** Live server data for whatever is in the basket (shared by cart + checkout). */
 export function useCartDetails() {
   const items = useCart();
   const productItems = useMemo(() => items.filter((i): i is CartProductItem => i.type === "product"), [items]);
-  const printingItems = useMemo(() => items.filter((i): i is CartPrintingItem => i.type === "printing"), [items]);
-  const key = [...productItems.map((i) => i.productId).sort(), ...printingItems.map((i) => `p:${i.printingJobId}`).sort()].join(",");
+  const key = productItems.map((i) => i.productId).sort().join(",");
   const [result, setResult] = useState<{ key: string; details?: CartDetails; error?: boolean } | null>(null);
   const [nonce, setNonce] = useState(0);
 
@@ -17,14 +16,13 @@ export function useCartDetails() {
     let cancelled = false;
     getCartDetails({
       productIds: productItems.map((i) => i.productId),
-      printing: printingItems.map((i) => ({ id: i.printingJobId, token: i.accessToken })),
     })
       .then((d) => !cancelled && setResult({ key, details: d }))
       .catch(() => !cancelled && setResult({ key, error: true }));
     return () => {
       cancelled = true;
     };
-    // productItems/printingItems are derived from `key`; nonce forces a refresh.
+    // productItems are derived from `key`; nonce forces a refresh.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, nonce]);
 
@@ -53,7 +51,6 @@ export function useCartDetails() {
   return {
     items,
     productItems,
-    printingItems,
     // Keep showing the previous details while a refresh for a changed basket is in flight.
     details: result?.details ?? null,
     error: result?.key === key && !!result.error,

@@ -44,7 +44,6 @@
 
   --cosmetics: oklch(0.62 0.14 5);
   --electronics: oklch(0.52 0.14 255);
-  --printing: oklch(0.68 0.14 55);
 
   --sidebar: oklch(0.2 0.03 165);
   --sidebar-foreground: oklch(0.95 0.01 85);
@@ -105,7 +104,6 @@
   --color-chart-1: var(--chart-1);
   --color-cosmetics: var(--cosmetics);
   --color-electronics: var(--electronics);
-  --color-printing: var(--printing);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-accent: var(--sidebar-accent);

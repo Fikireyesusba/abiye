@@ -45,10 +45,7 @@ async function emailLink(to, subjectPart) {
   await p.goto(`${B}/checkout`);
   check(p.url().includes("/account/login?next=%2Fcheckout"), "signed-out visitor sent from /checkout to sign-in");
   check((await p.locator("text=Sign in or create an account to place an order").count()) === 1, "sign-in page explains why");
-  await p.goto(`${B}/printing`);
-  check((await p.locator("#print-files").count()) === 0 && (await p.locator("text=Sign in or create an account to order printing").count()) === 1,
-    "printing form hidden until signed in (price list still public)");
-  check((await p.locator("table").count()) === 1, "printing price list still visible");
+  check((await p.goto(`${B}/printing`)).status() === 404, "the printing page is gone");
 
   // ---- 2. Sign up → email confirmation
   const email = `buyer-${RUN}@example.com`;
@@ -309,7 +306,7 @@ async function emailLink(to, subjectPart) {
   check(aboutText.includes(`About Abiye ${RUN}`) && (await p.locator(`h2:text("Our story ${RUN}")`).count()) === 1 && !aboutText.includes("{name}"),
     "About us text edited in admin appears on the website (title, sections, business name filled in)");
   check(aboutText.includes("<b>bold?</b>") && (await p.locator("main b").count()) === 0, "About us text is shown as plain text (no HTML)");
-  check(!aboutText.includes("Printing") || (await p.locator("main ul li h2").count()) === 0, "services list hidden when unticked");
+  check((await p.locator("main ul li h2").count()) === 0, "services list hidden when unticked");
   sql(`update website_settings set value = jsonb_build_object('title', jsonb_build_object('en','','am',''), 'body', jsonb_build_object('en','','am',''), 'show_services', true, 'show_why_us', true) where key = 'about'`);
 
   await a.goto(`${B}/admin/settings?tab=legal`);
