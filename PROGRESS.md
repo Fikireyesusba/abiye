@@ -6,7 +6,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
 ## Couriers and shops get their own, limited permission list (requested 2026-12-16)
-- ⏳ Owner runs `20261231000123_external_permissions.sql` in the Supabase SQL Editor (check should return t).
+- ✅ Owner ran `20261231000123_external_permissions.sql` in production (check true, 2026-12-16).
 - Migration `20261231000123_external_permissions.sql`:
   - `admin_permissions.audience` / `admin_roles.audience` = `staff` | `courier` | `shop`. `deliveries.own` = courier, `partner.own` = shop; sets Courier = courier, Partner shop = shop. Only those two built-in sets are external (constraint `admin_roles_external_builtin`); new permission sets are staff sets.
   - Trigger `private.permission_audience_check` on `role_permissions` / `profile_permissions`: a permission only goes to a set or person of the same audience (Super Admin keeps everything). New error `permission_audience`.
