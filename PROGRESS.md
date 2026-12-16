@@ -6,7 +6,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
 ## HR permission, HR details + document upload on every person, start / end dates (requested 2026-12-16)
-- ⏳ Owner runs `20261231000122_hr_permission_dates.sql` in the Supabase SQL Editor (check should return t).
+- ✅ Owner ran `20261231000122_hr_permission_dates.sql` in production (check true, 2026-12-16).
 - Migration `20261231000122_hr_permission_dates.sql`:
   - New permission **`hr.manage`** ("HR: personal details, ID numbers and documents of staff, couriers and shop users"), given to Super Admin only (add it to other roles under Permissions).
   - HR details (`staff_hr`) and person documents are readable / savable only with `hr.manage` — no self-read, and `staff.manage` / `app_users.manage` / `documents.manage` alone no longer reach them. Storage `staff/…` files need `hr.manage`; shop and vehicle documents still need `documents.manage`. `admin_app_user` returns `hr` only with `hr.manage` (`can_hr`).
