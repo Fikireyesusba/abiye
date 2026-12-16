@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AlertTriangle, Download } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import { PageHeader, SubTabs, Table, Td, fieldClass } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -8,7 +8,7 @@ import { UserIdLink } from "@/components/admin/user-id";
 import { memberIds } from "@/lib/admin/member-ids";
 import { requirePermission } from "@/lib/auth/guards";
 import { first } from "@/lib/catalog/search";
-import { formatDateTime, zoneToday } from "@/lib/datetime";
+import { formatDateTime } from "@/lib/datetime";
 import { formatETB, toSantim } from "@/lib/money";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -17,7 +17,7 @@ const TABS = [{ key: "pending", label: "To verify" }, { key: "verified", label: 
 const etb = (n: number | string | null) => formatETB(toSantim(Number(n ?? 0)));
 
 export default async function WalletAdminPage({ searchParams }: PageProps<"/admin/wallet">) {
-  const ctx = await requirePermission("wallet.manage");
+  await requirePermission("wallet.manage");
   const sp = await searchParams;
   const tab = TABS.find((t) => t.key === first(sp.tab))?.key ?? "pending";
   const q = (first(sp.q) ?? "").trim().slice(0, 60);
@@ -33,11 +33,6 @@ export default async function WalletAdminPage({ searchParams }: PageProps<"/admi
           className={`${fieldClass} max-w-xs`} aria-label="Search the wallet" />
         <Button type="submit" variant="outline">Search</Button>
         {q && <Button asChild variant="ghost"><Link href={`/admin/wallet?tab=${tab}`}>Clear</Link></Button>}
-        {ctx.role === "super_admin" && (
-          <Button asChild variant="outline" className="ml-auto">
-            <a href={`/admin/exports/download?${new URLSearchParams({ kind: "wallet", from: `${zoneToday().slice(0, 7)}-01`, to: zoneToday() })}`} data-testid="wallet-export"><Download /> Excel</a>
-          </Button>
-        )}
       </form>
       {tab === "balances" ? <Balances q={q} /> : <Topups status={tab} q={q} />}
     </>

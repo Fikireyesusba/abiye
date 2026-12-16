@@ -1,7 +1,6 @@
 import { zoneDayStartIso } from "@/lib/datetime";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Download } from "lucide-react";
 import { PrintButton } from "@/components/admin/print-button";
 import { DatabaseUpdateNeeded, PageHeader, Panel, Table, Td, fieldClass, isMissingDbFunction } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
@@ -42,12 +41,11 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
   const refundTotal = (refunds ?? []).reduce((a, x) => a + Number(x.amount_etb), 0);
   const t = r.totals;
   const title = reportTitle(range);
-  const exportHref = `/admin/reports/export?${new URLSearchParams({ kind: range.kind, value: range.value })}`;
 
   return (
     <>
       <div className="print:hidden">
-        <PageHeader title="Sales reports" description="Money is counted on the day the payment was verified (Warsaw time), so the figures match your bank statement. Print or export to Excel for your accountant." />
+        <PageHeader title="Sales reports" description="Money is counted on the day the payment was verified (Warsaw time), so the figures match your bank statement. Print it for your accountant; the Excel file is on Excel exports (Super Admin)." />
         <div className="mb-6 flex flex-wrap items-end gap-3">
           <form method="get" className="flex flex-wrap items-end gap-2">
             <input type="hidden" name="kind" value="day" />
@@ -61,7 +59,6 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
           </form>
           <div className="ml-auto flex gap-2">
             <PrintButton />
-            {ctx.role === "super_admin" && <Button asChild><a href={exportHref}><Download /> Excel</a></Button>}
           </div>
         </div>
       </div>

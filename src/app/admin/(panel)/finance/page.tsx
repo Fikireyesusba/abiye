@@ -5,9 +5,7 @@ import { PageHeader, Panel, SubTabs, fieldClass, pickTab } from "@/components/ad
 import { Badge } from "@/components/ui/badge";
 import { confirmFinancePayment, saveFinanceBank } from "@/lib/admin/finance-actions";
 import { requirePermission } from "@/lib/auth/guards";
-import { Download } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { formatDateTime, zoneToday } from "@/lib/datetime";
+import { formatDateTime } from "@/lib/datetime";
 import { formatETB, toSantim } from "@/lib/money";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -34,7 +32,7 @@ function previousPeriod(d: string): string {
 
 /** Finance (finance.payouts): twice-a-month net payments to partner shops and couriers, with their bank accounts. */
 export default async function FinancePage({ searchParams }: PageProps<"/admin/finance">) {
-  const ctx = await requirePermission("finance.payouts");
+  await requirePermission("finance.payouts");
   const sp = await searchParams;
   const asked = typeof sp.period === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.period) ? sp.period : undefined;
   const supabase = await createSupabaseServerClient();
@@ -90,15 +88,6 @@ export default async function FinancePage({ searchParams }: PageProps<"/admin/fi
         </div>
       </div>
 
-      {ctx.role === "super_admin" && (
-        <form method="get" action="/admin/exports/download" className="mb-4 flex flex-wrap items-end gap-2 rounded-xl border bg-card p-3 text-sm" data-testid="finance-export">
-          <input type="hidden" name="kind" value="finance_payouts" />
-          <label className="space-y-1"><span className="block text-xs text-muted-foreground">Paid from</span><input type="date" name="from" required defaultValue={`${zoneToday().slice(0, 7)}-01`} className={fieldClass} /></label>
-          <label className="space-y-1"><span className="block text-xs text-muted-foreground">to</span><input type="date" name="to" required defaultValue={zoneToday()} className={fieldClass} /></label>
-          <Button type="submit" variant="outline"><Download /> Payments Excel</Button>
-          <span className="text-xs text-muted-foreground">Shops and couriers: amount, period, reference, bank used — and every order and deduction each payment settled.</span>
-        </form>
-      )}
 
       {list.length === 0 && <p className="text-sm text-muted-foreground">No {tab} yet.</p>}
       <div className="space-y-4">

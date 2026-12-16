@@ -60,24 +60,30 @@ const toast = (p, t) => p.waitForSelector(`[data-sonner-toast]:has-text("${t}")`
     await clearForm.locator("input[name=from]").fill(yesterday);
     await clearForm.locator("input[name=to]").fill(today);
     check(true, "clearing without an export is refused");
-    await o.click("summary:has-text('Export to Excel')");
-    const exportForm = o.locator("form[action='/admin/activity/export']");
+    check(await o.locator("summary:has-text('Export to Excel')").count() === 0, "no Excel on the Activity log (only on Excel exports)");
+    await o.goto(`${B}/admin/exports`);
+    const exportForm = o.locator("form:has([data-testid='export-Activity log'])");
     await exportForm.locator("input[name=from]").fill(yesterday);
     await exportForm.locator("input[name=to]").fill(today);
     await Promise.all([o.waitForEvent("download"), exportForm.locator("button[type=submit]").click()]);
+    await o.goto(`${B}/admin/activity`);
+    await o.click("summary:has-text('Clear entries')");
+    await clearForm.locator("input[name=from]").fill(yesterday);
+    await clearForm.locator("input[name=to]").fill(today);
     await clearForm.locator("button:has-text('Clear entries')").click();
     await toast(o, "Cleared");
     check(sql(`select count(*) from audit_logs where action = 'audit_cleared' and metadata->>'from' = '${yesterday}'`) >= "1", "after the export: those days cleared, the clearing recorded");
 
     // ---- notifications: same
     sql(`insert into notifications_outbox (event_type, dedupe_key, payload, status, sent_at) values ('test_message', 'e2e-clear-${RUN}', '{}', 'sent', now())`);
-    await o.goto(`${B}/admin/notifications`);
-    await o.click("[data-testid=notif-export-clear] summary");
-    const nExport = o.locator("form[action='/admin/notifications/export']");
+    await o.goto(`${B}/admin/exports`);
+    const nExport = o.locator("form:has([data-testid='export-Notifications'])");
     await nExport.locator("input[name=from]").fill(yesterday);
     await nExport.locator("input[name=to]").fill(today);
     const [dl] = await Promise.all([o.waitForEvent("download"), nExport.locator("button[type=submit]").click()]);
     check(/notifications-.*\.xlsx$/.test(dl.suggestedFilename()), "notifications exported to Excel");
+    await o.goto(`${B}/admin/notifications?tab=messages`);
+    await o.click("[data-testid=notif-export-clear] summary");
     const nClear = o.locator("form:has(button:has-text('Clear these notifications'))");
     await nClear.locator("input[name=from]").fill(yesterday);
     await nClear.locator("input[name=to]").fill(today);

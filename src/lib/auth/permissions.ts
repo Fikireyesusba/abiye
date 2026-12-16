@@ -152,7 +152,7 @@ export const ADMIN_ROUTES: ReadonlyArray<{ href: string; label: string; group: A
   // Reports
   { href: "/admin/analytics", label: "Analytics", group: "Reports", anyOf: ["analytics.view", "reports.operational"] },
   { href: "/admin/reports", label: "Sales reports", group: "Reports", anyOf: ["analytics.view"] },
-  { href: "/admin/exports", label: "Excel exports", group: "Reports", anyOf: ["orders.view_all", "payments.view", "customers.view", "products.view", "wallet.manage", "printing.view", "support.view", "audit.view", "settings.manage", "security.manage", "data.manage", "kpi.view"] },
+  { href: "/admin/exports", label: "Excel exports", group: "Reports", anyOf: ["orders.view_all", "payments.view", "customers.view", "products.view", "wallet.manage", "printing.view", "support.view", "audit.view", "settings.manage", "security.manage", "data.manage", "kpi.view", "promotions.manage", "couriers.manage", "finance.payouts", "partners.manage", "analytics.view", "refunds.manage"] },
   // Security
   { href: "/admin/security", label: "Security", group: "Security", anyOf: ["audit.view"] },
   { href: "/admin/activity", label: "Activity log", group: "Security", anyOf: ["audit.view"] },

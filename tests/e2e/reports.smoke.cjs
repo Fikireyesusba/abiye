@@ -54,7 +54,10 @@ const etb = (n) => `${Number(n).toLocaleString("en-US", { maximumFractionDigits:
     check(days === Number(today.slice(8, 10)), `month shows each day up to today (${days})`);
 
     // Excel
-    const [dl] = await Promise.all([o.waitForEvent("download"), o.click("main a:has-text('Excel')")]);
+    check(await o.locator("main a:has-text('Excel')").count() === 0, "no Excel on Sales reports (only on Excel exports)");
+    await o.goto(`${B}/admin/exports`);
+    await o.locator("form:has([data-testid='export-Sales report']) input[name=value]").fill(today.slice(0, 7));
+    const [dl] = await Promise.all([o.waitForEvent("download"), o.click("[data-testid='export-Sales report']")]);
     check(dl.suggestedFilename() === `sales-month-${today.slice(0, 7)}.xlsx`, `file ${dl.suggestedFilename()}`);
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.readFile(await dl.path());
@@ -66,6 +69,7 @@ const etb = (n) => `${Number(n).toLocaleString("en-US", { maximumFractionDigits:
     check(sql("select count(*) from audit_logs where action = 'export_sales' and created_at > now() - interval '2 minutes'") >= "1", "export recorded");
 
     // print layout: sidebar, header and controls hidden
+    await o.goto(`${B}/admin/reports?kind=month&value=${today.slice(0, 7)}`);
     await o.emulateMedia({ media: "print" });
     check(!(await o.locator("aside").first().isVisible()) && !(await o.locator("header").first().isVisible()) && !(await o.locator("button:has-text('Daily closing')").isVisible()),
       "printing shows only the report");

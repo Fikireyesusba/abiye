@@ -178,8 +178,10 @@ select pg_temp.throws($$insert into storage.objects (bucket_id, name) values ('p
 reset role;
 select pg_temp.login(:manager);
 select pg_temp.ok((select count(*) from storage.objects where bucket_id = 'payment-receipts') = 1, 'payment reviewers can read receipts');
-insert into storage.objects (bucket_id, name) values ('product-images', 'p/2.webp');
+insert into storage.objects (bucket_id, name) values ('product-images', 'products/p/2.webp');
 select pg_temp.ok(true, 'product managers can upload product images');
+select pg_temp.throws($$insert into storage.objects (bucket_id, name) values ('product-images', 'shops/s/2.webp')$$,
+  '%row-level security%', 'product managers cannot upload into a partner shop''s photos');
 select pg_temp.throws($$insert into storage.objects (bucket_id, name) values ('payment-receipts', 'forged.jpg')$$,
   '%row-level security%', 'nobody uploads receipts except the server');
 reset role;

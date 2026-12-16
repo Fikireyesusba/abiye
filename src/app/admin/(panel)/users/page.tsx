@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Download } from "lucide-react";
 import { ActionForm } from "@/components/admin/action-form";
 import { DatabaseUpdateNeeded, PageHeader, StatCard, SubTabs, Table, Td, fieldClass, isMissingDbFunction, pickTab } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/badge";
@@ -60,13 +59,6 @@ export default async function UsersPage({ searchParams }: PageProps<"/admin/user
         {extra}
         <Button type="submit" variant="outline">Show</Button>
         {(q || sp.from || sp.to || sp.before) && <Button asChild variant="ghost"><Link href={`/admin/users?tab=${tab}`}>Clear</Link></Button>}
-        {ctx.role === "super_admin" && (
-          <Button asChild variant="outline" className="ml-auto">
-            <a href={`/admin/users/export?${new URLSearchParams(Object.entries({ tab, q, from: day(sp.from), to: day(sp.to), before: day(sp.before) }).filter(([, v]) => v))}`} data-testid="users-export">
-              <Download /> Excel
-            </a>
-          </Button>
-        )}
       </form>
     );
   }

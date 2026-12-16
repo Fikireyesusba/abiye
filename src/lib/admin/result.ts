@@ -30,6 +30,7 @@ const ADMIN_MESSAGES: Record<string, string> = {
   note_required: "Please enter a reason.",
   id_number_required: "Enter the Fayda number or the passport number.",
   permission_audience: "Couriers and shop users only get courier / shop permissions, and staff only staff permissions.",
+  product_house_only: "Staff change only Abiye shop products. Partner shops change their own products in the Business app (changes come to Product approvals).",
   queue_not_member: "You are not in a ticket queue yet. Ask a Super Admin to add you (Ticket queues → Queue members).",
   queue_no_access: "This person cannot work tickets of that level. Give them the queue permission first (Permissions).",
   already_reviewed: "This payment was already reviewed.",

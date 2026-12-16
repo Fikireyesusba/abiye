@@ -5,7 +5,7 @@ import { ActionForm } from "@/components/admin/action-form";
 import { PageHeader, Panel, SubTabs, Table, Td, fieldClass, pickTab } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/badge";
 import { clearNotifications, retryAllFailed, retryNotification, createMetricsToken, savePendingPaymentAlerts, reconnectShopsBot, sendGroupTest, sendSecurityTest, sendTestNotification } from "@/lib/admin/notification-actions";
-import { Download, FileSpreadsheet } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { describe } from "@/lib/telegram/format";
 import { archivePastReceipts, saveReceiptArchive, sendArchiveTest } from "@/lib/admin/archive-actions";
@@ -286,16 +286,10 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
       {tab === "messages" && (<>
       {ctx.role === "super_admin" && (
       <details className="mb-4 rounded-lg border bg-card p-4" data-testid="notif-export-clear">
-        <summary className="flex cursor-pointer items-center gap-2 text-sm font-medium"><FileSpreadsheet className="size-4 text-primary" aria-hidden /> Export to Excel &amp; clear</summary>
+        <summary className="flex cursor-pointer items-center gap-2 text-sm font-medium text-destructive"><Trash2 className="size-4" aria-hidden /> Clear notifications (after exporting)</summary>
         <div className="mt-3 grid gap-4 lg:grid-cols-2">
-          <form method="get" action="/admin/notifications/export" className="space-y-2">
-            <p className="text-sm font-medium">1. Export</p>
-            <div className="flex flex-wrap items-end gap-3">
-              <label className="text-sm">From<input type="date" name="from" required defaultValue={monthAgo} max={today} className={`${fieldClass} mt-1 block`} /></label>
-              <label className="text-sm">To<input type="date" name="to" required defaultValue={today} max={today} className={`${fieldClass} mt-1 block`} /></label>
-              <Button type="submit"><Download /> Download .xlsx</Button>
-            </div>
-          </form>
+          <p className="text-sm"><span className="font-medium">1. Export</span> — download the Notifications export on{" "}
+            <Link href="/admin/exports" className="text-primary underline">Excel exports</Link> with the same dates.</p>
           <ActionForm action={clearNotifications} submitLabel="Clear these notifications" variant="destructive" size="sm"
             confirm="Permanently remove the sent / failed notifications of these dates? (Allowed only after you downloaded their Excel export.)">
             <p className="text-sm font-medium">2. Clear (within 30 minutes of the export)</p>

@@ -55,10 +55,12 @@ const rowsOf = (ws) => { const out = []; ws.eachRow((r, i) => { if (i > 1) out.p
     const p = await (await b.newContext({ acceptDownloads: true, viewport: { width: 1280, height: 900 } })).newPage();
     await adminLogin(p, B, OWNER.email, OWNER.password);
     await p.goto(`${B}/admin/payments?status=verified`);
-    await p.click("summary:has-text('Export verified')");
-    await p.fill("input[name=from]", today);
-    await p.fill("input[name=to]", today);
-    const [dl] = await Promise.all([p.waitForEvent("download"), p.click("button:has-text('Download .xlsx')")]);
+    check(await p.locator("summary:has-text('Export verified')").count() === 0, "no Excel on the Payments page (only on Excel exports)");
+    await p.goto(`${B}/admin/exports`);
+    const pf = p.locator("form:has([data-testid='export-Payments'])");
+    await pf.locator("input[name=from]").fill(today);
+    await pf.locator("input[name=to]").fill(today);
+    const [dl] = await Promise.all([p.waitForEvent("download"), pf.locator("[data-testid='export-Payments']").click()]);
     check(dl.suggestedFilename() === `payments-${today}_to_${today}.xlsx`, `file name ${dl.suggestedFilename()}`);
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.readFile(await dl.path());

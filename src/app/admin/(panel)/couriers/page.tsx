@@ -1,16 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Download } from "lucide-react";
 import { ActionForm } from "@/components/admin/action-form";
-import { Field, PageHeader, Panel, SubTabs, Table, Td, fieldClass, pickTab } from "@/components/admin/ui";
+import { PageHeader, Panel, SubTabs, Table, Td, fieldClass, pickTab } from "@/components/admin/ui";
 import { UserIdLink } from "@/components/admin/user-id";
 import { DeliverySettings } from "@/components/admin/delivery-settings";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { saveTripPay, setAutoAssign, uploadRingtone } from "@/lib/admin/courier-admin-actions";
 import { assignCourier } from "@/lib/admin/order-actions";
 import { requirePermission } from "@/lib/auth/guards";
-import { formatDateTime, zoneToday } from "@/lib/datetime";
+import { formatDateTime } from "@/lib/datetime";
 import { formatETB, toSantim } from "@/lib/money";
 import { publicImageUrl } from "@/lib/storage";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -21,7 +19,7 @@ const VEHICLE: Record<string, string> = { on_foot: "On foot", bicycle: "Bicycle"
 
 /**
  * Shop ↔ couriers: who is online now (and for which cities), Dispatch (paid delivery orders waiting,
- * couriers available for the order's city first), the couriers, the ringtone and the Excel of courier orders.
+ * couriers available for the order's city first), the couriers and the ringtone (courier orders Excel: Excel exports).
  */
 export default async function CouriersPage({ searchParams }: PageProps<"/admin/couriers">) {
   const ctx = await requirePermission("couriers.manage", "orders.manage");
@@ -39,7 +37,7 @@ export default async function CouriersPage({ searchParams }: PageProps<"/admin/c
   const TABS = [
     ...(canDispatch ? [{ key: "dispatch", label: "Dispatch", count: (waiting ?? []).length, alert: true }] : []),
     { key: "couriers", label: "Couriers" },
-    ...(canManage ? [{ key: "ringtone", label: "Ringtone" }, { key: "excel", label: "Excel" }] : []),
+    ...(canManage ? [{ key: "ringtone", label: "Ringtone" }] : []),
     ...(ctx.role === "super_admin" ? [{ key: "trips", label: "Trip pay" }] : []),
     ...(ctx.permissions.has("settings.manage") ? [{ key: "delivery", label: "Delivery settings" }] : []),
   ];
@@ -157,25 +155,6 @@ export default async function CouriersPage({ searchParams }: PageProps<"/admin/c
         </Panel>
       )}
 
-      {tab === "excel" && canManage && (
-        <Panel title="Excel: orders handled by couriers" className="max-w-lg">
-          <form method="get" action="/admin/exports/download" className="space-y-3" data-testid="courier-orders-export">
-            <input type="hidden" name="kind" value="courier_orders" />
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="From"><input type="date" name="from" required defaultValue={`${zoneToday().slice(0, 7)}-01`} className={fieldClass} /></Field>
-              <Field label="To"><input type="date" name="to" required defaultValue={zoneToday()} className={fieldClass} /></Field>
-            </div>
-            <Field label="Courier">
-              <select name="courier" defaultValue="" className={fieldClass}>
-                <option value="">All couriers</option>
-                {list.map((c) => <option key={c.id} value={c.id}>{c.full_name} · {c.member_id}</option>)}
-              </select>
-            </Field>
-            <Button type="submit" variant="outline"><Download /> Excel</Button>
-            <p className="text-xs text-muted-foreground">Order, courier (User ID), city, status, assigned / picked up / delivered times, attempts, delivery fee paid, full city price, courier earned and when it was paid out.</p>
-          </form>
-        </Panel>
-      )}
     </>
   );
 }

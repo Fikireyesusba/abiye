@@ -218,7 +218,9 @@ async function requestTopup(page, amount, seed) {
     check(await m.locator("[data-testid=wallet-export]").count() === 0, "manager sees no Excel button");
     check((await m.request.get(`${B}/admin/exports/download?kind=wallet`)).status() === 404, "manager cannot download the wallet Excel");
     await o.goto(`${B}/admin/wallet?tab=balances`);
-    check(await o.locator("[data-testid=wallet-export]").count() === 1, "super admin sees the wallet Excel button");
+    check(await o.locator("[data-testid=wallet-export]").count() === 0, "no Excel on the Wallet page (only on Excel exports)");
+    await o.goto(`${B}/admin/exports`);
+    check(await o.locator("[data-testid='export-Wallet']").count() === 1, "super admin finds the wallet Excel on Excel exports");
 
     // ---- Security → File scans: the history, searchable by User ID
     await o.goto(`${B}/admin/security?tab=scans&q=${mem}`);

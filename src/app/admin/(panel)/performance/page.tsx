@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Download } from "lucide-react";
 import { ActionForm } from "@/components/admin/action-form";
 import { DatabaseUpdateNeeded, PageHeader, Panel, StatCard, SubTabs, Table, Td, fieldClass, isMissingDbFunction, pickTab } from "@/components/admin/ui";
 import { UserIdLink } from "@/components/admin/user-id";
@@ -55,9 +54,6 @@ export default async function PerformancePage({ searchParams }: PageProps<"/admi
         <label className="text-sm">From<input type="date" name="from" defaultValue={from} max={today} className={`${fieldClass} mt-1 block`} /></label>
         <label className="text-sm">To<input type="date" name="to" defaultValue={to} max={today} className={`${fieldClass} mt-1 block`} /></label>
         <Button type="submit" variant="outline">Show</Button>
-        {ctx.role === "super_admin" && (<Button asChild variant="outline" className="ml-auto">
-          <a href={`/admin/exports/download?${new URLSearchParams({ kind: "kpi", from, to })}`} data-testid="kpi-export"><Download /> Excel</a>
-        </Button>)}
       </form>
 
       {tab === "kpis" && (

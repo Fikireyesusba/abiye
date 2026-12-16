@@ -36,7 +36,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
 
   return (
     <>
-      <PageHeader title="Products" description={`${products.length} shown${status ? "" : " (archived hidden)"}`}
+      <PageHeader title="Products" description={`${products.length} shown${status ? "" : " (archived hidden)"} · staff change only Abiye shop products; partner shops change theirs in the Business app.`}
         actions={ctx.permissions.has("products.manage") && <Button asChild><Link href="/admin/products/new"><Plus /> New product</Link></Button>} />
       {first(sp.deleted) && <p className="mb-4 rounded-md bg-success/10 p-3 text-sm text-success">Product deleted.</p>}
       <form method="get" className="mb-4 flex flex-wrap gap-2">
@@ -65,7 +65,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
                 <Link href={`/admin/products/${p.id}/edit`} className="font-medium text-primary hover:underline">{p.name_en}</Link>
                 <span className="block text-xs text-muted-foreground">{p.sku}{p.is_featured && " · Featured"}</span>
               </Td>
-              <Td className="text-xs"><span data-testid="product-shop">{p.shop ? <>{p.shop.name}{p.shop.is_house ? <span className="text-muted-foreground"> · own store</span> : null}</> : "—"}</span></Td>
+              <Td className="text-xs"><span data-testid="product-shop">{p.shop ? <>{p.shop.name}{p.shop.is_house ? <span className="text-muted-foreground"> · own store</span> : <span className="text-muted-foreground"> · view only</span>}</> : "—"}</span></Td>
               <Td>{p.category?.name_en}</Td>
               <Td className="tabular-nums">
                 {p.sale_price_etb ? <><span className="text-destructive">{formatETB(toSantim(p.sale_price_etb))}</span> <s className="text-xs text-muted-foreground">{formatETB(toSantim(p.price_etb))}</s></> : formatETB(toSantim(p.price_etb))}

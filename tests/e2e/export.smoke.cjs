@@ -35,10 +35,12 @@ const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Warsaw" }).fo
     const p = await (await b.newContext({ acceptDownloads: true, viewport: { width: 1280, height: 900 } })).newPage();
     await adminLogin(p, B, OWNER.email, OWNER.password);
     await p.goto(`${B}/admin/orders`);
-    await p.click("summary:has-text('Export to Excel')");
-    await p.fill("input[name=from]", today);
-    await p.fill("input[name=to]", today);
-    const [dl] = await Promise.all([p.waitForEvent("download"), p.click("button:has-text('Download .xlsx')")]);
+    check(await p.locator("text=Export to Excel").count() === 0, "no Excel on the Orders page (only on Excel exports)");
+    await p.goto(`${B}/admin/exports`);
+    const form = p.locator("form:has([data-testid='export-Orders'])");
+    await form.locator("input[name=from]").fill(today);
+    await form.locator("input[name=to]").fill(today);
+    const [dl] = await Promise.all([p.waitForEvent("download"), form.locator("[data-testid='export-Orders']").click()]);
     check(dl.suggestedFilename() === `orders-${today}_to_${today}.xlsx`, `file name ${dl.suggestedFilename()}`);
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.readFile(await dl.path());
@@ -73,8 +75,7 @@ const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Warsaw" }).fo
     const s = await (await b.newContext()).newPage();
     await adminLogin(s, B, sEmail, "ExportStaff2026x");
     check((await s.request.get(`${B}/admin/orders/export?from=${today}&to=${today}`)).status() === 404, "staff cannot export");
-    await s.goto(`${B}/admin/orders`);
-    check(await s.locator("summary:has-text('Export to Excel')").count() === 0, "staff do not see the export panel");
+    check((await s.goto(`${B}/admin/exports`)).status() === 404, "staff do not see Excel exports");
     const anon = await (await b.newContext()).newPage();
     const r = await anon.request.get(`${B}/admin/orders/export?from=${today}&to=${today}`, { maxRedirects: 0 });
     check(r.status() === 307 || r.status() === 404, `signed-out request refused (${r.status()})`);

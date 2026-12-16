@@ -127,6 +127,14 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     check(Number(sql(`select count(*) from audit_logs where entity_id = '${pid}' and action in ('merchant_product_submitted','product_rejected','product_approved','merchant_change_submitted','product_change_approved')`)) >= 5,
       "every step in the activity log");
 
+    // ---- staff edit only Abiye shop products: a partner product is view only in the admin
+    await o.goto(`${B}/admin/products/${pid}/edit`);
+    check(await o.locator("[data-testid=product-read-only]").count() === 1 && await o.locator("input[name=name_en]").count() === 0
+      && await o.locator("button:has-text('Archive product')").count() === 0, "admin: partner product is view only (no form, no archive / delete)");
+    const ownId = sql("select id from products where sku = 'SMP-CH-001'");
+    await o.goto(`${B}/admin/products/${ownId}/edit`);
+    check(await o.locator("[data-testid=product-read-only]").count() === 0 && await o.locator("input[name=name_en]").count() === 1, "admin: Abiye shop product can be edited");
+
     // ---- phase 2: a customer buys it → the shop packs → the courier collects with a code → admin sees the shop part
     const cust = await ensureCustomer(`buyer-${RUN}@example.com`, "BuyerE2E2026x");
     const courierEmail = `mkcourier-${RUN}@example.com`;

@@ -61,7 +61,9 @@ const toast = (p, text) => p.waitForSelector(`[data-sonner-toast]:has-text("${te
     check(await o.locator("text=Download “Export everything” first").count() === 1 && await o.locator("input[name=phrase]").count() === 0, "reset locked until you export");
 
     // export
-    const [dl] = await Promise.all([o.waitForEvent("download", { timeout: 60000 }), o.click("a:has-text('Export everything')")]);
+    check(await o.locator("[data-testid=data-export-link]").count() === 1, "Export & reset links to Excel exports (no Excel here)");
+    await o.goto(`${B}/admin/exports`);
+    const [dl] = await Promise.all([o.waitForEvent("download", { timeout: 60000 }), o.click("[data-testid='export-Everything']")]);
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.readFile(await dl.path());
     check(wb.worksheets.length === 30 && wb.worksheets[0].name === "About", `About + 29 data sheets (${wb.worksheets.length})`);
@@ -76,7 +78,7 @@ const toast = (p, text) => p.waitForSelector(`[data-sonner-toast]:has-text("${te
     check(emailFound, "customer accounts include emails");
 
     // reset: wrong phrase, wrong code, then correct
-    await o.reload();
+    await o.goto(`${B}/admin/data`);
     const phrase = (await o.locator("label:has(input[name=phrase]) code").innerText()).trim();
     check(/^RESET /.test(phrase), `phrase shown (${phrase})`);
     await o.fill("input[name=phrase]", "RESET");

@@ -152,7 +152,9 @@ async function tryCode(page, code) {
     sql(`update orders set status = 'confirmed', payment_status = 'verified', payment_verified_at = now() where id = '${paid.order_id}'`);
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Warsaw" }).format(new Date());
     await op.goto(`${B}/admin/promotions`);
-    const exp = op.locator("[data-testid=promo-uses-export]");
+    check(await op.locator("[data-testid=promo-uses-export]").count() === 0, "no Excel on Promotions (only on Excel exports)");
+    await op.goto(`${B}/admin/exports`);
+    const exp = op.locator("form:has([data-testid='export-Promotion uses'])");
     await exp.locator("input[name=from]").fill(today);
     await exp.locator("input[name=to]").fill(today);
     const [dl] = await Promise.all([op.waitForEvent("download"), exp.locator("button:has-text('Excel')").click()]);

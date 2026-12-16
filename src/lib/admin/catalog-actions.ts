@@ -12,6 +12,17 @@ const money = z.coerce.number().positive().max(10_000_000).multipleOf(0.01);
 const optMoney = z.union([z.literal(""), money]).transform((v) => (v === "" ? null : v));
 const text = (max: number) => z.string().trim().max(max);
 
+const NOT_HOUSE = "Staff change only Abiye shop products. Partner shops change their own products in the Business app (changes come to Product approvals).";
+/** Staff edit only Abiye's own (house shop) products — the database enforces it too (0126). */
+async function notHouseProduct(supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>, productId: string): Promise<ActionResult | null> {
+  const [{ data: p }, { data: house }] = await Promise.all([
+    supabase.from("products").select("shop_id").eq("id", productId).maybeSingle(),
+    supabase.rpc("house_shop_id"),
+  ]);
+  if (!p) return fail("Product not found.");
+  return p.shop_id === house ? null : fail(NOT_HOUSE);
+}
+
 export async function slugify(input: string): Promise<string> {
   return input
     .normalize("NFKD")
@@ -59,6 +70,8 @@ export async function saveProduct(_prev: ActionResult | null, fd: FormData): Pro
   };
   const supabase = await createSupabaseServerClient();
   if (v.id) {
+    const refused = await notHouseProduct(supabase, v.id);
+    if (refused) return refused;
     const { error } = await supabase.from("products").update(row).eq("id", v.id);
     if (error) return dbError(error);
     revalidatePath("/admin/products");
@@ -80,6 +93,8 @@ export async function setProductStatus(_prev: ActionResult | null, fd: FormData)
   const parsed = z.object({ id: guid, status: z.enum(["draft", "active", "archived"]) }).safeParse(formObject(fd));
   if (!parsed.success) return fail("Invalid request.");
   const supabase = await createSupabaseServerClient();
+  const refused = await notHouseProduct(supabase, parsed.data.id);
+  if (refused) return refused;
   const { error } = await supabase.from("products").update({ status: parsed.data.status }).eq("id", parsed.data.id);
   if (error) return dbError(error);
   revalidatePath("/admin/products");
@@ -92,6 +107,8 @@ export async function deleteProduct(_prev: ActionResult | null, fd: FormData): P
   const id = guid.safeParse(fd.get("id"));
   if (!id.success) return fail("Invalid request.");
   const supabase = await createSupabaseServerClient();
+  const refused = await notHouseProduct(supabase, id.data);
+  if (refused) return refused;
   const { data: images } = await supabase.from("product_images").select("storage_path").eq("product_id", id.data);
   const { error } = await supabase.from("products").delete().eq("id", id.data);
   if (error) {
@@ -112,6 +129,11 @@ export async function attachProductImage(input: { productId: unknown; path: unkn
   if (!m) return fail("Invalid upload path.");
   const supabase = await createSupabaseServerClient();
   const storage = supabase.storage.from("product-images");
+  const refused = await notHouseProduct(supabase, productId.data);
+  if (refused) {
+    await storage.remove([input.path]);
+    return refused;
+  }
   const { data: blob, error: dlError } = await storage.download(input.path);
   if (dlError || !blob) return fail("Upload not found.");
   const check = validateUpload(new Uint8Array(await blob.arrayBuffer()), { allowed: PRODUCT_IMAGE_TYPES, maxBytes: 5 * 1024 * 1024 });
@@ -142,6 +164,8 @@ export async function setPrimaryImage(_prev: ActionResult | null, fd: FormData):
   const parsed = z.object({ imageId: guid, productId: guid }).safeParse(formObject(fd));
   if (!parsed.success) return fail("Invalid request.");
   const supabase = await createSupabaseServerClient();
+  const refused = await notHouseProduct(supabase, parsed.data.productId);
+  if (refused) return refused;
   const { error: e1 } = await supabase.from("product_images").update({ is_primary: false }).eq("product_id", parsed.data.productId);
   const { error: e2 } = e1 ? { error: e1 } : await supabase.from("product_images").update({ is_primary: true }).eq("id", parsed.data.imageId);
   if (e2) return dbError(e2);
@@ -154,6 +178,8 @@ export async function deleteProductImage(_prev: ActionResult | null, fd: FormDat
   const parsed = z.object({ imageId: guid, productId: guid }).safeParse(formObject(fd));
   if (!parsed.success) return fail("Invalid request.");
   const supabase = await createSupabaseServerClient();
+  const refused = await notHouseProduct(supabase, parsed.data.productId);
+  if (refused) return refused;
   const { data: img, error } = await supabase.from("product_images").delete().eq("id", parsed.data.imageId).select("storage_path, is_primary").single();
   if (error) return dbError(error);
   await supabase.storage.from("product-images").remove([img.storage_path]);

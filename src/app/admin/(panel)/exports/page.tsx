@@ -9,10 +9,11 @@ import { clearTickets } from "@/lib/admin/support-actions";
 import type { Permission } from "@/lib/auth/permissions";
 import { requirePermission } from "@/lib/auth/guards";
 import { zoneToday } from "@/lib/datetime";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Excel exports" };
 
-type Item = { title: string; text: string; href: string; perm: Permission; dated?: boolean; extra?: Record<string, string>; clear?: string };
+type Item = { title: string; text: string; href: string; perm: Permission; dated?: boolean; extra?: Record<string, string>; clear?: string; form?: "sales" | "shop" | "courier" };
 const ITEMS: Item[] = [
   { title: "Orders", text: "Every order with items, customer, delivery, payment and status.", href: "/admin/orders/export", perm: "orders.view_all", dated: true, extra: { status: "all" } },
   { title: "Payments", text: "Bank payments and wallet top-ups with reference, bank account and decision.", href: "/admin/payments/export", perm: "payments.view", dated: true, extra: { status: "all", topups: "1" } },
@@ -22,8 +23,10 @@ const ITEMS: Item[] = [
   { title: "Printing jobs", text: "Printing jobs with options, pages, price and status.", href: "/admin/exports/download", perm: "printing.view", dated: true, extra: { kind: "printing" } },
   { title: "Support tickets", text: "Tickets with topic, details, status, staff, messages and the customer's rating.", href: "/admin/exports/download", perm: "support.view", dated: true, extra: { kind: "support" }, clear: "tickets" },
   { title: "Staff performance", text: "KPIs per staff member with their targets and % reached.", href: "/admin/exports/download", perm: "kpi.view", dated: true, extra: { kind: "kpi" } },
-  { title: "Courier orders", text: "Orders handled by couriers: courier (User ID), city, times, delivery fee, courier earned and paid out.", href: "/admin/exports/download", perm: "couriers.manage", dated: true, extra: { kind: "courier_orders" } },
+  { title: "Courier orders", text: "Orders handled by couriers: courier (User ID), city, times, delivery fee, courier earned and paid out.", href: "/admin/exports/download", perm: "couriers.manage", dated: true, extra: { kind: "courier_orders" }, form: "courier" },
   { title: "Shop & courier payments", text: "Payments made to shops and couriers: date, name, period, amount, reference, bank account used, by whom — and the orders, refunds and deductions each payment settled.", href: "/admin/exports/download", perm: "finance.payouts", dated: true, extra: { kind: "finance_payouts" } },
+  { title: "Partner shop orders", text: "Orders collected at partner shops: shop, city, status, courier (User ID), paid / picked up / at the shop / collected times, delivery fee, order total, shop earned and when it was paid out.", href: "/admin/exports/download", perm: "partners.manage", dated: true, extra: { kind: "partner_orders" }, form: "shop" },
+  { title: "Sales report", text: "The daily closing or monthly statement of Sales reports (the figures for your accountant).", href: "/admin/reports/export", perm: "analytics.view", form: "sales" },
   { title: "Refunds", text: "Money back to customers: date, order, User ID, order total, amount, how (bank / cash / balance), reason, reference, by whom.", href: "/admin/exports/download", perm: "refunds.manage", dated: true, extra: { kind: "refunds" } },
   { title: "Promotion uses", text: "Every order paid with a promo code: User ID, order, items, original price, discount and price paid.", href: "/admin/exports/download", perm: "promotions.manage", dated: true, extra: { kind: "promotions" } },
   { title: "Activity log", text: "Who did what and when (with User IDs).", href: "/admin/activity/export", perm: "audit.view", dated: true, extra: { type: "" }, clear: "/admin/activity" },
@@ -35,11 +38,18 @@ const ITEMS: Item[] = [
 /** Every Excel export in one place. Each export is recorded and a copy goes to the receipts Telegram group. */
 export default async function ExportsPage() {
   const ctx = await requirePermission("orders.view_all", "payments.view", "customers.view", "products.view", "wallet.manage", "printing.view",
-    "support.view", "audit.view", "settings.manage", "security.manage", "data.manage", "kpi.view", "promotions.manage", "couriers.manage", "finance.payouts");
+    "support.view", "audit.view", "settings.manage", "security.manage", "data.manage", "kpi.view", "promotions.manage", "couriers.manage", "finance.payouts",
+    "partners.manage", "analytics.view", "refunds.manage");
   if (ctx.role !== "super_admin") notFound(); // Excel downloads: Super Admin only
   const today = zoneToday();
   const monthStart = `${today.slice(0, 7)}-01`;
   const items = ITEMS.filter((i) => ctx.permissions.has(i.perm));
+  const shops = ctx.permissions.has("partners.manage")
+    ? ((await (await createSupabaseServerClient()).from("partner_shops").select("id, name").eq("is_house", false).order("name")).data ?? [])
+    : [];
+  const couriers = ctx.permissions.has("couriers.manage")
+    ? ((await (await createSupabaseServerClient()).rpc("admin_couriers")).data ?? [])
+    : [];
   return (
     <>
       <PageHeader title="Excel exports" description="Download your data as Excel (.xlsx) — Super Admin only. Every export is recorded in the activity log and a copy of the file is sent to the receipts Telegram group. Data can only be cleared after it was exported." />
@@ -47,8 +57,38 @@ export default async function ExportsPage() {
         {items.map((i) => (
           <Panel key={i.title} title={i.title}>
             <p className="mb-3 text-sm text-muted-foreground">{i.text}</p>
+            {i.form === "sales" ? (
+              <div className="space-y-2">
+                <form method="get" action={i.href} className="flex flex-wrap items-end gap-2">
+                  <input type="hidden" name="kind" value="day" />
+                  <label className="text-xs">Day<input type="date" name="value" required defaultValue={today} max={today} className={`${fieldClass} mt-1 block h-9`} /></label>
+                  <Button type="submit" size="sm" data-testid="export-Sales report-day"><Download /> Daily closing</Button>
+                </form>
+                <form method="get" action={i.href} className="flex flex-wrap items-end gap-2">
+                  <input type="hidden" name="kind" value="month" />
+                  <label className="text-xs">Month<input type="month" name="value" required defaultValue={today.slice(0, 7)} max={today.slice(0, 7)} className={`${fieldClass} mt-1 block h-9`} /></label>
+                  <Button type="submit" size="sm" data-testid="export-Sales report"><Download /> Monthly statement</Button>
+                </form>
+              </div>
+            ) : (
             <form method="get" action={i.href} className="flex flex-wrap items-end gap-2">
               {Object.entries(i.extra ?? {}).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
+              {i.form === "courier" && (
+                <label className="text-xs">Courier
+                  <select name="courier" defaultValue="" className={`${fieldClass} mt-1 block h-9`}>
+                    <option value="">All couriers</option>
+                    {couriers.map((c) => <option key={c.id} value={c.id}>{c.full_name} · {c.member_id}</option>)}
+                  </select>
+                </label>
+              )}
+              {i.form === "shop" && (
+                <label className="text-xs">Shop
+                  <select name="shop" defaultValue="" className={`${fieldClass} mt-1 block h-9`}>
+                    <option value="">All shops</option>
+                    {shops.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                  </select>
+                </label>
+              )}
               {i.dated && (
                 <>
                   <label className="text-xs">From<input type="date" name="from" required defaultValue={monthStart} max={today} className={`${fieldClass} mt-1 block h-9`} /></label>
@@ -57,6 +97,7 @@ export default async function ExportsPage() {
               )}
               <Button type="submit" size="sm" data-testid={`export-${i.title}`}><Download /> Excel</Button>
             </form>
+            )}
             {i.clear === "tickets" && ctx.permissions.has("support.manage") && (
               <details className="mt-3 text-sm">
                 <summary className="cursor-pointer text-destructive">Clear closed tickets</summary>

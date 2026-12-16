@@ -107,11 +107,11 @@ const addisDay = (offsetDays = 0) => new Intl.DateTimeFormat("en-CA", { timeZone
     const o = await (await b.newContext({ acceptDownloads: true, viewport: { width: 1280, height: 1000 } })).newPage();
     o.on("dialog", (d) => d.accept());
     await adminLogin(o, B, OWNER.email, OWNER.password);
-    await o.goto(`${B}/admin/activity`);
-    await o.click("summary:has-text('Export to Excel')");
-    await o.fill("input[name=from]", addisDay(0));
-    await o.fill("input[name=to]", addisDay(0));
-    const [dl] = await Promise.all([o.waitForEvent("download"), o.click("button:has-text('Download .xlsx')")]);
+    await o.goto(`${B}/admin/exports`);
+    const af = o.locator("form:has([data-testid='export-Activity log'])");
+    await af.locator("input[name=from]").fill(addisDay(0));
+    await af.locator("input[name=to]").fill(addisDay(0));
+    const [dl] = await Promise.all([o.waitForEvent("download"), af.locator("[data-testid='export-Activity log']").click()]);
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.readFile(await dl.path());
     const ws = wb.getWorksheet("Activity log");

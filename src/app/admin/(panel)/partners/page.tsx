@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Download } from "lucide-react";
 import { Field, PageHeader, Panel, SubTabs, Table, Td, fieldClass, pickTab } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { requirePermission } from "@/lib/auth/guards";
-import { formatDateTime, zoneToday } from "@/lib/datetime";
+import { formatDateTime } from "@/lib/datetime";
 import { formatETB, toSantim } from "@/lib/money";
 import { surfaceUrl } from "@/lib/security/hosts";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -16,7 +14,7 @@ import { ShopForm } from "./shop-form";
 export const metadata: Metadata = { title: "Partner shops" };
 const etb = (n: number | string | null | undefined) => formatETB(toSantim(Number(n ?? 0)));
 
-/** Partner shops (Super Admin): shops where customers collect orders in other cities, their staff, payouts and Excel. */
+/** Partner shops (Super Admin): shops where customers collect orders in other cities, their staff and payouts (Excel: Excel exports). */
 export default async function PartnersPage({ searchParams }: PageProps<"/admin/partners">) {
   await requirePermission("partners.manage");
   const supabase = await createSupabaseServerClient();
@@ -36,7 +34,6 @@ export default async function PartnersPage({ searchParams }: PageProps<"/admin/p
     { key: "shops", label: "Shops", count: list.length },
     { key: "add", label: "Add shop" },
     { key: "marketplace", label: "Marketplace" },
-    { key: "excel", label: "Excel" },
   ];
   const tab = pickTab(TABS, (await searchParams).tab);
   const appUrl = surfaceUrl("business") ?? surfaceUrl("courier");
@@ -102,25 +99,6 @@ export default async function PartnersPage({ searchParams }: PageProps<"/admin/p
         </Panel>
       )}
 
-      {tab === "excel" && (
-        <Panel title="Excel: orders collected at partner shops" className="max-w-lg">
-          <form method="get" action="/admin/exports/download" className="space-y-3" data-testid="partner-orders-export">
-            <input type="hidden" name="kind" value="partner_orders" />
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="From"><input type="date" name="from" required defaultValue={`${zoneToday().slice(0, 7)}-01`} className={fieldClass} /></Field>
-              <Field label="To"><input type="date" name="to" required defaultValue={zoneToday()} className={fieldClass} /></Field>
-            </div>
-            <Field label="Shop">
-              <select name="shop" defaultValue="" className={fieldClass}>
-                <option value="">All shops</option>
-                {list.map((s) => <option key={s.id} value={s.id}>{s.name} · {s.city}</option>)}
-              </select>
-            </Field>
-            <Button type="submit" variant="outline"><Download /> Excel</Button>
-            <p className="text-xs text-muted-foreground">Order, shop, city, status, courier (User ID), paid / picked up / at the shop / collected times, delivery fee paid, city price, order total, shop earned and when it was paid out.</p>
-          </form>
-        </Panel>
-      )}
     </>
   );
 }

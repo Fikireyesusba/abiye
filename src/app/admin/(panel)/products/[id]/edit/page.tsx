@@ -9,6 +9,7 @@ import { PageHeader, Panel, SubTabs, pickTab } from "@/components/admin/ui";
 import { deleteProduct, setProductStatus } from "@/lib/admin/catalog-actions";
 import { requirePermission } from "@/lib/auth/guards";
 import { first } from "@/lib/catalog/search";
+import { formatETB, toSantim } from "@/lib/money";
 import { isGuid } from "@/lib/orders/access";
 import { publicImageUrl } from "@/lib/storage";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -28,6 +29,44 @@ export default async function EditProductPage({ params, searchParams }: PageProp
   const images = [...product.images].sort((a, b) => a.sort_order - b.sort_order)
     .map((i) => ({ id: i.id, is_primary: i.is_primary, url: publicImageUrl("product-images", i.storage_path)! }));
 
+  const shopLine = `Shop: ${product.shop?.name ?? "—"}${product.shop?.is_house ? " (own store)" : ""}`;
+  const viewLink = product.status === "active" && <Link href={`/products/${product.slug}`} target="_blank" className="inline-flex items-center gap-1 text-sm text-primary hover:underline">View in shop <ExternalLink className="size-3.5" /></Link>;
+
+  // Partner shop products: staff only look. The shop changes them in the Business app; changes come to Product approvals.
+  if (!product.shop?.is_house) {
+    const etb = (v: number) => formatETB(toSantim(Number(v)), "en");
+    return (
+      <>
+        <Link href="/admin/products" className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> Products</Link>
+        <PageHeader title={product.name_en} description={`${shopLine} · SKU ${product.sku}`} actions={viewLink} />
+        <p className="mb-4 rounded-md border border-warning/40 bg-warning/10 p-3 text-sm" data-testid="product-read-only">
+          This product belongs to the partner shop <strong>{product.shop?.name ?? "—"}</strong>. Staff can change only Abiye shop products —
+          the shop changes its own products in the Abiye Business app, and new products and changes come to{" "}
+          <Link href="/admin/product-approvals" className="text-primary underline">Product approvals</Link>.
+        </p>
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Panel title="Details">
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
+              <dt className="text-muted-foreground">Name (Amharic)</dt><dd>{product.name_am}</dd>
+              <dt className="text-muted-foreground">Status</dt><dd>{product.status}</dd>
+              <dt className="text-muted-foreground">Price</dt><dd>{etb(product.price_etb)}{product.sale_price_etb !== null && <> · sale {etb(product.sale_price_etb)}</>}</dd>
+              <dt className="text-muted-foreground">Stock</dt><dd>{product.track_inventory ? product.stock_quantity : "not tracked"}</dd>
+            </dl>
+            {product.description_en && <p className="mt-3 whitespace-pre-line text-sm text-muted-foreground">{product.description_en}</p>}
+          </Panel>
+          <Panel title="Images">
+            {images.length === 0 ? <p className="text-sm text-muted-foreground">No images.</p> : (
+              <div className="flex flex-wrap gap-2">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {images.map((i) => <img key={i.id} src={i.url} alt="" className="size-24 rounded-md border object-cover" />)}
+              </div>
+            )}
+          </Panel>
+        </div>
+      </>
+    );
+  }
+
   const sp = await searchParams;
   const TABS = [{ key: "details", label: "Details" }, { key: "images", label: "Images", count: images.length }, { key: "visibility", label: "Visibility" }];
   // Right after creating a product: add its images.
@@ -36,8 +75,8 @@ export default async function EditProductPage({ params, searchParams }: PageProp
   return (
     <>
       <Link href="/admin/products" className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> Products</Link>
-      <PageHeader title={product.name_en} description={`Shop: ${product.shop?.name ?? "—"}${product.shop?.is_house ? " (own store)" : ""} · SKU ${product.sku} · stock ${product.track_inventory ? product.stock_quantity : "not tracked"} (change in Inventory)`}
-        actions={product.status === "active" && <Link href={`/products/${product.slug}`} target="_blank" className="inline-flex items-center gap-1 text-sm text-primary hover:underline">View in shop <ExternalLink className="size-3.5" /></Link>} />
+      <PageHeader title={product.name_en} description={`${shopLine} · SKU ${product.sku} · stock ${product.track_inventory ? product.stock_quantity : "not tracked"} (change in Inventory)`}
+        actions={viewLink} />
       {first(sp.created) && <p className="mb-4 rounded-md bg-success/10 p-3 text-sm text-success">Product created. Add images below, then set it to Active.</p>}
       <SubTabs base={`/admin/products/${product.id}/edit`} tabs={TABS} active={tab} />
       {tab === "details" && <Panel title="Details"><ProductForm values={product} categories={categories ?? []} /></Panel>}

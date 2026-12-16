@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { UserIdLink } from "@/components/admin/user-id";
 import { PageHeader, Table, Td, fieldClass, DatabaseUpdateNeeded, isMissingDbFunction } from "@/components/admin/ui";
-import { Download, FileSpreadsheet, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { ActionForm } from "@/components/admin/action-form";
 import { Button } from "@/components/ui/button";
 import { clearActivityLog } from "@/lib/admin/audit-actions";
-import { ENTITY_LABELS, actionLabel, describeChanges, entityLabel } from "@/lib/admin/activity";
+import { actionLabel, describeChanges, entityLabel } from "@/lib/admin/activity";
 import { requirePermission } from "@/lib/auth/guards";
 import { first } from "@/lib/catalog/search";
 import { formatDateTime, wallClock, zoneDayStartIso, zoneToday } from "@/lib/datetime";
@@ -69,30 +69,14 @@ export default async function ActivityPage({ searchParams }: PageProps<"/admin/a
 
   return (
     <>
-      <PageHeader title="Activity log" description="Every important change: who did it and when. Entries cannot be edited; a Super Admin can clear any dates after exporting them to Excel." />
+      <PageHeader title="Activity log" description="Every important change: who did it and when. Entries cannot be edited; a Super Admin can clear any dates after exporting them (Excel exports)." />
       <div className="mb-4 grid gap-3 lg:grid-cols-2">
-        {ctx.role === "super_admin" && (
-        <details className="rounded-lg border bg-card p-4">
-          <summary className="flex cursor-pointer items-center gap-2 text-sm font-medium"><FileSpreadsheet className="size-4 text-primary" aria-hidden /> Export to Excel</summary>
-          <form method="get" action="/admin/activity/export" className="mt-3 flex flex-wrap items-end gap-3">
-            <label className="text-sm">From<input type="date" name="from" required defaultValue={monthAgo} max={today} className={`${fieldClass} mt-1 block`} /></label>
-            <label className="text-sm">To<input type="date" name="to" required defaultValue={today} max={today} className={`${fieldClass} mt-1 block`} /></label>
-            <label className="text-sm">Area
-              <select name="type" defaultValue="" className={`${fieldClass} mt-1 block w-auto`}>
-                <option value="">All areas</option>
-                {Object.entries(ENTITY_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </select>
-            </label>
-            <Button type="submit"><Download /> Download .xlsx</Button>
-          </form>
-        </details>
-        )}
         {canClear && (
           <details className="rounded-lg border border-destructive/30 bg-card p-4">
             <summary className="flex cursor-pointer items-center gap-2 text-sm font-medium text-destructive"><Trash2 className="size-4" aria-hidden /> Clear entries (any dates)</summary>
             <ActionForm action={clearActivityLog} submitLabel="Clear entries" variant="destructive" size="sm" className="mt-3"
               confirm="Permanently remove the activity entries of these dates? (Allowed only after you downloaded their Excel export.)">
-              <p className="text-xs text-muted-foreground"><strong>Step 1:</strong> Export to Excel (left) with the same dates and “All areas”. <strong>Step 2:</strong> clear here within 30 minutes. Any dates can be cleared; every clearing and every export is recorded permanently.</p>
+              <p className="text-xs text-muted-foreground"><strong>Step 1:</strong> download the Activity log export on <Link href="/admin/exports" className="text-primary underline">Excel exports</Link> with the same dates. <strong>Step 2:</strong> clear here within 30 minutes. Any dates can be cleared; every clearing and every export is recorded permanently.</p>
               <div className="flex flex-wrap gap-3">
                 <label className="text-sm">From<input type="date" name="from" required max={today} defaultValue={monthAgo} className={`${fieldClass} mt-1 block w-auto`} /></label>
                 <label className="text-sm">To<input type="date" name="to" required max={today} defaultValue={today} className={`${fieldClass} mt-1 block w-auto`} /></label>

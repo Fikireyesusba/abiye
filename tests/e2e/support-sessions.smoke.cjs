@@ -126,7 +126,10 @@ const RUN = Date.now().toString(36);
     // ---- signed-in users and sign out
     await o.goto(`${B}/admin/users?tab=now&q=${mid}`);
     check((await o.locator("main").innerText()).includes(`${mid}`) && !(await o.locator("main").innerText()).includes(email), "customer listed as signed in now (only the User ID)");
-    const [xl] = await Promise.all([o.waitForEvent("download"), o.click("[data-testid=users-export]")]);
+    check(await o.locator("[data-testid=users-export]").count() === 0, "no Excel on Signed-in users (only on Excel exports)");
+    await o.goto(`${B}/admin/exports`);
+    const [xl] = await Promise.all([o.waitForEvent("download"), o.click("[data-testid='export-Signed-in users']")]);
+    await o.goto(`${B}/admin/users?tab=now&q=${mid}`);
     const wb = new (require("exceljs").Workbook)();
     await wb.xlsx.readFile(await xl.path());
     const ws = wb.worksheets[0];

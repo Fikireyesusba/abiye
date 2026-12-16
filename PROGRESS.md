@@ -5,6 +5,16 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Staff edit only Abiye shop products; Excel only on Excel exports (requested 2026-12-16)
+- ⏳ Owner runs `20261231000126_products_abiye_only_edit.sql` in production (Supabase SQL Editor).
+- Migration `20261231000126_products_abiye_only_edit.sql`:
+  - `products_admin_insert` / `_update` / `_delete` and `product_images_admin_write` need `products.manage` **and** a house-shop product. Who has the permission is unchanged.
+  - Storage `product images: admin write/update/delete` only under `products/…` (shops keep `shops/<shop>/…`).
+  - `admin_adjust_stock` refuses partner products (new error `product_house_only`, in errors.ts, both messages files and `ADMIN_MESSAGES`).
+- UI: a partner product's admin page is view only (details + photos, note: the shop changes it in the Business app, changes come to Product approvals); Products list marks partner products "view only". Server actions (`saveProduct`, `setProductStatus`, `deleteProduct`, image actions) refuse partner products too.
+- Excel: every download is now only on **Excel exports** (Super Admin). Removed from Orders, Payments, Finance, Couriers (Excel tab), Partner shops (Excel tab), Wallet, Staff performance, Promotions, Support, Signed-in users, Activity log, Notifications, Sales reports, Export & reset (links to Excel exports → Everything). Excel exports gained **Partner shop orders** (per shop), **Sales report** (daily closing / monthly statement) and a courier picker on Courier orders. Clearing the Activity log / notifications still needs the export first (the clear forms point to Excel exports).
+- Tests: new `99zzzzs_products_abiye_only_test.sql` (11 checks), `30_printing_outbox` storage check updated; e2e updated to download from Excel exports: export 14/14, exports-tickets 20/20, kpi 6/6, instore-clear 12/12, marketplace 53/53 (+2 view-only checks), partner 51/51, wallet 49/49, personal-promo 24/24, payments-export 15/15, support-sessions 33/33, profile-activity 24/24, reports 15/15, export-reset 19/19, admin-search 13/13, admin, storefront, courier 91/91; unit 215.
+
 ## Every product belongs to a shop; menu groups; search everything from the top bar (requested 2026-12-16)
 - ✅ Owner ran `20261231000125_products_house_shop.sql` in production (check true, 2026-12-16).
 - Migration `20261231000125_products_house_shop.sql`:

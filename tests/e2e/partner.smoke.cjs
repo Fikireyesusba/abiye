@@ -218,7 +218,7 @@ const ZONE = "40000000-0000-0000-0000-000000000001";
     await fs.locator("input[name=amount]").fill("40");
     await fs.locator("button:has-text('Confirm payment made')").click();
     await toast(o, "Payment of 40 ETB");
-    check(await o.locator("[data-testid=finance-export]").isVisible(), "Finance: payments Excel form for the Super Admin");
+    check(await o.locator("[data-testid=finance-export]").count() === 0, "Finance: no Excel here (only on Excel exports)");
     const fx = await o.evaluate(async (u) => { const r = await fetch(u); return `${r.status} ${r.headers.get("content-type")}`; },
       `${U("ops")}/admin/exports/download?kind=finance_payouts&from=2026-01-01&to=2030-12-31`);
     check(fx.startsWith("200 application/vnd.openxmlformats"), "Super Admin downloads the shop & courier payments Excel");
@@ -250,6 +250,9 @@ const ZONE = "40000000-0000-0000-0000-000000000001";
     const xl = await o.evaluate(async (u) => { const r = await fetch(u); return `${r.status} ${r.headers.get("content-type")}`; },
       `${U("ops")}/admin/exports/download?kind=partner_orders&from=2026-01-01&to=2030-12-31&shop=${shopId}`);
     check(xl.startsWith("200 application/vnd.openxmlformats"), "Super Admin downloads the partner shop orders Excel");
+    await o.goto(`${U("ops")}/admin/exports`);
+    check(await o.locator(`form:has([data-testid='export-Partner shop orders']) select[name=shop] option[value='${shopId}']`).count() === 1
+      && await o.locator("[data-testid='export-Shop & courier payments']").count() === 1, "Excel exports: partner shop orders (per shop) and shop & courier payments");
     await o.goto(`${U("ops")}/admin/orders/${orderId}`);
     check((await o.locator("[data-testid=order-progress]").innerText()).includes("PINs checked both ways"), "admin order page: hand-over status in the progress panel");
     await o.goto(`${U("ops")}/admin/delivery-monitor?tab=log&app=business`);
