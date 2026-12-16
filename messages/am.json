@@ -31,7 +31,7 @@
     "privacy": "ግላዊነት",
     "terms": "ውሎች",
     "help": "እርዳታ",
-    "support": "ድጋፍ እና አስተያየት"
+    "support": "እገዛ እና ድጋፍ"
   },
   "cart": {
     "title": "የእርስዎ ቅርጫት",
@@ -71,7 +71,7 @@
     "submitPayment": "የክፍያ ማስረጃ ያስገቡ",
     "verificationNote": "ዝውውርዎን ከባንክ ሂሳባችን ጋር እናረጋግጣለን። ትዕዛዝዎ የሚረጋገጠው ከማረጋገጫ በኋላ ብቻ ነው።",
     "branch": "ቅርንጫፍ",
-    "fromAccount": "ስምዎ እና ስልክዎ ከመለያዎ የተወሰዱ ናቸው፤ እዚህ መቀየር አይቻልም። ለመቀየር ያግኙን (ድጋፍ እና አስተያየት)።",
+    "fromAccount": "ስምዎ እና ስልክዎ ከመለያዎ የተወሰዱ ናቸው፤ እዚህ መቀየር አይቻልም። ለመቀየር ያግኙን (እገዛ እና ድጋፍ)።",
     "setOnce": "እዚህ የሚያስገቡት መረጃ በመለያዎ ይቀመጣል፤ በኋላ መቀየር አይቻልም።",
     "partnerPickup": "በሌላ ከተማ ካለ አጋር ሱቅ እወስዳለሁ",
     "shopItemsDelivery": "በአጋር ሱቆች የሚሸጡ እቃዎች በመልእክተኛችን ይደርሱዎታል፤ ስለዚህ ለዚህ ጋሪ ከቢሯችን መውሰድ አይቻልም።"
@@ -432,7 +432,7 @@
     "pendingText": "ይህ በስራ ሰዓት ብዙውን ጊዜ ከጥቂት ሰዓታት ያነሰ ይወስዳል። ይህን ገጽ መዝጋት ይችላሉ — ትዕዛዝዎ ተቀምጧል።",
     "rejectedTitle": "ክፍያዎን ማረጋገጥ ስላልቻልን ትዕዛዙ ተሰርዟል",
     "rejectedReason": "ምክንያት፦ {reason}",
-    "rejectedHelp": "ዕቃዎቹ ተለቀዋል። ከፍለው ከሆነ በባንክ ደረሰኝዎ ያግኙን (ድጋፍ እና አስተያየት)፤ ካልሆነ አዲስ ትዕዛዝ ማዘዝ ይችላሉ።",
+    "rejectedHelp": "ዕቃዎቹ ተለቀዋል። ከፍለው ከሆነ በባንክ ደረሰኝዎ ያግኙን (እገዛ እና ድጋፍ)፤ ካልሆነ አዲስ ትዕዛዝ ማዘዝ ይችላሉ።",
     "confirmedTitle": "ክፍያ ተረጋግጧል — ትዕዛዝዎ ጸድቋል",
     "expiredTitle": "የዚህ ትዕዛዝ ጊዜ አልፏል",
     "expiredText": "የክፍያ ጊዜው ተዘግቷል እና ዕቃዎቹ ተለቀዋል። በማንኛውም ጊዜ አዲስ ትዕዛዝ ማስገባት ይችላሉ።",
@@ -627,7 +627,7 @@
     "profileHint": "Theme, notifications, privacy and terms",
     "track": "Track",
     "pendingTitle": "Your account is under verification.",
-    "pendingText": "For security, our team checks every new account. You can browse and contact Support & feedback; ordering, top-ups and printing open once it is approved (we will email you)."
+    "pendingText": "ለደህንነት ሲባል ቡድናችን እያንዳንዱን አዲስ መለያ ይፈትሻል። ማሰስ እና እገዛ እና ድጋፍን ማግኘት ይችላሉ፤ ማዘዝ፣ ገንዘብ መሙላት እና ማተም መለያው ሲጸድቅ ይከፈታሉ (በኢሜይል እናሳውቅዎታለን)።"
   },
   "payInfo": {
     "title": "እንዴት እንደሚከፍሉ",
@@ -682,7 +682,7 @@
     "iosInstallFirst": "በiPhone ላይ ማሳወቂያዎች በተጫነው መተግበሪያ ውስጥ ይሰራሉ፦ ወደ መነሻ ገጽዎ ያክሉት፣ ከዚያ ከፍተው «ማሳወቂያዎችን አብራ»ን ይንኩ።"
   },
   "wallet": {
-    "title": "የእኔ ቀሪ ሂሳብ",
+    "title": "የኪስ ቦርሳ",
     "back": "የእኔ መለያ",
     "balance": "ቀሪ ሂሳብ",
     "pending": "ማረጋገጫ በመጠበቅ ላይ",
@@ -714,7 +714,7 @@
     "kind_refund": "ተመላሽ",
     "kind_adjustment": "ማስተካከያ",
     "after": "ቀሪ ሂሳብ {amount}",
-    "card": "የእኔ ቀሪ ሂሳብ",
+    "card": "የኪስ ቦርሳ",
     "cardLink": "ገንዘብ ይሙሉ እና ታሪክ",
     "payWith": "በቀሪ ሂሳቤ ክፈል",
     "payWithHint": "ያለ፦ {amount}። ትዕዛዙ ወዲያውኑ ይረጋገጣል።",
@@ -769,7 +769,7 @@
     }
   },
   "support": {
-    "title": "ድጋፍ እና አስተያየት",
+    "title": "እገዛ እና ድጋፍ",
     "intro": "ችግር ካጋጠምዎ ወይም አስተያየት ካለዎት ይንገሩን። እዚህ እንመልሳለን — በድጋፍ ላይ ያለ ቀይ ነጥብ አዲስ መልስ ያሳያል።",
     "newTicket": "ችግር ሪፖርት ያድርጉ",
     "myTickets": "የእኔ ጥያቄዎች",
@@ -867,12 +867,12 @@
     "home": "መነሻ",
     "viewProfile": "View profile",
     "signInPrompt": "Sign in to see your orders and balance",
-    "balance": "My balance",
+    "balance": "የኪስ ቦርሳ",
     "orders": "My orders",
     "track": "Track order",
-    "offers": "My offers",
+    "offers": "የእኔ ቅናሾች",
     "notifications": "Notifications",
-    "support": "Support & feedback",
+    "support": "እገዛ እና ድጋፍ",
     "help": "Help",
     "about": "About us",
     "contact": "Contact",
@@ -891,7 +891,7 @@
     "notifications": "Notifications",
     "savedAddress": "Saved delivery address",
     "privacy": "Privacy policy",
-    "terms": "Terms & conditions",
+    "terms": "ውሎች እና ስምምነት",
     "appVersion": "App version",
     "userId": "User ID {id}",
     "signOut": "Sign out",

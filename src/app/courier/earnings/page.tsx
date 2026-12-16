@@ -7,7 +7,7 @@ const formatDay = (d: string | undefined) => (d ? new Date(`${d}T12:00:00Z`).toL
 import { formatETB, toSantim } from "@/lib/money";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Earnings" };
+export const metadata: Metadata = { title: "My pay" };
 const etb = (n: number | string | null | undefined) => formatETB(toSantim(Number(n ?? 0)));
 
 /** What the courier earned (the city's delivery price per delivered order), what is still to be paid, and past payments. */
@@ -31,7 +31,7 @@ export default async function CourierEarningsPage() {
   ];
   return (
     <div className="space-y-5">
-      <h1 className="text-xl font-semibold">Earnings</h1>
+      <h1 className="text-xl font-semibold">My pay</h1>
       <div className="grid grid-cols-2 gap-3" data-testid="earning-cards">
         {cards.map((c) => (
           <div key={c.label} className={`rounded-xl border bg-card p-3 ${c.strong ? "border-primary/40" : ""}`}>
@@ -61,8 +61,8 @@ export default async function CourierEarningsPage() {
       </section>
       <section className="space-y-2">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-medium">Payments received</h2>
-          <Link href="/courier/payments" className="text-xs text-primary hover:underline" data-testid="payment-history-link">Full payment history ›</Link>
+          <h2 className="text-sm font-medium">Payouts</h2>
+          <Link href="/courier/payments" className="text-xs text-primary hover:underline" data-testid="payment-history-link">All payouts ›</Link>
         </div>
         {(payouts ?? []).length === 0 ? <p className="text-sm text-muted-foreground">No payments yet.</p> : (
           <ul className="divide-y rounded-xl border bg-card text-sm">

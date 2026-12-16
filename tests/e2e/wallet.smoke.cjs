@@ -52,7 +52,7 @@ async function requestTopup(page, amount, seed) {
     const c = await (await b.newContext()).newPage();
     await loginCustomer(c, B, email, "WalletE2E2026x");
     await c.goto(`${B}/account`);
-    check((await c.locator("main").innerText()).includes("My balance"), "My account shows the balance");
+    check((await c.locator("main").innerText()).includes("Wallet"), "My account shows the wallet");
 
     // ---- top-up: the Top up button opens a page with our bank details and the steps
     await c.goto(`${B}/account/wallet`);

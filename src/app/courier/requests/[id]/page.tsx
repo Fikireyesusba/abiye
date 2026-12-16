@@ -21,7 +21,7 @@ export default async function CourierTicketPage({ params }: PageProps<"/courier/
   const { data: chat } = await supabase.rpc("partner_ticket_chat", { p_ticket_id: id, p_after: 0 });
   return (
     <div className="space-y-5">
-      <Link href="/courier/requests" className="text-sm text-primary">← Help & tickets</Link>
+      <Link href="/courier/requests" className="text-sm text-primary">← Help & requests</Link>
       <PartnerTicketView t={data as unknown as PartnerTicket} chat={await signChatImages((chat ?? { status: "open", messages: [] }) as unknown as ChatState)} />
     </div>
   );

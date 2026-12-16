@@ -22,7 +22,7 @@ export default async function BusinessTicketPage({ params }: PageProps<"/busines
   const { data: chat } = await supabase.rpc("partner_ticket_chat", { p_ticket_id: id, p_after: 0 });
   return (
     <div className="space-y-5">
-      <Link href="/business/requests" className="inline-flex items-center gap-1 text-sm text-muted-foreground"><ArrowLeft className="size-4" aria-hidden /> Help & tickets</Link>
+      <Link href="/business/requests" className="inline-flex items-center gap-1 text-sm text-muted-foreground"><ArrowLeft className="size-4" aria-hidden /> Help & requests</Link>
       <PartnerTicketView t={data as unknown as PartnerTicket} chat={await signChatImages((chat ?? { status: "open", messages: [] }) as unknown as ChatState)} />
     </div>
   );

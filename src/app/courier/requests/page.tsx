@@ -5,7 +5,7 @@ import { requirePermission } from "@/lib/auth/guards";
 import { COURIER_TOPICS } from "@/lib/requests/topics";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Help & tickets" };
+export const metadata: Metadata = { title: "Help & requests" };
 
 /** Courier → tickets to the office (any topic; bank account change from Profile) and their answers. */
 export default async function CourierRequestsPage() {
@@ -14,7 +14,7 @@ export default async function CourierRequestsPage() {
   return (
     <div className="space-y-5">
       <Link href="/courier/profile" className="text-sm text-primary">← Profile</Link>
-      <h1 className="text-xl font-semibold">Help & tickets</h1>
+      <h1 className="text-xl font-semibold">Help & requests</h1>
       <details className="rounded-xl border bg-card p-4" data-testid="new-ticket">
         <summary className="cursor-pointer font-medium">New ticket</summary>
         <div className="mt-3"><NewTicketForm topics={COURIER_TOPICS} /></div>

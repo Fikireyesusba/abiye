@@ -102,13 +102,13 @@ async function tryLogin(page, base, email, password) {
     const fee = sql(`select fee_etb from delivery_zones where id = '${zone}'`);
     const cityName = sql(`select name_en from delivery_zones where id = '${zone}'`);
     const etbText = `${Number(fee).toLocaleString("en-US")} ETB`;
-    await c.click("a:has-text('Go on duty')");
+    await c.click("a:has-text('Start work')");
     await c.waitForURL(/\/courier\/duty$/);
-    await c.click("main button:has-text('Go on duty')");
+    await c.click("main button:has-text('Start work')");
     await c.waitForSelector("main form [role=alert]");
     check((await c.locator("main form [role=alert]").innerText()).includes("at least one city"), "going on duty needs at least one city");
     await c.check(`input[name=zone][value="${zone}"]`);
-    await c.click("main button:has-text('Go on duty')");
+    await c.click("main button:has-text('Start work')");
     await c.waitForURL(/\/courier\?duty=on$/);
     check((await c.locator("[data-testid=on-duty-done]").innerText()).includes("You are on duty"), "after Go on duty the city screen closes and the deliveries open");
     check((await c.locator("[data-testid=duty-status]").innerText()).includes(`On duty · ${cityName}`), `courier: on duty for ${cityName}`);

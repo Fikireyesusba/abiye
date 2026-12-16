@@ -266,7 +266,7 @@ const ZONE = "40000000-0000-0000-0000-000000000001";
     // ---- Auto-assign when paid, office cancels at the shop → courier and shop see it cancelled
     await c.goto(`${U("courier")}/courier/duty`);
     await c.check(`input[name=zone][value="${ZONE}"]`);
-    await c.click("main button:has-text('Go on duty')");
+    await c.click("main button:has-text('Start work')");
     await c.waitForURL(/\/courier\?duty=on$/);
     sql(`update profiles set is_active = false where id <> '${courier.id}' and role_id = (select id from admin_roles where key = 'courier')`);
     const custId = sql(`select id from auth.users where email = '${custEmail}'`);

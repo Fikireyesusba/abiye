@@ -17,7 +17,7 @@ import { COURIER_TOPICS, SHOP_TOPICS } from "./topics";
  */
 const MESSAGES: Record<string, string> = {
   forbidden: "Only the shop owner can send this request.",
-  request_open: "You already sent a ticket like this — Abiye will answer it soon (see Help & tickets).",
+  request_open: "You already sent a ticket like this — Abiye will answer it soon (see Help & requests).",
   invalid_name: "Enter the first and last name.",
   invalid_phone: "Enter an Ethiopian phone number, e.g. 0911 234 567.",
   not_found: "That person is not in your team.",
@@ -53,7 +53,7 @@ async function send(category: string, subject: string, details: string, kind: st
   if (impact && impact !== "other") await supabase.rpc("ticket_set_impact", { p_ticket_id: (data as unknown as { ticket_id: string }).ticket_id, p_impact: impact });
   revalidatePath("/courier", "layout");
   revalidatePath("/business", "layout");
-  return ok(`Ticket ${(data as unknown as { ticket_number: string }).ticket_number} sent to Abiye. You see the answers under Help & tickets.`);
+  return ok(`Ticket ${(data as unknown as { ticket_number: string }).ticket_number} sent to Abiye. You see the answers under Help & requests.`);
 }
 
 /** A ticket on any topic: title + details. */

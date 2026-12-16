@@ -76,7 +76,7 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     await s.waitForSelector("[data-testid=merchant-photos] li");
     check((await s.locator("[data-testid=merchant-photos]").innerText()).includes("waiting for approval"), "photo uploaded (checked on the server), waiting for approval");
     check(sql(`select status || review_status || stock_quantity from products where id = '${pid}'`) === "draftpending7", "database: draft, pending, stock 7");
-    check(await s.locator("[data-testid=tab-badge-Products]").count() === 1, "Products tab shows 1 waiting");
+    check(await s.locator("[data-testid='tab-badge-My products']").count() === 1, "Products tab shows 1 waiting");
 
     // ---- staff: reject with a reason
     await o.goto(`${B}/admin/product-approvals`);

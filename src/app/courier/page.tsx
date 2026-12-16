@@ -11,7 +11,7 @@ import { formatDateTime } from "@/lib/datetime";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatEthiopianPhone } from "@/lib/validation/phone";
 
-export const metadata: Metadata = { title: "My deliveries" };
+export const metadata: Metadata = { title: "Jobs" };
 
 /** The courier's deliveries: only those assigned to them (customer details only while the delivery is open). */
 export default async function CourierPage({ searchParams }: PageProps<"/courier">) {
@@ -32,7 +32,7 @@ export default async function CourierPage({ searchParams }: PageProps<"/courier"
       {justOnDuty && <p role="status" className="rounded-xl bg-success/10 p-3 text-sm text-success" data-testid="on-duty-done">✓ You are on duty — the office can give you deliveries for your cities.</p>}
       <CourierInstallCard />
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">My deliveries <span className="text-muted-foreground">({open.length})</span></h1>
+        <h1 className="text-xl font-semibold">Jobs <span className="text-muted-foreground">({open.length})</span></h1>
         <a href="/courier" className="inline-flex items-center gap-1 rounded-md border px-3 py-1.5 text-sm hover:bg-secondary"><RefreshCw className="size-4" aria-hidden /> Refresh</a>
       </div>
       {cancelled.map((d) => (
@@ -45,7 +45,7 @@ export default async function CourierPage({ searchParams }: PageProps<"/courier"
       ))}
       {available.length > 0 && (
         <section className="space-y-2" data-testid="open-deliveries">
-          <h2 className="text-sm font-medium">Open deliveries for your cities ({available.length})</h2>
+          <h2 className="text-sm font-medium">Available jobs ({available.length})</h2>
           <ul className="divide-y rounded-xl border bg-card text-sm">
             {available.map((a) => (
               <li key={a.order_id} className="flex flex-wrap items-center gap-2 px-4 py-2">
@@ -170,7 +170,7 @@ export default async function CourierPage({ searchParams }: PageProps<"/courier"
       </ul>
       {done.length > 0 && (
         <section className="space-y-2">
-          <h2 className="text-sm font-medium text-muted-foreground">Delivered in the last 24 hours</h2>
+          <h2 className="text-sm font-medium text-muted-foreground">Done today</h2>
           <ul className="divide-y rounded-xl border bg-card text-sm">
             {done.map((d) => (
               <li key={d.order_id} className="flex items-center gap-2 px-4 py-2">

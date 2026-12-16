@@ -187,7 +187,7 @@ const PRINT_STEP: Record<string, string> = {
   completed: "Collected / delivered (completed)", cancelled: "Cancelled",
 };
 const SUPPORT_TOPIC: Record<string, string> = {
-  order: "An order", payment: "A payment", delivery: "Delivery or pickup", printing: "Printing service", wallet: "My balance",
+  order: "An order", payment: "A payment", delivery: "Delivery or pickup", printing: "Printing service", wallet: "Wallet",
   account: "My account", product: "A product", app: "Website or app problem", other: "Other",
   bank: "Bank account", team: "Team / agents", earnings: "Earnings & payments",
 };

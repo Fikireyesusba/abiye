@@ -4,7 +4,7 @@ import { requirePermission } from "@/lib/auth/guards";
 import { setDuty } from "@/lib/courier/actions";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Go on duty" };
+export const metadata: Metadata = { title: "Start work" };
 
 /** Going on duty: choose the cities you can deliver to today (the office sees you for those cities). */
 export default async function DutyPage() {
@@ -16,9 +16,9 @@ export default async function DutyPage() {
   const already = !!meRow.on_duty;
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-semibold">{already ? "My cities" : "Go on duty"}</h1>
+      <h1 className="text-xl font-semibold">{already ? "My work areas" : "Start work"}</h1>
       <p className="text-sm text-muted-foreground">Tick the cities you can deliver to now. The office gives you deliveries for these cities.</p>
-      <ActionForm action={setDuty} hidden={{ on: "true" }} submitLabel={already ? "Save my cities" : "Go on duty"} className="space-y-3 [&_button]:w-full">
+      <ActionForm action={setDuty} hidden={{ on: "true" }} submitLabel={already ? "Save my work areas" : "Start work"} className="space-y-3 [&_button]:w-full">
         <ul className="grid max-h-[55vh] grid-cols-2 gap-2 overflow-y-auto rounded-xl border bg-card p-3" data-testid="duty-cities">
           {(cities ?? []).map((c) => (
             <li key={c.id}>

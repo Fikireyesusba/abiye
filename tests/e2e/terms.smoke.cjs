@@ -143,7 +143,7 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     check(false, `crashed: ${e.message.split("\n")[0]}`);
   } finally {
     await b.close();
-    sql("delete from terms_acceptances where true; delete from app_terms where true");
+    sql(`delete from terms_acceptances where true; delete from app_terms where true; update products set status = 'archived' where sku like 'TS-%'; update partner_shops set sells = false where name like 'Terms Shop %'`);
   }
   console.log(results.join("\n"));
   if (results.some((r) => r.startsWith("FAIL"))) process.exit(1);

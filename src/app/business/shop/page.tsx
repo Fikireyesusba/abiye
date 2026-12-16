@@ -7,7 +7,7 @@ import { ensureShopsWebhook, shopsBotUsername } from "@/lib/telegram/shops";
 import { formatETB, toSantim } from "@/lib/money";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "My shop" };
+export const metadata: Metadata = { title: "Shop settings" };
 
 /** The shop's details as customers see them at checkout (changed by the Abiye office), and the staff member's account. */
 export default async function BusinessShopPage() {
@@ -23,7 +23,7 @@ export default async function BusinessShopPage() {
   ];
   return (
     <div className="space-y-5">
-      <h1 className="text-xl font-semibold">My shop</h1>
+      <h1 className="text-xl font-semibold">Shop settings</h1>
       <dl className="divide-y rounded-xl border bg-card text-sm" data-testid="shop-details">
         {rows.filter(([, v]) => v).map(([k, v]) => (
           <div key={k} className="grid grid-cols-[8rem_1fr] gap-2 px-4 py-2"><dt className="text-muted-foreground">{k}</dt><dd>{v}</dd></div>
@@ -36,24 +36,24 @@ export default async function BusinessShopPage() {
       )}
       {(m.is_owner as unknown as boolean) && (
         <Link href="/business/team" className="flex items-center justify-between rounded-xl border bg-card p-4 text-sm hover:bg-secondary" data-testid="team-link">
-          <span><span className="font-medium">Team</span><span className="block text-xs text-muted-foreground">Your agents: ask Abiye for a new agent or product rights, switch agents off.</span></span>
+          <span><span className="font-medium">Staff</span><span className="block text-xs text-muted-foreground">Your staff: add a staff member, product rights, switch staff off.</span></span>
           <span aria-hidden>›</span>
         </Link>
       )}
       {(m.is_owner as unknown as boolean) && (
         <Link href="/business/payments" className="flex items-center justify-between rounded-xl border bg-card p-4 text-sm hover:bg-secondary" data-testid="payments-link">
-          <span><span className="font-medium">Payment history</span><span className="block text-xs text-muted-foreground">Every payment from Abiye, what it covered and the bank account it went to.</span></span>
+          <span><span className="font-medium">Payouts</span><span className="block text-xs text-muted-foreground">Every payment from Abiye, what it covered and the bank account it went to.</span></span>
           <span aria-hidden>›</span>
         </Link>
       )}
       {(m.is_owner as unknown as boolean) && (
         <Link href="/business/billing" className="flex items-center justify-between rounded-xl border bg-card p-4 text-sm hover:bg-secondary" data-testid="billing-link">
-          <span><span className="font-medium">Billing</span><span className="block text-xs text-muted-foreground">Commission, user licences and monthly statements.</span></span>
+          <span><span className="font-medium">Fees</span><span className="block text-xs text-muted-foreground">Commission, staff accounts and statements.</span></span>
           <span aria-hidden>›</span>
         </Link>
       )}
       <Link href="/business/requests" className="flex items-center justify-between rounded-xl border bg-card p-4 text-sm hover:bg-secondary" data-testid="requests-link">
-        <span><span className="font-medium">Help &amp; tickets</span><span className="block text-xs text-muted-foreground">Questions{(m.is_owner as unknown as boolean) ? ", bank account change, new agents, product rights" : ""} — and Abiye&apos;s answers.</span></span>
+        <span><span className="font-medium">Help &amp; requests</span><span className="block text-xs text-muted-foreground">Questions{(m.is_owner as unknown as boolean) ? ", bank account change, new staff, product rights" : ""} — and Abiye&apos;s answers.</span></span>
         {(unread ?? 0) > 0 ? <span className="rounded-full bg-destructive px-2 py-0.5 text-xs font-semibold text-white" data-testid="tickets-unread">{unread} new</span> : <span aria-hidden>›</span>}
       </Link>
       {(m.sells as unknown as boolean) && m.slug && (

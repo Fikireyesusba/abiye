@@ -20,7 +20,7 @@ import { IDLE_MINUTES } from "@/lib/security/idle";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const BASE_METADATA: Metadata = {
-  title: { default: "Deliveries", template: "%s · Abiye Courier" },
+  title: { default: "Jobs", template: "%s · Abiye Courier" },
   robots: { index: false, follow: false },
 };
 export async function generateMetadata(): Promise<Metadata> {
@@ -48,7 +48,7 @@ export default async function CourierLayout({ children }: { children: React.Reac
           </span>
         </span>
         {onDuty ? <ActionForm action={setDuty} hidden={{ on: "false" }} submitLabel="Go off duty" size="sm" variant="outline" className="space-y-0" />
-          : <Button asChild size="sm"><Link href="/courier/duty">Go on duty</Link></Button>}
+          : <Button asChild size="sm"><Link href="/courier/duty">Start work</Link></Button>}
         <form action={signOut}>
           <Button type="submit" variant="ghost" size="icon" aria-label="Sign out"><LogOut className="size-4" /></Button>
         </form>

@@ -256,7 +256,7 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
                     {b.lastError && <li className="text-destructive">Last Telegram error{b.lastErrorAt ? ` (${formatDateTime(b.lastErrorAt, "en")})` : ""}: {b.lastError}</li>}
                   </ul>
                 )}
-                <p className="text-xs text-muted-foreground">Shop owners choose a Telegram @username in the Business app (My shop → Telegram); that person taps Start in this bot once and then gets every paid order of the shop.</p>
+                <p className="text-xs text-muted-foreground">Shop owners choose a Telegram @username in the Business app (Shop settings → Telegram); that person taps Start in this bot once and then gets every paid order of the shop.</p>
                 {b.configured && <ActionForm action={reconnectShopsBot} submitLabel="Connect the bot to this site again" variant="outline" size="sm" locked={false} />}
               </div>
             );

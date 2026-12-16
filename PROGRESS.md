@@ -17,7 +17,12 @@ Living tracker so work can continue across sessions. **Update this file at the e
   - Gates: customers (signed in), couriers and shop users see a full-screen Terms & Agreement and must tick + accept. A new version asks again. Pages `/courier/terms`, `/business/terms`; `/terms` shows the published customer terms.
   - Chat (staff, customer, courier, shop): screenshot button / paste, preview, image in the bubble (1-hour signed link). Uploaded by the server after access checks and rate limits; content checked. `serverActions.bodySizeLimit` 4.5 MB.
   - Rules and money text removed from the courier and Business apps (earnings rules, commission paragraphs, licence sentences, wallet explanation trimmed); earnings show "Next payment …" with a link to the Terms & Agreement.
-- Pending: rename list for the customer, courier and Business apps was sent to the owner for approval (not applied yet).
+- Renames (owner approved the list, 2026-12-16; no SQL needed):
+  - Courier: Deliveries → **Jobs**; Open deliveries for your cities → **Available jobs**; Delivered in the last 24 hours → **Done today**; Go on duty / My cities → **Start work / My work areas**; Earnings → **My pay**; Payments received / Payment history → **Payouts**; Help & tickets → **Help & requests**; Bank account for payments → **Payout bank account**.
+  - Business: Products → **My products**; Courier on the way → **Courier coming**; At the shop — waiting for the customer → **Ready for pickup**; Earnings → **Sales & pay**; Orders and sales → **Sales**; Payments received / Payment history → **Payouts**; My shop → **Shop settings**; Team / Request a new agent → **Staff / Add a staff member**; Billing → **Fees**; Users and licences → **Staff accounts**; Monthly statements → **Statements**; Help & tickets → **Help & requests**.
+  - Customer (en + am, help pages, emails): Support & feedback → **Help & support**; Terms & conditions → **Terms & Agreement**; My offers → **My discounts**; My balance → **Wallet**.
+  - Admin pages keep their names.
+  - Tests after the renames: terms 19/19, marketplace 53/53, wallet 49/49, support-sessions 36/36, personal-promo 24/24, promo-send 7/7, services 45/45 (now 6 services), shop-telegram 17/17, storefront 56/56, courier 91/91, partner 51/51.
 - Tests: new `99zzzzt_shop_products_terms_chat_test.sql` (27 checks), `99zzzzs` updated; new e2e `terms.smoke.cjs` 19/19; support-sessions 36/36 (+screenshot), marketplace 53/53, exports-tickets 20/20, internal-tickets 22/22, hr-identity 23/23, admin-search 13/13, admin 63/63, storefront 56/56, app-users 17/17, ticket-queues 17/17, courier 91/91, partner 51/51.
 
 ## Staff edit only Abiye shop products; Excel only on Excel exports (requested 2026-12-16)

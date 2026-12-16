@@ -24,7 +24,7 @@ const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }
     o.on("dialog", (d) => d.accept());
     await adminLogin(o, B, OWNER.email, OWNER.password);
     await o.goto(`${B}/admin/services`);
-    check(await o.locator("aside a[href='/admin/services']").count() === 1 && await o.locator("[data-service]").count() === 5, "Manage services section with 5 services");
+    check(await o.locator("aside a[href='/admin/services']").count() === 1 && await o.locator("[data-service]").count() === 6, "Manage services section with 6 services");
     await edit(o, "#svc-printing");
     await o.uncheck("#svc-printing");
     await o.uncheck("#svc-shop");

@@ -7,7 +7,7 @@ const formatDay = (d: string | undefined) => (d ? new Date(`${d}T12:00:00Z`).toL
 import { formatETB, toSantim } from "@/lib/money";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Earnings" };
+export const metadata: Metadata = { title: "Sales & pay" };
 const etb = (n: number | string | null | undefined) => formatETB(toSantim(Number(n ?? 0)));
 
 /** What the shop earned (handling fee per collected order), what is still to be paid, and past payments. */
@@ -32,7 +32,7 @@ export default async function BusinessEarningsPage() {
   ];
   return (
     <div className="space-y-5">
-      <h1 className="text-xl font-semibold">Earnings</h1>
+      <h1 className="text-xl font-semibold">Sales & pay</h1>
       <div className="grid grid-cols-2 gap-3" data-testid="business-earning-cards">
         {cards.map((c) => (
           <div key={c.label} className={`rounded-xl border bg-card p-3 ${c.strong ? "border-primary/40" : ""}`}>
@@ -44,7 +44,7 @@ export default async function BusinessEarningsPage() {
       </div>
       <p className="text-xs text-muted-foreground" data-testid="payout-schedule">Next payment: earnings up to <strong>{schedule}</strong>. <Link href="/business/terms" className="text-primary">Terms &amp; Agreement</Link></p>
       <section className="space-y-2">
-        <h2 className="text-sm font-medium">Orders and sales</h2>
+        <h2 className="text-sm font-medium">Sales</h2>
         {(earnings ?? []).length === 0 ? <p className="text-sm text-muted-foreground">No orders yet.</p> : (
           <ul className="divide-y rounded-xl border bg-card text-sm" data-testid="business-earnings-list">
             {(earnings ?? []).map((e) => (
@@ -62,9 +62,9 @@ export default async function BusinessEarningsPage() {
       </section>
       <section className="space-y-2">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-medium">Payments received</h2>
+          <h2 className="text-sm font-medium">Payouts</h2>
           {(me as { is_owner?: boolean } | null)?.is_owner === true && (
-            <Link href="/business/payments" className="text-xs text-primary hover:underline" data-testid="payment-history-link">Full payment history ›</Link>
+            <Link href="/business/payments" className="text-xs text-primary hover:underline" data-testid="payment-history-link">All payouts ›</Link>
           )}
         </div>
         {(payouts ?? []).length === 0 ? <p className="text-sm text-muted-foreground">No payments yet.</p> : (

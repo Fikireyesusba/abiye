@@ -31,7 +31,7 @@
     "privacy": "Privacy",
     "terms": "Terms",
     "help": "Help",
-    "support": "Support & feedback"
+    "support": "Help & support"
   },
   "cart": {
     "title": "Your cart",
@@ -71,7 +71,7 @@
     "submitPayment": "Submit payment proof",
     "verificationNote": "We will verify your transfer against our bank account. Your order is confirmed only after verification.",
     "branch": "Branch",
-    "fromAccount": "Your name and phone come from your account and cannot be changed here. To change them, contact us (Support & feedback).",
+    "fromAccount": "Your name and phone come from your account and cannot be changed here. To change them, contact us (Help & support).",
     "setOnce": "The details you enter here are saved to your account and cannot be changed later.",
     "partnerPickup": "Pick up at a partner shop (other cities)",
     "shopItemsDelivery": "Items sold by partner shops come to you with our courier, so collecting at our office is not available for this cart."
@@ -432,7 +432,7 @@
     "pendingText": "This usually takes less than a few hours during opening hours. You can close this page — your order is saved.",
     "rejectedTitle": "We could not verify your payment — the order was cancelled",
     "rejectedReason": "Reason: {reason}",
-    "rejectedHelp": "The items were released. If you did pay, contact us (Support & feedback) with your bank receipt; otherwise you can place a new order.",
+    "rejectedHelp": "The items were released. If you did pay, contact us (Help & support) with your bank receipt; otherwise you can place a new order.",
     "confirmedTitle": "Payment verified — your order is confirmed",
     "expiredTitle": "This order has expired",
     "expiredText": "The payment window closed and the items were released. You can place a new order anytime.",
@@ -537,7 +537,7 @@
     "otherAccountTitle": "This belongs to a different account",
     "otherAccountText": "You are signed in as {email}. Sign in with the account you used for this order to see it.",
     "otherAccountSwitch": "Sign in with another account",
-    "offers": "My offers",
+    "offers": "My discounts",
     "offersHint": "Personal promo codes for your account. Enter the code at checkout — it only works when you are signed in.",
     "offerMin": "Minimum order: {amount}",
     "offerUntil": "Valid until {date}",
@@ -627,7 +627,7 @@
     "profileHint": "Theme, notifications, privacy and terms",
     "track": "Track",
     "pendingTitle": "Your account is under verification.",
-    "pendingText": "For security, our team checks every new account. You can browse and contact Support & feedback; ordering, top-ups and printing open once it is approved (we will email you)."
+    "pendingText": "For security, our team checks every new account. You can browse and contact Help & support; ordering, top-ups and printing open once it is approved (we will email you)."
   },
   "payInfo": {
     "title": "How to pay",
@@ -682,7 +682,7 @@
     "iosInstallFirst": "On iPhone, notifications work in the installed app: add it to your home screen, open it from there and tap “Turn on notifications”."
   },
   "wallet": {
-    "title": "My balance",
+    "title": "Wallet",
     "back": "My account",
     "balance": "Balance",
     "pending": "Waiting for verification",
@@ -714,7 +714,7 @@
     "kind_refund": "Refund",
     "kind_adjustment": "Correction",
     "after": "balance {amount}",
-    "card": "My balance",
+    "card": "Wallet",
     "cardLink": "Top up and history",
     "payWith": "Pay with my balance",
     "payWithHint": "Available: {amount}. The order is confirmed immediately.",
@@ -769,7 +769,7 @@
     }
   },
   "support": {
-    "title": "Support & feedback",
+    "title": "Help & support",
     "intro": "Tell us about a problem or share feedback. We answer here — a red dot on Support shows a new answer.",
     "newTicket": "Report an issue",
     "myTickets": "My tickets",
@@ -781,7 +781,7 @@
       "payment": "A payment",
       "delivery": "Delivery or pickup",
       "printing": "Printing service",
-      "wallet": "My balance",
+      "wallet": "Wallet",
       "account": "My account",
       "product": "A product",
       "app": "Website or app problem",
@@ -867,12 +867,12 @@
     "home": "Home",
     "viewProfile": "View profile",
     "signInPrompt": "Sign in to see your orders and balance",
-    "balance": "My balance",
+    "balance": "Wallet",
     "orders": "My orders",
     "track": "Track order",
-    "offers": "My offers",
+    "offers": "My discounts",
     "notifications": "Notifications",
-    "support": "Support & feedback",
+    "support": "Help & support",
     "help": "Help",
     "about": "About us",
     "contact": "Contact",
@@ -891,7 +891,7 @@
     "notifications": "Notifications",
     "savedAddress": "Saved delivery address",
     "privacy": "Privacy policy",
-    "terms": "Terms & conditions",
+    "terms": "Terms & Agreement",
     "appVersion": "App version",
     "userId": "User ID {id}",
     "signOut": "Sign out",

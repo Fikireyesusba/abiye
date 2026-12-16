@@ -62,7 +62,7 @@ export default async function BusinessOrdersPage() {
 
       {pickup && <>
       <section className="space-y-3">
-        <h2 className="text-sm font-medium">Courier on the way <span className="text-muted-foreground">({by("incoming").length})</span></h2>
+        <h2 className="text-sm font-medium">Courier coming <span className="text-muted-foreground">({by("incoming").length})</span></h2>
         {by("incoming").length === 0 && <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">No courier is on the way to you.</p>}
         {by("incoming").map((r) => (
           <article key={r.order_id} className="space-y-3 rounded-xl border bg-card p-4" data-testid="incoming-order">
@@ -95,7 +95,7 @@ export default async function BusinessOrdersPage() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-sm font-medium">At the shop — waiting for the customer <span className="text-muted-foreground">({by("at_shop").length})</span></h2>
+        <h2 className="text-sm font-medium">Ready for pickup <span className="text-muted-foreground">({by("at_shop").length})</span></h2>
         {by("at_shop").length === 0 && <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">No orders waiting for customers.</p>}
         {by("at_shop").map((r) => (
           <article key={r.order_id} className="space-y-3 rounded-xl border bg-card p-4" data-testid="at-shop-order">

@@ -45,7 +45,7 @@ export default async function CourierProfilePage() {
         </ActionForm>
       </section>
       <section id="bank" className="rounded-xl border bg-card p-4" data-testid="my-bank">
-        <h2 className="mb-1 font-medium">Bank account for payments</h2>
+        <h2 className="mb-1 font-medium">Payout bank account</h2>
         {bank ? <LockedBank bank={bank} testId="bank-locked" /> : (
           <>
             <p className="mb-3 text-sm text-muted-foreground">Not set yet — add it so the office can pay you. Once saved it is locked; a later change is a request to the office.</p>

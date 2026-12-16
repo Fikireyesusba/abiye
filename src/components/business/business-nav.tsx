@@ -4,14 +4,14 @@ import { usePathname } from "next/navigation";
 import { Package, ShoppingBag, Store, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-/** Bottom tabs of the Abiye Business app (phone-first). A red dot on "My shop" = an unread answer on a ticket. */
+/** Bottom tabs of the Abiye Business app (phone-first). A red dot on "Shop settings" = an unread answer on a ticket. */
 export function BusinessNav({ waiting, sells = false, productsPending = 0, tickets = 0 }: { waiting: number; sells?: boolean; productsPending?: number; tickets?: number }) {
   const path = usePathname();
   const tabs = [
     { href: "/business", label: "Orders", icon: Package, badge: waiting },
-    ...(sells ? [{ href: "/business/products", label: "Products", icon: ShoppingBag, badge: productsPending }] : []),
-    { href: "/business/earnings", label: "Earnings", icon: Wallet },
-    { href: "/business/shop", label: "My shop", icon: Store, dot: tickets > 0 },
+    ...(sells ? [{ href: "/business/products", label: "My products", icon: ShoppingBag, badge: productsPending }] : []),
+    { href: "/business/earnings", label: "Sales & pay", icon: Wallet },
+    { href: "/business/shop", label: "Shop settings", icon: Store, dot: tickets > 0 },
   ];
   return (
     <nav aria-label="Business" className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">

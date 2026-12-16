@@ -8,8 +8,8 @@ import { cn } from "@/lib/utils";
 export function CourierNav({ unread, tickets = 0 }: { unread: number; tickets?: number }) {
   const path = usePathname();
   const tabs = [
-    { href: "/courier", label: "Deliveries", icon: Truck },
-    { href: "/courier/earnings", label: "Earnings", icon: Wallet },
+    { href: "/courier", label: "Jobs", icon: Truck },
+    { href: "/courier/earnings", label: "My pay", icon: Wallet },
     { href: "/courier/notifications", label: "Notifications", icon: Bell, badge: unread },
     { href: "/courier/profile", label: "Profile", icon: UserRound, dot: tickets > 0 },
   ];

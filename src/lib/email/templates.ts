@@ -239,14 +239,14 @@ function spec(row: EmailRow, ctx: EmailContext): Spec | null {
         subject: `Balance topped up: +${totalEn || esc(money(p.amount_etb, "en"))} / ቀሪ ሂሳብ ተሞልቷል`,
         en: { title: `We added ${esc(money(p.amount_etb, "en"))} to your balance.`, lines: [`Top-up ${n || esc(p.topup_number)} is verified. Your balance is now <strong>${esc(money(p.balance_etb, "en"))}</strong>.`, "Use it at checkout with “Pay with my balance”."] },
         am: { title: `${esc(money(p.amount_etb, "am"))} ወደ ቀሪ ሂሳብዎ ጨምረናል።`, lines: [`የመሙላት ጥያቄ ${esc(p.topup_number)} ተረጋግጧል። ቀሪ ሂሳብዎ አሁን <strong>${esc(money(p.balance_etb, "am"))}</strong> ነው።`, "በክፍያ ጊዜ «በቀሪ ሂሳቤ ክፈል»ን ይጠቀሙ።"] },
-        button: { href: `${ctx.appUrl}/account/wallet`, en: "My balance", am: "የእኔ ቀሪ ሂሳብ" },
+        button: { href: `${ctx.appUrl}/account/wallet`, en: "Wallet", am: "የኪስ ቦርሳ" },
       };
     case "customer_topup_rejected":
       return {
         subject: `Top-up ${esc(p.topup_number)} could not be verified / አልተረጋገጠም`,
         en: { title: `We could not verify top-up ${esc(p.topup_number)} (${esc(money(p.amount_etb, "en"))}).`, lines: [p.note ? `Reason: ${esc(p.note)}` : "", "Nothing was added to your balance. Check the transfer and send a new request with the right receipt."].filter(Boolean) },
         am: { title: `የመሙላት ጥያቄ ${esc(p.topup_number)} (${esc(money(p.amount_etb, "am"))}) ማረጋገጥ አልቻልንም።`, lines: [p.note ? `ምክንያት፦ ${esc(p.note)}` : "", "ወደ ቀሪ ሂሳብዎ ምንም አልተጨመረም። ዝውውሩን አረጋግጠው በትክክለኛው ደረሰኝ አዲስ ጥያቄ ይላኩ።"].filter(Boolean) },
-        button: { href: `${ctx.appUrl}/account/wallet`, en: "My balance", am: "የእኔ ቀሪ ሂሳብ" },
+        button: { href: `${ctx.appUrl}/account/wallet`, en: "Wallet", am: "የኪስ ቦርሳ" },
       };
     case "customer_promo_gift": {
       const off = p.discount_type === "percent" ? `${Number(p.discount_value)}%` : esc(money(p.discount_value, "en"));
@@ -263,7 +263,7 @@ function spec(row: EmailRow, ctx: EmailContext): Spec | null {
             code,
             ...(p.note ? [`<em>${esc(p.note)}</em>`] : []),
             `Enter the code at checkout${min ? ` (orders from ${esc(money(p.min_order_etb, "en"))})` : ""}.${until ? ` Valid until ${esc(until)}.` : ""}`,
-            "It works only with your account and can be used once. You also find it under My account → My offers.",
+            "It works only with your account and can be used once. You also find it under My account → My discounts.",
           ],
         },
         am: {
@@ -308,7 +308,7 @@ function spec(row: EmailRow, ctx: EmailContext): Spec | null {
         subject: `Ticket ${esc(p.number)}: ${p.message ? "new answer from Abiye" : esc(en)} / ቲኬት ${esc(p.number)}`,
         en: {
           title: `Your ticket ${esc(p.number)} (${esc(p.subject)}) is ${esc(en)}.`,
-          lines: [...(p.message ? [`Abiye: ${esc(p.message)}`] : []), "Answer it in the Abiye Business app → Help & tickets."],
+          lines: [...(p.message ? [`Abiye: ${esc(p.message)}`] : []), "Answer it in the Abiye Business app → Help & requests."],
         },
         am: {
           title: `ቲኬትዎ ${esc(p.number)} (${esc(p.subject)}) ተዘምኗል።`,
