@@ -78,7 +78,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
             </form>
           )}
           <div className="ml-auto flex items-center gap-2">
-            {(queue.levels?.length ?? 0) > 0 && <TicketAvailability available={queue.available === true} levels={queue.levels ?? []} myOpen={Number(queue.my_open ?? 0)} />}
+            {(queue.levels?.length ?? 0) > 0 && <TicketAvailability available={queue.available === true} levels={(queue.levels ?? []).filter((l) => l <= 3)} myOpen={Number(queue.my_open ?? 0)} />}
             <DutyToggle onDuty={me?.on_duty === true} autoAssigned={autoAssigned} />
             <PendingPaymentsLink />
             <Link href="/admin/account" aria-label={`My account: ${ctx.fullName}`} className="flex items-center gap-2 rounded-md px-2 py-1 text-sm hover:bg-secondary">

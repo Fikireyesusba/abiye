@@ -94,7 +94,13 @@ select pg_temp.ok((select details like '%Fayda (national ID) of staff2@test.loca
                      from public.support_tickets where id = :'fayda_t'), 'description: which document, whose, when');
 select pg_temp.ok((select subject like 'Expired: Business licence — Bole Gadgets' and priority = 2 and about_shop = '5c000000-0000-0000-0000-0000000000c1'
                      from public.support_tickets where source = 'system' and subject like 'Expired: Business licence%'), 'expired licence: higher priority, about the shop');
-select pg_temp.ok((select assigned_to from public.support_tickets where id = :'fayda_t') = :staff, 'given to the available HR member');
+select pg_temp.ok((select assigned_to from public.support_tickets where id = :'fayda_t') is null, 'stays in the HR queue even with an HR member available (0124: picked up by hand)');
+select private.assign_waiting_tickets();
+select pg_temp.ok((select assigned_to from public.support_tickets where id = :'fayda_t') is null, 'waiting-ticket sweep leaves HR tickets in the queue');
+select pg_temp.login(:staff);
+select public.admin_update_ticket(:'fayda_t', null, :staff);
+reset role;
+select pg_temp.ok((select assigned_to from public.support_tickets where id = :'fayda_t') = :staff, 'the HR member takes the ticket');
 
 -- the person it concerns (and other staff) cannot see it
 select pg_temp.login(:staff2);

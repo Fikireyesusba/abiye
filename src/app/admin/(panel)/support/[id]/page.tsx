@@ -46,7 +46,7 @@ const NEEDS: Record<string, string> = { "finance.payouts": "the finance team (Sh
 const bankLine = (b: Bank) => (b ? `${b.bank_name ?? ""} · ${b.account_holder ?? ""} · ${b.account_number ?? `ending ${b.account_ending ?? ""}`}` : "none");
 
 export default async function SupportTicketAdminPage({ params }: PageProps<"/admin/support/[id]">) {
-  await requirePermission("support.view", "queue.level_one", "queue.level_two", "queue.level_three", "queue.hr", "queue.finance");
+  const ctx = await requirePermission("support.view", "queue.level_one", "queue.level_two", "queue.level_three", "queue.hr", "queue.finance");
   const { id } = await params;
   if (!GUID.test(id)) notFound();
   const supabase = await createSupabaseServerClient();
@@ -137,6 +137,14 @@ export default async function SupportTicketAdminPage({ params }: PageProps<"/adm
           )}
           {canWrite ? (
             <>
+              {!k.assigned_to && k.level > 3 && (k.status === "open" || k.status === "in_progress") && (
+                <Panel title="Waiting in the queue">
+                  <p className="mb-2 text-xs text-muted-foreground">{LEVEL_NAME[k.level]} tickets are never given out automatically — they stay in the queue until someone takes them.</p>
+                  <div data-testid="take-ticket">
+                    <ActionForm action={updateTicket} hidden={{ ticketId: k.id, assignee: ctx.userId }} submitLabel="Take this ticket" locked={false} size="sm" className="space-y-0" />
+                  </div>
+                </Panel>
+              )}
               <Panel title="Status & assignee">
                 <ActionForm action={updateTicket} hidden={{ ticketId: k.id }} submitLabel="Save" locked={false} resetOnSuccess className="space-y-3">
                   <div className="flex flex-wrap gap-3">

@@ -5,6 +5,12 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## HR and Finance tickets stay in their queue until someone takes them (requested 2026-12-16)
+- ⏳ Owner runs `20261231000124_hr_finance_manual_pickup.sql` in the Supabase SQL Editor (check should return t).
+- Migration `20261231000124_hr_finance_manual_pickup.sql`: `private.auto_assign_ticket` never assigns level 4 / 5 (HR / Finance); `private.assign_waiting_tickets` sweeps levels 1–3 only. L1–L3 unchanged (available member idle the longest).
+- UI: ticket page "Waiting in the queue" panel with **Take this ticket** for unassigned HR / Finance tickets (the assignee list still works). Top-bar "Available for tickets" switch only covers L1–L3 (HR / Finance-only members just see their open-ticket count). Queue and Queue members descriptions updated.
+- Tests: `99zzzzo_hr_finance_identity_test.sql` (+2 checks: stays in the queue with a member available; member takes it); e2e hr-identity 23/23 (+2), ticket-queues 17/17, internal-tickets 22/22, support-sessions 32/32, exports-tickets 19/19, partner 50/50, courier 91/91; unit 209.
+
 ## Couriers and shops get their own, limited permission list (requested 2026-12-16)
 - ✅ Owner ran `20261231000123_external_permissions.sql` in production (check true, 2026-12-16).
 - Migration `20261231000123_external_permissions.sql`:

@@ -113,6 +113,17 @@ const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10
     await o.click("button:has-text('Move ticket')");
     await toast(o, "Moved to Finance");
     check(sql(`select level from support_tickets where id = '${t}'`) === "5", "ticket in the Finance queue");
+    // 0124: HR / Finance tickets are never given out automatically, even with a member available — someone takes them
+    const me = "(select id from auth.users where email = 'owner@abiye.local')";
+    sql(`insert into private.ticket_queue_members (profile_id, level) select ${me}, 5 on conflict do nothing;
+         insert into private.ticket_agents (profile_id, available, available_since) select ${me}, true, now() on conflict (profile_id) do update set available = true, available_since = now();
+         update profiles set on_duty = true, on_duty_since = now(), last_active_at = now() where id = ${me}; select private.assign_waiting_tickets();`);
+    check(sql(`select coalesce(assigned_to::text, 'none') from support_tickets where id = '${t}'`) === "none", "Finance: waits in the queue although a member is available");
+    await o.goto(`${B}/admin/support/${t}`);
+    await o.click("[data-testid=take-ticket] button:has-text('Take this ticket')");
+    await toast(o, "Ticket updated");
+    check(sql(`select assigned_to = ${me} from support_tickets where id = '${t}'`) === "t", "Finance: a member takes the ticket");
+    sql(`update private.ticket_agents set available = false where profile_id = ${me}; delete from private.ticket_queue_members where profile_id = ${me} and level = 5;`);
 
     // ---- customer ID: off → no page; on → saved and shown to staff
     const c = await (await b.newContext({ viewport: { width: 420, height: 900 } })).newPage();
