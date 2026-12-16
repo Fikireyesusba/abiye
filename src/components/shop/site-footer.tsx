@@ -20,10 +20,10 @@ export async function SiteFooter() {
           Not shown to signed-in customers or inside the installed app: both are in the profile menu there. */}
       {!viewer && (
       <div className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-8 px-4 py-10 app:hidden lg:grid-cols-[1fr_1fr_1fr]" data-testid="footer-links">
-        <nav className="space-y-3 text-sm" aria-label={t("footer.help")}>
-          <p className="font-semibold">{t("footer.help")}</p>
+        <nav className="space-y-3 text-sm" aria-label={t("footer.info")}>
+          <p className="font-semibold">{t("footer.info")}</p>
           <ul className="space-y-2 opacity-85">
-            {([["help", "/help"], ["about", "/about"], ["privacy", "/privacy"], ["terms", "/terms"]] as const).map(([k, href]) => (
+            {([["kb", "/kb"], ["about", "/about"], ["privacy", "/privacy"], ["terms", "/terms"]] as const).map(([k, href]) => (
               <li key={k}>
                 <Link href={href} className="hover:underline">
                   {t(`nav.${k}`)}

@@ -56,6 +56,10 @@ export default async function BusinessShopPage() {
           <span aria-hidden>›</span>
         </Link>
       )}
+      <Link href="/business/kb" className="flex items-center justify-between rounded-xl border bg-card p-4 text-sm hover:bg-secondary" data-testid="kb-link">
+        <span><span className="font-medium">{t("Knowledge base")}</span><span className="block text-xs text-muted-foreground">{t("Short guides about the Business app.")}</span></span>
+        <span aria-hidden>›</span>
+      </Link>
       <Link href="/business/requests" className="flex items-center justify-between rounded-xl border bg-card p-4 text-sm hover:bg-secondary" data-testid="requests-link">
         <span><span className="font-medium">{t("Help & requests")}</span><span className="block text-xs text-muted-foreground">{t((m.is_owner as unknown as boolean) ? "Questions, bank account change, new staff, product rights — and Abiye's answers." : "Questions — and Abiye's answers.")}</span></span>
         {(unread ?? 0) > 0 ? <span className="rounded-full bg-destructive px-2 py-0.5 text-xs font-semibold text-white" data-testid="tickets-unread">{t("{n} new", { n: unread ?? 0 })}</span> : <span aria-hidden>›</span>}

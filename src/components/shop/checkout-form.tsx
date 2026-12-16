@@ -484,7 +484,7 @@ export function CheckoutForm({
           )}
           <p className="text-xs text-muted-foreground">
             {t("checkoutPage.nextStep")}{" "}
-            <Link href="/help#paying" target="_blank" className="text-primary underline">{t("help.howToPay")}</Link>
+            <Link href="/kb/paying" target="_blank" className="text-primary underline">{t("kb.howToPay")}</Link>
           </p>
           <label className="flex items-start gap-2 text-sm">
             <input type="checkbox" checked={acceptTerms} onChange={(e) => setAcceptTerms(e.target.checked)} required

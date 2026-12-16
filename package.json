@@ -27,7 +27,7 @@
     "test:smoke:personal-promo": "node --env-file=.env.local tests/e2e/personal-promo.smoke.cjs",
     "test:smoke:mfa": "node --env-file=.env.local tests/e2e/mfa.smoke.cjs",
     "test:smoke:emails": "node --env-file=.env.local tests/e2e/emails.smoke.cjs",
-    "test:smoke:help": "node --env-file=.env.local tests/e2e/help.smoke.cjs",
+    "test:smoke:fikir": "node --env-file=.env.local tests/e2e/fikir.smoke.cjs",
     "test:smoke:pwa": "node --env-file=.env.local tests/e2e/pwa.smoke.cjs",
     "test:smoke:staff-portal": "node --env-file=.env.local tests/e2e/staff-portal.smoke.cjs",
     "test:smoke:wallet": "node --env-file=.env.local tests/e2e/wallet.smoke.cjs",

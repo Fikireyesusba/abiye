@@ -375,6 +375,100 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"fikir_conversations": {
+                  Row: {
+                    "app": string,"id": string,"lang": string,"last_message_at": string,"message_count": number,"started_at": string,"ticket_id": string | null,"ticket_number": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "app": string,"id"?: string,"lang"?: string,"last_message_at"?: string,"message_count"?: number,"started_at"?: string,"ticket_id"?: string | null,"ticket_number"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "app"?: string,"id"?: string,"lang"?: string,"last_message_at"?: string,"message_count"?: number,"started_at"?: string,"ticket_id"?: string | null,"ticket_number"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "fikir_conversations_ticket_id_fkey"
+      columns: ["ticket_id"]
+isOneToOne: false
+      referencedRelation: "support_tickets"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"fikir_intents": {
+                  Row: {
+                    "app": string,"article_id": string | null,"created_at": string,"id": string,"is_active": boolean,"name": string,"phrases": (string)[],"reply_am": string,"reply_en": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "app": string,"article_id"?: string | null,"created_at"?: string,"id"?: string,"is_active"?: boolean,"name": string,"phrases": (string)[],"reply_am"?: string,"reply_en"?: string
+                  }
+                  Update: {
+                    "app"?: string,"article_id"?: string | null,"created_at"?: string,"id"?: string,"is_active"?: boolean,"name"?: string,"phrases"?: (string)[],"reply_am"?: string,"reply_en"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "fikir_intents_article_id_fkey"
+      columns: ["article_id"]
+isOneToOne: false
+      referencedRelation: "kb_articles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"fikir_messages": {
+                  Row: {
+                    "article_ids": (string)[],"body": string,"confidence": number | null,"conversation_id": string,"created_at": string,"feedback": number | null,"id": number,"outcome": string | null,"role": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "article_ids"?: (string)[],"body": string,"confidence"?: number | null,"conversation_id": string,"created_at"?: string,"feedback"?: number | null,"id"?: never,"outcome"?: string | null,"role": string
+                  }
+                  Update: {
+                    "article_ids"?: (string)[],"body"?: string,"confidence"?: number | null,"conversation_id"?: string,"created_at"?: string,"feedback"?: number | null,"id"?: never,"outcome"?: string | null,"role"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "fikir_messages_conversation_id_fkey"
+      columns: ["conversation_id"]
+isOneToOne: false
+      referencedRelation: "fikir_conversations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"fikir_settings": {
+                  Row: {
+                    "avatar": string,"clarify_gap": number,"daily_limit": number,"enabled": boolean,"id": boolean,"min_score": number,"name": string,"related_score": number,"retention_days": number,"suggestions": NonNullable<Json>,"templates": NonNullable<Json>,"updated_at": string,"updated_by": string | null,"welcome_am": string,"welcome_en": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "avatar"?: string,"clarify_gap"?: number,"daily_limit"?: number,"enabled"?: boolean,"id"?: boolean,"min_score"?: number,"name"?: string,"related_score"?: number,"retention_days"?: number,"suggestions"?: NonNullable<Json>,"templates"?: NonNullable<Json>,"updated_at"?: string,"updated_by"?: string | null,"welcome_am"?: string,"welcome_en"?: string
+                  }
+                  Update: {
+                    "avatar"?: string,"clarify_gap"?: number,"daily_limit"?: number,"enabled"?: boolean,"id"?: boolean,"min_score"?: number,"name"?: string,"related_score"?: number,"retention_days"?: number,"suggestions"?: NonNullable<Json>,"templates"?: NonNullable<Json>,"updated_at"?: string,"updated_by"?: string | null,"welcome_am"?: string,"welcome_en"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "fikir_settings_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"fikir_synonyms": {
+                  Row: {
+                    "app": string | null,"created_at": string,"id": string,"synonyms": (string)[],"term": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "app"?: string | null,"created_at"?: string,"id"?: string,"synonyms": (string)[],"term": string
+                  }
+                  Update: {
+                    "app"?: string | null,"created_at"?: string,"id"?: string,"synonyms"?: (string)[],"term"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"homepage_banners": {
                   Row: {
                     "created_at": string,"ends_at": string | null,"id": string,"image_path": string,"is_active": boolean,"link_href": string | null,"sort_order": number,"starts_at": string | null,"subtitle_am": string,"subtitle_en": string,"title_am": string,"title_en": string,"updated_at": string
@@ -520,6 +614,26 @@ isOneToOne: false
       columns: ["product_id"]
 isOneToOne: false
       referencedRelation: "products"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"kb_articles": {
+                  Row: {
+                    "app": string,"body_am": string,"body_en": string,"category": string,"created_at": string,"id": string,"slug": string,"sort_order": number,"status": string,"summary_am": string,"summary_en": string,"tags": (string)[],"title_am": string,"title_en": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "app": string,"body_am"?: string,"body_en": string,"category"?: string,"created_at"?: string,"id"?: string,"slug": string,"sort_order"?: number,"status"?: string,"summary_am"?: string,"summary_en"?: string,"tags"?: (string)[],"title_am"?: string,"title_en": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "app"?: string,"body_am"?: string,"body_en"?: string,"category"?: string,"created_at"?: string,"id"?: string,"slug"?: string,"sort_order"?: number,"status"?: string,"summary_am"?: string,"summary_en"?: string,"tags"?: (string)[],"title_am"?: string,"title_en"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "kb_articles_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
                   ]

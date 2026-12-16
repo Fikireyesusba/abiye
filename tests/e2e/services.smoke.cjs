@@ -44,8 +44,8 @@ const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }
     check(await c.locator("a[href='/printing']").count() === 0, "printing paused: no printing link anywhere on the home page (menu, department tiles, hero, call-out)");
     await c.goto(`${B}/about`);
     check(await c.locator("main li h2:text-is('Printing')").count() === 0, "printing paused: not listed on About us");
-    await c.goto(`${B}/help`);
-    check(await c.locator("#printing").count() === 0 && await c.locator("a[href='#printing']").count() === 0, "printing paused: no printing help section");
+    await c.goto(`${B}/kb`);
+    check(await c.locator("a[href='/kb/printing']").count() === 0 && (await c.goto(`${B}/kb/printing`)).status() === 404, "printing paused: no printing article in the knowledge base");
     const man = await (await c.request.get(`${B}/manifest.webmanifest`)).json();
     check(!(man.shortcuts ?? []).some((x) => x.url === "/printing"), "printing paused: no Printing app shortcut");
     // shop paused too: departments, products, search, Shop now — and the basket (nothing can go in it)
@@ -54,8 +54,8 @@ const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }
       && await c.locator("main article").count() === 0, "shop paused: no departments, product lists, Shop now or search on the home page");
     check(await c.locator("a[href='/cart']").count() === 0, "shop and printing paused: no basket button");
     check(!(man.shortcuts ?? []).some((x) => x.url === "/shop"), "shop paused: no Shop app shortcut");
-    await c.goto(`${B}/help`);
-    check(await c.locator("#shopping").count() === 0, "shop paused: no shopping help section");
+    await c.goto(`${B}/kb`);
+    check(await c.locator("a[href='/kb/shopping']").count() === 0, "shop paused: no shopping article in the knowledge base");
     await c.goto(`${B}/shop`);
     check(await c.locator("[data-service-off=shop]").count() === 1 && await c.locator("article button:has-text('Add to cart')").count() === 0, "shop: notice and no Add to cart buttons");
     await c.goto(`${B}/products/sample-usb-c-fast-charger`);
@@ -117,8 +117,6 @@ const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }
     check(await v.locator("main a[href^='/account/signup']").count() === 0, "sign-in page: no Create account link while sign-ups are paused");
     await v.click("button[aria-controls=account-menu]");
     check(await v.locator("#account-menu a[href='/account/signup'], [role=dialog] a[href='/account/signup']").count() === 0, "side menu: no Create account while sign-ups are paused");
-    await v.goto(`${B}/help`);
-    check(await v.locator("#account a[href='/account/signup']").count() === 0, "help: no Create account link while sign-ups are paused");
 
     // wallet and reviews paused: gone from the menu, account page, product pages, orders and help
     sql("update website_settings set value = value || '{\"wallet\": false, \"reviews\": false}' where key = 'services'");
@@ -129,8 +127,8 @@ const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }
     check(await c.locator("[role=dialog] a[href='/account/wallet']").count() === 0, "wallet paused: no My balance in the side menu");
     await c.goto(`${B}/products/sample-usb-c-fast-charger`);
     check(await c.locator("#reviews").count() === 0 && await c.locator("a[href='#reviews']").count() === 0, "reviews paused: no stars, reviews or review box on the product page");
-    await c.goto(`${B}/help`);
-    check(await c.locator("#wallet").count() === 0 && !(await c.locator("#shopping").innerText()).includes("Reviews:"), "help: no wallet section and no reviews line");
+    await c.goto(`${B}/kb`);
+    check(await c.locator("a[href='/kb/wallet']").count() === 0, "wallet paused: no wallet article in the knowledge base");
     sql("update website_settings set value = value || '{\"wallet\": true, \"reviews\": true}' where key = 'services'");
     await c.goto(`${B}/account`);
     check(await c.locator("main a[href='/account/wallet']").count() === 1, "wallet back on: balance card is back");

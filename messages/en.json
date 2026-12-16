@@ -30,7 +30,7 @@
     "contact": "Contact",
     "privacy": "Privacy",
     "terms": "Terms",
-    "help": "Help",
+    "kb": "Knowledge base",
     "support": "Help & support"
   },
   "cart": {
@@ -347,7 +347,7 @@
   },
   "footer": {
     "shop": "Shop",
-    "help": "Help",
+    "info": "Information",
     "contact": "Contact",
     "hours": "Opening hours",
     "follow": "Follow us",
@@ -640,14 +640,22 @@
     "reachUs": "Reach us",
     "whatsapp": "WhatsApp"
   },
-  "help": {
-    "title": "Help & how to order",
-    "intro": "Everything about shopping with us: creating an account, placing an order, paying by bank transfer, delivery and printing.",
-    "contents": "Contents",
-    "stillNeedHelp": "Still need help?",
-    "stillNeedHelpText": "Call, WhatsApp or email us — we are happy to help.",
-    "contactUs": "Contact us",
-    "howToPay": "How do I pay?"
+  "kb": {
+    "title": "Knowledge base",
+    "intro": "Short guides about shopping with us: your account, ordering, paying by bank transfer, delivery, printing and more.",
+    "search": "Search the knowledge base…",
+    "searchButton": "Search",
+    "results": "Search results",
+    "noResults": "No article matches your search. Try other words.",
+    "limited": "Too many searches — please wait a minute and try again.",
+    "back": "All articles",
+    "all": "Show all articles",
+    "askFikir": "Signed in? Ask Fikir, our assistant, with the button at the bottom of the page.",
+    "askFikirSignedOut": "Still need help? Sign in and ask Fikir, our assistant, or contact us.",
+    "related": "Related articles",
+    "empty": "No articles yet.",
+    "howToPay": "How do I pay?",
+    "contactUs": "Contact us"
   },
   "pwa": {
     "install": "Install app",
@@ -873,7 +881,7 @@
     "offers": "My discounts",
     "notifications": "Notifications",
     "support": "Help & support",
-    "help": "Help",
+    "kb": "Knowledge base",
     "about": "About us",
     "contact": "Contact",
     "printTitle": "Need something printed?",

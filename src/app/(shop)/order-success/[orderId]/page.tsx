@@ -150,7 +150,7 @@ export default async function OrderSuccessPage({ params, searchParams }: PagePro
               <CardHeader>
                 <CardTitle className="flex items-center gap-2"><Landmark className="size-5 text-primary" aria-hidden /> {t("order.payTitle")}</CardTitle>
                 <p className="text-sm font-medium text-amber-700">{t("order.payBefore", { date: formatDateTime(order.payment_due_at, locale) })}</p>
-                <Link href="/help#paying" className="text-sm text-primary underline">{t("help.howToPay")}</Link>
+                <Link href="/kb/paying" className="text-sm text-primary underline">{t("kb.howToPay")}</Link>
               </CardHeader>
               <CardContent className="space-y-5">
                 <ol className="list-inside list-decimal space-y-1 text-sm text-muted-foreground">

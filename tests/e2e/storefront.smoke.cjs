@@ -145,7 +145,7 @@ function resetSampleStock() {
   }
   // Home: categories near the top, one tap to a sub-category
   await p.goto(B + '/');
-  check(await p.locator('[data-testid=footer-links] a[href="/help"]').count() === 1, 'signed-out visitor: Help and Contact in the footer');
+  check(await p.locator('[data-testid=footer-links] a[href="/kb"]').count() === 1, 'signed-out visitor: Knowledge base in the footer');
   check(await p.locator('#home-categories').count() === 1 && await p.locator('section:has(#home-categories) a[href="/electronics"]').count() === 1, 'home shows the categories');
   check(await p.locator('section:has(#home-categories) a[href*="?category="]').count() === 0, 'no sub-category list on the home page');
   await p.click('section:has(#home-categories) a[href="/cosmetics"]');
@@ -173,9 +173,9 @@ function resetSampleStock() {
   check(await m.locator('button[aria-label="Open menu"]').count() === 0, 'no side menu on phones');
   check(await m.locator('nav[aria-label=Main] a:visible').allTextContents().then((x) => !x.some((s) => /^(Home|Shop)$/.test(s.trim()))), 'phone header: no Home or Shop links (Home is in the side menu)');
   await m.click('header button[aria-controls=account-menu]');
-  await m.click('#account-menu a[href="/help"]');
-  await m.waitForURL(/\/help/);
-  check(true, 'Help is in the profile menu');
+  await m.click('#account-menu a[href="/kb"]');
+  await m.waitForURL(/\/kb/);
+  check(true, 'Knowledge base is in the profile menu');
   await m.goto(B + '/', { waitUntil: 'networkidle' });
   await m.click('section:has(#home-categories) a[href="/electronics"]');
   await m.waitForURL(/electronics/);

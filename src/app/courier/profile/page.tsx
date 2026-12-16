@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getAppLang } from "@/lib/i18n/app-lang";
 import { makeT } from "@/lib/i18n/app-text";
 import Link from "next/link";
-import { FileText, KeyRound, MessageSquare } from "lucide-react";
+import { BookOpen, FileText, KeyRound, MessageSquare } from "lucide-react";
 import { LockedBank } from "@/components/requests/partner-requests";
 import { ActionForm } from "@/components/admin/action-form";
 import { Field, fieldClass } from "@/components/admin/ui";
@@ -61,6 +61,9 @@ export default async function CourierProfilePage() {
           </>
         )}
       </section>
+      <Link href="/courier/kb" className="flex items-center gap-2 rounded-xl border bg-card p-4 text-sm hover:bg-muted/40" data-testid="kb-link">
+        <BookOpen className="size-4 text-muted-foreground" aria-hidden /> {t("Knowledge base")}
+      </Link>
       <Link href="/courier/requests" className="flex items-center gap-2 rounded-xl border bg-card p-4 text-sm hover:bg-muted/40" data-testid="requests-link">
         <MessageSquare className="size-4 text-muted-foreground" aria-hidden /> {t("Help & tickets (questions, bank change)")}
         {(unread ?? 0) > 0 && <span className="ml-auto rounded-full bg-destructive px-2 py-0.5 text-xs font-semibold text-white" data-testid="tickets-unread">{t("{n} new", { n: unread ?? 0 })}</span>}

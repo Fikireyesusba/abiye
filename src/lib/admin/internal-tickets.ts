@@ -56,6 +56,8 @@ export const PERMISSION_LABEL: Record<string, string> = {
   "internal_tickets.engineering": "Engineering queue",
   "queue.level_one": "L1 ticket queue (customers, couriers, shops)", "queue.level_two": "L2 ticket queue (Engineering)", "queue.level_three": "L3 ticket queue (Super Admin)", "queue.hr": "HR ticket queue (expiring documents, staff matters)", "queue.finance": "Finance ticket queue", "queue.manage": "Ticket queues: add / remove queue members",
   "billing.manage": "Billing: shop licence prices and statements",
+  "kb.manage": "Knowledge base & Fikir: articles, Fikir settings, synonyms and intents",
+  "fikir.conversations": "Fikir: read users' chats, unanswered questions and statistics",
   "staff.duty_manage": "See and change staff / courier duty",
   "app_users.manage": "App users (customers, couriers, shop users)",
 };

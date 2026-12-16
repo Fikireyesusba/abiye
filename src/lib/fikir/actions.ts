@@ -1,0 +1,148 @@
+"use server";
+import { getLocale } from "next-intl/server";
+import { z } from "zod";
+import { getCustomerUser } from "@/lib/account/session";
+import { getAdminContext } from "@/lib/auth/guards";
+import { getAppLang } from "@/lib/i18n/app-lang";
+import { rateLimit } from "@/lib/security/rate-limit";
+import { getSupabaseAdmin } from "@/lib/supabase/admin";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { dispatchSoon } from "@/lib/telegram/dispatch";
+import { FIKIR_APPS, respond, type FikirApp, type FikirReply, type Lang } from "./engine";
+import { getFikirRules, getFikirSettings, getKbIndex, kbPlaceholders } from "./load";
+import { kbHref, ticketHref } from "./links";
+
+/**
+ * Fikir chat (server side). Every call: signed-in user of that app → Fikir on → input checked → rate limits →
+ * only then the privileged client (reads the knowledge base and writes the chat log).
+ */
+
+export type FikirError = "login" | "off" | "rate" | "daily" | "invalid";
+export type FikirSendResult =
+  | { ok: true; conversationId: string; reply: FikirReply & { messageId: number }; hrefs: Record<string, string> }
+  | { ok: false; error: FikirError };
+
+const appSchema = z.enum(FIKIR_APPS);
+// Control characters out; the text is only ever shown as plain text.
+const clean = (s: string) => s.replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, "").trim();
+
+async function whoIs(app: FikirApp): Promise<{ userId: string; lang: Lang } | null> {
+  if (app === "customer") {
+    const u = await getCustomerUser();
+    if (!u) return null;
+    return { userId: u.id, lang: (await getLocale()) === "am" ? "am" : "en" };
+  }
+  const ctx = await getAdminContext();
+  if (!ctx) return null;
+  if (app === "courier" ? !ctx.permissions.has("deliveries.own") : !ctx.permissions.has("partner.own")) return null;
+  return { userId: ctx.userId, lang: await getAppLang() };
+}
+
+/** The user's own conversation in this app (null when unknown, someone else's, or deleted by the retention rule). */
+async function ownConversation(id: string | null | undefined, userId: string, app: FikirApp) {
+  if (!id || !z.guid().safeParse(id).success) return null;
+  const { data } = await getSupabaseAdmin().from("fikir_conversations").select("id, user_id, app, ticket_id, ticket_number, message_count").eq("id", id).maybeSingle();
+  return data && data.user_id === userId && data.app === app ? data : null;
+}
+
+function storedText(r: FikirReply): string {
+  const parts = [r.text];
+  if (r.answer) parts.push(`[${r.answer.title}${r.answer.heading ? ` › ${r.answer.heading}` : ""}]\n${r.answer.excerpt}`);
+  if (r.options?.length) parts.push(r.options.map((o) => `• ${o.title}`).join("\n"));
+  if (r.related?.length) parts.push(r.related.map((o) => `→ ${o.title}`).join("\n"));
+  return parts.join("\n").slice(0, 4000);
+}
+
+export async function fikirSend(input: { app: string; conversationId?: string | null; message?: string; choose?: string }): Promise<FikirSendResult> {
+  const app = appSchema.safeParse(input.app);
+  if (!app.success) return { ok: false, error: "invalid" };
+  const me = await whoIs(app.data);
+  if (!me) return { ok: false, error: "login" };
+  const message = clean(String(input.message ?? "")).slice(0, 500);
+  const choose = input.choose && z.guid().safeParse(input.choose).success ? input.choose : undefined;
+  if (!message && !choose) return { ok: false, error: "invalid" };
+  const settings = await getFikirSettings();
+  if (!settings?.enabled) return { ok: false, error: "off" };
+  if (!(await rateLimit(`fikir:${me.userId}`, 20, 60))) return { ok: false, error: "rate" };
+  if (!(await rateLimit(`fikir-day:${me.userId}`, settings.daily_limit, 86400))) return { ok: false, error: "daily" };
+
+  const db = getSupabaseAdmin();
+  let conv = await ownConversation(input.conversationId, me.userId, app.data);
+  let prevQuery: string | undefined;
+  let prevArticleIds: string[] | undefined;
+  if (conv) {
+    const { data: last } = await db.from("fikir_messages").select("role, body, article_ids").eq("conversation_id", conv.id).order("id", { ascending: false }).limit(4);
+    prevQuery = last?.find((m) => m.role === "user")?.body;
+    prevArticleIds = last?.find((m) => m.role === "bot")?.article_ids ?? undefined;
+  } else {
+    const { data, error } = await db.from("fikir_conversations").insert({ user_id: me.userId, app: app.data, lang: me.lang })
+      .select("id, user_id, app, ticket_id, ticket_number, message_count").single();
+    if (error || !data) return { ok: false, error: "invalid" };
+    conv = data;
+  }
+
+  const [index, rules, ph] = await Promise.all([getKbIndex(app.data), getFikirRules(app.data), kbPlaceholders(me.lang)]);
+  let userText = message;
+  if (choose && !message) {
+    const a = index.articles.get(choose);
+    userText = a ? ((me.lang === "am" && a.title_am) || a.title_en) : "…";
+  }
+  const reply = respond({ query: message || userText, choose, lang: me.lang, context: { prevQuery, prevArticleIds } }, index, settings, rules.synonyms, rules.intents, ph);
+
+  await db.from("fikir_messages").insert({ conversation_id: conv.id, role: "user", body: userText.slice(0, 4000) });
+  const { data: bot } = await db.from("fikir_messages").insert({
+    conversation_id: conv.id, role: "bot", body: storedText(reply), outcome: reply.outcome,
+    confidence: Math.round(reply.confidence * 1000) / 1000, article_ids: reply.articleIds,
+  }).select("id").single();
+  await db.from("fikir_conversations").update({ last_message_at: new Date().toISOString(), message_count: conv.message_count + 2, lang: me.lang }).eq("id", conv.id);
+
+  const hrefs: Record<string, string> = {};
+  for (const id of reply.articleIds) { const a = index.articles.get(id); if (a) hrefs[id] = kbHref(app.data, a.slug); }
+  return { ok: true, conversationId: conv.id, reply: { ...reply, messageId: Number(bot?.id ?? 0) }, hrefs };
+}
+
+/** 👍 / 👎 on one of Fikir's answers (only the person who asked). */
+export async function fikirFeedback(input: { app: string; messageId: number; value: number }): Promise<{ ok: boolean }> {
+  const app = appSchema.safeParse(input.app);
+  const v = input.value === 1 || input.value === -1 ? input.value : null;
+  if (!app.success || !v || !Number.isSafeInteger(input.messageId) || input.messageId <= 0) return { ok: false };
+  const me = await whoIs(app.data);
+  if (!me || !(await rateLimit(`fikir-fb:${me.userId}`, 60, 3600))) return { ok: false };
+  const db = getSupabaseAdmin();
+  const { data: msg } = await db.from("fikir_messages").select("id, role, conversation_id").eq("id", input.messageId).maybeSingle();
+  if (!msg || msg.role !== "bot" || !(await ownConversation(msg.conversation_id, me.userId, app.data))) return { ok: false };
+  const { error } = await db.from("fikir_messages").update({ feedback: v }).eq("id", msg.id);
+  return { ok: !error };
+}
+
+export type FikirTicketResult = { ok: true; ticketNumber: string; href: string; duplicate?: boolean } | { ok: false; error: FikirError | "ticket" };
+
+/** "Send to our team": a support ticket from the chat (the user reviewed and edited the text). One per chat. */
+export async function fikirTicket(input: { app: string; conversationId: string; subject: string; details: string }): Promise<FikirTicketResult> {
+  const app = appSchema.safeParse(input.app);
+  if (!app.success) return { ok: false, error: "invalid" };
+  const me = await whoIs(app.data);
+  if (!me) return { ok: false, error: "login" };
+  const subject = clean(String(input.subject ?? "")).slice(0, 120);
+  const details = clean(String(input.details ?? "")).slice(0, 3000);
+  if (subject.length < 3 || details.length < 10) return { ok: false, error: "invalid" };
+  const conv = await ownConversation(input.conversationId, me.userId, app.data);
+  if (!conv) return { ok: false, error: "invalid" };
+  if (conv.ticket_id && conv.ticket_number) return { ok: true, ticketNumber: conv.ticket_number, href: ticketHref(app.data, conv.ticket_id), duplicate: true };
+  // Double clicks and repeats: one ticket per chat, at most a few per hour.
+  if (!(await rateLimit(`fikir-ticket-chat:${conv.id}`, 1, 120))) return { ok: false, error: "rate" };
+  if (!(await rateLimit(`fikir-ticket:${me.userId}`, 5, 3600))) return { ok: false, error: "rate" };
+
+  // The ticket is created as the user (the database checks it like any ticket they open themselves).
+  const supabase = await createSupabaseServerClient();
+  const res = app.data === "customer"
+    ? await supabase.rpc("customer_create_ticket", { p_category: "other", p_order_number: "", p_subject: subject, p_details: details })
+    : await supabase.rpc("partner_ticket_create", { p_category: "other", p_subject: subject, p_details: details });
+  if (res.error || !res.data) return { ok: false, error: "ticket" };
+  const t = res.data as unknown as { ticket_id: string; ticket_number: string };
+  const db = getSupabaseAdmin();
+  await db.from("fikir_conversations").update({ ticket_id: t.ticket_id, ticket_number: t.ticket_number }).eq("id", conv.id).is("ticket_id", null);
+  await db.from("fikir_messages").insert({ conversation_id: conv.id, role: "bot", body: `Ticket ${t.ticket_number}`, outcome: "ticket" });
+  dispatchSoon();
+  return { ok: true, ticketNumber: t.ticket_number, href: ticketHref(app.data, t.ticket_id) };
+}

@@ -6,6 +6,7 @@ import { recordCronRun } from "@/lib/security/events";
 import { dispatchCustomerPush } from "@/lib/push/dispatch";
 import { dispatchNotifications } from "@/lib/telegram/dispatch";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
+import { purgeOldFikirChats } from "@/lib/fikir/load";
 
 export const maxDuration = 60;
 
@@ -52,6 +53,8 @@ export async function GET(request: Request) {
     archive.failed += r.failed;
     if (!r.configured || r.sent + r.failed < 10) break;
   }
-  await recordCronRun("notifications", true, { telegram: { configured, sent, failed }, emails, push, archive, monitor });
+  // Fikir keeps conversations only as long as Admin → Knowledge base & Fikir says.
+  const fikirPurged = await purgeOldFikirChats().catch(() => 0);
+  await recordCronRun("notifications", true, { telegram: { configured, sent, failed }, emails, push, archive, monitor, fikirPurged });
   return NextResponse.json({ configured, sent, failed, emails, push, archive });
 }

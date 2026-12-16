@@ -70,8 +70,8 @@ const check = (ok, msg) => results.push(`${ok ? "ok  " : "FAIL"} - ${msg}`);
     await ip.waitForTimeout(800);
     check(await banner.count() === 0, "banner stays hidden after “Not now”");
     check((await ip.locator("link[rel='apple-touch-icon']").getAttribute("href")) === "/app-icon/180", "iPhone home-screen icon");
-    await ip.goto(`${B}/help`);
-    check(await ip.locator("#install-title").count() === 1, "Help page explains installing the app");
+    await ip.goto(`${B}/kb`);
+    check(await ip.locator("#install-title").count() === 1, "Knowledge base explains installing the app");
 
     const d = await (await b.newContext()).newPage();
     await d.goto(B);

@@ -7,7 +7,7 @@ import {
   Landmark,
   Inbox,
   Receipt,
-  BadgeCheck, Store, Smartphone, KeyRound, ToggleRight, Ticket, Power, LifeBuoy, UserCheck, Truck, Building2, Activity, FileText, Star, LineChart, DatabaseBackup, MonitorSmartphone, FileSpreadsheet, ScrollText, Target,
+  BadgeCheck, Store, Smartphone, KeyRound, ToggleRight, Ticket, Power, LifeBuoy, UserCheck, Truck, Building2, Activity, FileText, Star, LineChart, DatabaseBackup, MonitorSmartphone, FileSpreadsheet, ScrollText, Target, BookOpen,
   BarChart3, Bell, Boxes, ShieldAlert, Wallet, Clock, History, Megaphone, CreditCard, FolderTree, LayoutDashboard, Menu, Package, Printer, Settings, ShoppingCart, UserCog, Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -44,6 +44,7 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   "/admin/users": MonitorSmartphone,
   "/admin/exports": FileSpreadsheet,
   "/admin/terms": ScrollText,
+  "/admin/knowledge-base": BookOpen,
   "/admin/performance": Target,
   "/admin/approvals": UserCheck,
   "/admin/couriers": Truck,
