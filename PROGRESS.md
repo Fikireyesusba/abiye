@@ -5,7 +5,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
-## View / Edit for every permission; Operations open Engineering tickets for callers (requested 2026-12-17) — ⏳ Owner runs 0142
+## View / Edit for every permission; Operations open Engineering tickets for callers (requested 2026-12-17) — ✅ 0142 applied (check returned true)
 Part 3 of 4 of the latest request. Part 4 (Grafana → New Relic) follows.
 - **View or Edit for every permission** (Admin → Permissions, both for permission sets and for one person's own permissions):
   - Each permission now has two boxes: **View** (can open and see, cannot change anything) and **Edit** (see and change; Edit includes View).
@@ -19,7 +19,7 @@ Part 3 of 4 of the latest request. Part 4 (Grafana → New Relic) follows.
   - On an order page: **Customer called about a technical issue? Report it to Engineering →** opens the form already filled in with the order.
   - The Telegram message (A. Support) says "Reported by: Courier, User ID 123456, Order ET-… (phoned in)" — never the phone number or name.
 - **Owner:**
-  1. Supabase SQL Editor: run `supabase/migrations/20261231000142_view_edit_caller_tickets.sql`, then the check at the end of the file sent in chat — it should return `true`.
+  1. Ran `supabase/migrations/20261231000142_view_edit_caller_tickets.sql` in the Supabase SQL Editor; the check returned `true`.
   2. Nothing to set in Vercel.
 
 ## Staff Telegram groups A–E, Finance messages with shops, visitor "Technical issue" tickets (requested 2026-12-17) — ✅ 0141 applied (every part of the check correct)
