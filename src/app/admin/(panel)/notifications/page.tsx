@@ -14,7 +14,7 @@ import { requirePermission } from "@/lib/auth/guards";
 import { formatDateTime, zoneDayStartIso, zoneToday } from "@/lib/datetime";
 import { getServerEnv } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { GROUP_ENV, groupConfig, ownGroupConfig, TELEGRAM_GROUPS, type TelegramGroup } from "@/lib/telegram/dispatch";
+import { GROUP_ENV, groupConfig, ownGroupConfig, type TelegramGroup } from "@/lib/telegram/dispatch";
 import { shopsBotStatus } from "@/lib/telegram/shops";
 import { emailConfigured } from "@/lib/email/dispatch";
 import { pushConfigured, pushSetupProblems } from "@/lib/push/dispatch";

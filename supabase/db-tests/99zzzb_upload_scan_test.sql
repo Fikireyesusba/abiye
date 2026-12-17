@@ -8,7 +8,7 @@ select pg_temp.ok((select count(*) from public.security_events where kind in ('u
 select pg_temp.ok(private.email_risk_24h('customer@test.local') >= 6, 'a blocked upload makes the account high-risk at once');
 select pg_temp.ok(private.email_risk_24h('customer2@test.local') = 0, 'a scanner outage does not count against the customer');
 select pg_temp.ok((public.metrics_snapshot() -> 'alert_ids' -> 'suspicious_emails') ? (select member_id::text from public.customer_accounts where id = :customer)
-                  and not exists (select 1 from public.notifications_outbox where event_type = 'security_event'),
-  'blocked upload → Grafana "suspicious email" alert with the User ID (no website message)');
+                  and (select count(*) from public.notifications_outbox where event_type = 'security_event' and payload ->> 'kind' in ('upload_blocked', 'scan_unavailable')) = 2,
+  'blocked upload / scanner down → "suspicious email" alert with the User ID, and the monitoring group is told (0141)');
 select pg_temp.throws($$insert into public.security_events (kind) values ('something_else')$$, '%security_events_kind_check%', 'unknown event kinds are still refused');
 rollback;

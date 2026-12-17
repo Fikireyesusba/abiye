@@ -34054,8 +34054,8 @@ as $$
 begin
   if new.channel <> 'telegram' then return new; end if;
   -- Order and delivery steps, copies of customer messages, monitoring that has its own place in admin.
-  if new.event_type in ('order_placed', 'order_status', 'order_cancelled', 'notification_copy', 'delivery_update', 'delivery_test',
-                        'delivery_alert', 'document_expiry', 'low_stock', 'out_of_stock', 'stock_test', 'operations_test') then
+  if new.event_type in ('order_placed', 'order_status', 'order_cancelled', 'payment_rejected', 'notification_copy', 'delivery_update', 'delivery_test',
+                        'delivery_alert', 'delivery_pin_alert', 'document_expiry', 'low_stock', 'out_of_stock', 'stock_test', 'operations_test') then
     return null;
   end if;
   -- Sign-in activity is never sent (it stays under Admin → Security); a locked account is (account_locked).

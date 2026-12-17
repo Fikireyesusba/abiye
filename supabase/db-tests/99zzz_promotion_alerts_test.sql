@@ -1,8 +1,8 @@
 -- 0064: promotion changes are security alerts in Telegram; Excel copies go through the queue to the receipts group.
 \ir _helpers.sql
 
-select pg_temp.ok(private.telegram_group('promotion_alert') = 'security' and private.telegram_group('excel_export') = 'receipts',
-  'promotion alerts → security group; Excel copies → receipts group');
+select pg_temp.ok(private.telegram_group('promotion_alert') = 'monitoring' and private.telegram_group('excel_export') = 'exports',
+  'promotion alerts → monitoring group; Excel copies → exports group (0141)');
 
 select pg_temp.login(:manager);
 insert into public.promotions (id, title_en, title_am, code, discount_type, discount_value, restricted, min_order_etb)

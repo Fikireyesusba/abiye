@@ -8,7 +8,7 @@ select pg_temp.ok((select approval_status from public.customer_accounts where id
 select pg_temp.ok((select approval_status from public.customer_accounts where id = :customer) = 'approved', 'existing accounts are approved');
 select pg_temp.ok((select count(*) from public.notifications_outbox where event_type = 'account_pending'
                      and payload ->> 'user_id' = (select member_id::text from public.customer_accounts where id = 'dddddddd-0000-0000-0000-000000000001')) = 1
-                  and private.telegram_group('account_pending') = 'security', 'new account announced in the security group (User ID)');
+                  and private.telegram_group('account_pending') = 'support', 'new account announced in the support group (User ID)');
 
 -- pending: no ordering, top-ups, reviews or stock alerts; support works
 set role service_role;

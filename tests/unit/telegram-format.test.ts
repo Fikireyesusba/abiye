@@ -73,6 +73,21 @@ describe("Telegram messages", () => {
     expect(verified).toContain("Delivery: none (pickup at our shop)");
     expect(verified).toContain("Promo code: none");
   });
+  it("finance message names the shop of every product and lists the shops of the order", () => {
+    const breakdown = {
+      items: [{ name: "Perfume", quantity: 1, unit_etb: 2000, line_etb: 2000, shop: "Corner <Shop>" }, { name: "Charger", quantity: 1, unit_etb: 850, line_etb: 850, shop: "Abiye" }],
+      subtotal_etb: 2850, delivery_fee_etb: 0, delivery_full_etb: null, delivery_discount_pct: 0,
+      promo_code: null, promo_discount_etb: 0, total_etb: 2850, fulfillment: "pickup", city: null, partner_shop: null,
+    };
+    const { text } = buildMessage({ ...order, payload: { ...order.payload, breakdown } }, "");
+    for (const t of ["Shop: Corner &lt;Shop&gt;", "Shop: Abiye", "Shops in this order (2): Corner &lt;Shop&gt;, Abiye", "Customer: Abebe Kebede", "User ID: 482915"]) expect(text).toContain(t);
+    // Other staff messages still name people by User ID only.
+    const ops = buildMessage({ id: 5, event_type: "support_ticket", attachment_bucket: null, attachment_path: null,
+      payload: { ticket_id: "t", number: "T-1", category: "technical", subject: "Site down", details: "Blank page", visitor: true } }, "").text;
+    expect(ops).toContain("a visitor (not signed in)");
+    expect(ops).toContain("Topic: Technical issue");
+    expect(ops).not.toContain("User ID");
+  });
   it("matches the required new-order layout", () => {
     const { text, attachment } = buildMessage(order, "https://abiye.example");
     for (const expected of [
@@ -81,8 +96,9 @@ describe("Telegram messages", () => {
       "Transaction Reference: FT2611ABC123", "Payment Status: Pending Verification", "Delivery Address: Addis Ababa — Bole",
       'href="https://abiye.example/admin/orders/11111111-2222-3333-4444-555555555555"',
     ]) expect(text).toContain(expected);
-    expect(text).not.toContain("Abebe");
-    expect(text).not.toContain("91 122");
+    // Finance group: the customer's details are shown (the owner asked for them there).
+    expect(text).toContain("Customer: Abebe Kebede");
+    expect(text).toContain("91 122");
     expect(text).toContain("👉 <b>Suggested action:</b> Find this amount and reference in the bank statement");
     expect(text.indexOf("Suggested action")).toBeLessThan(text.indexOf("Open in admin"));
     expect(attachment).toEqual({ bucket: "payment-receipts", path: "orders/x/r.png" });

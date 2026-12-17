@@ -39,7 +39,7 @@ select pg_temp.throws($$select public.admin_save_ticket_template('{"kind":"engin
 reset role;
 select pg_temp.ok((select labels from public.internal_ticket_templates where id = :'tpl'::bigint) = '["Printer","Paper size"]'::jsonb, 'Engineering adds a template with labels');
 -- delivery group
-select pg_temp.ok(private.telegram_group('delivery_update') = 'delivery' and private.telegram_group('order_status') = 'orders', 'delivery steps → delivery group');
+select pg_temp.ok(private.telegram_group('payment_verified') = 'orders' and private.telegram_group('ops_no_courier') = 'orders', 'new paid orders and operations alerts → orders group (0141)');
 -- courier trip pay
 update public.website_settings set value = value || '{"trip":{"enabled":true,"window_minutes":30,"same_city":true,"extra_pct":40,"min_extra_etb":30}}' where key = 'courier';
 set role service_role;

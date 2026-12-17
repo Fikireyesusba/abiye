@@ -1004,6 +1004,20 @@
     "visitorSignIn": "ገብተው ቡድናችንን ይጠይቁ",
     "visitorContact": "ያግኙን",
     "visitorDaily": "የዛሬውን የጥያቄ ገደብ ደርሰዋል። እባክዎ ያግኙን ወይም ይግቡ።",
-    "visitorGreeting": "ሰላም! እኔ {name} ነኝ። ስለ እኛ፣ ስለ ሱቆቻችን፣ ስለ ማድረስ ወይም ስለ ክፍያ ይጠይቁኝ፤ በእገዛ ጽሑፎቻችን ውስጥ እፈልጋለሁ።"
+    "visitorGreeting": "ሰላም! እኔ {name} ነኝ። ስለ እኛ፣ ስለ ሱቆቻችን፣ ስለ ማድረስ ወይም ስለ ክፍያ ይጠይቁኝ፤ በእገዛ ጽሑፎቻችን ውስጥ እፈልጋለሁ።",
+    "visitorReport": "የቴክኒክ ችግር ሪፖርት ያድርጉ",
+    "visitorReportIntro": "ድረ-ገጹ ስላስቸገረዎት እናዝናለን። ስምዎን፣ እንዴት እንደምናገኝዎ እና ምን እንደተከሰተ ይንገሩን — ቡድናችን ያገኝዎታል።",
+    "visitorReportName": "ስምዎ",
+    "visitorReportContact": "ኢሜይል ወይም ስልክ (09…)",
+    "visitorReportDetails": "ምን ተከሰተ? (ገጹ፣ የጫኑት፣ ማንኛውም ስህተት)",
+    "visitorReportSend": "ለቡድናችን ይላኩ",
+    "visitorReportCancel": "ይቅር",
+    "visitorReportSent": "እናመሰግናለን — ቲኬት {number} ደርሶናል። ቡድናችን በቅርቡ ያገኝዎታል።",
+    "visitorReportError_name": "እባክዎ ስምዎን ያስገቡ።",
+    "visitorReportError_contact": "እባክዎ ትክክለኛ ኢሜይል ወይም የኢትዮጵያ ስልክ ቁጥር (09… ወይም 07…) ያስገቡ።",
+    "visitorReportError_details": "እባክዎ ምን እንደተከሰተ ይግለጹ (ቢያንስ 10 ፊደላት)።",
+    "visitorReportError_rate": "ብዙ ሪፖርቶችን ልከዋል። እባክዎ ይጠብቁ — ቡድናችን ያገኝዎታል።",
+    "visitorReportError_blocked": "ይህ ኢሜይል እዚህ መጠቀም አይቻልም።",
+    "visitorReportError_ticket": "ሪፖርቱ መላክ አልተቻለም። እባክዎ ትንሽ ቆይተው እንደገና ይሞክሩ።"
   }
 }

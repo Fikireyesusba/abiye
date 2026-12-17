@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ExternalLink, Loader2, RotateCcw, Send, MessageCircle, X } from "lucide-react";
-import { fikirFeedback, fikirSend, fikirTicket, fikirVisitorSend, type FikirError } from "@/lib/fikir/actions";
+import { fikirFeedback, fikirSend, fikirTicket, fikirVisitorSend, visitorTechnicalTicket, type FikirError } from "@/lib/fikir/actions";
 import type { ArticleRef, FikirReply } from "@/lib/fikir/engine";
 import type { Impact } from "@/lib/tickets/priority";
 import type { SupportLabels } from "@/lib/fikir/support-labels";
@@ -21,7 +21,7 @@ type Msg =
   | { role: "user"; text: string }
   | { role: "bot"; reply: BotReply; hrefs: Record<string, string> }
   | { role: "say"; text: string; href?: string; linkLabel?: string };
-type Stage = "chat" | "followup" | "noanswer" | "ticket" | "closed" | "done";
+type Stage = "chat" | "followup" | "noanswer" | "ticket" | "report" | "closed" | "done";
 type Step = "topic" | "order" | "title" | "impact" | "details" | "confirm";
 type Option<K extends string = string> = { key: K; label: string };
 interface Draft { topic?: string; orderNumber?: string; subject?: string; impact?: Impact; details?: string }
@@ -36,7 +36,8 @@ export function SupportChat({ app, name, avatar, orders = [], labels, topics, im
   floating?: boolean;
   /**
    * Visitors who are not signed in (customer website): Fiki answers only from the public help articles; instead of
-   * a ticket it offers "Sign in to ask our team" and "Contact us". Nothing is stored.
+   * a ticket it offers "Sign in to ask our team", "Contact us" and "Report a technical issue" (the only ticket a
+   * visitor can send: name, email or phone and what happened). Nothing else is stored.
    */
   visitor?: { signInHref: string; contactHref: string };
   /** The plain ticket form: shown under the chat only once Fiki could not help (no answer, or the ticket steps started). */
@@ -69,6 +70,8 @@ export function SupportChat({ app, name, avatar, orders = [], labels, topics, im
   const [visitorCtx, setVisitorCtx] = useState<{ prevQuery?: string; prevArticleIds?: string[] }>({});
   const [text, setText] = useState("");
   const [hint, setHint] = useState<string | null>(null);
+  // Visitors: the "technical issue" form.
+  const [report, setReport] = useState({ name: "", contact: "", details: "" });
   const [pending, start] = useTransition();
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -219,6 +222,26 @@ export function SupportChat({ app, name, avatar, orders = [], labels, topics, im
     });
   }
 
+  /** Visitors: the website does not work → a "Technical issue" ticket (the only one they can send). */
+  function startReport() {
+    setMsgs((m) => [...m, { role: "user", text: t("visitorReport") }]);
+    setHint(null);
+    setStage("report");
+    say(t("visitorReportIntro"));
+  }
+  function sendReport() {
+    if (pending) return;
+    start(async () => {
+      const page = typeof window !== "undefined" ? window.location.pathname : "";
+      const r = await visitorTechnicalTicket({ ...report, page }).catch(() => ({ ok: false as const, error: "ticket" as const }));
+      if (!r.ok) { setHint(t(`visitorReportError_${r.error}`)); return; }
+      setHint(null);
+      setReport({ name: "", contact: "", details: "" });
+      setStage("done");
+      say(t("visitorReportSent", { number: r.ticketNumber }));
+    });
+  }
+
   function restart() {
     setMsgs([]); setStage("chat"); setStep("topic"); setDraft({}); setConversationId(null); setAsked(0); setText(""); setHint(null); setVisitorCtx({});
     focus();
@@ -312,6 +335,25 @@ export function SupportChat({ app, name, avatar, orders = [], labels, topics, im
         })}
         {pending && <Bubble avatar={avatar}><span className="animate-pulse text-muted-foreground">{t("thinking", { name })}</span></Bubble>}
 
+        {stage === "report" && (
+          <form className="ml-9 space-y-2 rounded-lg border bg-background p-3" data-testid="visitor-report-form" onSubmit={(e) => { e.preventDefault(); sendReport(); }}>
+            <label className="block text-xs text-muted-foreground">{t("visitorReportName")}
+              <input value={report.name} onChange={(e) => setReport((r) => ({ ...r, name: e.target.value }))} maxLength={80} required autoComplete="name"
+                className="mt-1 w-full rounded-md border bg-background px-2 py-1.5 text-sm text-foreground" data-testid="visitor-report-name" /></label>
+            <label className="block text-xs text-muted-foreground">{t("visitorReportContact")}
+              <input value={report.contact} onChange={(e) => setReport((r) => ({ ...r, contact: e.target.value }))} maxLength={254} required autoComplete="email"
+                className="mt-1 w-full rounded-md border bg-background px-2 py-1.5 text-sm text-foreground" data-testid="visitor-report-contact" /></label>
+            <label className="block text-xs text-muted-foreground">{t("visitorReportDetails")}
+              <textarea value={report.details} onChange={(e) => setReport((r) => ({ ...r, details: e.target.value }))} maxLength={3000} required rows={3}
+                className="mt-1 w-full resize-none rounded-md border bg-background px-2 py-1.5 text-sm text-foreground" data-testid="visitor-report-details" /></label>
+            {hint && <p className="text-xs text-destructive" role="alert" data-testid="visitor-report-error">{hint}</p>}
+            <div className="flex flex-wrap gap-2">
+              <button type="submit" className={primaryChip} disabled={pending} data-testid="visitor-report-send">{t("visitorReportSend")}</button>
+              <button type="button" className={chip} onClick={() => { setHint(null); setStage("noanswer"); }} data-testid="visitor-report-cancel">{t("visitorReportCancel")}</button>
+            </div>
+          </form>
+        )}
+
         {stage === "ticket" && step === "confirm" && (
           <dl className="ml-9 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-lg border bg-background p-3" data-testid="support-chat-summary">
             <dt className="text-muted-foreground">{t("fTopic")}</dt><dd>{draft.topic ? topicLabel(draft.topic) : t("none")}</dd>
@@ -338,6 +380,7 @@ export function SupportChat({ app, name, avatar, orders = [], labels, topics, im
           {stage === "noanswer" && visitor && (<>
             <Link href={visitor.signInHref} className={primaryChip} data-testid="chat-visitor-signin">{t("visitorSignIn")}</Link>
             <Link href={visitor.contactHref} className={chip} data-testid="chat-visitor-contact">{t("visitorContact")}</Link>
+            <button type="button" className={chip} onClick={startReport} data-testid="chat-visitor-report">{t("visitorReport")}</button>
             {asked < MAX_QUESTIONS && <button type="button" className={chip} onClick={more} data-testid="chat-yes">{t("askOther")}</button>}
           </>)}
           {stage === "ticket" && step === "topic" && topics.map((k) => (

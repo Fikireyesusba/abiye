@@ -52,15 +52,15 @@ select pg_temp.ok((:'d2'::jsonb ->> 'refunds_due_etb')::numeric = (:'d0'::jsonb 
                   and (:'d2'::jsonb ->> 'revenue_verified_total')::numeric = (:'d1'::jsonb ->> 'revenue_verified_total')::numeric,
   'cancelled order refunded: nothing due any more, revenue not reduced twice');
 
--- Grafana takes security + admin-change alerts (0086: always)
+-- 0141: sign-in events never go to Telegram; critical admin changes do (monitoring group)
 delete from public.notifications_outbox where event_type in ('security_event', 'admin_action', 'security_test', 'internal_ticket');
 select private.enqueue_notification('security_event', 'test:sec:1', '{"kind":"admin_login_failed"}');
 select private.enqueue_notification('admin_action', 'test:adm:1', '{"action":"insert"}');
 select private.enqueue_notification('security_test', 'test:sectest:1', '{}');
 select private.enqueue_notification('internal_ticket', 'test:it:1', '{}');
-select pg_temp.ok((select count(*) from public.notifications_outbox where event_type in ('security_event', 'admin_action')) = 0
-                  and (select count(*) from public.notifications_outbox where event_type in ('security_test', 'internal_ticket')) = 2,
-  'no website security / admin-change messages; test message and work messages still sent');
+select pg_temp.ok((select count(*) from public.notifications_outbox where event_type = 'security_event') = 0
+                  and (select count(*) from public.notifications_outbox where event_type in ('admin_action', 'security_test', 'internal_ticket')) = 3,
+  'no sign-in messages; critical changes, test message and work messages are sent');
 select pg_temp.ok((public.metrics_snapshot() ->> 'admin_changes_15m')::int >= 1, 'Grafana metric: sensitive admin changes in the last 15 minutes');
 -- 0085: failed sign-ins in the last 15 minutes (Grafana alerts on these once the website stops posting them)
 insert into public.security_events (kind, email) values ('customer_login_failed', 'someone@gmail.com'), ('customer_login_failed', 'someone@gmail.com');

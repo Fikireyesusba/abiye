@@ -65,9 +65,9 @@ select pg_temp.throws(format($$select public.admin_update_ticket(%L, null, null,
 reset role;
 select pg_temp.ok((select level = 2 and assigned_to is null from public.support_tickets where id = :'q_t')
                   and (select count(*) from public.notifications_outbox where event_type = 'ticket_level') = 1
-                  and private.telegram_group('ticket_level') = 'security'
+                  and private.telegram_group('ticket_level') = 'support'
                   and (select count(*) from public.courier_notifications where courier_id = :staff2 and title like 'Ticket T-%') = 0,
-  'escalated to L2: unassigned, security & admin group told; no courier notification for answers (red icon)');
+  'escalated to L2: unassigned, support group told; no courier notification for answers (red icon)');
 select pg_temp.login('aaaaaaaa-0000-0000-0000-0000000000e1');
 select pg_temp.throws($$select public.admin_ticket_queue(1)$$, 'forbidden', 'Engineering does not see L1');
 select pg_temp.ok((select count(*) from public.admin_ticket_queue(2)) = 1 and (public.admin_ticket(:'q_t') ->> 'can_write')::boolean, 'Engineering works the L2 ticket');

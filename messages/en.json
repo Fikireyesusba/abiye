@@ -1004,6 +1004,20 @@
     "visitorSignIn": "Sign in to ask our team",
     "visitorContact": "Contact us",
     "visitorDaily": "You reached today's limit of questions. Please contact us or sign in.",
-    "visitorGreeting": "Hi! I'm {name}. Ask me about us, our shops, delivery or payment and I'll look in our help articles."
+    "visitorGreeting": "Hi! I'm {name}. Ask me about us, our shops, delivery or payment and I'll look in our help articles.",
+    "visitorReport": "Report a technical issue",
+    "visitorReportIntro": "Sorry the website gave you trouble. Tell us who you are, how we can reach you and what happened — our team will contact you.",
+    "visitorReportName": "Your name",
+    "visitorReportContact": "Email or phone (09…)",
+    "visitorReportDetails": "What happened? (page, what you clicked, any error)",
+    "visitorReportSend": "Send to our team",
+    "visitorReportCancel": "Cancel",
+    "visitorReportSent": "Thanks — ticket {number} received. Our team will contact you soon.",
+    "visitorReportError_name": "Please enter your name.",
+    "visitorReportError_contact": "Please enter a valid email or Ethiopian phone number (09… or 07…).",
+    "visitorReportError_details": "Please describe what happened (at least 10 characters).",
+    "visitorReportError_rate": "You already sent several reports. Please wait — our team will contact you.",
+    "visitorReportError_blocked": "This email can't be used here.",
+    "visitorReportError_ticket": "The report could not be sent. Please try again in a moment."
   }
 }

@@ -1,6 +1,8 @@
 -- 0073: partner shops — checkout pickup at a shop, courier ↔ shop hand-off with PINs both ways,
 -- customer collects with their PIN, shop earnings / payouts, Business app access.
 \ir _helpers.sql
+-- Delivery steps are made here (0141: the Telegram filter drops them; tested in the 0141 test).
+alter table public.notifications_outbox disable trigger notifications_outbox_telegram_filter;
 -- These checks are about the content of customer messages; the 0089 email cut-off (no order / payment emails) is tested in 99zzzt.
 alter table public.notifications_outbox disable trigger notifications_outbox_customer_email_filter;
 update public.profiles set role_id = (select id from public.admin_roles where key = 'courier') where id = :staff2;

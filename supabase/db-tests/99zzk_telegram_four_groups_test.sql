@@ -1,4 +1,4 @@
--- Orders group: approvals only by default; stock and receipts groups
+-- Orders group: approvals only by default; stock and receipts groups (groups A–E since 0141)
 \ir _helpers.sql
 delete from public.website_settings where key = 'telegram_feed';
 delete from public.notifications_outbox;
@@ -11,7 +11,7 @@ select private.enqueue_notification('new_order', 'x:4', '{}');
 select private.enqueue_notification('payment_resubmitted', 'x:5', '{}');
 select private.enqueue_notification('wallet_topup', 'x:6', '{}');
 select pg_temp.ok((select array_agg(event_type order by event_type) from public.notifications_outbox)
-                  = array['payment_verified', 'wallet_topup'], 'defaults: approved payments and top-ups to verify (0059); order payments waiting off');
+                  = array['new_order', 'payment_resubmitted', 'payment_verified', 'wallet_topup'], 'payments to verify always sent (0141); no order steps or cancellations');
 delete from public.notifications_outbox;
 insert into public.website_settings (key, value, is_public) values ('telegram_feed', '{"pending_payments": true}', false);
 select private.enqueue_notification('new_order', 'x:4b', '{}');
@@ -25,8 +25,8 @@ select pg_temp.ok(not exists (select 1 from public.notifications_outbox where de
                   'order steps never sent (0045)');
 
 -- routing
-select pg_temp.ok(private.telegram_group('low_stock') = 'stock' and private.telegram_group('receipt_record') = 'receipts'
-                  and private.telegram_group('new_order') = 'orders' and private.telegram_group('admin_action') = 'security', 'four groups');
+select pg_temp.ok(private.telegram_group('low_stock') = 'monitoring' and private.telegram_group('receipt_record') = 'payments'
+                  and private.telegram_group('new_order') = 'payments' and private.telegram_group('admin_action') = 'monitoring', 'groups A–E (0141)');
 
 -- receipts group gets the file on each decision
 select public.create_order_for_user(:customer, pg_temp.order_payload('d7000000-0000-0000-0000-000000000001', jsonb_build_array(
@@ -43,10 +43,10 @@ select pg_temp.ok((select attachment_bucket = 'payment-receipts' and attachment_
                           and payload ->> 'decided_by' is not null and payload ->> 'reference' = 'FTRECTG1'
                      from public.notifications_outbox where event_type = 'receipt_record'), 'verified receipt file queued for the receipts group');
 set role service_role;
-create temp table t_r as select * from public.claim_telegram_groups(array['receipts'], 50);
+create temp table t_r as select * from public.claim_telegram_groups(array['payments'], 50);
 create temp table t_o as select * from public.claim_telegram_groups(array['orders'], 50);
 reset role;
-select pg_temp.ok((select bool_and(event_type = 'receipt_record') and count(*) = 1 from t_r), 'receipts group claims receipts only');
+select pg_temp.ok((select count(*) filter (where event_type = 'receipt_record') = 1 and bool_and(private.telegram_group(event_type) = 'payments') from t_r), 'payments group claims the receipt file');
 select pg_temp.ok(not exists (select 1 from t_o where event_type = 'receipt_record'), 'orders group does not get receipt files');
 
 -- stock: alerted by Grafana (0086) — no website Telegram message, no email
@@ -57,10 +57,10 @@ select pg_temp.ok(not exists (select 1 from public.notifications_outbox where ev
 
 -- group tests
 select pg_temp.login(:manager);
-select pg_temp.throws($$select public.admin_queue_group_test('stock')$$, 'forbidden', 'only Super Admin sends group tests');
+select pg_temp.throws($$select public.admin_queue_group_test('monitoring')$$, 'forbidden', 'only Super Admin sends group tests');
 reset role;
 select pg_temp.login(:super);
-select public.admin_queue_group_test('receipts');
+select public.admin_queue_group_test('payments');
 select pg_temp.throws($$select public.admin_queue_group_test('nope')$$, 'invalid_request', 'known groups only');
 reset role;
-select pg_temp.ok(exists (select 1 from public.notifications_outbox where event_type = 'receipts_test'), 'receipts group test queued');
+select pg_temp.ok(exists (select 1 from public.notifications_outbox where event_type = 'payments_test'), 'payments group test queued');

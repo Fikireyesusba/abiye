@@ -1,6 +1,8 @@
 -- 0075: courier assigned when the payment is verified (least busy on duty for the city), open deliveries,
 -- decline → next courier, office cancellation reaches the courier and the shop, statuses only through the apps.
 \ir _helpers.sql
+-- Delivery steps are made here (0141: the Telegram filter drops them; tested in the 0141 test).
+alter table public.notifications_outbox disable trigger notifications_outbox_telegram_filter;
 update public.profiles set role_id = (select id from public.admin_roles where key = 'courier') where id = :staff2;
 -- a second courier (the "outsider" test account becomes a courier here)
 insert into public.profiles (id, full_name, role_id) select :outsider, 'Courier Two', id from public.admin_roles where key = 'courier'

@@ -62,7 +62,7 @@ select public.login_record_failure(:'cmail', 'customer_login') as third \gset
 select pg_temp.ok(:'third'::boolean and public.login_is_locked(:'cmail'), 'third wrong password in a row: locked');
 select pg_temp.ok((select payload ->> 'account' = 'customer' and payload ->> 'user_id' is not null and payload ? 'email' = false
                      from public.notifications_outbox where event_type = 'account_locked' and dedupe_key like 'account_locked:' || :'cmail' || ':%')
-                  and private.telegram_group('account_locked') = 'security', 'security alert: customer, User ID, no email');
+                  and private.telegram_group('account_locked') = 'monitoring', 'monitoring alert: customer, User ID, no email');
 select public.login_record_success(:'cmail');
 select public.login_record_failure(:'cmail', 'customer_login') as fourth \gset
 select pg_temp.ok(not :'fourth'::boolean and public.login_is_locked(:'cmail'), 'locked stays locked (also after the right password)');

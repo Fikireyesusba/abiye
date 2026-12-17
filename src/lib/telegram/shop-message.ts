@@ -26,7 +26,7 @@ export function shopOrderPaidText(m: ShopOrderMessage, businessUrl: string | nul
     `Abiye fee (${Number(m.commission_pct)}%): −${etb(m.commission_etb)}`,
     `<b>You receive: ${etb(m.payout_etb)}</b> (paid twice a month)`,
     "",
-    "Next: pack the items. An Abiye courier collects them — give them only after the courier's 4-digit code is accepted in the Business app.",
+    "Next: accept the order in the Abiye Business app (Orders), then pack the items. An Abiye courier collects them — give them only after the courier's 4-digit code is accepted in the Business app.",
   ];
   if (m.status === "cancelled") lines.push("", "⚠️ This order has since been cancelled — do not pack it.");
   if (businessUrl) lines.push("", `<a href="${esc(businessUrl)}/business">Open the Abiye Business app</a>`);

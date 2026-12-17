@@ -26,7 +26,7 @@ select pg_temp.throws($$select public.staff_create_ticket('{"kind":"access","tit
 select pg_temp.ok((select count(*) from public.internal_tickets) = 3, 'staff see their own three tickets');
 reset role;
 select pg_temp.ok((select count(*) from public.notifications_outbox where event_type = 'internal_ticket' and payload ->> 'step' = 'created') = 3
-                  and private.telegram_group('internal_ticket') = 'security', 'each new ticket announced (security & admin group)');
+                  and private.telegram_group('internal_ticket') = 'support', 'each new ticket announced (support group, 0141)');
 
 -- engineering: sees the engineering queue only, works the ticket
 select pg_temp.login(:staff2);

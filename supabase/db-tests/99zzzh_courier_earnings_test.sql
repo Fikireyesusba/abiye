@@ -1,6 +1,8 @@
 -- 0070 + 0071: couriers — cities on duty, vehicle & documents, delivery discount steps, pay = full city price,
 -- decline, payouts, notifications, HR details, ringtone, courier orders Excel. Duty changes are not alerted.
 \ir _helpers.sql
+-- Delivery steps are made here (0141: the Telegram filter drops them; tested in the 0141 test).
+alter table public.notifications_outbox disable trigger notifications_outbox_telegram_filter;
 update public.profiles set role_id = (select id from public.admin_roles where key = 'courier') where id = :staff2;
 -- Discount steps: from 2,000 ETB 10 %, from 2,500 ETB 20 % (Addis Ababa = 150 ETB in the test data).
 update public.website_settings set value = value || '{"delivery_discounts": [{"min_amount_etb": 2000, "percent": 10}, {"min_amount_etb": 2500, "percent": 20}]}' where key = 'delivery';

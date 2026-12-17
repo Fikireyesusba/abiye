@@ -1,5 +1,7 @@
 -- 0068: couriers deliver only their own assigned orders; customer's code at the door; every step logged.
 \ir _helpers.sql
+-- Delivery steps are made here (0141: the Telegram filter drops them; tested in the 0141 test).
+alter table public.notifications_outbox disable trigger notifications_outbox_telegram_filter;
 -- staff2 becomes a courier
 update public.profiles set role_id = (select id from public.admin_roles where key = 'courier') where id = :staff2;
 

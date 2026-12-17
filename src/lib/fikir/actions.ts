@@ -4,7 +4,9 @@ import { z } from "zod";
 import { getCustomerUser } from "@/lib/account/session";
 import { getAdminContext } from "@/lib/auth/guards";
 import { getAppLang } from "@/lib/i18n/app-lang";
-import { clientIpKey, rateLimit } from "@/lib/security/rate-limit";
+import { clientIpKey, rateLimit, rateLimitAll } from "@/lib/security/rate-limit";
+import { isEmailBlocked } from "@/lib/security/events";
+import { normalizeEthiopianPhone } from "@/lib/validation/phone";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { dispatchSoon } from "@/lib/telegram/dispatch";
@@ -201,4 +203,38 @@ export async function fikirTicket(input: {
   }
   dispatchSoon();
   return { ok: true, ticketNumber: t.ticket_number, href: ticketHref(app.data, t.ticket_id) };
+}
+
+export type VisitorTicketError = "name" | "contact" | "details" | "rate" | "blocked" | "ticket";
+export type VisitorTicketResult = { ok: true; ticketNumber: string } | { ok: false; error: VisitorTicketError };
+
+/**
+ * Visitors who are not signed in can report ONE kind of problem from Fiki: a technical issue (the website does not
+ * work). Name, email or phone and what happened; staff see the contact on the ticket only (never in Telegram) and
+ * get back to them. Checked here (and again by the database), rate limited per address and per contact, then the
+ * privileged client creates it.
+ */
+export async function visitorTechnicalTicket(input: { name?: string; contact?: string; details?: string; page?: string }): Promise<VisitorTicketResult> {
+  const name = clean(String(input.name ?? "")).replace(/\s+/g, " ").slice(0, 80);
+  if (name.length < 2) return { ok: false, error: "name" };
+  const typed = clean(String(input.contact ?? "")).slice(0, 254);
+  const email = typed.includes("@") ? z.email().safeParse(typed.toLowerCase()) : null;
+  const contact = email ? (email.success ? email.data : null) : normalizeEthiopianPhone(typed);
+  if (!contact) return { ok: false, error: "contact" };
+  const details = clean(String(input.details ?? "")).slice(0, 3000);
+  if (details.length < 10) return { ok: false, error: "details" };
+  const page = clean(String(input.page ?? "")).slice(0, 200);
+  const safePage = page.startsWith("/") && !page.startsWith("//") ? page : "";
+  const ip = await clientIpKey();
+  if (!(await rateLimitAll([[`visitor-ticket:${ip}`, 3, 3600], [`visitor-ticket-day:${ip}`, 6, 86400], [`visitor-ticket-contact:${contact}`, 3, 86400]]))) {
+    return { ok: false, error: "rate" };
+  }
+  if (email && (await isEmailBlocked(contact))) return { ok: false, error: "blocked" };
+  const { data, error } = await getSupabaseAdmin().rpc("visitor_create_ticket", { p_name: name, p_contact: contact, p_details: details, p_page: safePage || undefined });
+  if (error || !data) {
+    const code = error ? toAppError(error).code : "unexpected";
+    return { ok: false, error: code === "rate_limited" ? "rate" : code === "email_blocked" ? "blocked" : code === "invalid_name" ? "name" : "ticket" };
+  }
+  dispatchSoon();
+  return { ok: true, ticketNumber: (data as { ticket_number: string }).ticket_number };
 }

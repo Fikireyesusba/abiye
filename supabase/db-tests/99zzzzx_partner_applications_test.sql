@@ -39,7 +39,7 @@ select pg_temp.ok((select email = 'hana@example.com' and locale = 'am' and statu
 select pg_temp.ok((select business_name is null and products is null from public.partner_applications where phone = '+251911000131' and kind = 'courier'),
   'shop fields are not stored on a courier application');
 select pg_temp.ok((select count(*) from public.notifications_outbox where event_type = 'partner_application') = 3
-  and private.telegram_group('partner_application') = 'security', 'each application announced in the Security & admin group');
+  and private.telegram_group('partner_application') = 'support', 'each application announced in the support group (0141)');
 select pg_temp.ok(not exists (select 1 from public.notifications_outbox where event_type = 'partner_application'
   and (payload::text like '%Hana Tesfaye%' or payload::text like '%+251911000131%')), 'no name or phone in the Telegram message');
 

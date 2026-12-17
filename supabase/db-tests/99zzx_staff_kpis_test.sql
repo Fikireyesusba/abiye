@@ -66,8 +66,8 @@ update public.website_settings set value = value || '{"pending_payments": false}
 select private.enqueue_notification('new_order', 'x57:1', '{}');
 select private.enqueue_notification('wallet_topup', 'x57:2', '{}');
 select private.enqueue_notification('payment_verified', 'x57:3', '{}');
-select pg_temp.ok((select array_agg(event_type order by event_type) from public.notifications_outbox where dedupe_key like 'x57:%') = array['payment_verified', 'wallet_topup'],
-  'waiting-for-approval switch off: no order payment waiting alert; top-ups always alerted (0059)');
+select pg_temp.ok((select array_agg(event_type order by event_type) from public.notifications_outbox where dedupe_key like 'x57:%') = array['new_order', 'payment_verified', 'wallet_topup'],
+  'payments waiting for approval always go to the payments group (0141: the old switch is gone)');
 
 -- 0058: an approved top-up is announced in the orders & payments group
 insert into public.wallet_topups (id, user_id, amount_etb, transaction_reference, receipt_path, receipt_mime, receipt_size_bytes, receipt_sha256, bank_snapshot)
@@ -76,7 +76,7 @@ select pg_temp.login(:super);
 select public.admin_review_topup('e5800000-0000-0000-0000-000000000001', 'verified', null);
 reset role;
 select pg_temp.ok((select payload ->> 'amount_etb' from public.notifications_outbox where event_type = 'topup_verified') = '500.00'
-  and private.telegram_group('topup_verified') = 'orders', 'approved top-up → "TOP-UP APPROVED" in the orders & payments group');
+  and private.telegram_group('topup_verified') = 'payments', 'approved top-up → "TOP-UP APPROVED" in the payments group');
 insert into public.wallet_topups (id, user_id, amount_etb, transaction_reference, receipt_path, receipt_mime, receipt_size_bytes, receipt_sha256, bank_snapshot)
 select 'e5900000-0000-0000-0000-000000000001', :customer, 300, 'FT59TEST', 'topups/cccccccc-0000-0000-0000-000000000001/e5900000-0000-0000-0000-000000000001.png', 'image/png', 100, repeat('f', 64), '{}'::jsonb;
 select pg_temp.login(:super);
