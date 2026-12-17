@@ -132,7 +132,8 @@ export function getServerEnv(): ServerEnv {
     TELEGRAM_API_BASE: process.env.TELEGRAM_API_BASE || undefined,
     CLOUDMERSIVE_API_KEY: process.env.CLOUDMERSIVE_API_KEY || undefined,
     CLOUDMERSIVE_API_BASE: process.env.CLOUDMERSIVE_API_BASE || undefined,
-    NEW_RELIC_LICENSE_KEY: process.env.NEW_RELIC_LICENSE_KEY || undefined,
+    // Pasting into Vercel sometimes keeps the quotes around a key: drop them.
+    NEW_RELIC_LICENSE_KEY: process.env.NEW_RELIC_LICENSE_KEY?.trim().replace(/^["']+|["']+$/g, "") || undefined,
     NEW_RELIC_METRIC_API_URL: process.env.NEW_RELIC_METRIC_API_URL || undefined,
     CLOUDMERSIVE_MAX_MB: process.env.CLOUDMERSIVE_MAX_MB || undefined,
     RESEND_API_KEY: process.env.RESEND_API_KEY || undefined,

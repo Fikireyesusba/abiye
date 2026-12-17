@@ -5,6 +5,11 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## New Relic key diagnostics (no migration)
+
+- The Monitoring panel now says why New Relic is "not set up": the key is missing from this deployment, is a User key (`NRAK-`), an Insert key (`NRII-`), or does not look like a licence key (length shown, never the key). Quotes pasted around the key are now dropped.
+- Owner: in Vercel use the **INGEST - LICENSE** key for `NEW_RELIC_LICENSE_KEY` (Production), redeploy, then read the panel line.
+
 ## Monitoring moves from Grafana to New Relic; stock and document alerts go to Monitoring (requested 2026-12-17) — ✅ 0143 applied (check returned true)
 Part 4 of 4 of the latest request.
 - **How it works now:** Supabase calls the website **every minute** (its own scheduler). Each call:

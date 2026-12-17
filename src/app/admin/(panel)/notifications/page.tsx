@@ -104,6 +104,13 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
     last_push_at: string | null; last_push_ok: boolean | null; last_push_error: string | null; alerts: { key: string; count: number; fired_at: string }[];
   } | null;
   const newRelicKey = !!getServerEnv().NEW_RELIC_LICENSE_KEY;
+  // Why the key is not used (never shows the key itself): missing in this deployment, or not a licence key.
+  const rawKey = (process.env.NEW_RELIC_LICENSE_KEY ?? "").trim().replace(/^["']+|["']+$/g, "");
+  const newRelicKeyProblem = newRelicKey ? null
+    : !rawKey ? "NEW_RELIC_LICENSE_KEY is not in this deployment: check it is set for Production in Vercel, then Deployments → latest → ⋯ → Redeploy."
+    : /^NRAK-/i.test(rawKey) ? "the key in NEW_RELIC_LICENSE_KEY is a User key (starts with NRAK-). Use the key of type INGEST - LICENSE instead, then redeploy."
+    : /^NRII-/i.test(rawKey) ? "the key in NEW_RELIC_LICENSE_KEY is an Insert key (starts with NRII-). Use the key of type INGEST - LICENSE instead, then redeploy."
+    : `the key in NEW_RELIC_LICENSE_KEY does not look like a licence key (${rawKey.length} characters${/["'\s]/.test(rawKey) ? ", with quotes or spaces" : ""}; expected about 40 letters and digits, often ending in NRAL). Copy the INGEST - LICENSE key again, then redeploy.`;
   const feed = (feedRaw ?? null) as { security: boolean; admin: boolean; notifications: boolean; order_progress?: boolean; pending_payments?: boolean } | null;
   const today = zoneToday();
   const monthAgo = new Date(Date.parse(`${today}T00:00:00Z`) - 30 * 86400000).toISOString().slice(0, 10);
@@ -251,7 +258,7 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
               <p>Checks every minute: <strong data-testid="monitoring-running">{monitoring.running ? "on" : "off"}</strong>
                 {monitoring.running && <> — last check {monitoring.last_heartbeat_at ? formatDateTime(monitoring.last_heartbeat_at, "en") : "not yet"}
                   {monitoring.late && <span className="text-destructive"> (no check for 5 minutes: is the site address right and the site up?)</span>}</>}</p>
-              <p>New Relic: {!newRelicKey ? <span className="text-muted-foreground">not set up (add NEW_RELIC_LICENSE_KEY in Vercel and redeploy)</span>
+              <p>New Relic: {!newRelicKey ? <span className="text-destructive" data-testid="newrelic-key-problem">not set up — {newRelicKeyProblem}</span>
                 : monitoring.last_push_at ? (monitoring.last_push_ok ? <>numbers sent {formatDateTime(monitoring.last_push_at, "en")}</>
                   : <span className="text-destructive">failed {formatDateTime(monitoring.last_push_at, "en")}: {monitoring.last_push_error}</span>)
                 : "waiting for the first check"}</p>
