@@ -5,7 +5,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
-## Staff Telegram groups A–E, Finance messages with shops, visitor "Technical issue" tickets (requested 2026-12-17) — ⏳ Owner runs 0141
+## Staff Telegram groups A–E, Finance messages with shops, visitor "Technical issue" tickets (requested 2026-12-17) — ✅ 0141 applied (every part of the check correct)
 Part 2 of 4 of the latest request. Parts 3 (Operations → Engineering tickets for callers; View/Edit for every permission) and 4 (Grafana → New Relic) follow.
 - **Five staff groups** (Admin → Notifications → Telegram groups & alerts, each with a **Send test message** button):
   - **A. Support tickets** — every new ticket (customers, couriers, shop users, and visitors' technical issues), replies, ratings, accounts to approve, applications, requests, internal tickets, tickets moved between queues.
@@ -17,7 +17,7 @@ Part 2 of 4 of the latest request. Parts 3 (Operations → Engineering tickets f
 - **Shops after approval:** unchanged — each connected shop gets its own message with only its items and prices. The message now says to **accept the order in the Business app first**, then pack.
 - **Visitors (not signed in) can report a technical issue** from Fiki: when Fiki can't help, **Report a technical issue** → name, email or phone (09…/07…) and what happened. It becomes a ticket "Technical issue (visitor)" in L1 with the page they were on. The ticket page shows their name and email/phone so staff can contact them; the Telegram message does not. Limits: 3 per hour per network, 3 per day per email/phone, 3 open per contact. Signed-in customers keep their usual ticket topics.
 - **Owner:**
-  1. Run `supabase/migrations/20261231000141_telegram_groups_visitor_ticket.sql` in the Supabase SQL Editor (one file).
+  1. Ran `supabase/migrations/20261231000141_telegram_groups_visitor_ticket.sql` in the Supabase SQL Editor. The first combined check returned `false`; the per-part check run afterwards showed every part correct (groups, visitor function and column, admin feed).
   2. Optional — own bots/groups in Vercel, then redeploy. Until set, the existing bots are used:
      - C. Payments: `TELEGRAM_PAYMENTS_BOT_TOKEN` + `TELEGRAM_PAYMENTS_CHAT_ID` (until then: the receipts bot, else the orders bot)
      - D. Data export: `TELEGRAM_EXPORTS_BOT_TOKEN` + `TELEGRAM_EXPORTS_CHAT_ID` (until then: the receipts bot)
