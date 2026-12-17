@@ -93,7 +93,7 @@ async function requestTopup(page, amount, seed) {
     check(sql(`select count(*) from security_events where kind = 'upload_blocked' and user_id = '${uid}' and metadata->>'found' like '%EICAR%' and metadata->>'where' = 'topup_receipt'`) === "1",
       "infected file: security event with what was found");
     check(sql(`select (metrics_snapshot() -> 'alert_ids' -> 'suspicious_emails') ? (select member_id::text from customer_accounts where id = '${uid}')`) === "t",
-      "infected file: Grafana 'suspicious email' alert with the User ID");
+      "infected file: 'suspicious email' alert with the User ID");
     // scanner unavailable → refused (nothing unscanned is accepted)
     await c.goto(`${B}/account/wallet/top-up`);
     await c.fill("#topup-amount", "100");

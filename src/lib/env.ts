@@ -46,7 +46,13 @@ const serverEnvSchema = z.object({
   CLOUDMERSIVE_API_KEY: z.string().trim().min(10, "Cloudmersive API key looks too short").max(200).optional(),
   // Largest file the Cloudmersive plan scans (MB). Larger files are refused with a clear message. Default 3.5.
   CLOUDMERSIVE_MAX_MB: z.coerce.number().min(0.5).max(500).optional(),
-  // Grafana: token for the private metrics link /api/metrics (not set → the link does not exist).
+  // New Relic (monitoring, 0143): the account's licence (ingest) key. Not set → numbers are not sent (alerts still work).
+  NEW_RELIC_LICENSE_KEY: z.string().trim().regex(/^[A-Za-z0-9]{32,64}$/, "Invalid New Relic licence key").optional(),
+  // Only for tests (a local mock of New Relic's Metric API). https anywhere, http only on localhost.
+  NEW_RELIC_METRIC_API_URL: z
+    .url()
+    .refine((u) => u.startsWith("https://") || /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//.test(u), "Must be https (or http on localhost)")
+    .optional(),
   // Only for tests (a local mock of the scanner). https anywhere, http only on localhost.
   CLOUDMERSIVE_API_BASE: z
     .url()
@@ -84,7 +90,7 @@ export type ServerEnv = z.infer<typeof serverEnvSchema>;
 let cached: ServerEnv | undefined;
 
 const OPTIONAL = new Set([
-  "TELEGRAM_BOT_TOKEN", "TELEGRAM_ADMIN_CHAT_ID", "TELEGRAM_SECURITY_BOT_TOKEN", "TELEGRAM_SECURITY_CHAT_ID", "TELEGRAM_RECEIPTS_BOT_TOKEN", "TELEGRAM_RECEIPTS_CHAT_ID", "TELEGRAM_PAYMENTS_BOT_TOKEN", "TELEGRAM_PAYMENTS_CHAT_ID", "TELEGRAM_EXPORTS_BOT_TOKEN", "TELEGRAM_EXPORTS_CHAT_ID", "TELEGRAM_MONITORING_BOT_TOKEN", "TELEGRAM_MONITORING_CHAT_ID", "TELEGRAM_SUPPORT_BOT_TOKEN", "TELEGRAM_SUPPORT_CHAT_ID", "TELEGRAM_DELIVERY_BOT_TOKEN", "TELEGRAM_DELIVERY_CHAT_ID", "TELEGRAM_OPERATIONS_BOT_TOKEN", "TELEGRAM_OPERATIONS_CHAT_ID", "TELEGRAM_SHOPS_BOT_TOKEN", "CLOUDMERSIVE_API_KEY", "CLOUDMERSIVE_API_BASE", "CLOUDMERSIVE_MAX_MB", "RESEND_API_KEY", "EMAIL_FROM", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT",
+  "TELEGRAM_BOT_TOKEN", "TELEGRAM_ADMIN_CHAT_ID", "TELEGRAM_SECURITY_BOT_TOKEN", "TELEGRAM_SECURITY_CHAT_ID", "TELEGRAM_RECEIPTS_BOT_TOKEN", "TELEGRAM_RECEIPTS_CHAT_ID", "TELEGRAM_PAYMENTS_BOT_TOKEN", "TELEGRAM_PAYMENTS_CHAT_ID", "TELEGRAM_EXPORTS_BOT_TOKEN", "TELEGRAM_EXPORTS_CHAT_ID", "TELEGRAM_MONITORING_BOT_TOKEN", "TELEGRAM_MONITORING_CHAT_ID", "TELEGRAM_SUPPORT_BOT_TOKEN", "TELEGRAM_SUPPORT_CHAT_ID", "TELEGRAM_DELIVERY_BOT_TOKEN", "TELEGRAM_DELIVERY_CHAT_ID", "TELEGRAM_OPERATIONS_BOT_TOKEN", "TELEGRAM_OPERATIONS_CHAT_ID", "TELEGRAM_SHOPS_BOT_TOKEN", "CLOUDMERSIVE_API_KEY", "CLOUDMERSIVE_API_BASE", "CLOUDMERSIVE_MAX_MB", "NEW_RELIC_LICENSE_KEY", "NEW_RELIC_METRIC_API_URL", "RESEND_API_KEY", "EMAIL_FROM", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT",
 ]);
 const optionalProblems: Record<string, string> = {};
 
@@ -126,6 +132,8 @@ export function getServerEnv(): ServerEnv {
     TELEGRAM_API_BASE: process.env.TELEGRAM_API_BASE || undefined,
     CLOUDMERSIVE_API_KEY: process.env.CLOUDMERSIVE_API_KEY || undefined,
     CLOUDMERSIVE_API_BASE: process.env.CLOUDMERSIVE_API_BASE || undefined,
+    NEW_RELIC_LICENSE_KEY: process.env.NEW_RELIC_LICENSE_KEY || undefined,
+    NEW_RELIC_METRIC_API_URL: process.env.NEW_RELIC_METRIC_API_URL || undefined,
     CLOUDMERSIVE_MAX_MB: process.env.CLOUDMERSIVE_MAX_MB || undefined,
     RESEND_API_KEY: process.env.RESEND_API_KEY || undefined,
     EMAIL_FROM: process.env.EMAIL_FROM || undefined,

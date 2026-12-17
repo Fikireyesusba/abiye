@@ -96,6 +96,8 @@ const ACTION_LABELS: Record<string, string> = {
   order_preparing: "Started preparing (staff assigned)",
   order_ready: "Order packed / ready",
   grafana_alerts_set: "Grafana monitoring alerts switched",
+  monitoring_started: "Monitoring started",
+  monitoring_stopped: "Monitoring stopped",
   vehicle_added: "Vehicle added",
   vehicle_updated: "Vehicle changed",
   document_added: "Document uploaded",

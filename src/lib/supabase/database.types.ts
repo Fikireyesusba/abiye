@@ -1987,6 +1987,15 @@ isOneToOne: false
 "admin_moderate_review":
 { Args: { "p_decision": string,"p_note"?: string,"p_review_id": string }; Returns: undefined
                            },
+"admin_monitoring_start":
+{ Args: { "p_url": string }; Returns: undefined
+                           },
+"admin_monitoring_status":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_monitoring_stop":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "admin_notifications":
 { Args: { "p_limit"?: number }; Returns: {
               "attempts": number,"channel": string,"created_at": string,"event_type": string,"id": number,"last_error": string,"max_attempts": number,"next_attempt_at": string,"reference": string,"sent_at": string,"status": Database["public"]['Enums']["notification_status"]
@@ -2216,9 +2225,6 @@ isOneToOne: false
 { Args: { "p_permissions": (string)[],"p_user_id": string }; Returns: undefined
                            } |
 { Args: { "p_permissions": (string)[],"p_user_id": string,"p_view": (string)[] }; Returns: undefined
-                           },
-"admin_set_metrics_token":
-{ Args: { "p_hash": string }; Returns: undefined
                            },
 "admin_set_online_payment":
 { Args: { "p_enabled": boolean,"p_provider": string,"p_test_mode": boolean }; Returns: undefined
@@ -2759,8 +2765,11 @@ isOneToOne: false
 "metrics_snapshot":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
-"metrics_snapshot_for":
+"monitoring_heartbeat":
 { Args: { "p_token": string }; Returns: Json
+                           },
+"monitoring_report":
+{ Args: { "p_alerts": Json,"p_push_error"?: string,"p_push_ok"?: boolean,"p_token": string }; Returns: number
                            },
 "my_admin_context":
 { Args: Record<PropertyKey, never>; Returns: Json

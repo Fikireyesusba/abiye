@@ -49,7 +49,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/admin"
   if (error || !raw) throw new Error("Could not load dashboard");
   const s = raw as unknown as Stats;
   const showRevenue = s.revenue_verified_total !== null;
-  // Revenue is worked out by the database (same rule as Grafana): paid − refunds; orders cancelled after payment count 0.
+  // Revenue is worked out by the database (same rule as New Relic monitoring): paid − refunds; orders cancelled after payment count 0.
   const refunds = Number(s.refunds_total ?? 0);
   const cancelledPaid = Number(s.cancelled_paid_etb ?? 0);
   const due = Number(s.refunds_due_etb ?? 0);

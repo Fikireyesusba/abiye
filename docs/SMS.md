@@ -15,7 +15,7 @@ Manage → "Give a temporary password"); the customer must choose their own at t
      optional for verified phones);
    - forgot password with phone: code by SMS → choose a new password;
    - existing customers: confirm their phone once (one code) on the next sign-in;
-   - protection: limits per number / device / day, a resend wait, a daily SMS budget, and a Grafana alert on SMS volume.
+   - protection: limits per number / device / day, a resend wait, a daily SMS budget, and a monitoring number for SMS volume.
 
 Where it plugs in: `signUpWithPhone` and `requestPasswordReset` in `src/lib/account/actions.ts`; the hidden login
 address helpers in `src/lib/account/phone-login.ts`.

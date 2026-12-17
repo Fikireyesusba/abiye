@@ -1,16 +1,15 @@
 /**
- * Prometheus text format (what Grafana Cloud's "Metrics Endpoint" integration reads) from the database's
- * metrics_snapshot(): totals, plus for each alert the User IDs / order, ticket and top-up numbers / SKUs / plates it is
- * about and a link to the admin page — never names, phones, emails or order contents.
+ * Monitoring numbers from the database's metrics_snapshot() (sent to New Relic): totals, plus for each alert the User IDs /
+ * order, ticket and top-up numbers / SKUs / plates it is about and a link to the admin page — never names, phones, emails
+ * or order contents.
  */
 import { actionLabel, entityLabel } from "@/lib/admin/activity";
 
 type Snap = Record<string, unknown>;
-type Metric = { name: string; help: string; type?: "gauge" | "counter"; values: [Record<string, string> | null, number][] };
+export type Metric = { name: string; help: string; type?: "gauge" | "counter"; values: [Record<string, string> | null, number][] };
 
-const num = (v: unknown) => (typeof v === "number" ? v : Number(v ?? 0)) || 0;
-const map = (v: unknown) => (v && typeof v === "object" ? (v as Record<string, unknown>) : {});
-const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n");
+export const num = (v: unknown) => (typeof v === "number" ? v : Number(v ?? 0)) || 0;
+export const map = (v: unknown) => (v && typeof v === "object" ? (v as Record<string, unknown>) : {});
 const one = (name: string, help: string, v: unknown): Metric => ({ name, help, values: [[null, num(v)]] });
 const byLabel = (name: string, help: string, label: string, v: unknown, always: string[] = []): Metric => {
   const m = map(v);
@@ -39,7 +38,7 @@ export const ALERT_PAGES: Record<string, string> = {
   admin_changes: "/admin/activity",
 };
 const MAX_IDS = 10;
-const idList = (v: unknown): string[] => (Array.isArray(v) ? v.map((x) => String(x)).filter(Boolean) : []);
+export const idList = (v: unknown): string[] => (Array.isArray(v) ? v.map((x) => String(x)).filter(Boolean) : []);
 /** "ET-10012, ET-10013 +3 more" — kept short so a Telegram message stays readable. */
 export function idLabel(ids: string[]): string {
   const safe = ids.map((x) => x.replace(/[^A-Za-z0-9 _.-]/g, "").slice(0, 40));
@@ -56,7 +55,7 @@ export function alertTime(at: string | undefined): string {
   const d = at ? new Date(at) : null;
   return d && !Number.isNaN(d.getTime()) ? warsaw.format(d).replace(",", "") : "";
 }
-// Safe for a Prometheus label and a Telegram HTML message: no markup, quotes or line breaks inside a value.
+// Safe for a New Relic attribute and a Telegram HTML message: no markup, quotes or line breaks inside a value.
 const clean = (v: unknown, max = 120) => String(v ?? "").replace(/[<>&"\\\r\n\t]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 /** "admin_changes" items say "action:table" — shown as the activity log does ("Changed — Staff member"). */
 function what(alert: string, w: string | undefined): string {
@@ -86,11 +85,12 @@ export function detailLabel(alert: string, items: AlertItem[], total: number): s
   if (more > 0) out += `\n… and ${more} more`;
   return out.length > MAX_DETAILS ? `${out.slice(0, MAX_DETAILS - 1)}…` : out;
 }
-const itemList = (v: unknown): AlertItem[] => (Array.isArray(v) ? v.filter((x) => x && typeof x === "object") as AlertItem[] : []);
+export const itemList = (v: unknown): AlertItem[] => (Array.isArray(v) ? v.filter((x) => x && typeof x === "object") as AlertItem[] : []);
 
 const ORDER_STATUSES = ["awaiting_payment", "pending_verification", "payment_rejected", "confirmed", "processing", "ready_for_pickup", "out_for_delivery", "completed", "cancelled", "expired"];
 
-export function toPrometheus(s: Snap, adminBase: string | null = null): string {
+/** Every number the website sends to New Relic (totals only), from the database's metrics_snapshot(). */
+export function collectMetrics(s: Snap): Metric[] {
   const d = map(s.deliveries);
   const metrics: Metric[] = [
     byLabel("abiye_orders", "Orders by status (open ones, plus those that finished today)", "status", s.orders_by_status, ORDER_STATUSES),
@@ -138,24 +138,5 @@ export function toPrometheus(s: Snap, adminBase: string | null = null): string {
     one("abiye_delivery_monitor_last_check_age_seconds", "Seconds since the delivery monitor last checked (-1 = never)", s.monitor_last_scan_age_seconds),
     one("abiye_database_size_bytes", "Database size", s.database_size_bytes),
   ];
-  // One series per alert: value = how many, labels = which ones (IDs only) and where to look.
-  const ids = map(s.alert_ids);
-  const details = map(s.alert_details);
-  const base = (adminBase ?? "").replace(/\/$/, "");
-  metrics.push({ name: "abiye_alert", help: "Items each alert is about: count, IDs (User IDs, order / ticket / top-up numbers, SKUs, plates), details of the latest ones (time, user, who, reason) and the admin link",
-    values: Object.keys(ALERT_PAGES).map((k) => {
-      const list = idList(ids[k]);
-      return [{ alert: k, ids: idLabel(list), details: list.length ? detailLabel(k, itemList(details[k]), list.length) : "",
-                link: base ? `${base}${ALERT_PAGES[k]}` : ALERT_PAGES[k] }, list.length];
-    }) });
-  const out: string[] = [];
-  for (const m of metrics) {
-    out.push(`# HELP ${m.name} ${m.help}`, `# TYPE ${m.name} ${m.type ?? "gauge"}`);
-    for (const [labels, v] of m.values) {
-      const l = labels ? `{${Object.entries(labels).map(([k, val]) => `${k}="${esc(val)}"`).join(",")}}` : "";
-      out.push(`${m.name}${l} ${Number.isFinite(v) ? v : 0}`);
-    }
-  }
-  out.push("# HELP abiye_up 1 when the website could read the database", "# TYPE abiye_up gauge", "abiye_up 1");
-  return out.join("\n") + "\n";
+  return metrics;
 }

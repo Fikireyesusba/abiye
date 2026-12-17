@@ -98,11 +98,11 @@ const cron = () => fetch(`${B}/api/cron/notifications`, { headers: { authorizati
       await p.click("button[type=submit]");
       await p.waitForSelector("[role=alert]");
     }
-    // 0086: security alerts come from Grafana (User ID + link) — the website records the events but posts nothing.
+    // 0086: sign-in activity stays in Admin → Security and New Relic — the website records the events but posts nothing.
     await cron();
     await sleep(1500);
     check(Number(sql(`select count(*) from security_events where email = '${INTRUDER}'`)) >= 2 && !has(INTRUDER),
-      "failed admin sign-ins recorded (Security page), not posted by the website (Grafana alerts)");
+      "failed admin sign-ins recorded (Security page), not posted by the website");
 
     // ---- successful admin sign-in
     const o = await (await b.newContext({ viewport: { width: 1280, height: 1000 } })).newPage();
@@ -152,11 +152,11 @@ const cron = () => fetch(`${B}/api/cron/notifications`, { headers: { authorizati
     await cron();
     check(await waitFor(() => recMsgs.some((t) => t.includes("PAYMENT VERIFIED") && t.includes(num) && t.includes(`FTFEED${RUN}`))), "verified receipt → payments group");
     check(await waitFor(() => orderMsgs.some((t) => t.includes("NEW ORDER — PAYMENT VERIFIED") && t.includes(num))), "verified payment → new order in the orders group");
-    // stock: Grafana alerts with the SKU — no website message, no stock group any more
+    // stock: monitoring alerts with the SKU — no website message, no stock group any more
     sql("update products set stock_quantity = 80, low_stock_threshold = 5 where sku = 'SMP-CH-001'; update products set stock_quantity = 3 where sku = 'SMP-CH-001'; update products set stock_quantity = 80 where sku = 'SMP-CH-001'");
     await cron();
     await sleep(1500);
-    check(!tg.some((t) => t.includes("LOW STOCK")), "low stock is not posted by the website (Grafana alerts with the SKU)");
+    check(!tg.some((t) => t.includes("LOW STOCK")), "low stock is not posted by the website (monitoring alerts with the SKU)");
     // order steps are never sent (even if the old switch is on)
     sql(`update website_settings set value = value || '{"order_progress": true}' where key = 'telegram_feed'`);
     sql(`begin; select set_config('request.jwt.claims', json_build_object('sub', (select id from auth.users where email = '${OWNER.email}'), 'role', 'authenticated', 'aal', 'aal2')::text, true);
@@ -212,7 +212,7 @@ const cron = () => fetch(`${B}/api/cron/notifications`, { headers: { authorizati
     // ---- cleanup: the old switches and the stock group are gone
     await o.goto(`${B}/admin/notifications?tab=telegram`);
     check(await o.locator("input[name=security]").count() === 0 && await o.locator("[data-testid=grafana-alerts-toggle]").count() === 0
-      && !(await o.locator("main").innerText()).includes("Stock group"), "no security / Grafana switches and no Stock group in the admin");
+      && !(await o.locator("main").innerText()).includes("Stock group"), "no security / monitoring switches and no Stock group in the admin");
     check(tg.every((t) => /Service: .+ · Type: .+/.test(t)), `every message has service + type (${tg.length} messages${tg.filter((t) => !/Service: .+ · Type: .+/.test(t)).map((t) => `; missing: ${t.slice(0, 120)}`).join("")})`);
   } catch (e) {
     check(false, `crashed: ${e.message.split("\n")[0]}`);

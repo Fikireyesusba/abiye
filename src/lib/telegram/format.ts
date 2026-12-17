@@ -7,6 +7,8 @@ import type { OrderBreakdown } from "@/lib/orders/breakdown";
 import { actionLabel, entityLabel } from "@/lib/admin/activity";
 import { APP_TIME_LABEL, zoneStamp } from "@/lib/datetime";
 import { QUEUE_SHORT } from "@/lib/tickets/queues";
+import { ALERTS } from "@/lib/monitoring/alerts";
+import { detailLabel, idLabel, type AlertItem } from "@/lib/monitoring/metrics";
 export function esc(value: unknown): string {
   return String(value ?? "")
     .replace(/&/g, "&amp;")
@@ -129,6 +131,8 @@ export function suggestedAction(row: OutboxRow): string | null {
       return "Nothing to do — the customer sees the progress on their order page.";
     case "order_refunded":
       return p.method === "wallet" ? "Nothing to do — the money is already on the customer's balance." : "Send the money back (bank transfer / cash) if not done yet, and keep the reference.";
+    case "monitoring_alert":
+      return p.state === "resolved" ? "Nothing to do — it is fixed." : (ALERTS[String(p.alert)]?.action ?? null);
     case "document_expiry":
       return "Renew it and upload the new copy under Documents & vehicles (set the new expiry date).";
     case "partner_application":
@@ -234,6 +238,7 @@ export function describe(row: OutboxRow): [string, string] {
     case "account_pending": return ["Customer accounts", "New account waiting for approval"];
     case "delivery_update": return ["Deliveries", DELIVERY_STEP[String(p.step)] ?? titleCase(String(p.step ?? ""))];
     case "order_refunded": return ["Payments", "Refund (money back)"];
+    case "monitoring_alert": return ["Monitoring", `${ALERTS[String(p.alert)]?.title ?? titleCase(String(p.alert ?? "alert"))}: ${MON_STATE[String(p.state)] ?? "Alert"}`];
     case "document_expiry": return ["Documents & vehicles", p.expired ? "Expired" : "Expires soon"];
     case "partner_application": return ["Applications", p.kind === "courier" ? "New courier application" : "New shop application"];
     case "partner_request": return ["Courier & shop requests", `${String(p.kind ?? "Request")}: ${({ new: "New", approved: "Approved", rejected: "Rejected", closed: "Answered" } as Record<string, string>)[String(p.step)] ?? titleCase(String(p.step ?? ""))}`];
@@ -280,6 +285,7 @@ const short = (v: unknown, n = 300) => {
 };
 
 const CALLER_KIND: Record<string, string> = { customer: "Customer", courier: "Courier", shop: "Shop" };
+const MON_STATE: Record<string, string> = { firing: "Started", repeat: "Still active", resolved: "Resolved" };
 const ITICKET_KIND: Record<string, string> = { engineering: "Engineering ticket", access: "Access request", approval: "Approval request" };
 const ITICKET_STEP: Record<string, string> = { created: "New", resolved: "Resolved", closed: "Closed", approved: "Approved", rejected: "Rejected" };
 const MONITOR_KIND: Record<string, string> = {
@@ -620,6 +626,26 @@ function buildBody(row: OutboxRow, appUrl: string): BuiltMessage {
           line("When", addisTime(p.at)),
         ].join("\n") + admin(`/admin/internal-tickets/${String(p.ticket_id ?? "")}`),
       };
+    case "monitoring_alert": {
+      const def = ALERTS[String(p.alert)];
+      const title = def?.title ?? titleCase(String(p.alert ?? "alert"));
+      const ids = Array.isArray(p.ids) ? p.ids.map(String) : [];
+      const items = Array.isArray(p.items) ? (p.items as AlertItem[]) : [];
+      const count = Number(p.count ?? 0);
+      const head = p.state === "resolved" ? `✅ <b>RESOLVED: ${esc(title.toUpperCase())}</b>`
+        : p.state === "repeat" ? `🔁 <b>STILL ACTIVE: ${esc(title.toUpperCase())}</b>` : `🚨 <b>${esc(title.toUpperCase())}</b>`;
+      const details = items.length ? detailLabel(String(p.alert), items, count) : "";
+      return {
+        attachment: null,
+        text: [
+          head,
+          "",
+          ...(p.state === "resolved" ? [line("Fixed", addisTime(p.at)), line("Was active since", addisTime(p.since))]
+            : [esc(def ? def.summary(count, idLabel(ids)) : `${count} item(s)`), line("Since", addisTime(p.since)), ...(def ? [line("Severity", def.severity)] : [])]),
+          ...(details ? ["", "<b>Details</b> (newest first):", esc(details)] : []),
+        ].join("\n") + (def ? admin(def.page) : ""),
+      };
+    }
     case "document_expiry":
       return {
         attachment: null,

@@ -4,7 +4,7 @@ import { CheckCircle2, XCircle } from "lucide-react";
 import { ActionForm } from "@/components/admin/action-form";
 import { PageHeader, Panel, SubTabs, Table, Td, fieldClass, pickTab } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/badge";
-import { clearNotifications, retryAllFailed, retryNotification, createMetricsToken, reconnectShopsBot, sendGroupTest } from "@/lib/admin/notification-actions";
+import { clearNotifications, retryAllFailed, retryNotification, reconnectShopsBot, startMonitoring, stopMonitoring, sendGroupTest } from "@/lib/admin/notification-actions";
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { describe } from "@/lib/telegram/format";
@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { requirePermission } from "@/lib/auth/guards";
 import { formatDateTime, zoneDayStartIso, zoneToday } from "@/lib/datetime";
 import { getServerEnv } from "@/lib/env";
+import { ALERTS } from "@/lib/monitoring/alerts";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { GROUP_ENV, groupConfig, ownGroupConfig, type TelegramGroup } from "@/lib/telegram/dispatch";
 import { shopsBotStatus } from "@/lib/telegram/shops";
@@ -94,12 +95,15 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
   const problems = rows.filter(isProblem).length;
   const { data: archiveRaw } = await supabase.rpc("admin_receipt_archive_status");
   const archive = (archiveRaw ?? null) as { email: string | null; sent: number; waiting: number; dead: number; last_sent_at: string | null; last_error: string | null } | null;
-  const [{ data: feedRaw }, { data: monitoringRow }] = await Promise.all([
+  const [{ data: feedRaw }, { data: monitoringRaw }] = await Promise.all([
     supabase.rpc("admin_telegram_feed"),
-    supabase.from("website_settings").select("value").eq("key", "monitoring").maybeSingle(),
+    supabase.rpc("admin_monitoring_status"),
   ]);
-  const monitoring = (monitoringRow?.value ?? {}) as { metrics_token_hash?: string; metrics_token_at?: string };
-  const appUrl = getServerEnv().APP_URL;
+  const monitoring = (monitoringRaw ?? null) as {
+    running: boolean; late: boolean; url: string | null; started_at: string | null; last_heartbeat_at: string | null;
+    last_push_at: string | null; last_push_ok: boolean | null; last_push_error: string | null; alerts: { key: string; count: number; fired_at: string }[];
+  } | null;
+  const newRelicKey = !!getServerEnv().NEW_RELIC_LICENSE_KEY;
   const feed = (feedRaw ?? null) as { security: boolean; admin: boolean; notifications: boolean; order_progress?: boolean; pending_payments?: boolean } | null;
   const today = zoneToday();
   const monthAgo = new Date(Date.parse(`${today}T00:00:00Z`) - 30 * 86400000).toISOString().slice(0, 10);
@@ -240,15 +244,36 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
         </Panel>}
       </div>
       {feed && (
-        <Panel title="Monitoring link (metrics)" className="mb-6">
-          <p className="mb-3 text-sm text-muted-foreground">Each message goes to one of the five groups above. Sign-in activity, order and delivery status changes, late deliveries, documents and stock are not sent to Telegram — they are under Security, the order, Couriers &amp; delivery, Documents and Inventory.</p>
-          {ctx.role === "super_admin" && (
-            <div className="mb-4 space-y-2 border-b pb-4 text-sm" data-testid="grafana-token">
-              <p><strong>Grafana metrics link:</strong> <span className="font-mono">{appUrl.replace(/\/$/, "")}/api/metrics</span> —{" "}
-                {monitoring.metrics_token_hash ? `token created ${formatDateTime(monitoring.metrics_token_at ?? "", "en")}` : "no token yet (the link refuses everyone)"}.</p>
-              <ActionForm action={createMetricsToken} keepSuccess submitLabel={monitoring.metrics_token_hash ? "Create a new token (the old one stops working)" : "Create Grafana token"} size="sm" variant="outline"
-                confirm={monitoring.metrics_token_hash ? "Create a new token? Grafana stops reading until you put the new one in its Metrics Endpoint." : undefined} />
-              {monitoring.metrics_token_hash && <ActionForm action={createMetricsToken} hidden={{ remove: "1" }} submitLabel="Remove token" size="sm" variant="secondary" confirm="Remove the token? Grafana can no longer read the metrics." />}
+        <Panel title="Monitoring (New Relic)" className="mb-6">
+          <p className="mb-3 text-sm text-muted-foreground">Each message goes to one of the five groups above. Sign-in activity and order / delivery status changes are not sent to Telegram. Problems found by monitoring — payments or top-ups waiting too long, late deliveries, orders without a courier, locked orders, <strong>sold-out and low stock</strong>, <strong>documents expiring or expired</strong>, stuck notifications, money to give back, accounts waiting — go to <strong>E. Monitoring</strong>: 🚨 when it starts, 🔁 every 4 h while it lasts, ✅ when fixed.</p>
+          {monitoring && (
+            <div className="space-y-2 text-sm" data-testid="monitoring-status">
+              <p>Checks every minute: <strong data-testid="monitoring-running">{monitoring.running ? "on" : "off"}</strong>
+                {monitoring.running && <> — last check {monitoring.last_heartbeat_at ? formatDateTime(monitoring.last_heartbeat_at, "en") : "not yet"}
+                  {monitoring.late && <span className="text-destructive"> (no check for 5 minutes: is the site address right and the site up?)</span>}</>}</p>
+              <p>New Relic: {!newRelicKey ? <span className="text-muted-foreground">not set up (add NEW_RELIC_LICENSE_KEY in Vercel and redeploy)</span>
+                : monitoring.last_push_at ? (monitoring.last_push_ok ? <>numbers sent {formatDateTime(monitoring.last_push_at, "en")}</>
+                  : <span className="text-destructive">failed {formatDateTime(monitoring.last_push_at, "en")}: {monitoring.last_push_error}</span>)
+                : "waiting for the first check"}</p>
+              {monitoring.alerts.length > 0 && (
+                <ul className="list-disc pl-5" data-testid="monitoring-alerts">
+                  {monitoring.alerts.map((a) => <li key={a.key}>{ALERTS[a.key]?.title ?? a.key}: {a.count} — since {formatDateTime(a.fired_at, "en")}</li>)}
+                </ul>
+              )}
+              {ctx.role === "super_admin" && (
+                <div className="flex flex-wrap gap-2 border-t pt-3">
+                  <ActionForm action={startMonitoring} submitLabel={monitoring.running ? "Restart monitoring" : "Start monitoring"} size="sm" variant="outline" locked={false} />
+                  {monitoring.running && <ActionForm action={stopMonitoring} submitLabel="Stop monitoring" size="sm" variant="secondary" locked={false} confirm="Stop monitoring? No more New Relic numbers or Monitoring alerts until you start it again." />}
+                </div>
+              )}
+              {ctx.role === "super_admin" && (
+                <form action="/admin/notifications/newrelic-dashboard" method="get" className="flex flex-wrap items-end gap-2 border-t pt-3" data-testid="newrelic-dashboard">
+                  <label className="text-sm">New Relic account ID <span className="text-xs text-muted-foreground">(top right in New Relic → your name → Administration; 6–10 digits)</span>
+                    <input name="account" inputMode="numeric" pattern="[0-9]{4,12}" required className="mt-1 block h-9 rounded-md border bg-background px-2 text-sm" />
+                  </label>
+                  <button type="submit" className="h-9 rounded-md border px-3 text-sm hover:bg-muted">Download the dashboard file</button>
+                </form>
+              )}
             </div>
           )}
         </Panel>

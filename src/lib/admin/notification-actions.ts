@@ -9,6 +9,7 @@ import { dispatchCustomerPush } from "@/lib/push/dispatch";
 import { dispatchGroup, dispatchNotifications, GROUP_ENV, groupConfig, TELEGRAM_GROUPS, type TelegramGroup } from "@/lib/telegram/dispatch";
 import { ensureShopsWebhook, shopsBotToken } from "@/lib/telegram/shops";
 import { rateLimitAll } from "@/lib/security/rate-limit";
+import { getServerEnv } from "@/lib/env";
 import { dbError, fail, ok, type ActionResult } from "./result";
 
 export async function retryNotification(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
@@ -45,21 +46,33 @@ export async function retryAllFailed(): Promise<ActionResult> {
   return failed ? fail(`${queued} message(s) retried — ${failed} still failing. See the error next to each.`) : ok(`${queued} message(s) retried and sent.`);
 }
 
-/** Telegram alerts for payments / top-ups waiting for approval (off by default: only approved payments are sent). */
-/** Grafana metrics token (Super Admin): a new random token is shown ONCE; only its fingerprint is stored. */
-export async function createMetricsToken(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+/**
+ * Monitoring (Super Admin, 0143): Supabase calls this website every minute (heartbeat) — timers, New Relic numbers and the
+ * Monitoring group's alerts. The address is this site's main address (APP_URL); the database makes its own token.
+ */
+export async function startMonitoring(): Promise<ActionResult> {
   const ctx = await requireEdit("settings.manage");
   if (ctx.role !== "super_admin") return fail("Only the Super Admin can do this.");
-  const remove = fd.get("remove") === "1";
-  const { randomBytes, createHash } = await import("node:crypto");
-  const token = randomBytes(30).toString("base64url"); // 40 characters
-  const { error } = await (await createSupabaseServerClient()).rpc("admin_set_metrics_token", {
-    p_hash: (remove ? null : createHash("sha256").update(token).digest("hex")) as unknown as string,
-  });
+  // The address Supabase will call: the site's main address after any redirect (abiye.site → www.abiye.site), because the
+  // database's web client does not follow redirects.
+  let url = getServerEnv().APP_URL.replace(/\/$/, "");
+  try {
+    const res = await fetch(`${url}/api/monitoring/heartbeat`, { method: "POST", redirect: "follow", signal: AbortSignal.timeout(8000) });
+    if (res.url) url = new URL(res.url).origin;
+  } catch { /* keep APP_URL */ }
+  const { error } = await (await createSupabaseServerClient()).rpc("admin_monitoring_start", { p_url: url });
+  if (error) return error.message === "invalid_request" ? fail(`The site address (${url}) must be https.`) : dbError(error);
+  revalidatePath("/admin/notifications");
+  return ok("Monitoring started — the first check arrives within a minute.");
+}
+
+export async function stopMonitoring(): Promise<ActionResult> {
+  const ctx = await requireEdit("settings.manage");
+  if (ctx.role !== "super_admin") return fail("Only the Super Admin can do this.");
+  const { error } = await (await createSupabaseServerClient()).rpc("admin_monitoring_stop");
   if (error) return dbError(error);
   revalidatePath("/admin/notifications");
-  return ok(remove ? "Grafana token removed — the metrics link no longer answers."
-    : `Your Grafana token (copy it now — it is shown only once):\n${token}\n\nIn Grafana's Metrics Endpoint: Basic authentication, user name grafana, password = this token.`);
+  return ok("Monitoring stopped.");
 }
 
 /** Test message for the receipts, support or delivery group. */

@@ -33,7 +33,7 @@ insert into public.security_events (kind, email) select 'customer_login_failed',
 select pg_temp.ok(jsonb_array_length(private.alert_details() -> 'signin_customer') = 5, 'at most 5 items per alert');
 select pg_temp.ok((select count(*) from jsonb_object_keys(private.alert_details())) = 17, 'every alert has a details list');
 
--- the Grafana link returns them
-update public.website_settings set value = value || jsonb_build_object('metrics_token_hash', encode(sha256(convert_to(repeat('t', 40), 'UTF8')), 'hex')) where key = 'monitoring';
-select pg_temp.ok(jsonb_typeof(public.metrics_snapshot_for(repeat('t', 40)) -> 'alert_details' -> 'signin_staff') = 'array', 'metrics link includes the details');
+-- the monitoring heartbeat returns them (0143)
+update private.monitoring set token_hash = encode(sha256(convert_to(repeat('t', 40), 'UTF8')), 'hex') where id;
+select pg_temp.ok(jsonb_typeof(public.monitoring_heartbeat(repeat('t', 40)) -> 'alert_details' -> 'signin_staff') = 'array', 'heartbeat includes the details');
 rollback;
