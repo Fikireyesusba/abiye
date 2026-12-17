@@ -5,7 +5,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
-## Online payment prepared, switched off (requested 2026-12-17) — ⏳ Owner runs 0136
+## Online payment prepared, switched off (requested 2026-12-17) — ✅ 0136 applied (check returned true)
 - The website is now **ready for online payment in Ethiopia** (telebirr, CBE Birr, M-Pesa and cards, through a provider such as **Chapa**). It is **OFF**, and customers see **no change**: they still pay by bank transfer.
 - **New page:** Admin → Finance → **Online payment**. Only the Super Admin sees it. It shows:
   - the status (OFF);
@@ -26,7 +26,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
   3. Put the keys in Vercel.
   4. Set the webhook address in the provider's dashboard.
   5. Switch on in Test mode, then Live.
-- **Owner:** run `20261231000136_online_payment_groundwork.sql` in the Supabase SQL Editor (one new file). The check should return `true`.
+- **Owner:** ran `20261231000136_online_payment_groundwork.sql` in the Supabase SQL Editor; the check returned `true`.
 
 ## Ad priority + close, floating Ask Fiki, Why shop with us moved (requested 2026-12-17) — No SQL needed
 - **Ads by priority:** one ad shows at a time. **Priority 1 shows first**; when it ends (its "Show until" date passes, or it is hidden or deleted), priority 2 takes over, and so on. In Admin → Advertisements the "Order" field is now **Priority** (1 = first; a new ad is offered the next free number). Each ad shows a **P1 / P2 …** badge and a status: *Showing first*, *Waiting — #2 in line*, *Hidden*, *Ended* or *Starts …*. Two ads with the same priority get a warning.
