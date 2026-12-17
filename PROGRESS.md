@@ -5,7 +5,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
-## SMS code verification prepared, switched off (requested 2026-12-17) — ⏳ Owner runs 0138
+## SMS code verification prepared, switched off (requested 2026-12-17) — ✅ 0138 applied (check returned true)
 SMS verification is **OFF**. Phone customers still sign in with phone + password, as today. Everything is built and tested, ready for when you have an SMS company:
 - **New page:** Admin → Security → **SMS verification** (Super Admin only). It shows the status, last-24-hour numbers, the settings, and the SMS companies (AfroMessage, GeezSMS, Twilio) with their Vercel key names (✓/✗, never the values). **"On" cannot be chosen** until a company's code is connected and its keys are in Vercel.
 - **When ON**, phone accounts get a 6-digit SMS code:
@@ -16,7 +16,7 @@ SMS verification is **OFF**. Phone customers still sign in with phone + password
 - **Protection:** codes last 5 minutes, single use, tied to the browser; 5 wrong tries locks the code; limits per number, network and day, plus a daily total to cap the SMS bill. If an SMS cannot be sent, sign-up still creates the account (staff check it, as today); sign-in asks to try again later and never skips the code. If the SMS company is down for long, switch it Off.
 - **Account approvals** shows "phone verified by SMS ✓" for numbers that proved themselves.
 - Guide: `docs/SMS_VERIFICATION.md`.
-- **Owner:** run `20261231000138_sms_verification.sql` in the Supabase SQL Editor and tell me what the check returns.
+- **Owner:** ran `20261231000138_sms_verification.sql` in the Supabase SQL Editor; the check returned `true`.
 
 ## Online payment: gaps closed before switching on (requested 2026-12-17) — ✅ 0137 applied (check returned true)
 Online payment is still **OFF**. Customers see no change. These are the gaps closed so it works properly in the app and in admin once a provider is connected:
