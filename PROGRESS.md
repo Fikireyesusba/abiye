@@ -5,6 +5,14 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Fikir offers a ticket only when it cannot help (requested 2026-12-17) — No SQL needed
+- Applies to the website and the courier and Business apps.
+- **No "Create a ticket" button before the first question.** Fikir's job is to fix basic issues with help articles first.
+- Asking for a person or a ticket straight away ("I want to talk to a person") gets: "Tell me what the problem is first — I may be able to fix it right away. If I can't, I'll pass it to our team."
+- **After an answer**, the choices are *Yes, another question* / *No, that's all* / *That didn't help*. "That didn't help" marks the answer as not helpful (it shows in the Insights statistics) and starts the ticket.
+- A ticket is still offered when Fikir finds no answer, after several questions, when the user keeps asking for a person, or when Fikir is off or at its daily limit.
+- The plain ticket form ("Prefer a form?") below the chat is unchanged.
+
 ## "Ask Fikir" button to start the chat (requested 2026-12-17) — No SQL needed
 - On the website's **Help & support** and on **Help & requests** in the courier and Abiye Business apps, the chat no longer opens by itself.
 - These pages show a short card with an **"Ask {name}"** button. The name comes from Admin → Knowledge base & Fikir → Fikir settings, so naming it "Fiki" shows "Ask Fiki". In Amharic the button reads "{name}ን ይጠይቁ".

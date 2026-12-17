@@ -954,6 +954,9 @@
     },
     "askButton": "Ask {name}",
     "askIntro": "Have a question? {name} answers from our help articles and, if needed, helps you send a ticket to our team.",
-    "closeChat": "Close chat"
+    "closeChat": "Close chat",
+    "didntHelp": "That didn't help",
+    "sorryTicket": "Sorry that didn't solve it. I'll pass it to our team with a ticket. A few short questions:",
+    "tellFirst": "Tell me what the problem is first — I may be able to fix it right away. If I can't, I'll pass it to our team."
   }
 }

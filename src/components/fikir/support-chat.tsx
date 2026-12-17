@@ -96,9 +96,12 @@ export function SupportChat({ app, name, avatar, orders = [], labels, topics, im
         return;
       }
       setConversationId(r.conversationId);
-      setMsgs((m) => [...m, { role: "bot", reply: r.reply, hrefs: r.hrefs }]);
       const o = r.reply.outcome;
-      if (o === "intent" && r.reply.offerTicket && !r.reply.answer) return startTicket(t("startTicket")); // "I want to talk to a person"
+      // "I want to talk to a person / a ticket": Fikir first tries to help, so the question comes first
+      // (its "send a ticket?" reply is not shown then).
+      if (o === "intent" && r.reply.offerTicket && !r.reply.answer && asked === 0) { setStage("chat"); say(t("tellFirst")); focus(); return; }
+      setMsgs((m) => [...m, { role: "bot", reply: r.reply, hrefs: r.hrefs }]);
+      if (o === "intent" && r.reply.offerTicket && !r.reply.answer) return startTicket(t("startTicket"));
       if (o === "answer" || o === "intent") { setAsked((n) => n + 1); setStage("followup"); say(t("anythingElse")); return; }
       if (o === "no_answer") { setAsked((n) => n + 1); setStage("noanswer"); say(t("notFound")); return; }
       if (o === "thanks") { setStage("followup"); say(t("anythingElse")); return; }
@@ -111,6 +114,14 @@ export function SupportChat({ app, name, avatar, orders = [], labels, topics, im
     if (a && a.reply.messageId) void fikirFeedback({ app, messageId: a.reply.messageId, value: 1 });
     setStage("closed");
     say(t("closed"));
+  }
+
+  /** The answer did not solve it: count it as not helpful, then our team takes over (ticket). */
+  function notHelped() {
+    setMsgs((m) => [...m, { role: "user", text: t("didntHelp") }]);
+    const a = lastAnswer();
+    if (a && a.reply.messageId) void fikirFeedback({ app, messageId: a.reply.messageId, value: -1 });
+    startTicket(t("sorryTicket"));
   }
 
   function more() {
@@ -288,15 +299,12 @@ export function SupportChat({ app, name, avatar, orders = [], labels, topics, im
           {stage === "followup" && (<>
             <button type="button" className={chip} onClick={more} data-testid="chat-yes">{t("yesMore")}</button>
             <button type="button" className={chip} onClick={() => { setMsgs((m) => [...m, { role: "user", text: t("noThanks") }]); close(); }} data-testid="chat-no">{t("noThanks")}</button>
-            <button type="button" className={chip} onClick={() => startTicket(t("startTicket"))} data-testid="chat-ticket">{t("createTicket")}</button>
+            <button type="button" className={chip} onClick={notHelped} data-testid="chat-not-helped">{t("didntHelp")}</button>
           </>)}
           {stage === "noanswer" && (<>
             <button type="button" className={primaryChip} onClick={() => startTicket(t("startTicket"))} data-testid="chat-ticket">{t("createTicket")}</button>
             <button type="button" className={chip} onClick={more} data-testid="chat-yes">{t("askOther")}</button>
           </>)}
-          {stage === "chat" && msgs.length === 0 && (
-            <button type="button" className={chip} onClick={() => startTicket(t("startTicket"))} data-testid="chat-ticket">{t("createTicket")}</button>
-          )}
           {stage === "ticket" && step === "topic" && topics.map((k) => (
             <button key={k.key} type="button" className={chip} onClick={() => pickTopic(k.key)} data-testid={`chat-topic-${k.key}`}>{k.label}</button>
           ))}

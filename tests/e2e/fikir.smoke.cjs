@@ -80,6 +80,7 @@ const step = (page) => page.locator("[data-testid=support-chat]").getAttribute("
     await c.waitForSelector("[data-testid=support-chat]");
     const focused = await c.waitForFunction(() => document.activeElement?.getAttribute("data-testid") === "support-chat-input", null, { timeout: 3000 }).then(() => true, () => false);
     check(focused, "tapping it opens the chat, ready to type");
+    check(await c.locator("[data-testid=chat-ticket]").count() === 0, "no ticket option before the first question");
     await c.click("[data-testid=support-chat-close]");
     check(await c.locator("[data-testid=support-chat]").count() === 0 && await c.locator("[data-testid=support-chat-open]").count() === 1, "the chat can be closed again");
     check(await c.locator("[data-testid=support-form-toggle]").count() === 1, "the ticket form is still one tap away");
@@ -87,6 +88,7 @@ const step = (page) => page.locator("[data-testid=support-chat]").getAttribute("
     check(((await m.locator("[data-testid=support-chat-answer] a").first().getAttribute("href")) ?? "") === "/kb/paying", "answer links the source article");
     check((await m.locator("[data-testid=support-chat-answer]").innerText()).length > 60, "answer shows the article section text");
     check(await stage(c) === "followup" && await c.locator("[data-testid=chat-yes]").count() === 1 && await c.locator("[data-testid=chat-no]").count() === 1, "after an answer: anything else? (yes / no)");
+    check(await c.locator("[data-testid=chat-ticket]").count() === 0 && await c.locator("[data-testid=chat-not-helped]").count() === 1, "after an answer: \"That didn't help\" instead of a ticket button");
     await c.click("[data-testid=chat-no]");
     await c.waitForTimeout(800);
     check(await stage(c) === "closed" && await c.locator("[data-testid=support-chat-input]").count() === 0, "No → chat closed");
@@ -116,6 +118,20 @@ const step = (page) => page.locator("[data-testid=support-chat]").getAttribute("
     await c.fill("[data-testid=support-chat-input]", "hello");
     await c.click("[data-testid=support-chat-send]");
     check(await c.locator("[data-testid=support-chat-hint]").count() === 1 && await step(c) === "order", "not an order number → asked again");
+
+    // Asking for a ticket / a person before any question: Fikir asks for the problem first.
+    await c.click("[data-testid=support-chat-restart]");
+    await c.fill("[data-testid=support-chat-input]", "I want to talk to a person");
+    await c.click("[data-testid=support-chat-send]");
+    await c.waitForSelector("[data-testid=support-chat-say]:has-text('Tell me what the problem is first')", { timeout: 20000 });
+    check(await stage(c) === "chat" && await c.locator("[data-testid=support-chat-bot]").count() === 0 && await c.locator("[data-testid=chat-topic-app]").count() === 0,
+      "\"talk to a person\" first → Fikir asks what the problem is (no ticket yet)");
+    // The answer did not help → ticket, and the answer is marked not helpful.
+    m = await askS(c, "How do I pay for my order?");
+    await c.click("[data-testid=chat-not-helped]");
+    check(await stage(c) === "ticket" && await step(c) === "topic", "\"That didn't help\" → Fikir starts a ticket");
+    check(sql(`select count(*) from fikir_messages m join fikir_conversations v on v.id = m.conversation_id where v.user_id = '${cust}' and m.feedback = -1`) === "1",
+      "the answer is counted as not helpful");
 
     // No answer → ticket, Fikir asking each detail.
     await c.click("[data-testid=support-chat-restart]");
