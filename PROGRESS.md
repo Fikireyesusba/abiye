@@ -5,6 +5,10 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## ✅ New Relic live (numbers sent 17 Dec 2026, 20:45)
+
+- Owner: optional next — import the dashboard and add the "website not reporting" alert (docs/NEW_RELIC.md steps 5–6).
+
 ## New Relic key diagnostics (no migration)
 
 - The Monitoring panel now says why New Relic is "not set up": the key is missing from this deployment, is a User key (`NRAK-`), an Insert key (`NRII-`), or does not look like a licence key (length shown, never the key). Quotes pasted around the key are now dropped.
