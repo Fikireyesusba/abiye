@@ -1319,6 +1319,20 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"site_ads": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"ends_at": string | null,"id": string,"is_active": boolean,"kind": string,"link_href": string | null,"media_path": string,"sort_order": number,"starts_at": string | null,"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"ends_at"?: string | null,"id"?: string,"is_active"?: boolean,"kind": string,"link_href"?: string | null,"media_path": string,"sort_order"?: number,"starts_at"?: string | null,"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"ends_at"?: string | null,"id"?: string,"is_active"?: boolean,"kind"?: string,"link_href"?: string | null,"media_path"?: string,"sort_order"?: number,"starts_at"?: string | null,"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"staff_hr": {
                   Row: {
                     "address": string | null,"city": string | null,"date_of_birth": string | null,"emergency_name": string | null,"emergency_phone": string | null,"end_date": string | null,"end_reason": string | null,"fayda_expiry": string | null,"fayda_number": string | null,"job_title": string | null,"nationality": string | null,"notes": string | null,"passport_expiry": string | null,"passport_number": string | null,"profile_id": string,"start_date": string | null,"updated_at": string,"updated_by": string | null

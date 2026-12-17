@@ -30,6 +30,7 @@ const FEATURES: SearchPlace[] = [
   { label: "Bank accounts", href: "/admin/settings?tab=banks", where: "Settings", anyOf: ["bank_accounts.manage"], words: "bank transfer account number cbe telebirr" },
   { label: "Business details", href: "/admin/settings?tab=general", where: "Settings", anyOf: ["settings.manage"], words: "name logo company" },
   { label: "Contact & opening hours", href: "/admin/settings?tab=contact", where: "Settings", anyOf: ["settings.manage"], words: "phone address hours" },
+  { label: "Add an advertisement", href: "/admin/ads?tab=new", where: "Advertisements", anyOf: ["ads.manage"], words: "ad advert video gif picture photo banner commercial" },
   { label: "Homepage", href: "/admin/settings?tab=homepage", where: "Settings", anyOf: ["settings.manage"], words: "banner home page" },
   { label: "Telegram groups & alerts", href: "/admin/notifications?tab=telegram", where: "Notifications", anyOf: ["settings.manage"], words: "bot group chat alert" },
   { label: "Customer emails & phone messages", href: "/admin/notifications?tab=customers", where: "Notifications", anyOf: ["settings.manage"], words: "email sms resend" },

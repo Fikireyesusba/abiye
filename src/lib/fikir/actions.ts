@@ -4,7 +4,7 @@ import { z } from "zod";
 import { getCustomerUser } from "@/lib/account/session";
 import { getAdminContext } from "@/lib/auth/guards";
 import { getAppLang } from "@/lib/i18n/app-lang";
-import { rateLimit } from "@/lib/security/rate-limit";
+import { clientIpKey, rateLimit } from "@/lib/security/rate-limit";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { dispatchSoon } from "@/lib/telegram/dispatch";
@@ -103,6 +103,40 @@ export async function fikirSend(input: { app: string; conversationId?: string | 
   const hrefs: Record<string, string> = {};
   for (const id of reply.articleIds) { const a = index.articles.get(id); if (a) hrefs[id] = kbHref(app.data, a.slug); }
   return { ok: true, conversationId: conv.id, reply: { ...reply, messageId: Number(bot?.id ?? 0) }, hrefs };
+}
+
+export type FikirVisitorResult = { ok: true; reply: FikirReply & { messageId: number }; hrefs: Record<string, string> } | { ok: false; error: FikirError };
+
+/**
+ * Fiki for visitors who are not signed in (Help centre, Contact, About us): answers only from the PUBLIC customer
+ * help articles (the same ones anyone can read at /kb). Nothing is stored and no ticket can be made — for that,
+ * they sign in. The previous question / answer come back from the browser only to understand follow-ups
+ * ("and the price?"); they are checked and never change what can be read.
+ */
+export async function fikirVisitorSend(input: { message?: string; choose?: string; prevQuery?: string; prevArticleIds?: string[] }): Promise<FikirVisitorResult> {
+  const message = clean(String(input.message ?? "")).slice(0, 500);
+  const choose = input.choose && z.guid().safeParse(input.choose).success ? input.choose : undefined;
+  if (!message && !choose) return { ok: false, error: "invalid" };
+  const prevQuery = clean(String(input.prevQuery ?? "")).slice(0, 500) || undefined;
+  const prevIds = z.array(z.guid()).max(5).safeParse(input.prevArticleIds ?? []);
+  const settings = await getFikirSettings();
+  if (!settings?.enabled) return { ok: false, error: "off" };
+  const ip = await clientIpKey();
+  if (!(await rateLimit(`fikir-visitor:${ip}`, 10, 60))) return { ok: false, error: "rate" };
+  if (!(await rateLimit(`fikir-visitor-day:${ip}`, Math.min(settings.daily_limit, 40), 86400))) return { ok: false, error: "daily" };
+
+  const lang: Lang = (await getLocale()) === "am" ? "am" : "en";
+  const [index, rules, ph] = await Promise.all([getKbIndex("customer"), getFikirRules("customer"), kbPlaceholders(lang)]);
+  let query = message;
+  if (choose && !message) {
+    const a = index.articles.get(choose);
+    query = a ? ((lang === "am" && a.title_am) || a.title_en) : "…";
+  }
+  const reply = respond({ query, choose, lang, context: { prevQuery, prevArticleIds: prevIds.success ? prevIds.data : undefined } },
+    index, settings, rules.synonyms, rules.intents, ph);
+  const hrefs: Record<string, string> = {};
+  for (const id of reply.articleIds) { const a = index.articles.get(id); if (a) hrefs[id] = kbHref("customer", a.slug); }
+  return { ok: true, reply: { ...reply, messageId: 0 }, hrefs };
 }
 
 /** 👍 / 👎 on one of Fiki's answers (only the person who asked). */

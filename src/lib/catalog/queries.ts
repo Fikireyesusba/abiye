@@ -221,6 +221,21 @@ export async function getHomepageBanners(): Promise<Banner[]> {
   return data;
 }
 
+export interface SiteAd { id: string; kind: "image" | "gif" | "video"; media_path: string; title: string; link_href: string | null }
+
+/** Live home page advertisements (the database shows visitors only active ads inside their dates). */
+export async function getHomeAds(): Promise<SiteAd[]> {
+  const { data, error } = await getSupabasePublic()
+    .from("site_ads")
+    .select("id, kind, media_path, title, link_href")
+    .order("sort_order")
+    .order("created_at")
+    .limit(12);
+  // Before migration 0135 is run the table does not exist yet: no ads rather than a broken home page.
+  if (error) return [];
+  return data as SiteAd[];
+}
+
 export interface Promotion {
   id: string;
   title_en: string;

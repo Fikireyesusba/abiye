@@ -60,6 +60,7 @@ export const PERMISSIONS = [
   "fikir.rules",
   "fikir.insights",
   "fikir.conversations",
+  "ads.manage",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -127,6 +128,7 @@ export const ADMIN_ROUTES: ReadonlyArray<{ href: string; label: string; group: A
   { href: "/admin/categories", label: "Categories", group: "Products", anyOf: ["categories.manage"] },
   { href: "/admin/inventory", label: "Inventory", group: "Products", anyOf: ["inventory.manage"] },
   { href: "/admin/promotions", label: "Promotions", group: "Products", anyOf: ["promotions.manage"] },
+  { href: "/admin/ads", label: "Advertisements", group: "Products", anyOf: ["ads.manage"] },
   { href: "/admin/reviews", label: "Reviews", group: "Products", anyOf: ["reviews.manage"] },
 
   { href: "/admin/partners", label: "Partner shops", group: "Shops & marketplace", anyOf: ["partners.manage"] },

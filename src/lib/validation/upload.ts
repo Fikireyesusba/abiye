@@ -2,12 +2,15 @@
  * File upload validation by CONTENT (magic bytes), not by the browser-supplied
  * MIME type or file name. Stored file names are always server-generated.
  */
-export type DetectedType = "image/jpeg" | "image/png" | "image/webp" | "application/pdf" | "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+export type DetectedType = "image/jpeg" | "image/png" | "image/webp" | "image/gif" | "video/mp4" | "video/webm" | "application/pdf" | "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
 const EXT: Record<DetectedType, string> = {
   "image/jpeg": "jpg",
   "image/png": "png",
   "image/webp": "webp",
+  "image/gif": "gif",
+  "video/mp4": "mp4",
+  "video/webm": "webm",
   "application/pdf": "pdf",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",
 };
@@ -19,6 +22,10 @@ export function detectFileType(bytes: Uint8Array, originalName = ""): DetectedTy
   if (startsWith(bytes, [0xff, 0xd8, 0xff])) return "image/jpeg";
   if (startsWith(bytes, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return "image/png";
   if (startsWith(bytes, [0x52, 0x49, 0x46, 0x46]) && startsWith(bytes, [0x57, 0x45, 0x42, 0x50], 8)) return "image/webp";
+  if (startsWith(bytes, [0x47, 0x49, 0x46, 0x38]) && (bytes[4] === 0x37 || bytes[4] === 0x39) && bytes[5] === 0x61) return "image/gif"; // GIF87a / GIF89a
+  if (startsWith(bytes, [0x66, 0x74, 0x79, 0x70], 4)) return "video/mp4"; // ....ftyp (MP4 / MOV family)
+  // WebM: an EBML header whose document type is "webm".
+  if (startsWith(bytes, [0x1a, 0x45, 0xdf, 0xa3]) && new TextDecoder("latin1").decode(bytes.subarray(0, 64)).includes("webm")) return "video/webm";
   if (startsWith(bytes, [0x25, 0x50, 0x44, 0x46, 0x2d])) return "application/pdf"; // %PDF-
   // DOCX is a ZIP container; accept only with a .docx name (contents are re-checked when page counting).
   if (startsWith(bytes, [0x50, 0x4b, 0x03, 0x04]) && /\.docx$/i.test(originalName)) {
@@ -30,6 +37,9 @@ export function detectFileType(bytes: Uint8Array, originalName = ""): DetectedTy
 export const RECEIPT_TYPES: readonly DetectedType[] = ["image/jpeg", "image/png", "application/pdf"];
 export const RECEIPT_MAX_BYTES = 10 * 1024 * 1024;
 export const PRODUCT_IMAGE_TYPES: readonly DetectedType[] = ["image/jpeg", "image/png", "image/webp"];
+/** Home page advertisements: pictures, animated GIFs and videos (with sound). */
+export const AD_TYPES: readonly DetectedType[] = ["image/jpeg", "image/png", "image/webp", "image/gif", "video/mp4", "video/webm"];
+export const AD_MAX_BYTES = { image: 10 * 1024 * 1024, gif: 20 * 1024 * 1024, video: 50 * 1024 * 1024 } as const;
 
 export type UploadCheck =
   | { ok: true; type: DetectedType; extension: string }

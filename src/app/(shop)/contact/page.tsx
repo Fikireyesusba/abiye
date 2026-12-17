@@ -11,6 +11,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("contactTitle") };
 }
 
+import { VisitorFiki } from "@/components/fikir/visitor-fiki";
+
 export default async function ContactPage() {
   const [t, s, locale] = await Promise.all([getTranslations(), getSiteSettings(), getLocale() as Promise<Locale>]);
   const pick = (v: { en: string; am: string }) => v[locale] || v.en;
@@ -52,6 +54,8 @@ export default async function ContactPage() {
           )}
         </ul>
       </section>
+      {/* Visitors can ask Fiki general questions first. */}
+      <VisitorFiki next="/support" className="mt-8" />
     </PageShell>
   );
 }

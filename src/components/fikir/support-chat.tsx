@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ExternalLink, Loader2, RotateCcw, Send, MessageCircle, X } from "lucide-react";
-import { fikirFeedback, fikirSend, fikirTicket, type FikirError } from "@/lib/fikir/actions";
+import { fikirFeedback, fikirSend, fikirTicket, fikirVisitorSend, type FikirError } from "@/lib/fikir/actions";
 import type { ArticleRef, FikirReply } from "@/lib/fikir/engine";
 import type { Impact } from "@/lib/tickets/priority";
 import type { SupportLabels } from "@/lib/fikir/support-labels";
@@ -31,7 +31,12 @@ interface Draft { topic?: string; orderNumber?: string; subject?: string; impact
  * "No" closes the chat; asking on and on (or no answer found) leads to a ticket, Fiki asking each detail in turn
  * (topic → order when needed → title → how bad → details → check and send). The chat is attached to the ticket.
  */
-export function SupportChat({ app, name, avatar, orders = [], labels, topics, impacts, orderRequired = [], orderOptional = [], form }: {
+export function SupportChat({ app, name, avatar, orders = [], labels, topics, impacts, orderRequired = [], orderOptional = [], form, visitor }: {
+  /**
+   * Visitors who are not signed in (customer website): Fiki answers only from the public help articles; instead of
+   * a ticket it offers "Sign in to ask our team" and "Contact us". Nothing is stored.
+   */
+  visitor?: { signInHref: string; contactHref: string };
   /** The plain ticket form: shown under the chat only once Fiki could not help (no answer, or the ticket steps started). */
   form?: React.ReactNode;
   app: "customer" | "courier" | "shop"; name: string; avatar: string; orders?: string[];
@@ -58,6 +63,8 @@ export function SupportChat({ app, name, avatar, orders = [], labels, topics, im
   const [draft, setDraft] = useState<Draft>({});
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [asked, setAsked] = useState(0);
+  // Visitors: the last question and the articles of the last answer, for follow-ups (nothing is stored on the server).
+  const [visitorCtx, setVisitorCtx] = useState<{ prevQuery?: string; prevArticleIds?: string[] }>({});
   const [text, setText] = useState("");
   const [hint, setHint] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -74,6 +81,8 @@ export function SupportChat({ app, name, avatar, orders = [], labels, topics, im
   const lastAnswer = () => [...msgs].reverse().find((m): m is Extract<Msg, { role: "bot" }> => m.role === "bot" && Boolean(m.reply.answer));
 
   function startTicket(intro: string) {
+    // Visitors cannot open a ticket: they sign in (or contact us) instead.
+    if (visitor) { setStage("noanswer"); say(intro); return; }
     setStage("ticket");
     setStep("topic");
     setDraft({});
@@ -88,24 +97,30 @@ export function SupportChat({ app, name, avatar, orders = [], labels, topics, im
     // "No" after an answer: close the chat.
     if (!choose && stage === "followup" && NO_RE.test(q)) return close();
     // Still asking after several answers: our team takes over.
-    if (!choose && asked >= MAX_QUESTIONS) return startTicket(t("keepAsking"));
+    if (!choose && asked >= MAX_QUESTIONS) return startTicket(t(visitor ? "visitorKeepAsking" : "keepAsking"));
     start(async () => {
-      const r = await fikirSend({ app, conversationId, message: choose ? "" : q, choose: choose?.articleId }).catch(() => ({ ok: false as const, error: "invalid" as const }));
+      const failed = { ok: false as const, error: "invalid" as const };
+      const r = visitor
+        ? await fikirVisitorSend({ message: choose ? "" : q, choose: choose?.articleId, ...visitorCtx }).catch(() => failed)
+        : await fikirSend({ app, conversationId, message: choose ? "" : q, choose: choose?.articleId }).catch(() => failed);
       if (!r.ok) {
+        if (visitor && r.error === "daily") { setStage("noanswer"); say(t("visitorDaily")); return; }
         say(errorText(r.error));
         // Fiki off or the daily limit: go straight to the ticket.
-        if (r.error === "off" || r.error === "daily") startTicket(t("startTicket"));
+        if (r.error === "off" || r.error === "daily") startTicket(t(visitor ? "visitorNotFound" : "startTicket"));
         return;
       }
-      setConversationId(r.conversationId);
+      if ("conversationId" in r && typeof r.conversationId === "string") setConversationId(r.conversationId);
+      else setVisitorCtx({ prevQuery: choose ? undefined : q, prevArticleIds: r.reply.articleIds.slice(0, 5) });
       const o = r.reply.outcome;
       // "I want to talk to a person / a ticket": Fiki first tries to help, so the question comes first
       // (its "send a ticket?" reply is not shown then).
-      if (o === "intent" && r.reply.offerTicket && !r.reply.answer && asked === 0) { setStage("chat"); say(t("tellFirst")); focus(); return; }
-      setMsgs((m) => [...m, { role: "bot", reply: r.reply, hrefs: r.hrefs }]);
-      if (o === "intent" && r.reply.offerTicket && !r.reply.answer) return startTicket(t("startTicket"));
+      if (o === "intent" && r.reply.offerTicket && !r.reply.answer && asked === 0) { setStage("chat"); say(t(visitor ? "visitorTellFirst" : "tellFirst")); focus(); return; }
+      // Visitors: Fiki's "shall I send a ticket?" line is not shown (they sign in for that).
+      if (!(visitor && r.reply.offerTicket && !r.reply.answer)) setMsgs((m) => [...m, { role: "bot", reply: r.reply, hrefs: r.hrefs }]);
+      if (o === "intent" && r.reply.offerTicket && !r.reply.answer) return startTicket(t(visitor ? "visitorNotFound" : "startTicket"));
       if (o === "answer" || o === "intent") { setAsked((n) => n + 1); setStage("followup"); say(t("anythingElse")); return; }
-      if (o === "no_answer") { setAsked((n) => n + 1); setStage("noanswer"); say(t("notFound")); return; }
+      if (o === "no_answer") { setAsked((n) => n + 1); setStage("noanswer"); say(t(visitor ? "visitorNotFound" : "notFound")); return; }
       if (o === "thanks") { setStage("followup"); say(t("anythingElse")); return; }
       setStage("chat"); // greeting, or a choice between articles
     });
@@ -123,12 +138,12 @@ export function SupportChat({ app, name, avatar, orders = [], labels, topics, im
     setMsgs((m) => [...m, { role: "user", text: t("didntHelp") }]);
     const a = lastAnswer();
     if (a && a.reply.messageId) void fikirFeedback({ app, messageId: a.reply.messageId, value: -1 });
-    startTicket(t("sorryTicket"));
+    startTicket(t(visitor ? "visitorSorry" : "sorryTicket"));
   }
 
   function more() {
     setMsgs((m) => [...m, { role: "user", text: t("yesMore") }]);
-    if (asked >= MAX_QUESTIONS) return startTicket(t("keepAsking"));
+    if (asked >= MAX_QUESTIONS) return startTicket(t(visitor ? "visitorKeepAsking" : "keepAsking"));
     setStage("chat");
     say(t("askNext"));
     focus();
@@ -203,7 +218,7 @@ export function SupportChat({ app, name, avatar, orders = [], labels, topics, im
   }
 
   function restart() {
-    setMsgs([]); setStage("chat"); setStep("topic"); setDraft({}); setConversationId(null); setAsked(0); setText(""); setHint(null);
+    setMsgs([]); setStage("chat"); setStep("topic"); setDraft({}); setConversationId(null); setAsked(0); setText(""); setHint(null); setVisitorCtx({});
     focus();
   }
 
@@ -223,7 +238,7 @@ export function SupportChat({ app, name, avatar, orders = [], labels, topics, im
   if (!open) return (
     <section aria-label={name} className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-4" data-testid="support-chat-closed">
       <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary/10 text-2xl" aria-hidden>{avatar}</span>
-      <p className="min-w-0 flex-1 text-sm text-muted-foreground">{t("askIntro", { name })}</p>
+      <p className="min-w-0 flex-1 text-sm text-muted-foreground">{t(visitor ? "visitorIntro" : "askIntro", { name })}</p>
       <button type="button" onClick={() => { setOpen(true); focus(); }} className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm hover:opacity-90 sm:w-auto"
         data-testid="support-chat-open" aria-expanded={false}>
         <MessageCircle className="size-4" aria-hidden /> {t("askButton", { name })}
@@ -306,9 +321,14 @@ export function SupportChat({ app, name, avatar, orders = [], labels, topics, im
             <button type="button" className={chip} onClick={() => { setMsgs((m) => [...m, { role: "user", text: t("noThanks") }]); close(); }} data-testid="chat-no">{t("noThanks")}</button>
             <button type="button" className={chip} onClick={notHelped} data-testid="chat-not-helped">{t("didntHelp")}</button>
           </>)}
-          {stage === "noanswer" && (<>
+          {stage === "noanswer" && !visitor && (<>
             <button type="button" className={primaryChip} onClick={() => startTicket(t("startTicket"))} data-testid="chat-ticket">{t("createTicket")}</button>
             <button type="button" className={chip} onClick={more} data-testid="chat-yes">{t("askOther")}</button>
+          </>)}
+          {stage === "noanswer" && visitor && (<>
+            <Link href={visitor.signInHref} className={primaryChip} data-testid="chat-visitor-signin">{t("visitorSignIn")}</Link>
+            <Link href={visitor.contactHref} className={chip} data-testid="chat-visitor-contact">{t("visitorContact")}</Link>
+            {asked < MAX_QUESTIONS && <button type="button" className={chip} onClick={more} data-testid="chat-yes">{t("askOther")}</button>}
           </>)}
           {stage === "ticket" && step === "topic" && topics.map((k) => (
             <button key={k.key} type="button" className={chip} onClick={() => pickTopic(k.key)} data-testid={`chat-topic-${k.key}`}>{k.label}</button>

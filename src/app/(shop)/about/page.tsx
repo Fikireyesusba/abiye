@@ -12,6 +12,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: s.about.title.en || t("aboutTitle") };
 }
 
+import { VisitorFiki } from "@/components/fikir/visitor-fiki";
+
 export default async function AboutPage() {
   const [t, s, locale] = await Promise.all([getTranslations(), getSiteSettings(), getLocale() as Promise<Locale>]);
   const pick = (v: { en: string; am: string }) => v[locale] || v.en;
@@ -56,6 +58,7 @@ export default async function AboutPage() {
           </ul>
         </section>
       )}
+      <VisitorFiki next="/support" className="mt-10" />
     </PageShell>
   );
 }

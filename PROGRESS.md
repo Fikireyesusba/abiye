@@ -5,6 +5,15 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Ads on the home page + Fiki for visitors (requested 2026-12-17) — ⏳ Owner runs 0135
+- **Advertisements:** new section Admin → **Advertisements** (menu group Products, also in the admin search). Add a **picture (JPG, PNG, WebP, up to 10 MB), an animated GIF (up to 20 MB) or a video with sound (MP4/WebM, up to 50 MB)**, with an optional link (a page here like `/shop`, or another website `https://…`), an order, and optional show-from / show-until dates. Ads can be hidden, edited (also with a new file) and deleted (the file is deleted too).
+- Only people with the new permission **"Advertisements" (`ads.manage`)** can do this. The Super Admin has it; give it to others in Permissions.
+- **Where it shows:** the right side of the top banner on the home page (the area you marked), for visitors who are not signed in. On phones the ad sits under the Shop now / Sign in buttons. Several ads take turns (pictures and GIFs 7 seconds each, videos play to the end) with dots to switch, and it pauses while the mouse is over it. It is marked "Advertisement".
+- **Video sound:** browsers do not allow a video to start by itself with sound, so videos start muted and the visitor taps the 🔈 speaker button to hear it.
+- Uploaded files are checked by their real content (not the file name), and a refused file is deleted again.
+- **Fiki for visitors who are not signed in:** an "Ask Fiki" card on the **Knowledge base** (and each article), **Contact** and **About us** pages. Fiki answers general questions (about us, shops, delivery, payment …) only from the public help articles. Visitors **cannot create tickets**: when Fiki cannot help, it offers **"Sign in to ask our team"** and **"Contact us"**. Visitor chats are not stored. There is a limit per visitor (10 questions a minute, up to 40 a day). Signed-in customers keep using Help & support as before.
+- **Owner:** run `20261231000135_site_ads.sql` in the Supabase SQL Editor; the check at the end should return `true`.
+
 ## The assistant is now "Fiki" (requested 2026-12-17) — ✅ 0134 applied (check returned true)
 - Every app now says **Fiki** instead of Fikir: the "Ask Fiki" button, the chat header and greeting, the knowledge base hints, Admin → **Knowledge base & Fiki** (menu, tabs, search), and the permission names (e.g. "Fiki: chat settings").
 - In Amharic texts the name is written **ፊኪ**.

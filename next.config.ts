@@ -41,7 +41,7 @@ const nextConfig: NextConfig = {
   images: {
     // Only PUBLIC buckets are ever rendered through next/image.
     remotePatterns: supabaseUrl
-      ? (["product-images", "site-assets"] as const).map((bucket) => ({
+      ? (["product-images", "site-assets", "site-ads"] as const).map((bucket) => ({
           protocol: supabaseUrl.protocol.replace(":", "") as "http" | "https",
           hostname: supabaseUrl.hostname,
           port: supabaseUrl.port,

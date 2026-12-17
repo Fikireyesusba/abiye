@@ -60,6 +60,7 @@ export const PERMISSION_LABEL: Record<string, string> = {
   "fikir.rules": "Fiki: synonyms and intents",
   "fikir.insights": "Fiki: statistics and questions it could not answer",
   "fikir.conversations": "Fiki: read users' chats",
+  "ads.manage": "Advertisements on the home page (pictures, GIFs, videos)",
   "staff.duty_manage": "See and change staff / courier duty",
   "app_users.manage": "App users (customers, couriers, shop users)",
 };

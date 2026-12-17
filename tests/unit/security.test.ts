@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { generateAccessToken, generateTrackingCode, normalizeTrackingCode, safeEqualHex, sha256Hex } from "@/lib/security/tokens";
-import { buildStoragePath, detectFileType, validateUpload, RECEIPT_MAX_BYTES, RECEIPT_TYPES } from "@/lib/validation/upload";
+import { AD_MAX_BYTES, AD_TYPES, buildStoragePath, detectFileType, validateUpload, RECEIPT_MAX_BYTES, RECEIPT_TYPES } from "@/lib/validation/upload";
 import { AppError, toAppError } from "@/lib/errors";
 
 const bytes = (...b: number[]) => new Uint8Array([...b, ...new Array(16).fill(0)]);
@@ -43,6 +43,16 @@ describe("upload validation (by content, not by claimed type)", () => {
     expect(detectFileType(HTML)).toBeNull();
     expect(detectFileType(ZIP, "evil.zip")).toBeNull();
     expect(detectFileType(ZIP, "thesis.docx")).toBe("application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+  });
+  it("detects GIF, MP4 and WebM for advertisements (and nothing else gets through as them)", () => {
+    const pad = (h: number[]) => Uint8Array.from([...h, ...Array(64).fill(0)]);
+    expect(detectFileType(pad([0x47, 0x49, 0x46, 0x38, 0x39, 0x61]))).toBe("image/gif");
+    expect(detectFileType(pad([0, 0, 0, 0x20, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d]))).toBe("video/mp4");
+    expect(detectFileType(pad([0x1a, 0x45, 0xdf, 0xa3, 0x42, 0x82, 0x84, 0x77, 0x65, 0x62, 0x6d]))).toBe("video/webm");
+    expect(detectFileType(pad([0x1a, 0x45, 0xdf, 0xa3, 0x42, 0x82, 0x88, 0x6d, 0x61, 0x74, 0x72, 0x6f]))).toBeNull(); // other Matroska
+    expect(validateUpload(pad([0x47, 0x49, 0x46, 0x38, 0x39, 0x61]), { allowed: AD_TYPES, maxBytes: AD_MAX_BYTES.gif })).toEqual({ ok: true, type: "image/gif", extension: "gif" });
+    expect(validateUpload(PDF, { allowed: AD_TYPES, maxBytes: AD_MAX_BYTES.video }).ok).toBe(false);
+    expect(validateUpload(pad([0x47, 0x49, 0x46, 0x38, 0x39, 0x61]), { allowed: RECEIPT_TYPES, maxBytes: RECEIPT_MAX_BYTES }).ok).toBe(false);
   });
   it("accepts JPG/PNG/PDF receipts only", () => {
     expect(validateUpload(PDF, { allowed: RECEIPT_TYPES, maxBytes: RECEIPT_MAX_BYTES })).toEqual({ ok: true, type: "application/pdf", extension: "pdf" });

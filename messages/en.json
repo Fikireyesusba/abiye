@@ -212,7 +212,11 @@
     "percentOff": "{value}% off",
     "amountOff": "{amount} off",
     "signIn": "Sign in",
-    "shopFor": "Shop for"
+    "shopFor": "Shop for",
+    "adLabel": "Advertisement",
+    "adSoundOn": "Turn sound on",
+    "adSoundOff": "Turn sound off",
+    "adShow": "Show ad {n} of {total}"
   },
   "services": {
     "off_shop": "Ordering products is temporarily unavailable.",
@@ -562,7 +566,7 @@
     "back": "All articles",
     "all": "Show all articles",
     "askFikir": "Can't find it? Ask Fiki, our assistant, in Help & support.",
-    "askFikirSignedOut": "Still need help? Sign in and ask Fiki, our assistant, in Help & support, or contact us.",
+    "askFikirSignedOut": "Still need help? Ask Fiki, our assistant — or sign in to ask our team in Help & support, or contact us.",
     "related": "Related articles",
     "empty": "No articles yet.",
     "howToPay": "How do I pay?",
@@ -957,6 +961,14 @@
     "closeChat": "Close chat",
     "didntHelp": "That didn't help",
     "sorryTicket": "Sorry that didn't solve it. I'll pass it to our team with a ticket. A few short questions:",
-    "tellFirst": "Tell me what the problem is first — I may be able to fix it right away. If I can't, I'll pass it to our team."
+    "tellFirst": "Tell me what the problem is first — I may be able to fix it right away. If I can't, I'll pass it to our team.",
+    "visitorIntro": "Questions about us, our shops, delivery or payment? {name} answers from our public help articles.",
+    "visitorNotFound": "I couldn't find that in our public help. For questions about an order or your account, sign in and ask our team — or contact us.",
+    "visitorSorry": "Sorry that didn't solve it. Sign in and our team will help you, or contact us.",
+    "visitorKeepAsking": "For more help, sign in and ask our team — or contact us.",
+    "visitorTellFirst": "Tell me what you'd like to know — I'll look for it in our help articles.",
+    "visitorSignIn": "Sign in to ask our team",
+    "visitorContact": "Contact us",
+    "visitorDaily": "You reached today's limit of questions. Please contact us or sign in."
   }
 }
