@@ -76,6 +76,8 @@ export function suggestedAction(row: OutboxRow): string | null {
     case "new_order":
     case "payment_resubmitted":
       return "Find this amount and reference in the bank statement, then Verify or Reject the payment under Payments.";
+    case "online_payment_review":
+      return "Check the payment with the provider; the order was not marked paid. Refund the customer or contact them.";
     case "payment_verified":
     case "wallet_order_paid":
       return "Prepare the order (pack it), then mark it Ready for pickup / Out for delivery.";
@@ -231,6 +233,7 @@ export function describe(row: OutboxRow): [string, string] {
     case "topup_verified": return ["Wallet", "Top-up approved"];
     case "topup_rejected": return ["Wallet", "Top-up rejected"];
     case "payment_rejected": return ["Payments", "Payment rejected"];
+    case "online_payment_review": return ["Payments", "Online payment to check"];
     case "order_cancelled": return ["Orders", "Order cancelled"];
     case "wallet_topup": return ["Wallet", "Top-up to verify"];
     case "wallet_order_paid": return ["Wallet", "Order paid with balance"];
@@ -350,6 +353,11 @@ function buildBody(row: OutboxRow, appUrl: string): BuiltMessage {
           line("New balance", etb(p.balance_etb)),
           line("Approved by", p.decided_by ?? "—"),
         ].join("\n") + (p.topup_id ? admin(`/admin/wallet/${p.topup_id}`) : ""),
+      };
+    case "online_payment_review":
+      return {
+        attachment: null,
+        text: `⚠️ <b>ONLINE PAYMENT TO CHECK</b>\n\n${line("Order", p.order_number)}\n${line("Provider", p.provider)}\nPaid: ${esc(etb(p.paid_etb))} · Order total: ${esc(etb(p.total_etb))}\n${line("Why", p.reason)}\nThe order was NOT marked paid. Check it in Admin → Online payment and refund if needed.${orderLink}`,
       };
     case "payment_rejected":
       return {

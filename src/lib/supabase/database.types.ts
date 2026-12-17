@@ -689,6 +689,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"online_payment_settings": {
+                  Row: {
+                    "enabled": boolean,"id": boolean,"provider": string,"test_mode": boolean,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "enabled"?: boolean,"id"?: boolean,"provider"?: string,"test_mode"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "enabled"?: boolean,"id"?: boolean,"provider"?: string,"test_mode"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"order_items": {
                   Row: {
                     "created_at": string,"id": string,"item_type": Database["public"]['Enums']["order_item_type"],"line_total_etb": number,"name_am": string,"name_en": string,"order_id": string,"product_id": string | null,"quantity": number,"sku": string | null,"unit_price_etb": number
@@ -1008,6 +1022,40 @@ isOneToOne: false
       referencedRelation: "orders"
       referencedColumns: ["id"]
     }
+                  ]
+                },"payment_transactions": {
+                  Row: {
+                    "amount_etb": number,"created_at": string,"created_by": string | null,"currency": string,"id": string,"order_id": string,"paid_at": string | null,"provider": string,"provider_data": Json | null,"provider_reference": string | null,"review_reason": string | null,"status": string,"test_mode": boolean,"tx_ref": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_etb": number,"created_at"?: string,"created_by"?: string | null,"currency"?: string,"id"?: string,"order_id": string,"paid_at"?: string | null,"provider": string,"provider_data"?: Json | null,"provider_reference"?: string | null,"review_reason"?: string | null,"status"?: string,"test_mode": boolean,"tx_ref": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "amount_etb"?: number,"created_at"?: string,"created_by"?: string | null,"currency"?: string,"id"?: string,"order_id"?: string,"paid_at"?: string | null,"provider"?: string,"provider_data"?: Json | null,"provider_reference"?: string | null,"review_reason"?: string | null,"status"?: string,"test_mode"?: boolean,"tx_ref"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payment_transactions_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"payment_webhook_events": {
+                  Row: {
+                    "body": Json | null,"event_key": string,"id": number,"outcome": string | null,"provider": string,"received_at": string,"tx_ref": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body"?: Json | null,"event_key": string,"id"?: never,"outcome"?: string | null,"provider": string,"received_at"?: string,"tx_ref"?: string | null
+                  }
+                  Update: {
+                    "body"?: Json | null,"event_key"?: string,"id"?: never,"outcome"?: string | null,"provider"?: string,"received_at"?: string,"tx_ref"?: string | null
+                  }
+                  Relationships: [
+                    
                   ]
                 },"product_change_requests": {
                   Row: {
@@ -2027,6 +2075,9 @@ isOneToOne: false
 "admin_set_metrics_token":
 { Args: { "p_hash": string }; Returns: undefined
                            },
+"admin_set_online_payment":
+{ Args: { "p_enabled": boolean,"p_provider": string,"p_test_mode": boolean }; Returns: undefined
+                           },
 "admin_set_partner_owner":
 { Args: { "p_owner": boolean,"p_profile": string }; Returns: undefined
                            },
@@ -2303,6 +2354,9 @@ isOneToOne: false
 "complete_notification":
 { Args: { "p_error"?: string,"p_id": number,"p_success": boolean }; Returns: undefined
                            },
+"confirm_online_payment":
+{ Args: { "p_amount_etb": number,"p_data"?: Json,"p_provider": string,"p_provider_reference": string,"p_tx_ref": string }; Returns: string
+                           },
 "courier_available":
 { Args: Record<PropertyKey, never>; Returns: {
               "city": string,"order_id": string,"order_number": string,"paid_at": string,"partner_shop": string,"pay_etb": number
@@ -2389,6 +2443,9 @@ isOneToOne: false
 "customer_save_identity":
 { Args: { "p": Json }; Returns: undefined
                            },
+"customer_start_online_payment":
+{ Args: { "p_order_id": string }; Returns: Json
+                           },
 "customer_ticket_chat":
 { Args: { "p_after"?: number,"p_ticket_id": string }; Returns: Json
                            },
@@ -2406,6 +2463,9 @@ isOneToOne: false
                            },
 "expire_unpaid_orders":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"fail_online_payment":
+{ Args: { "p_data"?: Json,"p_provider": string,"p_status": string,"p_tx_ref": string }; Returns: string
                            },
 "house_shop_id":
 { Args: Record<PropertyKey, never>; Returns: string
@@ -2533,6 +2593,9 @@ isOneToOne: false
 "my_ticket_queue":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"online_payment_status":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "orphan_ticket_images":
 { Args: Record<PropertyKey, never>; Returns: string[]
                            },
@@ -2609,6 +2672,9 @@ isOneToOne: false
                            },
 "record_cron_run":
 { Args: { "p_detail"?: Json,"p_name": string,"p_ok": boolean }; Returns: undefined
+                           },
+"record_payment_webhook":
+{ Args: { "p_body": Json,"p_event_key": string,"p_provider": string,"p_tx_ref": string }; Returns: boolean
                            },
 "record_security_event":
 { Args: { "p_email"?: string,"p_ip_hash"?: string,"p_kind": string,"p_metadata"?: Json,"p_user_agent"?: string,"p_user_id"?: string }; Returns: undefined

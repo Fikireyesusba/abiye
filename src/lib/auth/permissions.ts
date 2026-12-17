@@ -113,8 +113,8 @@ export const ADMIN_GROUPS = ["", "Sales & orders", "Products", "Shops & marketpl
 export type AdminGroup = (typeof ADMIN_GROUPS)[number];
 
 /** Admin navigation and the permission each entry needs (used by sidebar + guards), grouped as shown in the menu. */
-/** Menu entries only the Super Admin sees (Excel downloads, Terms & agreements). */
-export const SUPER_ADMIN_ONLY: readonly string[] = ["/admin/exports", "/admin/terms"];
+/** Menu entries only the Super Admin sees (Excel downloads, Terms & agreements, Online payment). */
+export const SUPER_ADMIN_ONLY: readonly string[] = ["/admin/exports", "/admin/terms", "/admin/online-payment"];
 
 export const ADMIN_ROUTES: ReadonlyArray<{ href: string; label: string; group: AdminGroup; anyOf: readonly Permission[] }> = [
   { href: "/admin", label: "Dashboard", group: "", anyOf: ["dashboard.view"] },
@@ -142,6 +142,7 @@ export const ADMIN_ROUTES: ReadonlyArray<{ href: string; label: string; group: A
 
   { href: "/admin/finance", label: "Shop & courier payments", group: "Finance", anyOf: ["finance.payouts"] },
   { href: "/admin/wallet", label: "Wallet", group: "Finance", anyOf: ["wallet.manage"] },
+  { href: "/admin/online-payment", label: "Online payment", group: "Finance", anyOf: ["settings.manage"] },
 
   { href: "/admin/app-users", label: "App users", group: "Customers & app users", anyOf: ["app_users.manage", "customers.view"] },
   { href: "/admin/approvals", label: "Account approvals", group: "Customers & app users", anyOf: ["customers.approve"] },

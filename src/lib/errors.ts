@@ -9,7 +9,7 @@ export const APP_ERROR_CODES = [
   "invalid_fulfillment", "invalid_cart", "invalid_quantity", "product_unavailable", "out_of_stock",
   "pickup_unavailable", "delivery_unavailable",
   "invalid_delivery_zone", "invalid_address", "invalid_instructions", "no_bank_account",
-  "order_not_found", "payment_already_pending", "payment_not_allowed", "order_expired",
+  "order_not_found", "payment_already_pending", "payment_not_allowed", "order_expired", "online_payment_off",
   "invalid_files", "already_reviewed", "note_required", "id_number_required", "permission_audience", "product_house_only", "queue_not_member", "queue_no_access", "invalid_decision",
   "invalid_transition", "invalid_assignee", "invalid_reason", "insufficient_stock",
   "invalid_amount", "cancel_order_instead", "invalid_role", "cannot_modify_self",

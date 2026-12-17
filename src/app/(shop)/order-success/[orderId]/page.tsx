@@ -8,6 +8,9 @@ import { AlertTriangle, Bell, CheckCircle2, Clock, Landmark, XCircle } from "luc
 import { CopyButton } from "@/components/shop/copy-button";
 import { CancelOrder } from "@/components/shop/cancel-order";
 import { PaymentForm } from "@/components/shop/payment-form";
+import { OnlinePay } from "@/components/shop/online-pay";
+import { onlinePaymentAvailable } from "@/lib/payments/online/service";
+import { ONLINE_PROVIDERS } from "@/lib/payments/online/providers";
 import { StatusBadge } from "@/components/status/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -75,6 +78,8 @@ export default async function OrderSuccessPage({ params, searchParams }: PagePro
   const me = await getCustomerUser();
   // Only the account that placed the order can cancel it (checked again by the database).
   const viewerOwns = !!me && !!(await authorizeCustomerOrder(order.id, { userId: me.id }));
+  // Online payment (Chapa etc.): only when switched on by the Super Admin AND the provider is connected.
+  const online = canPay && viewerOwns ? await onlinePaymentAvailable() : null;
   // A rejected payment cancels the order: show why.
   const lastRejection = ["payment_rejected", "cancelled"].includes(order.status) && order.payment_status === "rejected" ? order.submissions.find((s) => s.status === "rejected") : null;
   const bank = order.bank_snapshot;
@@ -145,6 +150,7 @@ export default async function OrderSuccessPage({ params, searchParams }: PagePro
               <PushToggle vapidPublicKey={vapid} hint={t("push.orderHint")} className="flex-1" />
             </div>
           )}
+          {online && <OnlinePay orderId={order.id} providerLabel={ONLINE_PROVIDERS[online.provider].label} />}
           {canPay && (
             <Card>
               <CardHeader>

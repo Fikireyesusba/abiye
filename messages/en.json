@@ -185,7 +185,8 @@
     "order_not_ready": "This order is still being prepared — wait until the office marks it ready.",
     "shop_items_not_collected": "Collect the items from every shop first (the shop enters your code).",
     "marketplace_delivery_only": "Items from marketplace shops come by courier — choose home delivery or a partner pickup point.",
-    "application_exists": "You already applied with this phone number. We will contact you soon."
+    "application_exists": "You already applied with this phone number. We will contact you soon.",
+    "online_payment_off": "Online payment is not available right now. Please pay by bank transfer."
   },
   "header": {
     "menu": "Menu",
@@ -417,7 +418,14 @@
       "cash": "cash",
       "wallet": "to your balance",
       "other": "other"
-    }
+    },
+    "payOnlineTitle": "Pay online now",
+    "payOnlineHint": "Pay with {provider} (telebirr, CBE Birr, cards and more). Your order is confirmed as soon as the payment goes through.",
+    "payOnline": "Pay online",
+    "payOnlineError": "Online payment could not start. Please try again or pay by bank transfer.",
+    "payOnlineLogin": "Please sign in to pay online.",
+    "payOnlineRate": "Too many tries. Please wait a few minutes.",
+    "orBank": "Or pay by bank transfer below."
   },
   "track": {
     "title": "Track your order",

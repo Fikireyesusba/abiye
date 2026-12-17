@@ -5,6 +5,29 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Online payment prepared, switched off (requested 2026-12-17) — ⏳ Owner runs 0136
+- The website is now **ready for online payment in Ethiopia** (telebirr, CBE Birr, M-Pesa and cards, through a provider such as **Chapa**). It is **OFF**, and customers see **no change**: they still pay by bank transfer.
+- **New page:** Admin → Finance → **Online payment**. Only the Super Admin sees it. It shows:
+  - the status (OFF);
+  - the providers Chapa, telebirr (direct), SantimPay and ArifPay, each with what it accepts and whether its code is connected;
+  - which **key names** are set in Vercel (✓/✗; values are never shown);
+  - the go-live steps;
+  - a list of recent online payments.
+- **"On" cannot be chosen** until a provider's code is connected and its keys are in Vercel.
+- **How it will work** once connected:
+  1. The customer clicks **Pay online** on their order and pays on the provider's page.
+  2. Our server then **asks the provider directly** whether the payment went through. It never trusts the browser or the incoming message alone.
+  3. The order is confirmed automatically **only if the amount paid equals the order total in the database**. It then follows the same path as a staff "Verify payment": confirmed, notifications, courier/staff assignment.
+  4. Anything else (wrong amount, order cancelled or expired meanwhile) is marked **needs review**, and the Payments Telegram group gets "⚠️ ONLINE PAYMENT TO CHECK". The order is not marked paid.
+  5. Repeated messages from the provider are ignored safely.
+- **To go live later:** see `docs/ONLINE_PAYMENT.md`.
+  1. Merchant account with Chapa (trade licence, TIN, business bank account).
+  2. A developer connects the code (one file) and tests it with Chapa's test keys.
+  3. Put the keys in Vercel.
+  4. Set the webhook address in the provider's dashboard.
+  5. Switch on in Test mode, then Live.
+- **Owner:** run `20261231000136_online_payment_groundwork.sql` in the Supabase SQL Editor (one new file). The check should return `true`.
+
 ## Ad priority + close, floating Ask Fiki, Why shop with us moved (requested 2026-12-17) — No SQL needed
 - **Ads by priority:** one ad shows at a time. **Priority 1 shows first**; when it ends (its "Show until" date passes, or it is hidden or deleted), priority 2 takes over, and so on. In Admin → Advertisements the "Order" field is now **Priority** (1 = first; a new ad is offered the next free number). Each ad shows a **P1 / P2 …** badge and a status: *Showing first*, *Waiting — #2 in line*, *Hidden*, *Ended* or *Starts …*. Two ads with the same priority get a warning.
 - **Visitors can close the ad** (✕ in its corner). Two minutes later the next ad by priority appears by itself; after the last one, priority 1 comes back. This is remembered in the visitor's browser, so reloading the page within the two minutes keeps it closed. When closed, the headline uses the full banner width.
