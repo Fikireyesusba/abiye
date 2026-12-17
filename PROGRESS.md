@@ -5,7 +5,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
-## Monitoring moves from Grafana to New Relic; stock and document alerts go to Monitoring (requested 2026-12-17) — ⏳ Owner runs 0143
+## Monitoring moves from Grafana to New Relic; stock and document alerts go to Monitoring (requested 2026-12-17) — ✅ 0143 applied (check returned true)
 Part 4 of 4 of the latest request.
 - **How it works now:** Supabase calls the website **every minute** (its own scheduler). Each call:
   - runs the order and delivery timers (courier rings, shops not accepting, late deliveries) — so the optional cron-job.org job is no longer needed;
@@ -16,7 +16,7 @@ Part 4 of 4 of the latest request.
 - **Grafana removed:** the `/api/metrics` link, its token and the Grafana files are gone. You can delete the Grafana Cloud stack.
 - Step-by-step: `docs/NEW_RELIC.md` (also a "Website not reporting" alert that New Relic sends straight to Telegram).
 - **Owner:**
-  1. Supabase SQL Editor: run `supabase/migrations/20261231000143_new_relic_monitoring.sql`, then the check sent in chat — it should return `true`. (If it says pg_cron / pg_net are needed: Database → Extensions → switch both on, run again.)
+  1. Ran `supabase/migrations/20261231000143_new_relic_monitoring.sql` in the Supabase SQL Editor; the check returned `true`.
   2. New Relic: free account → your name → API keys → copy the **INGEST - LICENSE** key.
   3. Vercel: `NEW_RELIC_LICENSE_KEY` = that key (Sensitive) → Redeploy.
   4. Admin → Notifications → Telegram groups & alerts → **Start monitoring**; within a minute it shows "numbers sent".
