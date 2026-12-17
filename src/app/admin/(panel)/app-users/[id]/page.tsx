@@ -387,7 +387,7 @@ export default async function AppUserPage({ params, searchParams }: PageProps<"/
                 ? <p className="text-sm" data-testid="courier-vehicle">{VEHICLE[String(u.courier.vehicle)] ?? String(u.courier.vehicle)}{u.courier.plate_number ? <> · <span className="font-mono">{String(u.courier.plate_number)}</span></> : null}{u.courier.vehicle_make ? ` · ${u.courier.vehicle_make} ${u.courier.vehicle_model ?? ""}` : ""}</p>
                 : <p className="text-sm text-destructive" data-testid="courier-no-vehicle">No vehicle — this courier cannot start work until they are given one (a bicycle is enough).</p>}
               {ctx.permissions.has("vehicles.manage") ? (
-                <ActionForm action={giveVehicle} hidden={{ courierId: u.id }} submitLabel="Save" className="mt-3 space-y-3">
+                <ActionForm action={giveVehicle} hidden={{ courierId: u.id }} submitLabel="Give vehicle" className="mt-3 space-y-3">
                   <Field label="Give a vehicle" hint="Motorcycles, cars and three-wheelers are added under Documents & vehicles → Vehicles. A bicycle needs no details.">
                     <select name="vehicle" required defaultValue={choices.find((c) => c.assigned_to === u.id)?.id ?? ""} className={fieldClass} data-testid="vehicle-select">
                       <option value="" disabled>Choose…</option>

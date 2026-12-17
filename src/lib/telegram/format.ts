@@ -505,10 +505,8 @@ function buildBody(row: OutboxRow, appUrl: string): BuiltMessage {
         text: [
           "🔒 <b>ACCOUNT LOCKED after 3 wrong passwords</b>",
           "",
-          line("Account", ACCOUNT[String(p.account)] ?? p.account ?? "—"),
-          line("User ID", p.user_id ?? "—"),
-          // Customers' emails stay out of staff Telegram; staff, couriers and shop users are named by their sign-in email.
-          ...(p.email ? [line("Email", p.email)] : []),
+          // The person is named by User ID only (added to every message); no name, email or phone.
+          line("Kind of account", ACCOUNT[String(p.account)] ?? p.account ?? "—"),
           line("Where", p.where === "customer_login" ? "Shop sign-in" : p.where === "admin_login" ? "Staff / courier / Business sign-in" : p.where ?? "—"),
           "",
           "The account stays locked until the owner uses “Forgot password” or staff unlock it.",

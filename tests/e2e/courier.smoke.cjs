@@ -105,6 +105,19 @@ async function tryLogin(page, base, email, password) {
     const etbText = `${Number(fee).toLocaleString("en-US")} ETB`;
     await c.click("a:has-text('Start work')");
     await c.waitForURL(/\/courier\/duty$/);
+    check(await c.locator("[data-testid=no-vehicle]").count() === 1 && await c.locator("main button:has-text('Start work')").count() === 0,
+      "no vehicle: the courier cannot start work (asked to get one from the office)");
+    // Staff with the Vehicles permission give the courier a bicycle (no details needed).
+    await o.goto(`${U("ops")}/admin/app-users/${courierId}?tab=vehicle`);
+    check(await o.locator("[data-testid=courier-no-vehicle]").count() === 1, "App users: the courier is shown without a vehicle");
+    await o.selectOption("[data-testid=vehicle-select]", "new_bicycle");
+    await o.click("button:has-text('Give vehicle')");
+    await toast(o, "Bicycle added");
+    check(sql(`select vehicle from courier_profiles where profile_id = '${courierId}'`) === "bicycle"
+      && sql(`select count(*) from vehicles where assigned_to = '${courierId}' and kind = 'bicycle' and plate_number is null`) === "1",
+      "Super Admin gives a bicycle (no details): it is the courier's vehicle");
+    await c.reload();
+    check((await c.locator("[data-testid=my-vehicle]").innerText()).includes("Bicycle"), "courier app: “Your vehicle: Bicycle”");
     await c.click("main button:has-text('Start work')");
     await c.waitForSelector("main form [role=alert]");
     check((await c.locator("main form [role=alert]").innerText()).includes("at least one city"), "going on duty needs at least one city");
@@ -230,22 +243,13 @@ async function tryLogin(page, base, email, password) {
     await o.goto(`${U("ops")}/admin/couriers/${courierId}`);
     check(await o.locator("[data-testid=courier-app-user-link]").count() === 1, "courier page links to App users for the account");
     await o.goto(`${U("ops")}/admin/app-users/${courierId}?tab=vehicle`);
-    await edit(o, "[data-testid=vehicle-select]");
-    await o.selectOption("[data-testid=vehicle-select]", "motorcycle");
-    await o.click("button:has-text('Save')");
-    await toast(o, "Motorcycle or car");
-    check(true, "motorcycle without make / model / plate / insurance / licence is refused");
-    await o.fill("input[name=vehicle_make]", "Bajaj");
-    await o.fill("input[name=vehicle_model]", "Boxer 150");
-    await o.fill("input[name=plate_number]", "aa-4521");
-    await o.fill("input[name=insurance_company]", "Nyala Insurance");
-    await o.fill("input[name=insurance_policy]", "NY-77");
-    await o.fill("input[name=insurance_expiry]", "2027-12-31");
+    check((await o.locator("[data-testid=courier-vehicle]").innerText()).includes("Bicycle"), "App users: the courier's vehicle is shown");
+    await edit(o, "input[name=licence_number]");
     await o.fill("input[name=licence_number]", "dl-5544");
     await o.fill("input[name=licence_expiry]", "2028-06-30");
-    await o.click("button:has-text('Save')");
+    await o.click("form:has(input[name=licence_number]) button:has-text('Save')");
     await toast(o, "Courier saved");
-    check(sql(`select vehicle || ' ' || plate_number || ' ' || licence_number from courier_profiles where profile_id = '${courierId}'`) === "motorcycle AA-4521 DL-5544", "Super Admin: motorcycle with documents saved");
+    check(sql(`select licence_number || ' ' || licence_expiry from courier_profiles where profile_id = '${courierId}'`) === "DL-5544 2028-06-30", "Super Admin: driving licence saved");
     await o.goto(`${U("ops")}/admin/staff/${courierId}`);
     await o.waitForURL(/\/admin\/app-users\//);
     check(true, "a courier's old Staff HR link opens App users");

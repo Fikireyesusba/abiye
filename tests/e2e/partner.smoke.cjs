@@ -33,6 +33,7 @@ const ZONE = "40000000-0000-0000-0000-000000000001";
     return { email, id };
   };
   const courier = await make("pcourier", "courier", "Partner Run Courier");
+  sql(`insert into vehicles (kind, assigned_to) values ('bicycle', '${courier.id}')`); // couriers need a vehicle to start work (0140)
   const clerk = await make("clerk", "partner", `Shop Clerk ${RUN}`);
   const mgr = await make("pmgr", "manager", "Partner Manager");
   const custEmail = `pcust-${RUN}@example.com`;

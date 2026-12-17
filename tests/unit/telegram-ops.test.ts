@@ -45,8 +45,10 @@ describe("Account locked alert (3 wrong passwords)", () => {
     for (const t of ["ACCOUNT LOCKED", "Customer", "123456", "Shop sign-in", "tab=locked"]) expect(m).toContain(t);
     expect(m).not.toContain("Email:");
   });
-  it("a courier: the sign-in email is shown", () => {
+  it("a courier: named by User ID only (no email)", () => {
     const m = lock({ user_id: "654321", account: "courier", email: "rider@gmail.com", where: "admin_login", failures: 3 });
-    for (const t of ["Courier", "rider@gmail.com", "Staff / courier / Business sign-in"]) expect(m).toContain(t);
+    for (const t of ["Kind of account: Courier", "User ID: 654321", "Staff / courier / Business sign-in"]) expect(m).toContain(t);
+    expect(m).not.toContain("rider@gmail.com");
+    expect(m.match(/User ID: 654321/g)).toHaveLength(1);
   });
 });

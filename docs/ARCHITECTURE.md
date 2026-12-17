@@ -193,6 +193,7 @@ Errors are raised as stable codes (e.g. `out_of_stock`) that the app maps to tra
 | CSRF | Server Actions are POST-only with Origin checks (Next.js); admin auth cookies are `SameSite=Lax`. |
 | SQL / filter injection | Parameterized PostgREST/RPC calls only; catalog search terms stripped to letters/digits/spaces/hyphens before entering an `or=` filter; `SECURITY DEFINER` functions pin `search_path = ''` and fully qualify objects. |
 | Brute force / abuse | `check_rate_limit` on checkout, receipt upload, tracking lookups, admin login. |
+| Password guessing (0140) | `login_lockouts`: 3 wrong passwords in a row (24 h) lock the sign-in name for every account kind. Server-only `login_is_locked` / `login_record_failure` / `login_record_success` (service role, after the rate limit, in `src/lib/security/login-lock.ts`); `account_locked` Telegram alert to the security group (User ID only). Unlock: `account_unlock_after_reset()` after the reset link, or `admin_unlock_account` (security.manage, Admin → Security → Locked accounts). |
 | Lost notifications | Transactional outbox; retries with backoff; dedupe key prevents duplicates. |
 | Repudiation | Append-only `audit_logs` (trigger blocks UPDATE/DELETE) for bank accounts, settings, prices, roles, payment decisions, stock, status changes. |
 | Clickjacking / transport | `X-Frame-Options: DENY`, HSTS, `nosniff`, strict Referrer-Policy, Permissions-Policy. |
@@ -291,3 +292,6 @@ The first run of 0132 gives everyone who had `kb.manage` the settings and rules 
 | **4 Admin** | Login, layout, dashboard, products/images, categories, inventory, orders, payments review (signed receipt URLs), customers, staff invites, settings, super-admin bootstrap script | Each role verified against the permission matrix |
 | **6 Telegram** | Bot service, outbox worker (cron), receipt attachment, failure handling | Notifications delivered; outages retried without data loss |
 | **7 Finalization** | Promotions/analytics polish, CSP, security review, E2E + mobile testing, deployment docs, production checklist | Production deploy on custom domain |
+
+## Courier vehicles (0140)
+The vehicle register (`vehicles`) is the single source of truth for what a courier rides. `private.sync_courier_vehicle` copies the courier's active vehicle (one per courier) into `courier_profiles` (vehicle, plate, make, model, insurance), so older screens keep working. Trigger `courier_profiles_duty_vehicle` refuses going on duty without an active vehicle (`no_vehicle`); `vehicles_sync_courier` re-syncs on every vehicle change and ends the shift (with a courier message) when the vehicle is taken back, put in repair or retired. Staff with `vehicles.manage` use `admin_assign_vehicle` (new bicycle with no details / register vehicle / take back) and `admin_vehicle_choices`; `admin_update_courier` now only sets phone and driving licence.

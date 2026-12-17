@@ -5,6 +5,26 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Couriers need a vehicle to start work; 3 wrong passwords lock an account (requested 2026-12-17) — ⏳ Owner runs 0140
+Part 1 of 4 of the latest request. Parts 2–4 (Telegram groups A–E with the Finance and per-shop messages and the visitor "Technical issue" ticket; Operations → Engineering tickets for callers and View/Edit for every permission; Grafana → New Relic) follow.
+- **Vehicle needed to start work.** A courier without a vehicle sees "You need a vehicle before you can start work…" instead of the Start work form. The database refuses it too.
+  - **Give a vehicle:** Admin → App users → the courier → **Vehicle & documents** → "Give a vehicle". Choose **Give a new bicycle** (no details needed), a vehicle from the register, or **Take the vehicle back**. One vehicle per courier; giving another one swaps it.
+  - Motorcycles, cars and three-wheelers are added under **Documents & vehicles → Add vehicle** (a plate is required; a bicycle needs nothing).
+  - A vehicle set to **In repair** or **Retired**, or taken back, ends the courier's shift. They get a message "Your shift has ended".
+  - Couriers already on duty without a vehicle keep their current shift. Their next start needs a vehicle.
+  - The courier's existing vehicle details (bicycle, or a motorcycle/car with a plate) were copied into the register automatically.
+  - New permission **Vehicles** (`vehicles.manage`). It is given to every permission set that had Documents or Couriers, and to the Super Admin.
+  - The courier tab now has only phone and driving licence; the vehicle comes from the register.
+- **3-strike sign-in lock (all accounts: customers, couriers, shop users, staff).**
+  - 3 wrong passwords in a row (within 24 hours) lock the account. Even the right password is refused until it is unlocked.
+  - A 🔒 alert goes to the **security Telegram group**. It shows the User ID, the kind of account and where (no name, email or phone).
+  - **Unlock:** the person uses **Forgot password** (the new password opens the account), or staff with Security rights press **Unlock** under **Admin → Security → Locked accounts** (red count). Both are recorded in the Activity log.
+  - Unknown sign-in names are treated the same way (nobody can tell which emails exist), but no alert is sent for them.
+  - No alerts for normal sign-ins were added. Removing the remaining sign-in messages is part 2.
+- **Owner:**
+  1. Run `supabase/migrations/20261231000140_vehicles_duty_login_lock.sql` in the Supabase SQL Editor (then the check).
+  2. Before each courier's next shift: Admin → App users → the courier → Vehicle & documents → **Give a new bicycle** (or their motorcycle/car).
+
 ## New order flow: shops accept, couriers rung one by one, operations alerts (requested 2026-12-17) — ✅ 0139 applied (check returned true)
 How a paid order now moves (bank transfer approved by Finance, or online payment confirmed automatically when the amount is right — both take the same path):
 1. **Shops get it.** Each shop in the order sees it in the **Business app** as "New — accept it", with the deadline (Telegram shop messages as before). The shop presses **Accept order**, or **Cancel order** — a written reason (5–300 characters) is required, and they confirm.

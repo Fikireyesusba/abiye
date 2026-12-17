@@ -127,6 +127,33 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     check(new URL(c2.url()).pathname === "/account", "unblocked customer can sign in again");
     check(sql(`select count(*) from audit_logs where action in ('email_blocked','email_unblocked') and entity_id in ('${attacker}','${cust}')`) === "3", "blocks and unblocks are in the Activity log");
 
+    // ---- 3 wrong passwords lock the account (Telegram 🔒 alert), even the right password is refused; staff unlock
+    const lockEmail = `sec-lock-${RUN}@example.com`;
+    await ensureCustomer(lockEmail, "LockCust2026x");
+    const lk = await (await b.newContext()).newPage();
+    const tryPw = async (pw) => {
+      await lk.goto(`${B}/account/login`);
+      await lk.fill("#email", lockEmail);
+      await lk.fill("#password", pw);
+      await lk.click("form button[type=submit]");
+      await lk.waitForSelector("form [role=alert]");
+      return lk.locator("form [role=alert]").innerText();
+    };
+    for (let i = 0; i < 2; i++) await tryPw("WrongPassword1");
+    check(sql(`select failures || ':' || (locked_at is null) from login_lockouts where email = '${lockEmail}'`) === "2:true", "two wrong passwords: counted, not locked");
+    check((await tryPw("WrongPassword1")).includes("locked after 3 wrong passwords"), "third wrong password locks the account");
+    check(sql(`select count(*) from notifications_outbox where event_type = 'account_locked' and payload->>'account' = 'customer' and payload->>'email' is null and created_at > now() - interval '5 minutes'`) === "1",
+      "🔒 security Telegram alert queued (User ID, no customer email)");
+    check((await tryPw("LockCust2026x")).includes("locked after 3 wrong passwords"), "locked: even the right password is refused");
+    await o.goto(`${B}/admin/security?tab=locked`);
+    check(await o.locator("[data-testid=locked-row]", { hasText: lockEmail }).count() === 1, "Security → Locked accounts lists it");
+    await o.locator("[data-testid=locked-row]", { hasText: lockEmail }).locator("button:has-text('Unlock')").click();
+    await toast(o, `Unlocked ${lockEmail}`);
+    check(sql(`select count(*) from audit_logs where action = 'account_unlocked' and created_at > now() - interval '5 minutes'`) !== "0", "unlock is in the Activity log");
+    const lk2 = await (await b.newContext()).newPage();
+    await loginCustomer(lk2, B, lockEmail, "LockCust2026x");
+    check(new URL(lk2.url()).pathname !== "/account/login", "unlocked: the customer signs in again");
+
     // ---- suspicious customers + health
     for (let i = 0; i < 3; i++) {
       sql(`set role service_role; select public.create_order_for_user('${cid}', jsonb_build_object('idempotency_key', gen_random_uuid(),'access_token_hash',encode(sha256(gen_random_uuid()::text::bytea),'hex'),'tracking_code_hash',repeat('b',64),
