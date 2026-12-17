@@ -186,7 +186,9 @@
     "shop_items_not_collected": "Collect the items from every shop first (the shop enters your code).",
     "marketplace_delivery_only": "Items from marketplace shops come by courier — choose home delivery or a partner pickup point.",
     "application_exists": "You already applied with this phone number. We will contact you soon.",
-    "online_payment_off": "Online payment is not available right now. Please pay by bank transfer."
+    "online_payment_off": "Online payment is not available right now. Please pay by bank transfer.",
+    "sms_off": "Code by SMS is not available right now. Please try again later.",
+    "sms_daily_limit": "We cannot send more SMS codes today. Please try again tomorrow or contact us."
   },
   "header": {
     "menu": "Menu",
@@ -539,7 +541,15 @@
       "linkExpired": "Your reset link has expired. Please request a new one.",
       "generic": "Something went wrong. Please try again.",
       "samePassword": "Choose a password that is different from your current one.",
-      "address": "Enter an address of 3 to 300 characters, or leave it empty."
+      "address": "Enter an address of 3 to 300 characters, or leave it empty.",
+      "smsCodeFormat": "Enter the 6 digits from the SMS.",
+      "smsWrong": "That code is not right. {tries, plural, =0 {No tries left.} one {# try left.} other {# tries left.}}",
+      "smsLocked": "Too many wrong codes. Send a new code.",
+      "smsExpired": "This code has expired. Send a new code or start again.",
+      "smsWait": "Please wait a minute before asking for a new code.",
+      "smsOff": "Codes by SMS are not available right now. Please try again later.",
+      "smsDailyLimit": "We cannot send more codes today. Please try again tomorrow or contact us.",
+      "smsSend": "The SMS could not be sent. Please try again in a moment."
     },
     "idleWarning": "You will be signed out in 1 minute because of inactivity.",
     "idleStay": "Stay signed in",
@@ -551,7 +561,18 @@
     "profileHint": "Theme, notifications, privacy and terms",
     "track": "Track",
     "pendingTitle": "Your account is under verification.",
-    "pendingText": "For security, our team checks every new account. You can browse and contact Help & support; ordering and top-ups open once it is approved (we will email you)."
+    "pendingText": "For security, our team checks every new account. You can browse and contact Help & support; ordering and top-ups open once it is approved (we will email you).",
+    "smsTitle": "Enter the code",
+    "smsIntro": "We sent a 6-digit code by SMS to {phone}.",
+    "smsCode": "Code",
+    "smsHint": "The code works for 5 minutes. Never share it — our team will never ask for it.",
+    "smsRemember": "Remember this device for 30 days",
+    "smsVerify": "Verify and sign in",
+    "smsContinue": "Continue",
+    "smsResend": "Send a new code",
+    "smsResendIn": "Send a new code in {seconds} s",
+    "smsResent": "A new code is on its way.",
+    "smsBack": "Back to sign in"
   },
   "payInfo": {
     "title": "How to pay",

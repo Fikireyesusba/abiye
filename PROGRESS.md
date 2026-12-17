@@ -5,6 +5,19 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## SMS code verification prepared, switched off (requested 2026-12-17) — ⏳ Owner runs 0138
+SMS verification is **OFF**. Phone customers still sign in with phone + password, as today. Everything is built and tested, ready for when you have an SMS company:
+- **New page:** Admin → Security → **SMS verification** (Super Admin only). It shows the status, last-24-hour numbers, the settings, and the SMS companies (AfroMessage, GeezSMS, Twilio) with their Vercel key names (✓/✗, never the values). **"On" cannot be chosen** until a company's code is connected and its keys are in Vercel.
+- **When ON**, phone accounts get a 6-digit SMS code:
+  - at **sign-up** (confirms the number; optional automatic approval of verified accounts);
+  - at **sign-in**: on a **new device only** (with "Remember this device" for 30 days) or **every sign-in** — your choice. The password is checked first, so a wrong password never sends an SMS;
+  - for **forgot password** (instead of "contact us").
+- **Test mode:** only listed tester numbers get codes, so you can try it with your own number first.
+- **Protection:** codes last 5 minutes, single use, tied to the browser; 5 wrong tries locks the code; limits per number, network and day, plus a daily total to cap the SMS bill. If an SMS cannot be sent, sign-up still creates the account (staff check it, as today); sign-in asks to try again later and never skips the code. If the SMS company is down for long, switch it Off.
+- **Account approvals** shows "phone verified by SMS ✓" for numbers that proved themselves.
+- Guide: `docs/SMS_VERIFICATION.md`.
+- **Owner:** run `20261231000138_sms_verification.sql` in the Supabase SQL Editor and tell me what the check returns.
+
 ## Online payment: gaps closed before switching on (requested 2026-12-17) — ✅ 0137 applied (check returned true)
 Online payment is still **OFF**. Customers see no change. These are the gaps closed so it works properly in the app and in admin once a provider is connected:
 - **Test mode = testers only.** While online payment runs on the provider's test keys, only the customer accounts listed under Admin → Online payment → **Testers** see "Pay online". Everyone else keeps bank transfer, so nobody can get a real order with the provider's public test card. In Live mode every customer sees it. The database checks this again when a payment starts.

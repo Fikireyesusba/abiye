@@ -13,7 +13,10 @@ import { endOtherSessions } from "@/lib/security/single-session";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { normalizeEthiopianPhone } from "@/lib/validation/phone";
-import { phoneLoginEmail } from "./phone-login";
+import { isPhoneLogin, phoneLoginEmail } from "./phone-login";
+import { deviceTrusted, sendSmsCode, smsGate } from "@/lib/sms/service";
+import { getPublicSupabaseEnv } from "@/lib/supabase/public-env";
+import { createClient } from "@supabase/supabase-js";
 import { ethiopianPhoneSchema } from "@/lib/validation/checkout";
 import { getCustomerUser, getSignedInUserId, safeNext } from "./session";
 import { maxBirthDate } from "@/lib/age";
@@ -123,7 +126,7 @@ async function signUpWithPhone(fd: FormData): Promise<AccountState> {
   if (taken !== "ok") return { ...values, error: "phoneTaken" };
   const pw = String(fd.get("password"));
   await admin.rpc("allow_phone_signup", { p_email: login }); // one-time pass (the database refuses phone logins without it)
-  const { error } = await admin.auth.admin.createUser({
+  const { data: created, error } = await admin.auth.admin.createUser({
     email: login, password: pw, email_confirm: true,
     app_metadata: { signup_method: "phone" },
     user_metadata: { full_name: values.name, accepted_terms: "true", phone: phone.data, ...(dob ? { date_of_birth: dob } : {}), ...(sex ? { sex } : {}) },
@@ -132,6 +135,13 @@ async function signUpWithPhone(fd: FormData): Promise<AccountState> {
     if (/already|registered|exists/i.test(error.message)) return { ...values, error: "phoneTaken" };
     console.error("[account] phone sign-up failed:", error.code ?? error.status);
     return { ...values, error: "generic" };
+  }
+  // SMS verification on (Admin → SMS verification): a code to the number first; the code page signs them in.
+  const gate = await smsGate(phone.data);
+  if (gate?.onSignup && created.user) {
+    const sent = await sendSmsCode(gate, { phone: phone.data, purpose: "signup", userId: created.user.id });
+    if (sent.ok) redirect("/account/verify");
+    // The SMS could not be sent: carry on as before (staff check the account).
   }
   // Signed in straight away (to the main page); "Under verification" shows on every page until staff approve it.
   const supabase = await createSupabaseServerClient();
@@ -158,6 +168,23 @@ export async function signInCustomer(_prev: AccountState, fd: FormData): Promise
   }
   // Blocked email: refused quietly (no alert, no event — it is already handled).
   if (await isEmailBlocked(addr)) return { email: typed, error: "blocked" };
+  // Phone accounts with SMS verification on: password first (without signing this browser in), then a code by SMS.
+  if (isPhoneLogin(addr)) {
+    const phone = `+${addr.split("@")[0]}`;
+    const gate = await smsGate(phone);
+    if (gate) {
+      const { url, publishableKey } = getPublicSupabaseEnv();
+      const probe = createClient(url, publishableKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+      const { data: checked, error: pwError } = await probe.auth.signInWithPassword({ email: addr, password: pw });
+      if (pwError || !checked.user) return loginFailed(pwError, addr, typed);
+      await probe.auth.signOut({ scope: "local" }); // that check is not a sign-in
+      if (!(gate.signinMode === "new_device" && (await deviceTrusted(checked.user.id)))) {
+        const sent = await sendSmsCode(gate, { phone, purpose: "signin", userId: checked.user.id });
+        if (!sent.ok) return { email: typed, error: sent.error };
+        redirect("/account/verify");
+      }
+    }
+  }
   const supabase = await createSupabaseServerClient();
   const { data: signedIn, error } = await supabase.auth.signInWithPassword({ email: addr, password: pw });
   if (!error && signedIn.user) {
@@ -174,17 +201,19 @@ export async function signInCustomer(_prev: AccountState, fd: FormData): Promise
       return { email: typed, error: "staffAccount" };
     }
   }
-  if (error) {
-    console.warn(`[customer-login] failed: ${error.code ?? "unknown"} (status ${error.status ?? "?"})`);
-    await recordSecurityEvent("customer_login_failed", { email: addr, metadata: { code: error.code ?? "unknown" } });
-    if (error.code === "user_banned") return { email: typed, error: "deactivated" };
-    return { email: typed, error: /not confirmed/i.test(error.message) ? "notConfirmed" : "invalidLogin" };
-  }
+  if (error) return loginFailed(error, addr, typed);
   await endOtherSessions(supabase, { customer: true });
   // A temporary password from staff must be changed first.
   if (signedIn.user?.user_metadata?.must_change_password) redirect("/account/reset-password?temporary=1");
   // Always the main page after signing in (not the page that asked for it).
   redirect("/");
+}
+
+async function loginFailed(error: { code?: string; status?: number; message: string } | null, addr: string, typed: string): Promise<AccountState> {
+  console.warn(`[customer-login] failed: ${error?.code ?? "unknown"} (status ${error?.status ?? "?"})`);
+  await recordSecurityEvent("customer_login_failed", { email: addr, metadata: { code: error?.code ?? "unknown" } });
+  if (error?.code === "user_banned") return { email: typed, error: "deactivated" };
+  return { email: typed, error: error && /not confirmed/i.test(error.message) ? "notConfirmed" : "invalidLogin" };
 }
 
 export async function resendConfirmation(_prev: AccountState, fd: FormData): Promise<AccountState> {
@@ -202,8 +231,25 @@ export async function resendConfirmation(_prev: AccountState, fd: FormData): Pro
 
 export async function requestPasswordReset(_prev: AccountState, fd: FormData): Promise<AccountState> {
   const addr = String(fd.get("email") ?? "").trim().toLowerCase();
-  // Phone accounts: no email to send to (SMS codes come later) — staff set a temporary password.
-  if (!addr.includes("@") && normalizeEthiopianPhone(addr)) return { ok: "phoneReset", email: addr };
+  // Phone accounts: a code by SMS when SMS verification is on; otherwise staff set a temporary password.
+  const resetPhone = addr.includes("@") ? null : normalizeEthiopianPhone(addr);
+  if (resetPhone) {
+    const gate = await smsGate(resetPhone);
+    if (!gate) return { ok: "phoneReset", email: addr };
+    const ip = await clientIpKey();
+    if (!(await rateLimitAll([[`reset:ip:${ip}`, 5, 3600], [`reset:phone:${sha256Hex(resetPhone).slice(0, 32)}`, 3, 3600]]))) {
+      return { email: addr, error: "rateLimited" };
+    }
+    // Only phone accounts (email accounts reset by email). Secret key only after the checks above.
+    const { data: login } = await getSupabaseAdmin().rpc("login_email_for_phone", { p_phone: resetPhone });
+    const { data: acc } = typeof login === "string" && isPhoneLogin(login)
+      ? await getSupabaseAdmin().from("customer_accounts").select("id").eq("phone", resetPhone).maybeSingle()
+      : { data: null };
+    if (!acc) return { ok: "phoneReset", email: addr };
+    const sent = await sendSmsCode(gate, { phone: resetPhone, purpose: "reset", userId: acc.id });
+    if (!sent.ok) return { email: addr, error: sent.error };
+    redirect("/account/verify");
+  }
   if (!email.safeParse(addr).success) return { error: "email" };
   const ip = await clientIpKey();
   if (!(await rateLimitAll([[`reset:ip:${ip}`, 5, 3600], [`reset:email:${sha256Hex(addr).slice(0, 32)}`, 3, 3600]]))) {

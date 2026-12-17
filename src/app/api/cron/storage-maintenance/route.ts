@@ -29,6 +29,8 @@ export async function GET(request: Request) {
   const { data: purged } = await db.rpc("purge_security_events");
   // Telegram activity-feed messages never sent within 2 days (e.g. Telegram not set up) are dropped.
   await db.rpc("purge_stale_telegram_feed");
+  // SMS codes older than 30 days and expired "remember this device" entries (migration 0138).
+  await db.rpc("sms_cleanup").then(() => undefined, () => undefined);
   await recordCronRun("storage-maintenance", !orphanError, { orphans, purged_events: purged ?? 0 });
   return NextResponse.json({ orphans, purged_events: purged ?? 0 });
 }

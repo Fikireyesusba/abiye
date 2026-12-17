@@ -287,14 +287,14 @@ isOneToOne: true
                   ]
                 },"customer_accounts": {
                   Row: {
-                    "accepted_terms_at": string | null,"approval_status": string,"approved_at": string | null,"approved_by": string | null,"created_at": string,"date_of_birth": string | null,"deactivated_at": string | null,"deactivated_by": string | null,"deactivation_reason": string | null,"default_address": string | null,"default_zone_id": string | null,"full_name": string | null,"id": string,"member_id": string,"phone": string | null,"sex": string | null,"updated_at": string,"wallet_balance_etb": number
+                    "accepted_terms_at": string | null,"approval_status": string,"approved_at": string | null,"approved_by": string | null,"created_at": string,"date_of_birth": string | null,"deactivated_at": string | null,"deactivated_by": string | null,"deactivation_reason": string | null,"default_address": string | null,"default_zone_id": string | null,"full_name": string | null,"id": string,"member_id": string,"phone": string | null,"phone_verified_at": string | null,"sex": string | null,"updated_at": string,"wallet_balance_etb": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "accepted_terms_at"?: string | null,"approval_status"?: string,"approved_at"?: string | null,"approved_by"?: string | null,"created_at"?: string,"date_of_birth"?: string | null,"deactivated_at"?: string | null,"deactivated_by"?: string | null,"deactivation_reason"?: string | null,"default_address"?: string | null,"default_zone_id"?: string | null,"full_name"?: string | null,"id": string,"member_id": string,"phone"?: string | null,"sex"?: string | null,"updated_at"?: string,"wallet_balance_etb"?: number
+                    "accepted_terms_at"?: string | null,"approval_status"?: string,"approved_at"?: string | null,"approved_by"?: string | null,"created_at"?: string,"date_of_birth"?: string | null,"deactivated_at"?: string | null,"deactivated_by"?: string | null,"deactivation_reason"?: string | null,"default_address"?: string | null,"default_zone_id"?: string | null,"full_name"?: string | null,"id": string,"member_id": string,"phone"?: string | null,"phone_verified_at"?: string | null,"sex"?: string | null,"updated_at"?: string,"wallet_balance_etb"?: number
                   }
                   Update: {
-                    "accepted_terms_at"?: string | null,"approval_status"?: string,"approved_at"?: string | null,"approved_by"?: string | null,"created_at"?: string,"date_of_birth"?: string | null,"deactivated_at"?: string | null,"deactivated_by"?: string | null,"deactivation_reason"?: string | null,"default_address"?: string | null,"default_zone_id"?: string | null,"full_name"?: string | null,"id"?: string,"member_id"?: string,"phone"?: string | null,"sex"?: string | null,"updated_at"?: string,"wallet_balance_etb"?: number
+                    "accepted_terms_at"?: string | null,"approval_status"?: string,"approved_at"?: string | null,"approved_by"?: string | null,"created_at"?: string,"date_of_birth"?: string | null,"deactivated_at"?: string | null,"deactivated_by"?: string | null,"deactivation_reason"?: string | null,"default_address"?: string | null,"default_zone_id"?: string | null,"full_name"?: string | null,"id"?: string,"member_id"?: string,"phone"?: string | null,"phone_verified_at"?: string | null,"sex"?: string | null,"updated_at"?: string,"wallet_balance_etb"?: number
                   }
                   Relationships: [
                     {
@@ -315,6 +315,20 @@ isOneToOne: false
                   }
                   Update: {
                     "item_count"?: number,"items"?: NonNullable<Json>,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"customer_trusted_devices": {
+                  Row: {
+                    "created_at": string,"expires_at": string,"id": string,"last_used_at": string | null,"token_hash": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"expires_at": string,"id"?: string,"last_used_at"?: string | null,"token_hash": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"expires_at"?: string,"id"?: string,"last_used_at"?: string | null,"token_hash"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -1381,6 +1395,34 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"sms_codes": {
+                  Row: {
+                    "attempts": number,"code_hash": string,"created_at": string,"expires_at": string,"id": string,"ip_hash": string | null,"phone": string,"purpose": string,"secret_hash": string,"user_id": string | null,"verified_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"code_hash": string,"created_at"?: string,"expires_at": string,"id"?: string,"ip_hash"?: string | null,"phone": string,"purpose": string,"secret_hash": string,"user_id"?: string | null,"verified_at"?: string | null
+                  }
+                  Update: {
+                    "attempts"?: number,"code_hash"?: string,"created_at"?: string,"expires_at"?: string,"id"?: string,"ip_hash"?: string | null,"phone"?: string,"purpose"?: string,"secret_hash"?: string,"user_id"?: string | null,"verified_at"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"sms_settings": {
+                  Row: {
+                    "auto_approve": boolean,"daily_limit": number,"enabled": boolean,"id": boolean,"on_signup": boolean,"provider": string,"signin_mode": string,"test_mode": boolean,"test_phones": (string)[],"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auto_approve"?: boolean,"daily_limit"?: number,"enabled"?: boolean,"id"?: boolean,"on_signup"?: boolean,"provider"?: string,"signin_mode"?: string,"test_mode"?: boolean,"test_phones"?: (string)[],"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "auto_approve"?: boolean,"daily_limit"?: number,"enabled"?: boolean,"id"?: boolean,"on_signup"?: boolean,"provider"?: string,"signin_mode"?: string,"test_mode"?: boolean,"test_phones"?: (string)[],"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"staff_hr": {
                   Row: {
                     "address": string | null,"city": string | null,"date_of_birth": string | null,"emergency_name": string | null,"emergency_phone": string | null,"end_date": string | null,"end_reason": string | null,"fayda_expiry": string | null,"fayda_number": string | null,"job_title": string | null,"nationality": string | null,"notes": string | null,"passport_expiry": string | null,"passport_number": string | null,"profile_id": string,"start_date": string | null,"updated_at": string,"updated_by": string | null
@@ -1912,6 +1954,9 @@ isOneToOne: false
               "full_name": string,"member_id": string,"permission_key": string,"profile_id": string,"via": string
             }[]
                            },
+"admin_phone_verified":
+{ Args: { "p_ids": (string)[] }; Returns: string[]
+                           },
 "admin_prepare_customer_delete":
 { Args: { "p_user_id": string }; Returns: Json
                            },
@@ -2105,6 +2150,9 @@ isOneToOne: false
 "admin_set_shop_marketplace":
 { Args: { "p_commission_pct": number,"p_id": string,"p_is_pickup": boolean,"p_sells": boolean }; Returns: undefined
                            },
+"admin_set_sms_settings":
+{ Args: { "p_auto_approve": boolean,"p_daily_limit": number,"p_enabled": boolean,"p_on_signup": boolean,"p_provider": string,"p_signin_mode": string,"p_test_mode": boolean,"p_test_phones": (string)[] }; Returns: undefined
+                           },
 "admin_set_staff_manager":
 { Args: { "p_manager_id": string,"p_user_id": string }; Returns: undefined
                            },
@@ -2130,6 +2178,9 @@ isOneToOne: false
 { Args: { "p_search"?: string }; Returns: {
               "email": string,"full_name": string,"ip": string,"is_staff": boolean,"last_active_at": string,"member_id": string,"role_name": string,"session_id": string,"signed_in_at": string,"user_agent": string,"user_id": string
             }[]
+                           },
+"admin_sms_stats":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "admin_staff_kpis":
 { Args: { "p_from": string,"p_to": string }; Returns: {
@@ -2713,6 +2764,27 @@ isOneToOne: false
                            },
 "signup_identity_check":
 { Args: { "p_email": string,"p_phone": string }; Returns: string
+                           },
+"sms_cleanup":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"sms_code_check":
+{ Args: { "p_code_hash": string,"p_id": string,"p_secret_hash": string }; Returns: Json
+                           },
+"sms_code_get":
+{ Args: { "p_id": string,"p_secret_hash": string }; Returns: Json
+                           },
+"sms_code_issue":
+{ Args: { "p_code_hash": string,"p_ip_hash": string,"p_phone": string,"p_purpose": string,"p_secret_hash": string,"p_user_id": string }; Returns: string
+                           },
+"sms_device_trusted":
+{ Args: { "p_token_hash": string,"p_user_id": string }; Returns: boolean
+                           },
+"sms_required_for":
+{ Args: { "p_phone": string }; Returns: Json
+                           },
+"sms_trust_device":
+{ Args: { "p_token_hash": string,"p_user_id": string }; Returns: undefined
                            },
 "staff_account_emails":
 { Args: Record<PropertyKey, never>; Returns: {
