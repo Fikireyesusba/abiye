@@ -7,7 +7,7 @@ import { ReceiptPreview } from "@/components/admin/receipt-preview";
 import { PageHeader, Panel, SubTabs, pickTab } from "@/components/admin/ui";
 import { StatusBadge } from "@/components/status/status-badge";
 import { Textarea } from "@/components/ui/textarea";
-import { addOrderNote, reviewPayment } from "@/lib/admin/order-actions";
+import { acceptPartForShop, addOrderNote, reviewPayment, ringCouriersAgain } from "@/lib/admin/order-actions";
 import { ONLINE_TX_SELECT, OnlinePaymentsList, type OnlineTx } from "@/components/admin/online-payments-list";
 import { OrderProgress } from "./order-progress";
 import { RefundPanel } from "./refund-panel";
@@ -41,7 +41,7 @@ export default async function OrderDetailPage({ params, searchParams }: PageProp
     ? await supabase.from("payment_transactions").select(ONLINE_TX_SELECT).eq("order_id", id).in("status", ["needs_review", "paid", "refunded", "failed"]).order("created_at", { ascending: false })
     : { data: [] };
   const onlineTxs = (onlineRows ?? []) as unknown as OnlineTx[];
-  const [{ data: submissions }, { data: staff }, { data: courierRows }, { data: people }, { data: partsData }] = await Promise.all([
+  const [{ data: submissions }, { data: staff }, { data: courierRows }, { data: people }, { data: partsData }, { data: offersData }] = await Promise.all([
     can("payments.view")
       ? supabase.from("payment_submissions").select("*").eq("order_id", id).order("submitted_at", { ascending: false })
       : Promise.resolve({ data: [] as never[] }),
@@ -52,9 +52,14 @@ export default async function OrderDetailPage({ params, searchParams }: PageProp
     // Names of the staff member and the courier on this order (visible to anyone who can see the order).
     supabase.from("profiles").select("id, full_name").in("id", [order.assigned_to, order.courier_id].filter((x): x is string => !!x)),
     supabase.rpc("admin_order_parts", { p_order: id }),
+    delivery ? supabase.rpc("admin_order_offers", { p_order: id }) : Promise.resolve({ data: [] }),
   ]);
+  type Offer = { courier: string; status: string; round: number; offered_at: string; expires_at: string; answered_at: string | null; reason: string | null };
+  const offers = (offersData ?? []) as unknown as Offer[];
+  const OFFER_LABEL: Record<string, string> = { ringing: "Ringing now", accepted: "Accepted", declined: "Declined", expired: "No answer", cancelled: "Stopped" };
   type Part = { id: string; shop: string; shop_id: string; phone: string | null; status: string; subtotal_etb: number; commission_pct: number;
-    commission_etb: number; payout_etb: number; refunded_etb?: number; ready_at: string | null; collected_at: string | null; locked: boolean; items: { name: string; quantity: number }[] | null };
+    commission_etb: number; payout_etb: number; refunded_etb?: number; ready_at: string | null; collected_at: string | null; locked: boolean; items: { name: string; quantity: number }[] | null;
+    accepted_at?: string | null; accept_due_at?: string | null; cancel_reason?: string | null; house?: boolean };
   const parts = (partsData ?? []) as unknown as Part[];
   const PART_LABEL: Record<string, string> = { waiting: "Waiting for payment", preparing: "Shop is packing", ready: "Packed — courier to collect", collected: "Collected by courier", cancelled: "Cancelled" };
   const couriers = (courierRows ?? []).filter((c) => c.is_active).map((c) => ({
@@ -168,13 +173,43 @@ export default async function OrderDetailPage({ params, searchParams }: PageProp
                     <span className={`ml-auto text-xs ${p.status === "collected" ? "text-success" : p.status === "cancelled" ? "text-destructive" : "text-muted-foreground"}`}>{PART_LABEL[p.status] ?? p.status}</span>
                   </div>
                   <p className="text-xs text-muted-foreground">{(p.items ?? []).map((i) => `${i.quantity}× ${i.name}`).join(", ")}</p>
-                  <p className="text-xs">Sales {etb(p.subtotal_etb)} · Abiye fee {Number(p.commission_pct)}% = {etb(p.commission_etb)} · shop gets <span className="font-semibold">{etb(p.payout_etb)}</span></p>
+                  {!p.house && <p className="text-xs">Sales {etb(p.subtotal_etb)} · Abiye fee {Number(p.commission_pct)}% = {etb(p.commission_etb)} · shop gets <span className="font-semibold">{etb(p.payout_etb)}</span></p>}
+                  {p.accepted_at ? <p className="text-xs text-success" data-testid="part-accepted">Accepted {formatDateTime(p.accepted_at, "en")}</p>
+                    : p.status === "preparing" && (
+                      <div className="flex flex-wrap items-center gap-2 text-xs" data-testid="part-waiting-accept">
+                        <span className={p.accept_due_at && p.accept_due_at < new Date().toISOString() ? "font-medium text-destructive" : "text-warning"}>
+                          Waiting for the shop to accept{p.accept_due_at ? ` — by ${formatDateTime(p.accept_due_at, "en")}` : ""}</span>
+                        {can("orders.manage") && <ActionForm action={acceptPartForShop} hidden={{ partId: p.id }} submitLabel="Accept for the shop" size="sm" variant="outline"
+                          className="ml-auto space-y-0" confirm={`Accept this order for ${p.shop}? Only do this when the shop confirmed it.`} />}
+                      </div>
+                    )}
+                  {p.cancel_reason && <p className="text-xs text-destructive">Shop&apos;s reason: {p.cancel_reason}</p>}
                   {Number(p.refunded_etb ?? 0) > 0 && <p className="text-xs text-destructive">Taken back for refunds: {etb(Number(p.refunded_etb))} (deducted from the shop&apos;s payout)</p>}
                   {p.locked && <p className="text-xs text-destructive">Hand-over locked after 5 wrong codes.</p>}
                 </li>
               ))}
             </ul>
-            <p className="mt-2 text-xs text-muted-foreground">The courier collects from every shop before leaving for the customer. The shop&apos;s share is added to its earnings when the order is completed.</p>
+            <p className="mt-2 text-xs text-muted-foreground">Each shop accepts in the Business app; couriers are rung once every shop has accepted. The courier collects from every shop before leaving for the customer. The shop&apos;s share is added to its earnings when the order is completed.</p>
+          </Panel>}
+
+          {tab === "items" && delivery && (offers.length > 0 || order.courier_search_failed_at) && <Panel title="Courier rings">
+            {order.courier_search_failed_at && !order.courier_id && (
+              <p className="mb-2 rounded-md bg-destructive/10 p-2 text-sm text-destructive" data-testid="courier-search-failed">
+                No courier accepted ({formatDateTime(order.courier_search_failed_at, "en")}). The order is open in the courier app; you can ring again or assign one under Progress.</p>
+            )}
+            <ul className="divide-y text-sm" data-testid="order-offers">
+              {offers.map((f, i) => (
+                <li key={i} className="flex flex-wrap items-center gap-2 py-1.5">
+                  <span className="font-medium">{f.courier}</span>
+                  <span className="text-xs text-muted-foreground">round {f.round} · {formatDateTime(f.offered_at, "en")}</span>
+                  <span className={`ml-auto text-xs ${f.status === "accepted" ? "text-success" : f.status === "ringing" ? "text-primary" : "text-muted-foreground"}`}>
+                    {OFFER_LABEL[f.status] ?? f.status}{f.reason ? ` — ${f.reason}` : ""}</span>
+                </li>
+              ))}
+            </ul>
+            {can("orders.manage") && !order.courier_id && order.payment_status === "verified" && ["confirmed", "processing"].includes(order.status) && (
+              <ActionForm action={ringCouriersAgain} hidden={{ orderId: order.id }} submitLabel="Ring couriers again" size="sm" variant="outline" className="mt-3" />
+            )}
           </Panel>}
 
           {tab === "history" && <Panel title="History & internal notes">

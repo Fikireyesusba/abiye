@@ -30,6 +30,8 @@ const ADMIN_MESSAGES: Record<string, string> = {
   screen_locked: "Your screen is locked. Unlock it with your PIN first.",
   not_found: "Not found (or not visible to your role).",
   invalid_transition: "That status change is not allowed from the current status.",
+  shop_not_accepted: "The shop has not accepted this order yet.",
+  offer_expired: "This delivery offer has ended.",
   note_required: "Please enter a reason.",
   id_number_required: "Enter the Fayda number or the passport number.",
   permission_audience: "Couriers and shop users only get courier / shop permissions, and staff only staff permissions.",

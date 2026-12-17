@@ -4,7 +4,7 @@ import { makeT } from "@/lib/i18n/app-text";
 import { ActionForm } from "@/components/admin/action-form";
 import { fieldClass } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/badge";
-import { handPartToCourier, packShopPart } from "@/lib/business/actions";
+import { acceptShopPart, cancelShopPart, handPartToCourier, packShopPart } from "@/lib/business/actions";
 import { formatDateTime } from "@/lib/datetime";
 import { formatEthiopianPhone } from "@/lib/validation/phone";
 
@@ -12,12 +12,16 @@ export type ShopPart = {
   id: string; order_number: string; status: "preparing" | "ready" | "collected" | "cancelled"; paid_at: string | null;
   subtotal_etb: number; commission_pct: number; commission_etb: number; payout_etb: number; refunded_etb?: number;
   ready_at: string | null; collected_at: string | null; locked: boolean;
+  accepted_at?: string | null; accept_due_at?: string | null; house?: boolean;
   courier_name: string | null; courier_phone: string | null; cancel_note: string | null;
   items: { name: string; sku: string | null; quantity: number; unit_price_etb?: number; line_total_etb?: number }[] | null;
 };
 
 
-/** Marketplace sales of this shop: pack the items, then give them to the Abiye courier against the courier's code. */
+/**
+ * Paid orders for this shop: accept (or cancel with a reason) before the deadline, pack the items, then give them to
+ * the Abiye courier against the courier's code. Couriers are rung once every shop in the order has accepted.
+ */
 export async function ShopParts({ parts }: { parts: ShopPart[] }) {
   const lang = await getAppLang();
   const t = makeT(lang);
@@ -32,7 +36,8 @@ export async function ShopParts({ parts }: { parts: ShopPart[] }) {
         <article key={p.id} className="space-y-3 rounded-xl border bg-card p-4" data-testid="shop-part">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-mono text-lg font-semibold">{p.order_number}</span>
-            {p.status === "preparing" ? <Badge variant="warning">{t("To pack")}</Badge> : <Badge variant="info">{t("Packed — waiting for the courier")}</Badge>}
+            {p.status === "preparing" && !p.accepted_at ? <Badge variant="destructive" data-testid="part-new">{t("New — accept it")}</Badge>
+              : p.status === "preparing" ? <Badge variant="warning">{t("To pack")}</Badge> : <Badge variant="info">{t("Packed — waiting for the courier")}</Badge>}
             {p.paid_at && <span className="ml-auto text-xs text-muted-foreground">{t("paid {date}", { date: formatDateTime(p.paid_at, lang) })}</span>}
           </div>
           <ul className="divide-y rounded-lg border text-sm">
@@ -46,14 +51,30 @@ export async function ShopParts({ parts }: { parts: ShopPart[] }) {
               </li>
             ))}
           </ul>
-          <p className="text-sm">{t("You receive")} <span className="font-semibold" data-testid="part-payout">{etb(p.payout_etb)}</span>
-            <span className="text-xs text-muted-foreground"> ({etb(p.subtotal_etb)} − {Number(p.commission_pct)}% {t("Abiye fee")})</span></p>
-          {p.courier_name ? (
+          {!p.house && (
+            <p className="text-sm">{t("You receive")} <span className="font-semibold" data-testid="part-payout">{etb(p.payout_etb)}</span>
+              <span className="text-xs text-muted-foreground"> ({etb(p.subtotal_etb)} − {Number(p.commission_pct)}% {t("Abiye fee")})</span></p>
+          )}
+          {p.status === "preparing" && !p.accepted_at ? (
+            <div className="space-y-3 rounded-lg border-2 border-destructive/30 bg-destructive/5 p-3" data-testid="part-accept">
+              {p.accept_due_at && <p className="text-sm font-medium">{t("Accept before {date}", { date: formatDateTime(p.accept_due_at, lang) })}</p>}
+              <ActionForm action={acceptShopPart} hidden={{ partId: p.id }} submitLabel="Accept order" className="[&_button]:w-full" />
+              <details className="text-sm">
+                <summary className="cursor-pointer text-destructive">{t("Cannot supply it? Cancel the order")}</summary>
+                <ActionForm action={cancelShopPart} hidden={{ partId: p.id }} submitLabel="Cancel order" variant="destructive" className="mt-2 space-y-2"
+                  confirm="Cancel this order? The customer is told your reason and gets their money back.">
+                  <label className="block text-sm">{t("Reason (the customer sees it)")}
+                    <textarea name="reason" required minLength={5} maxLength={300} rows={2} className={`${fieldClass} mt-1`} data-testid="part-cancel-reason" />
+                  </label>
+                </ActionForm>
+              </details>
+            </div>
+          ) : p.courier_name ? (
             <p className="text-sm">{t("Courier:")} <span className="font-medium">{p.courier_name}</span>
               {p.courier_phone && <> · <a href={`tel:${p.courier_phone}`} className="inline-flex items-center gap-1 text-primary"><Phone className="size-3.5" aria-hidden />{formatEthiopianPhone(p.courier_phone)}</a></>}</p>
-          ) : <p className="text-xs text-muted-foreground">{t("Abiye is assigning a courier.")}</p>}
-          {p.status === "preparing" && (
-            <ActionForm action={packShopPart} hidden={{ partId: p.id }} submitLabel="Packed — ready for the courier" />
+          ) : <p className="text-xs text-muted-foreground">{t("Abiye is finding a courier.")}</p>}
+          {p.status === "preparing" && p.accepted_at && (
+            <ActionForm action={packShopPart} hidden={{ partId: p.id }} submitLabel={p.house ? "Packed" : "Packed — ready for the courier"} />
           )}
           {p.status === "ready" && (p.locked
             ? <p className="rounded-md bg-destructive/10 p-2 text-sm text-destructive">{t("Too many wrong codes — hand-over locked. Call the Abiye office.")}</p>

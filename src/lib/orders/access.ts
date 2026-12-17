@@ -83,7 +83,7 @@ export interface CustomerOrder {
 
 const ORDER_FIELDS = `id, order_number, status, payment_status, customer_name, customer_phone, fulfillment_method, city, address_line,
        delivery_instructions, subtotal_etb, delivery_fee_etb, discount_etb, total_etb, payment_method, bank_snapshot, payment_due_at, created_at,
-       delivery_code, courier_id, partner_snapshot, ready_at, refunded_etb,
+       delivery_code, courier_id, partner_snapshot, ready_at, shops_accepted_at, refunded_etb,
        refunds:order_refunds ( amount_etb, method, created_at ),
        items:order_items ( id, name_en, name_am, quantity, unit_price_etb, line_total_etb, product:products ( slug, shop:partner_shops ( name, slug ) ) ),
        submissions:payment_submissions ( status, review_note, submitted_at, transaction_reference ),

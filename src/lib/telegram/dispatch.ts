@@ -22,8 +22,8 @@ export function telegramConfig(): TelegramConfig | null {
 }
 
 /** Website Telegram groups (work messages). Monitoring, security and stock alerts come from Grafana (migration 0086). */
-export type TelegramGroup = "orders" | "security" | "receipts" | "support" | "delivery";
-export const TELEGRAM_GROUPS = ["orders", "security", "receipts", "support", "delivery"] as const;
+export type TelegramGroup = "orders" | "security" | "receipts" | "support" | "delivery" | "operations";
+export const TELEGRAM_GROUPS = ["orders", "security", "receipts", "support", "delivery", "operations"] as const;
 
 function configFrom(token: string | undefined, chatId: string | undefined): TelegramConfig | null {
   if (!token || !chatId) return null;
@@ -39,6 +39,7 @@ export function groupConfig(group: TelegramGroup): TelegramConfig | null {
     case "receipts": return configFrom(env.TELEGRAM_RECEIPTS_BOT_TOKEN, env.TELEGRAM_RECEIPTS_CHAT_ID);
     case "support": return configFrom(env.TELEGRAM_SUPPORT_BOT_TOKEN, env.TELEGRAM_SUPPORT_CHAT_ID);
     case "delivery": return configFrom(env.TELEGRAM_DELIVERY_BOT_TOKEN, env.TELEGRAM_DELIVERY_CHAT_ID);
+    case "operations": return configFrom(env.TELEGRAM_OPERATIONS_BOT_TOKEN, env.TELEGRAM_OPERATIONS_CHAT_ID);
   }
 }
 
@@ -126,10 +127,12 @@ export async function dispatchNotifications(limit = 20): Promise<DispatchSummary
  */
 export async function dispatchGroup(group: TelegramGroup | boolean, limit = 20): Promise<DispatchSummary> {
   const g: TelegramGroup = group === true ? "security" : group === false ? "orders" : group;
-  // Delivery steps use the orders bot until a delivery bot is set up.
-  if (g === "delivery" && !groupConfig("delivery")) return { configured: false, sent: 0, failed: 0 };
+  // Delivery steps and operations alerts use the orders bot until their own bot is set up.
+  if ((g === "delivery" || g === "operations") && !groupConfig(g)) return { configured: false, sent: 0, failed: 0 };
   const cfg = groupConfig(g);
-  const groups = g === "orders" && !groupConfig("delivery") ? ["orders", "delivery"] : [g];
+  const groups = g === "orders"
+    ? ["orders", ...(groupConfig("delivery") ? [] : ["delivery"]), ...(groupConfig("operations") ? [] : ["operations"])]
+    : [g];
   if (!cfg) return { configured: false, sent: 0, failed: 0 };
   const db = getSupabaseAdmin();
   const { data: rows, error } = await db.rpc("claim_telegram_groups", { p_groups: groups, p_limit: limit });
@@ -168,8 +171,9 @@ export function telegramSoon() {
 }
 
 /**
- * Delivery monitor: while staff, courier or shop apps are open, check for late deliveries (the database runs the
- * check at most every 5 minutes) and send any new alert. After the response; never delays the page.
+ * Delivery monitor + order timers: while staff, courier or shop apps are open, check for late deliveries (at most
+ * every 5 minutes), ended courier rings (next courier) and shops that did not accept in time (at most every 15 s),
+ * then send what was queued (Telegram + courier phone alerts). After the response; never delays the page.
  */
 export async function deliveryMonitorSoon() {
   // The signed-in client is made now (cookies cannot be read inside after()); the check itself runs after the response.
@@ -178,8 +182,10 @@ export async function deliveryMonitorSoon() {
   if (!supabase) return;
   after(async () => {
     try {
-      const { data } = await supabase.rpc("delivery_monitor_tick");
-      if (Number(data ?? 0) > 0) await dispatchNotifications(20);
+      const [monitor, flow] = await Promise.all([supabase.rpc("delivery_monitor_tick"), supabase.rpc("order_flow_tick")]);
+      if (Number(monitor.data ?? 0) > 0 || Number(flow.data ?? 0) > 0) {
+        await Promise.allSettled([dispatchNotifications(20), dispatchCustomerPush()]);
+      }
     } catch (e) {
       console.error("[monitor] tick failed:", (e as Error).message);
     }

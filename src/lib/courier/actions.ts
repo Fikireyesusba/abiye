@@ -163,3 +163,29 @@ export async function clearNotifications(): Promise<boolean> {
   revalidatePath("/courier", "layout");
   return !error;
 }
+
+/** A ringing delivery offer: accept it (first answer wins) before the ring ends. */
+export async function acceptOffer(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  const ctx = await requirePermission("deliveries.own");
+  const v = z.object({ offerId: z.guid() }).safeParse(formObject(fd));
+  if (!v.success) return fail("Invalid request.");
+  if (!(await rateLimitAll([[`offer:${ctx.userId}`, 60, 3600]]))) return fail("Too many tries. Please wait a while.");
+  const { error } = await (await createSupabaseServerClient()).rpc("courier_offer_accept", { p_offer: v.data.offerId });
+  if (error) return error.message === "offer_expired" ? fail("This offer has ended — it went to another courier.") : dbError(error);
+  dispatchSoon();
+  revalidatePath("/courier", "layout");
+  return ok("It's yours — collect the items from the shop.");
+}
+
+/** Decline a ringing offer; the next courier is rung straight away. */
+export async function declineOffer(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  const ctx = await requirePermission("deliveries.own");
+  const v = z.object({ offerId: z.guid() }).safeParse(formObject(fd));
+  if (!v.success) return fail("Invalid request.");
+  if (!(await rateLimitAll([[`offer:${ctx.userId}`, 60, 3600]]))) return fail("Too many tries. Please wait a while.");
+  const { error } = await (await createSupabaseServerClient()).rpc("courier_offer_decline", { p_offer: v.data.offerId });
+  if (error) return error.message === "offer_expired" ? fail("This offer has ended — it went to another courier.") : dbError(error);
+  dispatchSoon();
+  revalidatePath("/courier", "layout");
+  return ok("Declined.");
+}

@@ -40,8 +40,19 @@ export function buildPush(event: string, p: Record<string, unknown>, locale: Loc
       return m([`On its way 🚚`, `Order ${n} is out for delivery. Your delivery PIN is on your order page.`], [`በመንገድ ላይ ነው 🚚`, `ትዕዛዝ ${n} እየደረሰ ነው። የማድረሻ ፒንዎ በትዕዛዝ ገጽዎ ላይ ነው።`], order);
     case "customer_order_completed":
       return m([`Order ${n} completed`, `Thank you for shopping with ${business}!`], [`ትዕዛዝ ${n} ተጠናቋል`, `ከ${business} ስለገዙ እናመሰግናለን!`], order);
-    case "customer_order_cancelled":
-      return m([`Order ${n} cancelled`, `Contact us if you already paid.`], [`ትዕዛዝ ${n} ተሰርዟል`, `አስቀድመው ከፍለው ከሆነ ያግኙን።`], order);
+    case "customer_order_accepted":
+      return m([`Order ${n} accepted ✓`, `The shop accepted your order and is preparing it. A courier is being arranged.`],
+        [`ትዕዛዝ ${n} ተቀብሏል ✓`, `ሱቁ ትዕዛዝዎን ተቀብሎ እያዘጋጀ ነው። መልእክተኛ እየተመደበ ነው።`], order);
+    case "customer_order_courier": {
+      const who = String(p.courier_name ?? "").trim();
+      return m([`Courier assigned`, `${who || "An Abiye courier"} will deliver order ${n}.`],
+        [`መልእክተኛ ተመድቧል`, `ትዕዛዝ ${n}ን ${who || "የአቢዬ መልእክተኛ"} ያደርሳል።`], order);
+    }
+    case "customer_order_cancelled": {
+      const note = p.note ? String(p.note).slice(0, 100) : "";
+      return m([`Order ${n} cancelled`, note ? `${note} You will be refunded if you paid.` : `Contact us if you already paid.`],
+        [`ትዕዛዝ ${n} ተሰርዟል`, note ? `${note} ከከፈሉ ገንዘብዎ ይመለሳል።` : `አስቀድመው ከፍለው ከሆነ ያግኙን።`], order);
+    }
     case "customer_order_expired":
       return m([`Order ${n} expired`, `We did not receive the payment in time. You can order again.`], [`ትዕዛዝ ${n} ጊዜው አልፏል`, `ክፍያው በጊዜው አልደረሰም። እንደገና ማዘዝ ይችላሉ።`], order);
     case "customer_ticket_update":

@@ -181,8 +181,12 @@ function spec(row: EmailRow, ctx: EmailContext): Spec | null {
     case "customer_order_cancelled":
       return {
         subject: `Order ${n} was cancelled / ተሰርዟል`,
-        en: { title: `Order ${n} was cancelled.`, lines: ["If you already paid or did not expect this, please contact us."] },
-        am: { title: `ትዕዛዝ ${n} ተሰርዟል።`, lines: ["አስቀድመው ከፍለው ከሆነ ወይም ይህን ካልጠበቁ እባክዎ ያግኙን።"] },
+        en: { title: `Order ${n} was cancelled.`, lines: p.note
+          ? [`Reason: ${esc(p.note)}`, "If you paid, our team will call you and refund the money to your account."]
+          : ["If you already paid or did not expect this, please contact us."] },
+        am: { title: `ትዕዛዝ ${n} ተሰርዟል።`, lines: p.note
+          ? [`ምክንያት፦ ${esc(p.note)}`, "ከከፈሉ ቡድናችን ይደውልልዎታል፤ ገንዘቡንም ወደ ሂሳብዎ ይመልሳል።"]
+          : ["አስቀድመው ከፍለው ከሆነ ወይም ይህን ካልጠበቁ እባክዎ ያግኙን።"] },
         button: viewOrder,
       };
     case "customer_order_expired":

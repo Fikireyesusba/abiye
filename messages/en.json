@@ -138,6 +138,8 @@
     "queue_no_access": "This person cannot work tickets of that level.",
     "invalid_decision": "Invalid decision.",
     "invalid_transition": "That status change is not allowed.",
+    "shop_not_accepted": "The shop has not accepted this order yet.",
+    "offer_expired": "This delivery offer has ended.",
     "invalid_assignee": "Invalid staff member.",
     "invalid_reason": "Invalid reason.",
     "insufficient_stock": "Not enough stock.",

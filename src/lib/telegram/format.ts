@@ -39,6 +39,9 @@ export interface BuiltMessage {
 }
 
 /** Build the staff message for an outbox row. `appUrl` is used for admin deep links. */
+/** Operations group alerts (0139). */
+export const OPS_EVENTS = new Set(["ops_shop_overdue", "ops_shop_cancelled", "ops_no_courier", "operations_test"]);
+
 export function buildMessage(row: OutboxRow, appUrl: string): BuiltMessage {
   const msg = buildBody(row, appUrl);
   const [service, event] = describe(row);
@@ -46,10 +49,12 @@ export function buildMessage(row: OutboxRow, appUrl: string): BuiltMessage {
   // People are named by User ID only: drop name / phone / email lines (security alerts keep the email
   // that was tried when it is not one of our accounts — it is what can be blocked).
   const known = typeof p.user_id === "string" && /^[1-9][0-9]{5}$/.test(p.user_id);
+  // Operations alerts keep the customer's name and phone: the team calls the customer (owner's decision, 0139).
+  const ops = OPS_EVENTS.has(row.event_type);
   let text = msg.text
     .split("\n")
-    .filter((l) => !/^(Customer|Phone|To|Account|Name|Customer name)( [^:]*)?: /.test(l) && !(known && /^Email: /.test(l))
-      && !(p.by_user_id && /^(By|Approved by|Rejected by|Decided by|Handled by|Verified by): /.test(l)))
+    .filter((l) => ops || (!/^(Customer|Phone|To|Account|Name|Customer name)( [^:]*)?: /.test(l) && !(known && /^Email: /.test(l))))
+    .filter((l) => !(p.by_user_id && /^(By|Approved by|Rejected by|Decided by|Handled by|Verified by): /.test(l)))
     .join("\n");
   // Every message: title, then service · type, who it is about (User ID) and who acted.
   const head = [
@@ -151,7 +156,13 @@ export function suggestedAction(row: OutboxRow): string | null {
       return "Answer the customer under Support tickets.";
     case "support_rating":
       return Number(p.rating) <= 2 ? "Low rating — read the ticket and follow up with the customer." : "Nothing to do — thank the team.";
-    case "security_test": case "stock_test": case "receipts_test": case "support_test": case "delivery_test": case "test_message":
+    case "ops_shop_overdue":
+      return "Call the shop: they accept it in the Business app (or staff with order rights press “Accept for the shop” on the order). If they cannot supply it, cancel the order and arrange the refund with Finance.";
+    case "ops_shop_cancelled":
+      return "Call the customer, then open a ticket for Finance (Internal requests) to refund them to the account they give you.";
+    case "ops_no_courier":
+      return "Call couriers for this city or ask one to go on duty; then press “Ring couriers again” on the order, or assign one under Couriers & delivery → Dispatch.";
+    case "security_test": case "stock_test": case "receipts_test": case "support_test": case "delivery_test": case "test_message": case "operations_test":
       return "Nothing to do — this group is connected.";
     default:
       return null;
@@ -223,6 +234,10 @@ export function describe(row: OutboxRow): [string, string] {
     case "delivery_pin_alert": return [p.app === "business" ? "Abiye Business app" : "Courier app", `Wrong PINs: ${PIN_KIND[String(p.pin)] ?? String(p.pin ?? "")}`];
     case "support_test": return ["Support group", "Test message"];
     case "delivery_test": return ["Delivery group", "Test message"];
+    case "operations_test": return ["Operations group", "Test message"];
+    case "ops_shop_overdue": return ["Operations", "Shop has not accepted the order"];
+    case "ops_shop_cancelled": return ["Operations", "Shop cancelled the order"];
+    case "ops_no_courier": return ["Operations", "No courier accepted the delivery"];
     case "support_ticket": return ["Support", "New ticket"];
     case "ticket_level": return ["Ticket queues", `Moved to ${queue(p.to_level, p.to_queue)}`];
     case "support_reply": return ["Support", "Customer replied"];
@@ -281,6 +296,36 @@ function breakdownLines(b: OrderBreakdown): string[] {
     delivery,
     b.promo_discount_etb > 0 ? `Promo code${b.promo_code ? ` ${esc(b.promo_code)}` : ""}: <b>−${money(b.promo_discount_etb)}</b>` : "Promo code: none",
     `Total: <b>${money(b.total_etb)}</b>`,
+  ];
+}
+
+type OpsShop = { name?: string; phone?: string; address?: string; status?: string; accepted?: boolean; items?: string; subtotal_etb?: number };
+
+/** Operations alert: what happened, then everything needed to call the shop(s) and the customer. */
+function opsLines(event: string, p: Record<string, unknown>): string[] {
+  const title = event === "ops_shop_overdue" ? `⏰ <b>SHOP HAS NOT ACCEPTED (${esc(p.hours)} h)</b>`
+    : event === "ops_shop_cancelled" ? "🚫 <b>SHOP CANCELLED THE ORDER</b>" : "🛵 <b>NO COURIER ACCEPTED</b>";
+  const shops = Array.isArray(p.shops) ? (p.shops as OpsShop[]) : [];
+  const where = p.fulfillment === "delivery" ? [p.city, p.address].filter(Boolean).join(" — ") : p.pickup_shop ? `Pickup at ${String(p.pickup_shop)}` : "Pickup at the Abiye store";
+  return [
+    title,
+    "",
+    line("Order", p.order_number),
+    ...(event === "ops_shop_overdue" ? [line("Late shop", p.late_shop)] : []),
+    ...(event === "ops_shop_cancelled" ? [line("Cancelled by", p.cancelled_by_shop), line("Reason", p.reason), "⚠️ <b>The customer paid — a refund is needed.</b>"] : []),
+    ...(event === "ops_no_courier" ? [line("Couriers rung", p.rung ?? 0)] : []),
+    `Total: <b>${esc(etb(p.total_etb))}</b> · ${esc(p.payment_method === "online" ? "paid online" : p.payment_method === "wallet" ? "paid from balance" : "bank transfer")}${p.paid_at ? ` · paid ${addisTime(p.paid_at)}` : ""}`,
+    line("Delivery", where),
+    "",
+    "<b>Customer</b>",
+    line("Customer name", p.customer_name ?? "—"),
+    line("Phone", phone(p.customer_phone) || "—"),
+    ...(shops.length ? ["", `<b>Shop${shops.length > 1 ? "s" : ""}</b>`] : []),
+    ...shops.flatMap((sh) => [
+      `• ${esc(sh.name)} — ${esc(phone(sh.phone))}${sh.accepted ? " ✓ accepted" : sh.status === "cancelled" ? " ✗ cancelled" : " ⏳ not accepted"}`,
+      ...(sh.address ? [`  ${esc(sh.address)}`] : []),
+      ...(sh.items ? [`  ${esc(short(sh.items, 200))}`] : []),
+    ]),
   ];
 }
 
@@ -747,6 +792,12 @@ function buildBody(row: OutboxRow, appUrl: string): BuiltMessage {
         ].join("\n") + (p.ticket_id ? admin(`/admin/support/${p.ticket_id}`) : ""),
       };
     }
+    case "ops_shop_overdue":
+    case "ops_shop_cancelled":
+    case "ops_no_courier":
+      return { attachment: null, text: opsLines(row.event_type, p).join("\n") + orderLink };
+    case "operations_test":
+      return { attachment: null, text: `✅ <b>Test message — operations group</b>\n\nShops that do not accept in time, shop cancellations and deliveries no courier accepted will arrive here (with the customer's and the shop's details).` };
     case "delivery_test":
       return { attachment: null, text: `✅ <b>Test message — delivery group</b>\n\nDelivery steps (picked up, delivered, declined, could not deliver, at the partner shop) will arrive here.\n${line("Requested by", p.requested_by)}` };
     case "support_test":

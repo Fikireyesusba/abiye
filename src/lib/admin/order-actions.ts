@@ -24,14 +24,14 @@ export async function reviewPayment(_prev: ActionResult | null, fd: FormData): P
   dispatchSoon();
   revalidatePath("/admin", "layout");
   if (decision === "verified") {
-    // Delivery / partner-shop orders get a courier automatically when the payment is verified (database trigger).
+    // The order now goes to the shop(s) to accept; couriers are rung (database) once every shop has accepted.
     const { data: sub } = await supabase.from("payment_submissions")
-      .select("order:orders(fulfillment_method, partner_shop_id, city, courier:profiles!orders_courier_id_fkey(full_name))").eq("id", submissionId).maybeSingle();
-    const o = sub?.order as { fulfillment_method?: string; partner_shop_id?: string | null; city?: string | null; courier?: { full_name?: string } | null } | null;
+      .select("order:orders(fulfillment_method, partner_shop_id, shops_accepted_at, courier:profiles!orders_courier_id_fkey(full_name))").eq("id", submissionId).maybeSingle();
+    const o = sub?.order as { fulfillment_method?: string; partner_shop_id?: string | null; shops_accepted_at?: string | null; courier?: { full_name?: string } | null } | null;
     if (o && (o.fulfillment_method === "delivery" || o.partner_shop_id)) {
-      return ok(o.courier?.full_name
-        ? `Payment verified — courier ${o.courier.full_name} assigned automatically.`
-        : `Payment verified — no courier on duty for ${o.city ?? "that city"} right now: the order is open in the courier app (couriers for that city can take it) and under Couriers & delivery → Dispatch.`);
+      return ok(o.courier?.full_name ? `Payment verified — courier ${o.courier.full_name} assigned.`
+        : o.shops_accepted_at ? "Payment verified — couriers for the city are being rung."
+          : "Payment verified — the order went to the shop to accept; couriers are rung once every shop accepts.");
     }
   }
   return ok(decision === "verified" ? "Payment verified — order confirmed." : "Payment rejected — the order was cancelled automatically (stock released).");
@@ -192,4 +192,43 @@ export async function addOrderNote(_prev: ActionResult | null, fd: FormData): Pr
   if (error) return dbError(error);
   revalidatePath(`/admin/orders/${parsed.data.orderId}`);
   return ok("Note added.");
+}
+
+/** Accept a shop's part for the shop (e.g. the shop phoned in). Engineering / managers only (orders.manage). */
+export async function acceptPartForShop(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  await requirePermission("orders.manage");
+  const v = z.object({ partId: guid }).safeParse(formObject(fd));
+  if (!v.success) return fail("Invalid request.");
+  const { error } = await (await createSupabaseServerClient()).rpc("admin_part_accept", { p_part: v.data.partId });
+  if (error) return error.message === "invalid_transition" ? fail("This shop's part cannot be accepted now (already accepted or cancelled).") : dbError(error);
+  dispatchSoon();
+  revalidatePath("/admin/orders", "layout");
+  return ok("Accepted for the shop. Couriers are rung once every shop has accepted.");
+}
+
+/** Start ringing couriers again from the longest-idle one (after nobody accepted, or more couriers came on duty). */
+export async function ringCouriersAgain(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  await requirePermission("orders.manage");
+  const v = z.object({ orderId: guid }).safeParse(formObject(fd));
+  if (!v.success) return fail("Invalid request.");
+  const { data, error } = await (await createSupabaseServerClient()).rpc("admin_ring_couriers", { p_order: v.data.orderId });
+  if (error) {
+    if (error.message === "shop_not_accepted") return fail("Not every shop has accepted yet — couriers are rung after that.");
+    if (error.message === "invalid_transition") return fail("This order does not need a courier now (already assigned, cancelled or not paid).");
+    return dbError(error);
+  }
+  dispatchSoon();
+  revalidatePath("/admin/orders", "layout");
+  return data ? ok("Ringing couriers again.") : fail("No courier is on duty for this city right now — the order is open for couriers to take.");
+}
+
+/** How long a courier's phone rings for an order, and how long shops have to accept. */
+export async function saveOrderFlow(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  await requirePermission("orders.manage");
+  const v = z.object({ ringMinutes: z.coerce.number().int().min(1).max(30), acceptHours: z.coerce.number().int().min(1).max(72) }).safeParse(formObject(fd));
+  if (!v.success) return fail("Ring time is 1–30 minutes; shop accept time is 1–72 hours.");
+  const { error } = await (await createSupabaseServerClient()).rpc("admin_set_order_flow", { p_ring_minutes: v.data.ringMinutes, p_accept_hours: v.data.acceptHours });
+  if (error) return dbError(error);
+  revalidatePath("/admin", "layout");
+  return ok("Saved.");
 }

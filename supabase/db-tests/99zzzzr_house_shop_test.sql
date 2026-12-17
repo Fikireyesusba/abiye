@@ -12,7 +12,10 @@ select pg_temp.throws($$insert into public.partner_shops (name, address_line, ph
   '%', 'only one house shop');
 select pg_temp.throws(format('delete from public.partner_shops where id = %L', :'house'), 'invalid_request%', 'house shop cannot be deleted');
 select pg_temp.throws(format('update public.partner_shops set sells = true where id = %L', :'house'), '%partner_shops_house_check%', 'house shop never sells on the marketplace');
-select pg_temp.throws(format('insert into public.partner_staff (profile_id, shop_id) values (%L, %L)', :staff2, :'house'), 'invalid_request%', 'no shop users in the house shop');
+-- 0139: Abiye's own store may have Business app users like any shop
+insert into public.partner_staff (profile_id, shop_id) values (:staff2, :'house');
+select pg_temp.ok(exists (select 1 from public.partner_staff where shop_id = :'house'), 'the house shop can have Business app users (0139)');
+delete from public.partner_staff where shop_id = :'house';
 
 -- admin-made product defaults to the house shop
 select pg_temp.login(:super);

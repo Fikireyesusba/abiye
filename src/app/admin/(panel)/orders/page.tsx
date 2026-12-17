@@ -30,7 +30,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
   const supabase = await createSupabaseServerClient();
   let query = supabase
     .from("orders")
-    .select("id, order_number, customer_name, customer_phone, fulfillment_method, city, total_etb, status, payment_status, created_at, assigned_to, channel, courier_id, partner_snapshot, ready_at", { count: "exact" })
+    .select("id, order_number, customer_name, customer_phone, fulfillment_method, city, total_etb, status, payment_status, created_at, assigned_to, channel, courier_id, partner_snapshot, ready_at, shops_accepted_at", { count: "exact" })
     .order("created_at", { ascending: false })
     .range((page - 1) * PAGE, page * PAGE - 1);
   // Searching by number / phone also finds unpaid checkouts (e.g. a customer calling about one).

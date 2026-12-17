@@ -32,25 +32,31 @@ select public.courier_set_duty(true, array[:zone::uuid]);
 select pg_temp.throws(format($$select public.courier_take(%L)$$, :'o1'), 'invalid_transition', 'a taken delivery cannot be taken again');
 reset role;
 
--- Next paid order: assigned automatically to the least busy courier (outsider has none)
+-- Next paid order (0139): the free courier is rung first (outsider has none); accepting makes it theirs
 set role service_role;
 create temp table t_o2 as select public.create_order_for_user(:customer, pg_temp.order_payload(gen_random_uuid(),
   jsonb_build_array(jsonb_build_object('type', 'product', 'product_id', '20000000-0000-0000-0000-000000000007', 'quantity', 1)), 'delivery')) as r;
 reset role;
 select r ->> 'order_id' as o2 from t_o2 \gset
 update public.orders set status = 'confirmed', payment_status = 'verified', payment_verified_at = now() where id = :'o2'::uuid;
-select pg_temp.ok((select courier_id = :outsider::uuid and delivery_code is not null from public.orders where id = :'o2'::uuid),
-  'payment verified → courier assigned at once (least busy, on duty for the city)');
+select pg_temp.ok((select courier_id is null from public.orders where id = :'o2'::uuid)
+                  and (select courier_id = :outsider::uuid from public.courier_offers where order_id = :'o2'::uuid and status = 'ringing'),
+  'payment verified → the free courier on duty for the city is rung');
+select pg_temp.login(:outsider);
+select public.courier_offer_accept((select offer_id from public.courier_offers_me() where order_id = :'o2'::uuid));
+reset role;
+select pg_temp.ok((select courier_id = :outsider::uuid and delivery_code is not null from public.orders where id = :'o2'::uuid), 'accepted: the courier is assigned');
 
 -- Decline → goes to the other courier (never back to the one who declined)
 select pg_temp.login(:outsider);
 select public.courier_decline(:'o2'::uuid, 'Bike broke down');
 reset role;
-select pg_temp.ok((select courier_id = :staff2::uuid from public.orders where id = :'o2'::uuid), 'declined: the next courier gets it');
+select pg_temp.ok((select courier_id = :staff2::uuid from public.courier_offers where order_id = :'o2'::uuid and status = 'ringing'), 'declined: the next courier is rung');
 select pg_temp.login(:staff2);
+select public.courier_offer_accept((select offer_id from public.courier_offers_me() where order_id = :'o2'::uuid));
 select public.courier_decline(:'o2'::uuid, 'Too far for me');
 reset role;
-select pg_temp.ok((select courier_id is null from public.orders where id = :'o2'::uuid), 'both declined: open again');
+select pg_temp.ok((select courier_id is null and courier_search_failed_at is not null from public.orders where id = :'o2'::uuid), 'both declined: open again');
 select pg_temp.login(:outsider);
 select public.courier_set_duty(true, array[:zone::uuid]);
 select pg_temp.ok((select count(*) from public.courier_available() where order_id = :'o2'::uuid) = 0, 'the courier who declined does not see it as open');
@@ -90,8 +96,11 @@ create temp table t_o3 as select public.create_order_for_user(:customer,
 reset role;
 select r ->> 'order_id' as o3 from t_o3 \gset
 update public.orders set status = 'confirmed', payment_status = 'verified', payment_verified_at = now() where id = :'o3'::uuid;
-select courier_id as c3 from public.orders where id = :'o3'::uuid \gset
-select pg_temp.ok(:'c3' <> '', 'partner shop order: courier assigned when paid');
+select courier_id as c3, id as f3 from public.courier_offers where order_id = :'o3'::uuid and status = 'ringing' \gset
+select pg_temp.ok(:'c3' <> '', 'partner shop order: a courier is rung when paid');
+select pg_temp.login(:'c3');
+select public.courier_offer_accept(:'f3'::uuid);
+reset role;
 select handoff_courier_code as cc, handoff_shop_code as sc from public.orders where id = :'o3'::uuid \gset
 select pg_temp.login(:'c3');
 reset role;

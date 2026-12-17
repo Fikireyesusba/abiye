@@ -53,6 +53,7 @@ select pg_temp.ok((select jsonb_array_length(public.merchant_parts()) = 1 and pu
                           and (public.partner_me() ->> 'to_prepare')::int = 1), 'shop A: its part only (Case A ×2, earns 352)');
 select pg_temp.ok((select count(*) from public.order_shop_parts) = 1, 'shop A reads only its own part');
 select id as pa from public.order_shop_parts where shop_id = '5a000000-0000-0000-0000-00000000000a' \gset
+select public.merchant_part_accept(:'pa'::uuid);
 select public.merchant_part_ready(:'pa'::uuid);
 select pg_temp.throws(format($$select public.merchant_part_handover(%L, '1234')$$, :'pa'), 'courier_required', 'no courier yet: nothing to hand over');
 reset role;
@@ -78,6 +79,7 @@ select pg_temp.ok(public.merchant_part_handover(:'pa'::uuid, :'ca'), 'shop A ent
 reset role;
 select pg_temp.login(:outsider);
 select pg_temp.throws(format($$select public.merchant_part_ready(%L)$$, :'pa'), 'not_found', 'shop B cannot touch shop A''s part');
+select public.merchant_part_accept(:'pb'::uuid);
 select public.merchant_part_ready(:'pb'::uuid);
 select pg_temp.ok(public.merchant_part_handover(:'pb'::uuid, :'cb'), 'shop B hands over');
 reset role;
@@ -112,6 +114,7 @@ update public.orders set status = 'confirmed', payment_status = 'verified', paym
 select pg_temp.ok((select assigned_to is null and ready_at is null from public.orders where id = :'oid2'::uuid), 'shop-only order: no office staff assigned, not ready yet');
 select pg_temp.login(:staff);
 select id as pa2 from public.order_shop_parts where order_id = :'oid2'::uuid \gset
+select public.merchant_part_accept(:'pa2'::uuid);
 select public.merchant_part_ready(:'pa2'::uuid);
 reset role;
 select pg_temp.ok((select ready_at is not null from public.orders where id = :'oid2'::uuid), 'every shop packed: the order is ready for the courier');

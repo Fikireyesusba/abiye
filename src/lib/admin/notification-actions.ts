@@ -97,14 +97,14 @@ export async function createMetricsToken(_prev: ActionResult | null, fd: FormDat
 export async function sendGroupTest(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
   await requirePermission("settings.manage");
   const raw = fd.get("group");
-  const group = raw === "delivery" || raw === "receipts" || raw === "support" ? raw : null;
+  const group = raw === "delivery" || raw === "receipts" || raw === "support" || raw === "operations" ? raw : null;
   if (!group) return fail("Invalid request.");
   if (!groupConfig(group)) {
     const v = group.toUpperCase();
     return fail(`The ${group} group is not configured (TELEGRAM_${v}_BOT_TOKEN / TELEGRAM_${v}_CHAT_ID).`);
   }
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.rpc("admin_queue_group_test", { p_group: group });
+  const { error } = group === "operations" ? await supabase.rpc("admin_operations_test") : await supabase.rpc("admin_queue_group_test", { p_group: group });
   if (error) return dbError(error);
   const r = await dispatchGroup(group, 20);
   revalidatePath("/admin/notifications");

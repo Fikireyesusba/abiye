@@ -19,6 +19,8 @@ export async function GET(request: Request) {
   if (!isAuthorizedCron(request)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   // Daily safety net for the delivery monitor (late deliveries; also checked while the apps are open).
   const monitor = await getSupabaseAdmin().rpc("delivery_monitor_tick").then((r) => Number(r.data ?? 0), () => 0);
+  // …and for the order timers (courier rings, shops that did not accept in time).
+  await getSupabaseAdmin().rpc("order_flow_tick").then(() => undefined, () => undefined);
   let sent = 0;
   let failed = 0;
   let configured = true;

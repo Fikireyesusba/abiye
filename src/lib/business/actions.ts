@@ -53,11 +53,46 @@ export async function packShopPart(_prev: ActionResult | null, fd: FormData): Pr
   const { error } = await (await createSupabaseServerClient()).rpc("merchant_part_ready", { p_part: v.data.partId });
   if (error) {
     if (error.message === "invalid_transition") return fail("This order cannot be packed now. Refresh the page.");
+    if (error.message === "shop_not_accepted") return fail("Accept the order first.");
     return dbError(error);
   }
   dispatchSoon();
   revalidatePath("/business", "layout");
   return ok("Marked as packed. The courier will come with a 4-digit code.");
+}
+
+/** A new paid order: the shop accepts it (couriers are rung once every shop in the order has accepted). */
+export async function acceptShopPart(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  const ctx = await requirePermission("partner.own");
+  const v = z.object({ partId: z.guid() }).safeParse(formObject(fd));
+  if (!v.success) return fail("Invalid request.");
+  if (!(await rateLimitAll([[`merchant:${ctx.userId}`, 120, 3600]]))) return fail("Too many tries. Please wait a while.");
+  const { error } = await (await createSupabaseServerClient()).rpc("merchant_part_accept", { p_part: v.data.partId });
+  if (error) {
+    if (error.message === "invalid_transition") return fail("This order can no longer be accepted. Refresh the page.");
+    return dbError(error);
+  }
+  dispatchSoon();
+  revalidatePath("/business", "layout");
+  return ok("Order accepted. Pack the items; an Abiye courier will be assigned.");
+}
+
+/** The shop cannot supply the order: a written reason is required; the whole order is cancelled for the customer. */
+export async function cancelShopPart(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  const ctx = await requirePermission("partner.own");
+  const v = z.object({ partId: z.guid(), reason: z.string().trim().min(5, "Write the reason (at least 5 characters).").max(300, "The reason is too long (300 characters at most).") })
+    .safeParse(formObject(fd));
+  if (!v.success) return fail(v.error.issues[0]?.path[0] === "reason" ? v.error.issues[0].message : "Invalid request.");
+  if (!(await rateLimitAll([[`merchant:${ctx.userId}`, 120, 3600]]))) return fail("Too many tries. Please wait a while.");
+  const { error } = await (await createSupabaseServerClient()).rpc("merchant_part_cancel", { p_part: v.data.partId, p_reason: v.data.reason });
+  if (error) {
+    if (error.message === "invalid_transition") return fail("This order can no longer be cancelled. Refresh the page.");
+    if (error.message === "invalid_reason") return fail("Write the reason (at least 5 characters).");
+    return dbError(error);
+  }
+  dispatchSoon();
+  revalidatePath("/business", "layout");
+  return ok("Order cancelled. The customer and the Abiye team were told the reason.");
 }
 
 /** Marketplace: the courier came to collect; the shop enters the code shown in the courier's app. */

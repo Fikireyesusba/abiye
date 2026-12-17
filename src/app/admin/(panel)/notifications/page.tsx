@@ -58,6 +58,7 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
   const receiptsConfigured = !!groupConfig("receipts");
   const supportConfigured = !!groupConfig("support");
   const deliveryConfigured = !!groupConfig("delivery");
+  const operationsConfigured = !!groupConfig("operations");
   const emailOn = emailConfigured();
   const pushOn = pushConfigured();
   const pushProblems = pushSetupProblems();
@@ -214,6 +215,14 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
           </p>
           <p className="mb-3 text-xs text-muted-foreground">Every delivery step: picked up, delivered, declined by the courier, could not deliver, handed over at the partner shop. (Late deliveries, wrong PINs and locked orders come from Grafana — route them here in Grafana, see docs/GRAFANA.md.)</p>
           <ActionForm action={sendGroupTest} hidden={{ group: "delivery" }} submitLabel="Send test message" variant="outline" size="sm" />
+        </Panel>
+        <Panel title="Operations group">
+          <p className="mb-2 flex items-center gap-2 text-sm" data-testid="operations-group-status">
+            {operationsConfigured ? <CheckCircle2 className="size-5 text-success" aria-hidden /> : <XCircle className="size-5 text-destructive" aria-hidden />}
+            {operationsConfigured ? "Connected (TELEGRAM_OPERATIONS_BOT_TOKEN / TELEGRAM_OPERATIONS_CHAT_ID)." : "Not connected — create a bot and a group for the operations team, then set TELEGRAM_OPERATIONS_BOT_TOKEN and TELEGRAM_OPERATIONS_CHAT_ID in Vercel and redeploy. Until then these alerts go to the orders & payments group."}
+          </p>
+          <p className="mb-3 text-xs text-muted-foreground">A shop did not accept a paid order in time, a shop cancelled an order (with its reason — the customer must be refunded: open a Finance ticket and call the customer), or no courier accepted. These messages include the order, the shops and the customer&apos;s name and phone.</p>
+          <ActionForm action={sendGroupTest} hidden={{ group: "operations" }} submitLabel="Send test message" variant="outline" size="sm" />
         </Panel>
         <Panel title="Support group">
           <p className="mb-2 flex items-center gap-2 text-sm">

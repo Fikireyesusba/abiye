@@ -138,6 +138,8 @@
     "queue_no_access": "ይህ ሰው የዚህን ደረጃ ትኬቶች መስራት አይችልም።",
     "invalid_decision": "ትክክል ያልሆነ ውሳኔ።",
     "invalid_transition": "ይህ የሁኔታ ለውጥ አይፈቀድም።",
+    "shop_not_accepted": "ሱቁ ይህን ትዕዛዝ ገና አልተቀበለም።",
+    "offer_expired": "ይህ የማድረስ ጥሪ አብቅቷል።",
     "invalid_assignee": "ትክክል ያልሆነ ሰራተኛ።",
     "invalid_reason": "ትክክል ያልሆነ ምክንያት።",
     "insufficient_stock": "በቂ ክምችት የለም።",

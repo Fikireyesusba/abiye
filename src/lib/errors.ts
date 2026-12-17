@@ -11,7 +11,7 @@ export const APP_ERROR_CODES = [
   "invalid_delivery_zone", "invalid_address", "invalid_instructions", "no_bank_account",
   "order_not_found", "payment_already_pending", "payment_not_allowed", "order_expired", "online_payment_off", "sms_off", "sms_daily_limit",
   "invalid_files", "already_reviewed", "note_required", "id_number_required", "permission_audience", "product_house_only", "queue_not_member", "queue_no_access", "invalid_decision",
-  "invalid_transition", "invalid_assignee", "invalid_reason", "insufficient_stock",
+  "invalid_transition", "shop_not_accepted", "offer_expired", "invalid_assignee", "invalid_reason", "insufficient_stock",
   "invalid_amount", "cancel_order_instead", "invalid_role", "cannot_modify_self",
   "last_super_admin", "super_admin_exists", "user_not_found", "invalid_parent_category",
   "rate_limited", "invalid_reference", "upload_too_large", "upload_invalid_type", "upload_failed", "upload_rejected", "scan_unavailable", "scan_too_large", "delivery_locked", "handoff_locked", "staff_required", "courier_required", "order_not_ready", "shop_items_not_collected", "marketplace_delivery_only", "invalid_pickup_point", "account_pending", "login_required", "terms_required", "account_deactivated", "cannot_manage_staff", "has_orders",

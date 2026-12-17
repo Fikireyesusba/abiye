@@ -6,6 +6,7 @@ import { UserIdLink } from "@/components/admin/user-id";
 import { DeliverySettings } from "@/components/admin/delivery-settings";
 import { Badge } from "@/components/ui/badge";
 import { saveTripPay, setAutoAssign, uploadRingtone } from "@/lib/admin/courier-admin-actions";
+import { saveOrderFlow } from "@/lib/admin/order-actions";
 import { assignCourier } from "@/lib/admin/order-actions";
 import { requirePermission } from "@/lib/auth/guards";
 import { formatDateTime } from "@/lib/datetime";
@@ -26,11 +27,13 @@ export default async function CouriersPage({ searchParams }: PageProps<"/admin/c
   const canDispatch = ctx.permissions.has("orders.manage");
   const canManage = ctx.permissions.has("couriers.manage");
   const supabase = await createSupabaseServerClient();
-  const [{ data: couriers }, { data: waiting }, { data: setting }] = await Promise.all([
+  const [{ data: couriers }, { data: waiting }, { data: setting }, { data: flowData }] = await Promise.all([
     supabase.rpc("admin_couriers"),
     canDispatch ? supabase.rpc("admin_dispatch_orders") : Promise.resolve({ data: [] }),
     canManage ? supabase.from("website_settings").select("value").eq("key", "courier").maybeSingle() : Promise.resolve({ data: null }),
+    supabase.rpc("order_flow_settings"),
   ]);
+  const flow = (flowData ?? {}) as { ring_minutes?: number; shop_accept_hours?: number };
   const list = couriers ?? [];
   const active = list.filter((c) => c.is_active);
   const online = active.filter((c) => c.on_duty);
@@ -74,7 +77,7 @@ export default async function CouriersPage({ searchParams }: PageProps<"/admin/c
             size="sm" variant={autoAssign ? "outline" : "default"} className="space-y-0" />
         ) : undefined}>
           <p className="mb-2 text-sm" data-testid="auto-assign-note">{autoAssign
-            ? "When a payment is verified, the least busy courier on duty for the order's city gets it automatically. Orders listed here had no courier free — couriers on duty for that city also see them in their app and can take them."
+            ? "Once every shop has accepted a paid order, couriers on duty for the order's city are rung one by one (free and longest-idle first); a courier who declines or does not answer in time is skipped. Orders listed here have no courier yet — when nobody accepts, couriers for that city also see them in their app and can take them."
             : "Automatic assignment is off: give each paid order to a courier here."}</p>
           <p className="mb-3 text-sm text-muted-foreground">Paid delivery orders without a courier (or back after “couldn’t deliver” / declined). For each order, couriers on duty for that city are listed first (●).</p>
           {(waiting ?? []).length === 0 ? <p className="text-sm text-muted-foreground">Nothing waiting — every paid delivery order has a courier.</p> : (
@@ -105,6 +108,19 @@ export default async function CouriersPage({ searchParams }: PageProps<"/admin/c
             </ul>
           )}
           {active.length === 0 && <p className="mt-2 text-xs text-muted-foreground">No couriers yet: App users → Add app user → Courier app.</p>}
+        </Panel>
+      )}
+      {tab === "dispatch" && canDispatch && (
+        <Panel title="Order timing" className="mt-5">
+          <ActionForm action={saveOrderFlow} submitLabel="Save timing" className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end" >
+            <label className="text-sm">Courier ring time (minutes)
+              <input name="ringMinutes" type="number" min={1} max={30} required defaultValue={flow.ring_minutes ?? 5} className={`${fieldClass} mt-1`} data-testid="ring-minutes" />
+            </label>
+            <label className="text-sm">Shops must accept within (hours)
+              <input name="acceptHours" type="number" min={1} max={72} required defaultValue={flow.shop_accept_hours ?? 6} className={`${fieldClass} mt-1`} data-testid="accept-hours" />
+            </label>
+          </ActionForm>
+          <p className="mt-2 text-xs text-muted-foreground">Each courier is rung this long before the next one is rung. A shop that has not accepted in time is reported to the Operations Telegram group (order, shop and customer details).</p>
         </Panel>
       )}
 

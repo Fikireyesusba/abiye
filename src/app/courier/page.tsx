@@ -7,7 +7,8 @@ import { fieldClass } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/badge";
 import { CourierInstallCard } from "@/components/pwa/courier-install";
 import { requirePermission } from "@/lib/auth/guards";
-import { couldNotDeliver, declineDelivery, deliver, handOffToShop, pickUp, takeDelivery } from "@/lib/courier/actions";
+import { acceptOffer, couldNotDeliver, declineDelivery, declineOffer, deliver, handOffToShop, pickUp, takeDelivery } from "@/lib/courier/actions";
+import { OfferCountdown } from "@/components/courier/offer-countdown";
 import { formatETB, toSantim } from "@/lib/money";
 import { formatDateTime } from "@/lib/datetime";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -21,9 +22,10 @@ export default async function CourierPage({ searchParams }: PageProps<"/courier"
   const lang = await getAppLang();
   const t = makeT(lang);
   const supabase = await createSupabaseServerClient();
-  const [{ data }, { data: avail }, { data: stopsData }] = await Promise.all([
-    supabase.rpc("courier_deliveries"), supabase.rpc("courier_available"), supabase.rpc("courier_shop_stops"),
+  const [{ data }, { data: avail }, { data: stopsData }, { data: offersData }] = await Promise.all([
+    supabase.rpc("courier_deliveries"), supabase.rpc("courier_available"), supabase.rpc("courier_shop_stops"), supabase.rpc("courier_offers_me"),
   ]);
+  const offers = offersData ?? [];
   const stops = stopsData ?? [];
   const rows = data ?? [];
   const open = rows.filter((r) => r.active);
@@ -47,6 +49,22 @@ export default async function CourierPage({ searchParams }: PageProps<"/courier"
           {d.cancel_note && <p>{t("Reason:")} {d.cancel_note}</p>}
           {d.picked_up_at && <p className="font-medium">{t("Do not deliver — bring the parcel back to the office.")}</p>}
         </div>
+      ))}
+      {offers.map((o) => (
+        <section key={o.offer_id} className="space-y-3 rounded-xl border-2 border-primary bg-primary/5 p-4" data-testid="delivery-offer">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="font-semibold">{t("New delivery for you")}</h2>
+            <span className="font-mono">{o.order_number}</span>
+            <span className="ml-auto text-sm">{t("Answer within")} <OfferCountdown seconds={Number(o.seconds_left)} /></span>
+          </div>
+          <p className="text-sm">{o.city}{o.partner_shop ? ` · ${t("to partner shop {shop}", { shop: o.partner_shop })}` : ""}
+            {Number(o.shops) > 0 && ` · ${t("collect from {n} shop(s)", { n: String(o.shops) })}`}</p>
+          <p className="text-sm font-medium">{t("you earn {amount}", { amount: formatETB(toSantim(Number(o.pay_etb)), lang) })}</p>
+          <div className="grid grid-cols-2 gap-2">
+            <ActionForm action={acceptOffer} hidden={{ offerId: o.offer_id }} submitLabel="Accept" className="space-y-1 [&_button]:w-full" />
+            <ActionForm action={declineOffer} hidden={{ offerId: o.offer_id }} submitLabel="Decline" variant="outline" className="space-y-1 [&_button]:w-full" />
+          </div>
+        </section>
       ))}
       {available.length > 0 && (
         <section className="space-y-2" data-testid="open-deliveries">
