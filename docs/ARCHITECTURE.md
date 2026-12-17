@@ -127,6 +127,17 @@ stateDiagram-v2
 
 `payment_status` (`unpaid → pending_verification → verified | rejected`, `refunded`) is tracked separately. **A receipt never marks an order paid** — only `admin_review_payment(…, 'verified')` by a user holding `payments.verify`.
 
+### Paid order flow: shops accept, couriers rung (0139)
+
+When `payment_status` becomes `verified` (staff verify, or `confirm_online_payment` once the provider confirms the exact amount), `private.order_parts_sync` moves each shop part (`order_shop_parts`) to `preparing` with `accept_due_at = now() + order_flow.shop_accept_hours` (default 6). Abiye's own store gets a part too (`orders_a_house_part`, commission 0) once it has an active Business app user (`private.house_shop_online()`); until then house items keep the office flow (`order_has_own_items`).
+
+- **Shop:** `merchant_part_accept` (or staff `admin_part_accept`, `orders.manage`) sets `accepted_at`; packing (`merchant_part_ready`) requires it (`shop_not_accepted`). `merchant_part_cancel(part, reason 5–300)` cancels the whole order with the status note "Cancelled by the shop (…): reason" (the only cancellation note shown to customers), releases stock and queues `ops_shop_cancelled` (refund needed).
+- **All shops accepted** (`private.after_shop_accept`) → `orders.shops_accepted_at`, push `customer_order_accepted`, `private.start_courier_search`. Orders without shop parts start the search at payment.
+- **Courier search:** `private.offer_next_courier` inserts one `courier_offers` row (`ringing`, `expires_at = now() + courier.ring_seconds`, default 300) for the next courier of `couriers_for_order` not yet rung this `courier_search_round`: free couriers first, then the longest idle (`greatest(on_duty_since, last assignment, last delivery)`), notified with kind `offer` (courier ringer + push). `courier_offer_accept` assigns (`assign_courier`; push `customer_order_courier`), `courier_offer_decline` / expiry ring the next. Nobody left → `courier_search_failed_at`, `ops_no_courier`, the order opens in `courier_available`. Staff `admin_ring_couriers` starts a new round.
+- **Timers:** `order_flow_tick()` (staff, courier, shop users or service role; advisory lock, at most every 15 s) expires rings, sends `ops_shop_overdue` once per part and re-rings failed searches. Called by `deliveryMonitorSoon` (admin / courier / Business layouts), `/api/cron/notifications` (daily) and `/api/cron/order-timers` (for an external every-minute scheduler).
+- **Operations alerts** (`ops_*`) go to the `operations` Telegram group (`TELEGRAM_OPERATIONS_*`, falls back to the orders bot) and, unlike other staff messages, include the customer's name and phone (`private.ops_order_details`).
+- **Settings:** `admin_set_order_flow(ring minutes 1–30, accept hours 1–72)` (`orders.manage`), read with `order_flow_settings()`. Permission sets: Engineering has `orders.manage`; Operations has `orders.view_all` only.
+
 ### Key database functions (`20261118000007_business_functions.sql`)
 
 | Function | Caller | What it guarantees |
@@ -218,6 +229,7 @@ Errors are raised as stable codes (e.g. `out_of_stock`) that the app maps to tra
 | `prepareReceiptUpload` / `submitPaymentProof` (Server Actions) | Signed upload URL for a server-chosen private path, then content verification + `submit_payment` |
 | `GET /api/cron/expire-orders` | Vercel Cron, `CRON_SECRET` bearer (constant-time check) |
 | `GET /api/cron/notifications` _(Phase 6)_ | Drain the Telegram outbox |
+| `GET /api/cron/order-timers` | `CRON_SECRET` bearer: `order_flow_tick` + `delivery_monitor_tick`, then sends Telegram / push (for an external every-minute scheduler) |
 | `GET /api/cron/storage-maintenance` | Delete abandoned receipt uploads, old security events and unsent Telegram feed messages |
 
 ---

@@ -264,7 +264,7 @@ const ZONE = "40000000-0000-0000-0000-000000000001";
     check(sql(`select string_agg(payload->>'step', ',' order by id) from notifications_outbox where event_type = 'delivery_update' and payload->>'order_id' = '${orderId}'`)
       === "open,assigned,ready,picked_up,at_shop,collected", "every step announced in the orders & payments Telegram group");
 
-    // ---- Auto-assign when paid, office cancels at the shop → courier and shop see it cancelled
+    // ---- Courier rung when paid (accepts in the app), office cancels at the shop → courier and shop see it cancelled
     await c.goto(`${U("courier")}/courier/duty`);
     await c.check(`input[name=zone][value="${ZONE}"]`);
     await c.click("main button:has-text('Start work')");
@@ -277,9 +277,16 @@ const ZONE = "40000000-0000-0000-0000-000000000001";
       'fulfillment', jsonb_build_object('method', 'pickup', 'partner_shop_id', '${shopId}'),
       'items', jsonb_build_array(jsonb_build_object('type', 'product', 'product_id', '${charger}', 'quantity', 1))))`));
     sql(`update orders set status = 'confirmed', payment_status = 'verified', payment_verified_at = now() where id = '${o2.order_id}'`);
-    check(sql(`select courier_id from orders where id = '${o2.order_id}'`) === courier.id, "payment verified → the on-duty courier for the city is assigned automatically");
+    check(sql(`select c.id = '${courier.id}' and o.courier_id is null from courier_offers f join profiles c on c.id = f.courier_id join orders o on o.id = f.order_id
+      where f.order_id = '${o2.order_id}' and f.status = 'ringing'`) === "t", "payment verified → the on-duty courier for the city is rung (not assigned yet)");
+    await c.goto(`${U("courier")}/courier`);
+    const offer = c.locator("[data-testid=delivery-offer]", { hasText: o2.order_number });
+    check(/\d:\d\d/.test(await offer.locator("[data-testid=offer-countdown]").innerText()), "courier app: the ring shows the order and a countdown");
+    await offer.locator("button:has-text('Accept')").click();
+    await toast(c, "It's yours");
+    check(sql(`select courier_id from orders where id = '${o2.order_id}'`) === courier.id, "courier accepts the ring → assigned to the order");
     await m.goto(`${U("ocs")}/admin/orders/${o2.order_id}`);
-    check((await m.locator("[data-testid=delivery-stage]").innerText()).includes("Paid — waiting to be prepared"), "admin order page: the stage the courier app also shows");
+    check((await m.locator("[data-testid=delivery-stage]").innerText()).includes("courier assigned"), "admin order page: the stage the courier app also shows (courier assigned)");
     check(await m.locator("button:has-text('Mark out for delivery'), button:has-text('Mark ready for pickup')").count() === 0
       && await m.locator("[data-testid=next-step] button:has-text('Start preparing')").count() === 1, "only the next step is offered (no skipping to on the way / at the shop)");
     await m.locator("form:has(button:has-text('Cancel order')) textarea").fill("Customer asked to cancel");

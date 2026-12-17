@@ -154,6 +154,12 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     const part = s.locator("[data-testid=shop-part]").first();
     check((await part.innerText()).includes("308.00"), "Business app: order to pack with the shop's payout");
     check(!(await part.innerText()).includes(`Buyer ${RUN}`), "Business app: no customer details");
+    check(await part.locator("[data-testid=part-new]").count() === 1 && await part.locator("button:has-text('Packed')").count() === 0,
+      "Business app: a new order must be accepted before packing");
+    await part.locator("button:has-text('Accept order')").click();
+    await toast(s, "Order accepted");
+    check(sql(`select accepted_at is not null from order_shop_parts where order_id = '${oid}'`) === "t"
+      && sql(`select shops_accepted_at is not null from orders where id = '${oid}'`) === "t", "shop accepted → the order is marked accepted");
     await part.locator("button:has-text('Packed')").click();
     await toast(s, "Marked as packed");
     const c = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
@@ -200,6 +206,34 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     sql(`update products set low_stock_threshold = 10 where id = '${pid}'`);
     await o.goto(`${B}/admin/inventory?filter=low`);
     check(!(await o.locator("body").innerText()).includes(`Leather case ${RUN}`), "Abiye's inventory / low stock: no shop products");
+
+    // ---- the shop cannot supply a paid order: it cancels with a written reason → customer + operations team told
+    const key2 = `${RUN}-c`;
+    const oid2 = sql(`select (create_order_for_user('${cust}', jsonb_build_object('idempotency_key', gen_random_uuid(),
+      'access_token_hash', encode(sha256(convert_to('tok-${key2}', 'UTF8')), 'hex'), 'tracking_code_hash', encode(sha256(convert_to('trk-${key2}', 'UTF8')), 'hex'),
+      'locale', 'en', 'customer', jsonb_build_object('full_name', 'Buyer ${RUN}', 'phone', '+251911223344'),
+      'fulfillment', jsonb_build_object('method', 'delivery', 'delivery_zone_id', '40000000-0000-0000-0000-000000000001', 'address_line', 'Bole, House 9'),
+      'items', jsonb_build_array(jsonb_build_object('type', 'product', 'product_id', '${pid}', 'quantity', 1)))) ->> 'order_id')`);
+    const stockBefore = sql(`select stock_quantity from products where id = '${pid}'`);
+    sql(`update orders set status = 'confirmed', payment_status = 'verified', payment_verified_at = now() where id = '${oid2}'`);
+    check(sql(`select accept_due_at between now() + interval '5 hours 59 minutes' and now() + interval '6 hours 1 minute' from order_shop_parts where order_id = '${oid2}'`) === "t",
+      "paid order: the shop has 6 hours to accept");
+    check(sql(`select count(*) from courier_offers where order_id = '${oid2}'`) === "0", "no courier is rung before the shop accepts");
+    await s.goto(`${B}/business`);
+    const p2 = s.locator("[data-testid=shop-part]").first();
+    await p2.locator("summary:has-text('Cancel the order')").click();
+    s.once("dialog", (d) => d.accept());
+    await p2.locator("[data-testid=part-cancel-reason]").fill("Out of stock, sorry");
+    await p2.locator("button:has-text('Cancel order')").click();
+    await toast(s, "Order cancelled");
+    check(sql(`select status || '/' || (select status from order_shop_parts where order_id = o.id) from orders o where id = '${oid2}'`) === "cancelled/cancelled"
+      && sql(`select stock_quantity from products where id = '${pid}'`) === String(Number(stockBefore) + 1), "shop cancels with a reason: order cancelled, stock back");
+    check(sql(`select payload->>'reason' from notifications_outbox where event_type = 'ops_shop_cancelled' and payload->>'order_id' = '${oid2}' limit 1`) === "Out of stock, sorry",
+      "operations team gets the Telegram alert with the reason");
+    check(sql(`select note from order_status_history where order_id = '${oid2}' and to_status = 'cancelled' limit 1`).includes("Out of stock, sorry"),
+      "the order's history keeps the shop's reason (the customer's email and phone notification show it)");
+    await o.goto(`${B}/admin/orders/${oid2}`);
+    check((await o.locator("[data-testid=order-shop-parts]").innerText()).includes("Out of stock, sorry"), "admin order page: the shop's reason");
 
     // ---- phase 3: Super Admin makes the clerk the owner → owner requests an agent → admin approves → agent works, can't manage the team → owner switches it off
     await o.goto(`${B}/admin/partners/${shop}`);

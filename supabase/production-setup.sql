@@ -33527,6 +33527,29 @@ insert into public.role_permissions (role_id, permission_key)
 select r.id, 'orders.view_all' from public.admin_roles r where r.key = 'operations'
 on conflict do nothing;
 
+-- Staff going on duty get the waiting orders that need the office. Shop-only orders (the shops prepare them) are
+-- skipped instead of stopping the loop, so they no longer block the office orders behind them.
+create or replace function private.assign_waiting_work()
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  r record;
+  n integer := 0;
+begin
+  for r in select id from public.orders where assigned_to is null and payment_status = 'verified' and status in ('confirmed', 'processing')
+            order by coalesce(payment_verified_at, created_at) limit 200 loop
+    continue when not private.order_has_own_items(r.id);
+    exit when private.auto_assign_order_staff(r.id) is null;
+    n := n + 1;
+  end loop;
+  return n + private.assign_waiting_tickets();
+end;
+$$;
+revoke all on function private.assign_waiting_work() from public, anon, authenticated;
+
 -- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> supabase/starter.sql
 -- =============================================================================
 -- PRODUCTION STARTER — run ONCE after `supabase db push` (SQL Editor or psql).

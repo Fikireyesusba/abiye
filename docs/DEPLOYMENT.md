@@ -135,6 +135,7 @@ It refuses to run again once an active Super Admin exists. (Developers can inste
 **Retry job frequency.** `vercel.json` runs `/api/cron/notifications` once a day because the Vercel Hobby plan only allows daily cron jobs (a more frequent schedule makes the deployment fail). For faster retries during a Telegram outage either:
 - on Vercel **Pro**, change its schedule to `*/15 * * * *`; or
 - use a free external scheduler (e.g. cron-job.org) to call `GET https://yourshop.com/api/cron/notifications` every 10–15 minutes with the header `Authorization: Bearer <CRON_SECRET>`.
+- order timers (courier rings that ran out, shops that did not accept in time): call `GET https://yourshop.com/api/cron/order-timers` every minute with the same header. Without it the timers still advance whenever someone has the admin, courier or Business app open (and once a day from the daily cron).
 
 ## 5. Vercel (browser only)
 

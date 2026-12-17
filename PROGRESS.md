@@ -5,6 +5,26 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## New order flow: shops accept, couriers rung one by one, operations alerts (requested 2026-12-17) — ⏳ Owner runs 0139
+How a paid order now moves (bank transfer approved by Finance, or online payment confirmed automatically when the amount is right — both take the same path):
+1. **Shops get it.** Each shop in the order sees it in the **Business app** as "New — accept it", with the deadline (Telegram shop messages as before). The shop presses **Accept order**, or **Cancel order** — a written reason (5–300 characters) is required, and they confirm.
+2. **Not accepted in 6 hours** → one Telegram alert to the **operations team** with the order, the shop(s) (phone, address, items, who accepted) and the **customer's name and phone**.
+3. **Shop cancels** → the order is cancelled for the customer with the shop's reason (email + phone notification: "you will be refunded"), stock goes back, and the operations team gets a Telegram alert marked **"refund needed"** (they open a Finance ticket and call the customer — the Operations set can create tickets).
+4. **Every shop accepted** → the customer gets "Shop accepted" (phone notification), then couriers **on duty for the order's city are rung one at a time**: free couriers first, then the one idle the longest. The courier app shows the job with a **countdown** and **Accept / Decline**. Declined or no answer in time → the next courier. A ring lasts **5 minutes**; change it (1–30 minutes) and the 6-hour shop deadline (1–72 hours) under **Couriers & delivery → Dispatch → Order timing**.
+5. **Nobody accepted** → Telegram alert to the operations team; the job stays open in the courier app for couriers of that city to take, and staff can press **Ring couriers again** on the order (or assign one under Dispatch). It is also tried again automatically later.
+6. **A courier accepts** → the customer gets "{courier} will deliver your order". The rest (packing, PIN hand-over, delivery) is as before.
+- **Admin order page** (Items tab): per shop "Accepted …" or "Waiting for the shop to accept — by …", the shop's cancel reason, an **Accept for the shop** button (when a shop phoned in), and a **Courier rings** list (who was rung, accepted / declined / no answer). Order stages now include "Shop accepted — being prepared" and "Being prepared — courier assigned" (customer page too).
+- **Roles:** everyone with order rights sees all of this. **Engineering** now has order rights (can accept for a shop, ring again, cancel, assign). New permission set **Operations**: sees every order, cannot change orders. Move your operations staff to it under Permissions (the existing Staff set is unchanged).
+- **Abiye's own store works like any shop:** once it has a Business app user, its orders follow the same flow (accept, pack; office pickups become "ready for pickup" when packed), with no Abiye fee. Until then, the office flow stays as today.
+- **Timers** run whenever someone has the admin, courier or Business app open (checked at most every 15 seconds) and from the daily job. For exact timing when nobody is online, optionally add a free cron-job.org job calling `/api/cron/order-timers` every minute (see below).
+- Also fixed: staff going on duty did not get waiting office orders if an older shop-only order was waiting.
+- **Owner:**
+  1. Run `supabase/migrations/20261231000139_order_flow_accept_ring.sql` in the Supabase SQL Editor (the file with the check query was sent in chat).
+  2. Optional — operations Telegram group: create a bot and a group, then in Vercel set `TELEGRAM_OPERATIONS_BOT_TOKEN` and `TELEGRAM_OPERATIONS_CHAT_ID` and redeploy. Until then these alerts go to the orders & payments group. Test it under Admin → Notifications → **Operations group**.
+  3. Optional — cron-job.org: every minute, `GET https://abiye.site/api/cron/order-timers` with the header `Authorization: Bearer <your CRON_SECRET>`.
+  4. Admin → Permissions: put operations staff in **Operations**.
+  5. For the Abiye store: Admin → App users → Shop users → add a user and choose **Abiye** as the shop.
+
 ## SMS code verification prepared, switched off (requested 2026-12-17) — ✅ 0138 applied (check returned true)
 SMS verification is **OFF**. Phone customers still sign in with phone + password, as today. Everything is built and tested, ready for when you have an SMS company:
 - **New page:** Admin → Security → **SMS verification** (Super Admin only). It shows the status, last-24-hour numbers, the settings, and the SMS companies (AfroMessage, GeezSMS, Twilio) with their Vercel key names (✓/✗, never the values). **"On" cannot be chosen** until a company's code is connected and its keys are in Vercel.

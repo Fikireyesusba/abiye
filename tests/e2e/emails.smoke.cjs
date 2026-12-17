@@ -100,8 +100,9 @@ const asManager = (q) => {
     await fresh.fill("#email", email);
     await fresh.fill("#password", "EmailsE2E2026");
     await fresh.click("form button[type=submit]");
-    await fresh.waitForURL((u) => u.pathname === `/order-success/${orderId}`, { timeout: 15000 });
-    check(await fresh.locator("#receipt").count() === 1, "after signing in the customer lands on the order with the receipt upload");
+    await fresh.waitForURL((u) => u.pathname === "/", { timeout: 15000 }); // signing in always opens the main page
+    await fresh.goto(link);
+    check(await fresh.locator("#receipt").count() === 1, "after signing in the email link opens the order with the receipt upload");
 
     // ---- 2. Payment rejected (with reason) then verified, via the admin UI
     const submit = (n) => sql(`set role service_role; select public.submit_payment(jsonb_build_object('order_id','${orderId}','access_token_hash','${sql(`select access_token_hash from orders where id = '${orderId}'`)}',

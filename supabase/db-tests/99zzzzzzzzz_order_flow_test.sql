@@ -219,6 +219,21 @@ update public.orders set status = 'confirmed', payment_status = 'verified', paym
 select pg_temp.ok(not exists (select 1 from public.order_shop_parts where order_id = :'o5'::uuid) and private.order_has_own_items(:'o5'::uuid),
   'no store user: office flow as before');
 
+-- staff going on duty: a waiting shop-only order (older) does not stop the office order behind it from being given out
+set role service_role;
+create temp table t6 as select public.create_order_for_user(:customer, pg_temp.order_payload(gen_random_uuid(), jsonb_build_array(
+  jsonb_build_object('type', 'product', 'product_id', '6b000000-0000-0000-0000-00000000000a'::uuid, 'quantity', 1)))) as r;
+reset role;
+select r ->> 'order_id' as o6 from t6 \gset
+update public.orders set status = 'confirmed', payment_status = 'verified', payment_verified_at = now() - interval '1 hour' where id = :'o6'::uuid;
+update public.orders set assigned_to = null where id = :'o5'::uuid;
+insert into auth.users (id, email) values ('aaaaaaaa-0000-0000-0000-0000000000a2', 'desk@test.local');
+insert into public.profiles (id, full_name, role_id, on_duty, on_duty_since)
+select 'aaaaaaaa-0000-0000-0000-0000000000a2', 'Desk Staff', id, true, now() from public.admin_roles where key = 'staff';
+select private.assign_waiting_work();
+select pg_temp.ok((select assigned_to is null from public.orders where id = :'o6'::uuid) and (select assigned_to = 'aaaaaaaa-0000-0000-0000-0000000000a2' from public.orders where id = :'o5'::uuid),
+  'on duty: shop-only orders are skipped, the office order behind them is given out');
+
 -- ---- permission sets
 select pg_temp.ok(exists (select 1 from public.role_permissions rp join public.admin_roles r on r.id = rp.role_id where r.key = 'engineering' and rp.permission_key = 'orders.manage'),
   'Engineering can change orders');
