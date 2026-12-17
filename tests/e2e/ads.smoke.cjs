@@ -59,10 +59,10 @@ const stage = (page) => page.locator("[data-testid=support-chat]").getAttribute(
     await adminLogin(o, B, OWNER.email, OWNER.password);
     await o.goto(`${B}/admin`);
     check(await o.locator('nav a[href="/admin/ads"]').count() >= 1, "Super Admin sees Advertisements in the menu");
-    await addAd(o, { title: `Video ${RUN}`, file: { name: "promo.mp4", mimeType: "video/mp4", buffer: MP4 }, link: "/shop", order: 0 });
+    await addAd(o, { title: `Video ${RUN}`, file: { name: "promo.mp4", mimeType: "video/mp4", buffer: MP4 }, link: "/shop", order: 1 });
     await toast(o, "Advertisement added");
     check(sql(`select kind from site_ads where title = 'Video ${RUN}'`) === "video", "a video ad is saved as a video");
-    await addAd(o, { title: `Gif ${RUN}`, file: { name: "moving.gif", mimeType: "image/gif", buffer: GIF }, link: "https://example.com/sale", order: 1 });
+    await addAd(o, { title: `Gif ${RUN}`, file: { name: "moving.gif", mimeType: "image/gif", buffer: GIF }, link: "https://example.com/sale", order: 2 });
     await toast(o, "Advertisement added");
     check(sql(`select kind from site_ads where title = 'Gif ${RUN}'`) === "gif", "a GIF ad is saved as a GIF");
     const objectsBefore = Number(sql("select count(*) from storage.objects where bucket_id = 'site-ads'"));
@@ -75,6 +75,13 @@ const stage = (page) => page.locator("[data-testid=support-chat]").getAttribute(
     check(Number(sql("select count(*) from storage.objects where bucket_id = 'site-ads'")) === objectsBefore, "an ad refused for its link leaves no file behind");
     await o.goto(`${B}/admin/ads`);
     check(await o.locator("[data-testid=ad-row]").count() === 2, "the list shows both ads");
+    check(await o.locator("[data-testid=ad-row]").first().locator("[data-testid=ad-row-priority]").innerText() === "P1"
+      && await o.locator("[data-testid=ad-row]").first().getAttribute("data-status") === "first"
+      && await o.locator("[data-testid=ad-row]").nth(1).getAttribute("data-status") === "waiting", "admin: P1 is shown first, P2 waits in line");
+    await o.goto(`${B}/admin/ads?tab=new`);
+    check(await o.inputValue("[data-testid=ad-priority]") === "3", "a new ad is offered the next free priority (3)");
+    await addAd(o, { title: `Zero ${RUN}`, file: { name: "z.gif", mimeType: "image/gif", buffer: GIF }, order: 0 });
+    check(sql(`select count(*) from site_ads where title = 'Zero ${RUN}'`) === "0", "priority must be 1 or more");
 
     // ---- visitors see them on the right of the top banner
     await v.goto(`${B}/`);
@@ -82,16 +89,41 @@ const stage = (page) => page.locator("[data-testid=support-chat]").getAttribute(
     const box = await v.locator("[data-testid=hero-ads]").boundingBox();
     const h1 = await v.locator("[data-testid=home-hero] h1").boundingBox();
     check(box && h1 && box.x > h1.x + 400, "desktop: the ad box is on the right side of the banner");
-    check(await v.locator("[data-testid=hero-ad]").getAttribute("data-kind") === "video", "the first ad (order 0) is the video");
+    check(await v.locator("[data-testid=hero-ad]").getAttribute("data-kind") === "video", "priority 1 (the video) shows first");
     check(await v.locator("[data-testid=hero-ad-video]").evaluate((el) => el.muted) === true, "the video starts muted (browsers block sound on autoplay)");
     await v.click("[data-testid=hero-ad-sound]");
     check(await v.locator("[data-testid=hero-ad-video]").evaluate((el) => el.muted) === false, "the speaker button turns the sound on");
     check(await v.locator("[data-testid=hero-ad-link]").getAttribute("href") === "/shop", "the ad links where the admin chose");
-    check(await v.locator("[data-testid=hero-ad-dots] button").count() === 2, "two ads: dots to switch");
-    await v.locator("[data-testid=hero-ad-dots] button").nth(1).click();
-    check(await v.locator("[data-testid=hero-ad]").getAttribute("data-kind") === "gif", "the GIF ad shows next");
+    // Closing: nothing for two minutes, then the next ad by priority.
+    await v.click("[data-testid=hero-ad-close]");
+    check(await v.locator("[data-testid=hero-ads]").count() === 0, "the visitor can close the ad");
+    const wait = await v.evaluate(() => JSON.parse(localStorage.getItem("abiye.ads")).until - Date.now());
+    check(wait > 110000 && wait <= 120000, "the next ad is due two minutes later");
+    await v.reload();
+    await v.waitForSelector("[data-testid=home-hero]");
+    check(await v.locator("[data-testid=hero-ads]").count() === 0, "still closed after reloading the page within the two minutes");
+    // Fast-forward the two minutes.
+    await v.evaluate(() => { const s = JSON.parse(localStorage.getItem("abiye.ads")); s.until = Date.now() + 1000; localStorage.setItem("abiye.ads", JSON.stringify(s)); window.dispatchEvent(new Event("abiye-ads")); });
+    await v.waitForSelector("[data-testid=hero-ads]", { timeout: 5000 });
+    check(await v.locator("[data-testid=hero-ad]").getAttribute("data-kind") === "gif", "after the wait, priority 2 (the GIF) appears by itself");
     const ext = v.locator("[data-testid=hero-ad-link]");
     check(await ext.getAttribute("target") === "_blank" && (await ext.getAttribute("rel")).includes("sponsored"), "an outside link opens in a new tab (sponsored)");
+
+    await v.click("[data-testid=hero-ad-close]");
+    await v.evaluate(() => { const s = JSON.parse(localStorage.getItem("abiye.ads")); s.until = 0; localStorage.setItem("abiye.ads", JSON.stringify(s)); });
+    await v.reload();
+    await v.waitForSelector("[data-testid=hero-ads]");
+    check(await v.locator("[data-testid=hero-ad]").getAttribute("data-kind") === "video", "after the last ad was closed, priority 1 comes back");
+    await v.evaluate(() => localStorage.removeItem("abiye.ads"));
+    // P1 ends: P2 takes over.
+    sql(`update site_ads set ends_at = now() - interval '1 minute' where title = 'Video ${RUN}'`);
+    await v.reload();
+    await v.waitForSelector("[data-testid=hero-ads]");
+    check(await v.locator("[data-testid=hero-ad]").getAttribute("data-kind") === "gif", "when priority 1 ends, priority 2 shows first");
+    await o.goto(`${B}/admin/ads`);
+    check(await o.locator(`[data-testid=ad-row]:has-text("Video ${RUN}")`).getAttribute("data-status") === "off"
+      && await o.locator(`[data-testid=ad-row]:has-text("Gif ${RUN}")`).getAttribute("data-status") === "first", "admin: the ended ad shows Ended, P2 is now shown first");
+    sql(`update site_ads set ends_at = null where title = 'Video ${RUN}'`);
 
     // phone: the ad box sits under the buttons
     const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true })).newPage();
@@ -106,7 +138,7 @@ const stage = (page) => page.locator("[data-testid=support-chat]").getAttribute(
     await o.locator(`[data-testid=ad-row]:has-text("Video ${RUN}") button:has-text('Hide')`).click();
     await toast(o, "The ad is hidden");
     await v.goto(`${B}/`);
-    check(await v.locator("[data-testid=hero-ad]").getAttribute("data-kind") === "gif" && await v.locator("[data-testid=hero-ad-dots]").count() === 0, "a hidden ad is no longer shown");
+    check(await v.locator("[data-testid=hero-ad]").getAttribute("data-kind") === "gif", "a hidden ad is no longer shown");
     const gifPath = sql(`select media_path from site_ads where title = 'Gif ${RUN}'`);
     o.once("dialog", (d) => d.accept());
     await o.locator(`[data-testid=ad-row]:has-text("Gif ${RUN}") button:has-text('Delete')`).click();
@@ -131,12 +163,27 @@ const stage = (page) => page.locator("[data-testid=support-chat]").getAttribute(
     check(Number(sql("select count(*) from fikir_conversations")) === convBefore, "visitor chats are not stored");
     await v.goto(`${B}/`);
     check(await v.locator("[data-testid=visitor-fiki] [data-testid=support-chat-open]").count() === 1, "visitors can ask Fiki on the main page");
-    const fk = await v.locator("[data-testid=visitor-fiki]").boundingBox();
-    const hero = await v.locator("[data-testid=home-hero]").boundingBox();
-    check(fk && hero && fk.y > hero.y + hero.height - 1 && fk.y < hero.y + hero.height + 200, "main page: the Ask Fiki card sits right under the top banner");
+    const fab = v.locator("[data-testid=visitor-fiki] [data-testid=support-chat-open]");
+    check(await fab.getAttribute("data-floating") === "true" && await v.locator("[data-testid=visitor-fiki] [data-testid=support-chat-closed]").count() === 0,
+      "main page: a small Ask Fiki button (no description card)");
+    const at = async () => fab.boundingBox();
+    const f1 = await at();
+    await v.mouse.wheel(0, 2500);
+    await v.waitForTimeout(400);
+    const f2 = await at();
+    check(f1 && f2 && f1.y === f2.y && f1.x === f2.x && f2.x + f2.width > 1280 - 60 && f2.y + f2.height > 900 - 60, "main page: the button stays in the bottom-right corner while scrolling");
+    const pf = await (await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true })).newPage();
+    await pf.goto(`${B}/`);
+    const pfb = await pf.locator("[data-testid=visitor-fiki] [data-testid=support-chat-open]").boundingBox();
+    check(pfb && pfb.x + pfb.width <= 390 && pfb.y + pfb.height <= 844 && pfb.y > 700, "phone: the Ask Fiki button sits in the bottom corner");
     await openChat(v);
+    check(!(await v.locator("[data-testid=support-chat-messages]").innerText()).toLowerCase().includes("ticket"), "the visitor greeting does not promise a ticket");
     await ask(v, "How do I pay for my order?");
     check(await v.locator("[data-testid=support-chat-answer]").count() >= 1, "main page: Fiki answers a visitor");
+    const panel = await v.locator("[data-testid=support-chat]").boundingBox();
+    check(panel && panel.x + panel.width <= 1280 && panel.y + panel.height <= 900 && panel.y > 0, "main page: the chat opens as a panel in the corner, fully on screen");
+    await v.click("[data-testid=support-chat-close]");
+    check(await fab.count() === 1, "closing the panel brings the button back");
     for (const path of ["/contact", "/about"]) {
       await v.goto(`${B}${path}`);
       check(await v.locator("[data-testid=visitor-fiki] [data-testid=support-chat-open]").count() === 1, `visitors can ask Fiki on ${path}`);

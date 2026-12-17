@@ -21,7 +21,8 @@ const adSchema = z.object({
   id: z.union([z.literal(""), z.guid()]),
   title: z.string().trim().min(2, "Title: at least 2 characters").max(120),
   link_href: z.string().trim().max(300).regex(LINK, "Link: a page on this website starting with / (e.g. /shop) or a full https:// address").transform((v) => v || null),
-  sort_order: z.coerce.number().int().min(0).max(1000).default(0),
+  // Priority: 1 shows first; when it ends (or a visitor closes it) the next one follows.
+  sort_order: z.coerce.number({ message: "Priority: a number, 1 = shown first" }).int("Priority: a whole number").min(1, "Priority: 1 or more (1 = shown first)").max(1000, "Priority: at most 1000"),
   starts_at: z.string().optional(),
   ends_at: z.string().optional(),
   is_active: z.literal("on").optional().transform(Boolean),

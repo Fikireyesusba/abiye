@@ -31,7 +31,9 @@ interface Draft { topic?: string; orderNumber?: string; subject?: string; impact
  * "No" closes the chat; asking on and on (or no answer found) leads to a ticket, Fiki asking each detail in turn
  * (topic → order when needed → title → how bad → details → check and send). The chat is attached to the ticket.
  */
-export function SupportChat({ app, name, avatar, orders = [], labels, topics, impacts, orderRequired = [], orderOptional = [], form, visitor }: {
+export function SupportChat({ app, name, avatar, orders = [], labels, topics, impacts, orderRequired = [], orderOptional = [], form, visitor, floating }: {
+  /** A small button fixed in the bottom-right corner (stays while scrolling); the chat opens as a panel above it. */
+  floating?: boolean;
   /**
    * Visitors who are not signed in (customer website): Fiki answers only from the public help articles; instead of
    * a ticket it offers "Sign in to ask our team" and "Contact us". Nothing is stored.
@@ -235,6 +237,13 @@ export function SupportChat({ app, name, avatar, orders = [], labels, topics, im
   const chip = "rounded-full border bg-background px-3 py-1.5 text-left text-sm hover:border-primary hover:text-primary disabled:opacity-50";
   const primaryChip = "rounded-full bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50";
 
+  if (!open && floating) return (
+    <button type="button" onClick={() => { setOpen(true); focus(); }} aria-expanded={false}
+      className="fixed right-4 bottom-4 z-40 inline-flex items-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground shadow-lg ring-1 ring-black/5 hover:opacity-90 sm:right-6 sm:bottom-6"
+      data-testid="support-chat-open" data-floating="true">
+      <MessageCircle className="size-5" aria-hidden /> {t("askButton", { name })}
+    </button>
+  );
   if (!open) return (
     <section aria-label={name} className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-4" data-testid="support-chat-closed">
       <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary/10 text-2xl" aria-hidden>{avatar}</span>
@@ -250,7 +259,8 @@ export function SupportChat({ app, name, avatar, orders = [], labels, topics, im
   const formOpen = Boolean(form) && (stage === "noanswer" || stage === "ticket");
   return (
     <>
-    <section aria-label={name} className="flex h-[min(34rem,75dvh)] flex-col overflow-hidden rounded-xl border bg-card" data-testid="support-chat" data-stage={stage} data-step={stage === "ticket" ? step : undefined}>
+    <section aria-label={name} className={cn("flex flex-col overflow-hidden rounded-xl border bg-card",
+      floating ? "fixed inset-x-2 bottom-2 z-50 h-[min(34rem,80dvh)] shadow-2xl sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-[24rem]" : "h-[min(34rem,75dvh)]")} data-testid="support-chat" data-stage={stage} data-step={stage === "ticket" ? step : undefined}>
       <header className="flex items-center gap-2 border-b bg-primary px-3 py-2 text-primary-foreground">
         <span className="grid size-8 place-items-center rounded-full bg-primary-foreground/15 text-lg" aria-hidden>{avatar}</span>
         <p className="min-w-0 flex-1 truncate font-semibold">{name}</p>
@@ -261,7 +271,7 @@ export function SupportChat({ app, name, avatar, orders = [], labels, topics, im
       </header>
 
       <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto p-3 text-sm" aria-live="polite" data-testid="support-chat-messages">
-        <Bubble avatar={avatar}><p>{t("greeting", { name })}</p></Bubble>
+        <Bubble avatar={avatar}><p>{t(visitor ? "visitorGreeting" : "greeting", { name })}</p></Bubble>
         {msgs.map((m, i) => {
           if (m.role === "user") return <div key={i} className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-primary px-3 py-2 whitespace-pre-line text-primary-foreground" data-testid="support-chat-user">{m.text}</div>;
           if (m.role === "say") return (

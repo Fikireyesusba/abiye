@@ -216,7 +216,7 @@
     "adLabel": "Advertisement",
     "adSoundOn": "Turn sound on",
     "adSoundOff": "Turn sound off",
-    "adShow": "Show ad {n} of {total}"
+    "adClose": "Close ad"
   },
   "services": {
     "off_shop": "Ordering products is temporarily unavailable.",
@@ -969,6 +969,7 @@
     "visitorTellFirst": "Tell me what you'd like to know — I'll look for it in our help articles.",
     "visitorSignIn": "Sign in to ask our team",
     "visitorContact": "Contact us",
-    "visitorDaily": "You reached today's limit of questions. Please contact us or sign in."
+    "visitorDaily": "You reached today's limit of questions. Please contact us or sign in.",
+    "visitorGreeting": "Hi! I'm {name}. Ask me about us, our shops, delivery or payment and I'll look in our help articles."
   }
 }

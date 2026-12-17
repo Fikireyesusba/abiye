@@ -32,7 +32,8 @@ async function submitAd(prev: ActionResult | null, fd: FormData): Promise<Action
   return saveAd(prev, fd);
 }
 
-export function AdForm({ a }: { a?: AdValues }) {
+/** `nextPriority`: suggested priority for a new ad (after the existing ones). */
+export function AdForm({ a, nextPriority = 1 }: { a?: AdValues; nextPriority?: number }) {
   const id = a?.id ?? "new";
   return (
     <ActionForm action={submitAd} hidden={{ id: a?.id ?? "" }} submitLabel={a ? "Save advertisement" : "Add advertisement"} resetOnSuccess={!a}>
@@ -47,7 +48,9 @@ export function AdForm({ a }: { a?: AdValues }) {
         <Field label="Link (optional)" htmlFor={`al-${id}`} hint="Where a tap on the ad goes: a page here (/shop) or another website (https://…).">
           <input id={`al-${id}`} name="link_href" maxLength={300} defaultValue={a?.link_href ?? ""} placeholder="/shop" className={fieldClass} data-testid="ad-link" />
         </Field>
-        <Field label="Order" htmlFor={`ao-${id}`} hint="Lower numbers show first"><input id={`ao-${id}`} name="sort_order" type="number" min={0} max={1000} defaultValue={a?.sort_order ?? 0} className={fieldClass} /></Field>
+        <Field label="Priority" htmlFor={`ao-${id}`} hint="1 = shown first. When it ends, or a visitor closes it, priority 2 follows (two minutes after closing), and so on.">
+          <input id={`ao-${id}`} name="sort_order" type="number" required min={1} max={1000} defaultValue={a?.sort_order || nextPriority} className={fieldClass} data-testid="ad-priority" />
+        </Field>
         <Field label="Show from (optional)" htmlFor={`af-${id}`}><input id={`af-${id}`} name="starts_at" type="datetime-local" defaultValue={a?.starts} className={fieldClass} /></Field>
         <Field label="Show until (optional)" htmlFor={`au-${id}`}><input id={`au-${id}`} name="ends_at" type="datetime-local" defaultValue={a?.ends} className={fieldClass} /></Field>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="is_active" defaultChecked={a?.is_active ?? true} className="size-4 accent-[var(--primary)]" /> Show on the home page</label>

@@ -5,6 +5,12 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Ad priority + close, floating Ask Fiki, Why shop with us moved (requested 2026-12-17) — No SQL needed
+- **Ads by priority:** one ad shows at a time. **Priority 1 shows first**; when it ends (its "Show until" date passes, or it is hidden or deleted), priority 2 takes over, and so on. In Admin → Advertisements the "Order" field is now **Priority** (1 = first; a new ad is offered the next free number). Each ad shows a **P1 / P2 …** badge and a status: *Showing first*, *Waiting — #2 in line*, *Hidden*, *Ended* or *Starts …*. Two ads with the same priority get a warning.
+- **Visitors can close the ad** (✕ in its corner). Two minutes later the next ad by priority appears by itself; after the last one, priority 1 comes back. This is remembered in the visitor's browser, so reloading the page within the two minutes keeps it closed. When closed, the headline uses the full banner width.
+- **Ask Fiki on the main page** is now a small button in the **bottom-right corner** that stays in place while scrolling (no description text). Tapping it opens the chat as a panel in the corner (full width on phones); ✕ brings the button back. Fiki's greeting for visitors no longer mentions tickets.
+- **Why shop with us** moved down: it now sits between **Grow with Abiye** and **Visit or contact us**.
+
 ## "Ask Fiki" on the main page for visitors (requested 2026-12-17) — No SQL needed
 - Visitors who are not signed in now see the **Ask Fiki** card on the home page, right under the top banner (on phones too). It works like on the Knowledge base, Contact and About us pages: general questions answered from the public help articles, no tickets, with "Sign in to ask our team" / "Contact us" when Fiki cannot help.
 - Signed-in customers do not see it (they use Help & support). It is hidden while Fiki is switched off.

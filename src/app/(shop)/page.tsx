@@ -78,7 +78,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
       <section className="relative overflow-hidden bg-sidebar text-sidebar-foreground" data-testid="home-hero">
         {heroImage && <Image src={heroImage} alt="" fill priority sizes="100vw" className="object-cover opacity-35" />}
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,oklch(0.8_0.12_82/0.25),transparent_60%)]" aria-hidden />
-        <div className={ads.length ? "relative mx-auto grid gap-8 px-4 py-10 sm:px-6 sm:py-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)] lg:items-center lg:gap-12 lg:px-8" : "relative mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-24"}>
+        <div className={ads.length ? "relative mx-auto grid gap-8 px-4 py-10 sm:px-6 sm:py-16 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-12 lg:px-8" : "relative mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-24"}>
           <div className="flex flex-col gap-5 sm:gap-6">
           <h1 className="max-w-3xl text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-5xl">{pick(s.homepage.hero_title)}</h1>
           <p className="max-w-2xl text-base opacity-85 sm:text-lg">{pick(s.homepage.hero_subtitle)}</p>
@@ -102,36 +102,16 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
             )}
           </div>
           </div>
-          {ads.length > 0 && <HeroAds ads={ads} labels={{ ad: t("home.adLabel"), soundOn: t("home.adSoundOn"), soundOff: t("home.adSoundOff"), show: t.raw("home.adShow") as string }} />}
+          {ads.length > 0 && <HeroAds ads={ads} labels={{ ad: t("home.adLabel"), soundOn: t("home.adSoundOn"), soundOff: t("home.adSoundOff"), close: t("home.adClose") }} />}
         </div>
       </section>
       )}
       {landing && <LandingStats s={s} locale={locale} name={name} />}
+      {/* Visitors: a small "Ask Fiki" button that stays in the corner while scrolling (public help articles only, no tickets).
+          Hidden when signed in or Fiki is off. */}
+      <VisitorFiki next="/support" floating />
 
       <div className={`mx-auto w-full space-y-14 px-4 sm:px-6 lg:px-8 ${viewer ? "py-8" : "py-12"}`}>
-        {/* Visitors: "Ask Fiki" for general questions (public help articles only, no tickets). Hidden when signed in or Fiki is off. */}
-        <VisitorFiki next="/support" />
-        {/* Why shop with us: right under the welcome banner, for visitors who have not signed in yet.
-            Signed-in customers see products only. */}
-        {landing && s.landing.why_us_on && s.homepage.why_us.length > 0 && (
-          <section data-testid="home-why">
-            <SectionHeader title={t("home.whyUs")} />
-            <ul className="grid gap-4 sm:grid-cols-3">
-              {s.homepage.why_us.map((item, i) => {
-                const Icon = WHY_ICONS[i % WHY_ICONS.length];
-                return (
-                  <li key={i} className="flex items-center gap-3 rounded-xl border bg-card p-5">
-                    <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                      <Icon className="size-5" aria-hidden />
-                    </span>
-                    <span className="font-medium">{pick(item)}</span>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        )}
-
         {/* Shop by category: departments, then their sub-categories */}
         {shopOn && departments.length > 0 && (
         <section aria-labelledby="home-categories" className="-mt-4 sm:mt-0">
@@ -224,6 +204,26 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
         )}
 
         {landing && <LandingPartners s={s} name={name} />}
+        {/* Why shop with us: between "Grow with us" and "Visit or contact us", for visitors who have not signed in yet.
+            Signed-in customers see products only. */}
+        {landing && s.landing.why_us_on && s.homepage.why_us.length > 0 && (
+          <section data-testid="home-why">
+            <SectionHeader title={t("home.whyUs")} />
+            <ul className="grid gap-4 sm:grid-cols-3">
+              {s.homepage.why_us.map((item, i) => {
+                const Icon = WHY_ICONS[i % WHY_ICONS.length];
+                return (
+                  <li key={i} className="flex items-center gap-3 rounded-xl border bg-card p-5">
+                    <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                      <Icon className="size-5" aria-hidden />
+                    </span>
+                    <span className="font-medium">{pick(item)}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
         {landing && <LandingReviews s={s} locale={locale} />}
 
         {/* Visit / contact us: only for visitors who are not signed in (signed-in customers focus on shopping; Contact stays in the menu). */}

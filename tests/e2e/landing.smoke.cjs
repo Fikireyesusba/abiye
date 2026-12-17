@@ -39,6 +39,11 @@ const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }
       "default: Sell on Abiye / Become a courier cards (link to the application form)");
     check(await v.locator("[data-testid=home-stats], [data-testid=home-reviews], [data-testid=announcement-bar]").count() === 0, "default: no numbers, reviews or announcement until the admin adds them");
     check(await v.locator("[data-testid=home-why]").count() <= 1 && await v.locator("[data-testid=home-visit]").count() === 1, "default: Visit us shown");
+    if (await v.locator("[data-testid=home-why]").count() === 1) {
+      const y = async (id) => (await v.locator(`[data-testid=${id}]`).boundingBox()).y;
+      const [py, wy, vy] = [await y("home-partners"), await y("home-why"), await y("home-visit")];
+      check(py < wy && wy < vy, "Why shop with us sits between Grow with us and Visit or contact us");
+    }
 
     // ── Admin edits the landing page ──
     const o = await (await b.newContext({ viewport: { width: 1280, height: 1000 } })).newPage();
