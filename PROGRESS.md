@@ -5,12 +5,12 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
-## The assistant is now "Fiki" (requested 2026-12-17) — ⏳ Owner runs 0134
+## The assistant is now "Fiki" (requested 2026-12-17) — ✅ 0134 applied (check returned true)
 - Every app now says **Fiki** instead of Fikir: the "Ask Fiki" button, the chat header and greeting, the knowledge base hints, Admin → **Knowledge base & Fiki** (menu, tabs, search), and the permission names (e.g. "Fiki: chat settings").
 - In Amharic texts the name is written **ፊኪ**.
 - The knowledge base hints now point to the right place ("Ask Fiki in Help & support" / "in Help & requests"). Before, they said the button was at the bottom of the page.
 - Migration 0134 renames the saved name "Fikir" to "Fiki" (a different name an admin chose is kept), plus the welcome text and the permission descriptions. Internal names (`fikir_*` tables, `fikir.*` permission keys) are unchanged, so nothing else moves.
-- **Owner:** paste `supabase/migrations/20261231000134_rename_fiki.sql` into the Supabase SQL Editor; the check query `renamed_to_fiki` should return `true`. Until then the apps still show the old saved name "Fikir" on the button and in the chat.
+- **Owner:** ran `20261231000134_rename_fiki.sql` in the Supabase SQL Editor; the check returned `true`.
 
 ## Fikir offers a ticket only when it cannot help (requested 2026-12-17) — No SQL needed
 - Applies to the website and the courier and Business apps.
