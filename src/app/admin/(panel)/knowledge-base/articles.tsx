@@ -50,7 +50,7 @@ export async function ArticlesTab({ app, edit, status }: { app: FikirApp; edit: 
               <label className="space-y-1"><span className="text-xs text-muted-foreground">Short description (Amharic)</span>
                 <input name="summary_am" maxLength={400} defaultValue={one?.summary_am ?? ""} className={fieldClass} /></label>
             </div>
-            <p className="text-xs text-muted-foreground">Write plain text. Start a line with <code>## </code> for a heading, <code>- </code> for a bullet or <code>1. </code> for a step. Fikir answers with the section that fits the question best, so give each topic its own heading. <code>{"{name}"}</code>, <code>{"{minutes}"}</code>, <code>{"{days}"}</code>, <code>{"{mb}"}</code> and <code>{"{receiptMb}"}</code> are filled from the settings.</p>
+            <p className="text-xs text-muted-foreground">Write plain text. Start a line with <code>## </code> for a heading, <code>- </code> for a bullet or <code>1. </code> for a step. Fiki answers with the section that fits the question best, so give each topic its own heading. <code>{"{name}"}</code>, <code>{"{minutes}"}</code>, <code>{"{days}"}</code>, <code>{"{mb}"}</code> and <code>{"{receiptMb}"}</code> are filled from the settings.</p>
             <div className="grid gap-3 xl:grid-cols-2">
               <label className="block space-y-1"><span className="text-xs text-muted-foreground">Text (English)</span>
                 <textarea name="body_en" required rows={16} maxLength={20000} defaultValue={one?.body_en ?? ""} className={`${fieldClass} font-mono text-xs`} data-testid="kb-body-en" /></label>
@@ -63,7 +63,7 @@ export async function ArticlesTab({ app, edit, status }: { app: FikirApp; edit: 
               <label className="space-y-1"><span className="text-xs text-muted-foreground">Visibility</span>
                 <select name="status" defaultValue={one?.status ?? "draft"} className={fieldClass} data-testid="kb-status">
                   <option value="draft">Draft — nobody sees it</option>
-                  <option value="published">Published — {WHO[app]} + Fikir</option>
+                  <option value="published">Published — {WHO[app]} + Fiki</option>
                   <option value="archived">Archived — hidden, kept for later</option>
                 </select></label>
             </div>

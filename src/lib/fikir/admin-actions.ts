@@ -8,7 +8,7 @@ import { FIKIR_APPS } from "./engine";
 import { rebuildKbIndex } from "./load";
 
 /**
- * Admin → Knowledge base & Fikir. Each action checks its permission (articles: kb.manage, settings: fikir.settings,
+ * Admin → Knowledge base & Fiki. Each action checks its permission (articles: kb.manage, settings: fikir.settings,
  * synonyms / intents: fikir.rules), then writes as the signed-in admin (row level security checks it again). Texts are stored as plain text and shown as plain text.
  */
 
@@ -51,7 +51,7 @@ export async function saveKbArticle(_p: ActionResult | null, fd: FormData): Prom
   const { error } = id ? await db.from("kb_articles").update(row).eq("id", id) : await db.from("kb_articles").insert(row);
   if (error) return fail(error.code === "23505" ? "This app already has an article with that address." : "Could not save the article.");
   refresh();
-  return ok(rest.status === "published" ? "Article saved — live in the knowledge base and Fikir now." : rest.status === "draft" ? "Draft saved — not visible to anyone yet." : "Archived — hidden from the knowledge base and Fikir.");
+  return ok(rest.status === "published" ? "Article saved — live in the knowledge base and Fiki now." : rest.status === "draft" ? "Draft saved — not visible to anyone yet." : "Archived — hidden from the knowledge base and Fiki.");
 }
 
 export async function deleteKbArticle(_p: ActionResult | null, fd: FormData): Promise<ActionResult> {
@@ -97,9 +97,9 @@ export async function saveFikirSettings(_p: ActionResult | null, fd: FormData): 
   }
   const { error } = await (await createSupabaseServerClient()).from("fikir_settings")
     .update({ ...v.data, suggestions, templates }).eq("id", true);
-  if (error) return fail("Could not save the Fikir settings.");
+  if (error) return fail("Could not save the Fiki settings.");
   revalidatePath("/", "layout");
-  return ok(v.data.enabled ? "Fikir settings saved." : "Saved — Fikir is switched off in all apps.");
+  return ok(v.data.enabled ? "Fiki settings saved." : "Saved — Fiki is switched off in all apps.");
 }
 
 const RULE_APP = z.enum(["all", ...FIKIR_APPS]);

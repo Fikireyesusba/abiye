@@ -7,12 +7,12 @@ import { ChatsTab, InsightsTab, UnansweredTab } from "./chats";
 import { IntentsTab, SynonymsTab } from "./rules";
 import { FikirSettingsTab } from "./settings";
 
-export const metadata: Metadata = { title: "Knowledge base & Fikir" };
+export const metadata: Metadata = { title: "Knowledge base & Fiki" };
 
 const KB_APP_LABEL: Record<FikirApp, string> = { customer: "Customer site", courier: "Courier app", shop: "Business app" };
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
 
-/** Knowledge base articles of the three apps and Fikir, the assistant that answers from them. */
+/** Knowledge base articles of the three apps and Fiki, the assistant that answers from them. */
 export default async function KnowledgeBasePage({ searchParams }: PageProps<"/admin/knowledge-base">) {
   const ctx = await requirePermission("kb.manage", "fikir.settings", "fikir.rules", "fikir.insights", "fikir.conversations");
   const sp = await searchParams;
@@ -22,7 +22,7 @@ export default async function KnowledgeBasePage({ searchParams }: PageProps<"/ad
   const insights = chats || has("fikir.insights");
   const tabs: SubTab[] = [
     ...(has("kb.manage") ? [{ key: "articles", label: "Articles" }] : []),
-    ...(has("fikir.settings") ? [{ key: "fikir", label: "Fikir settings" }] : []),
+    ...(has("fikir.settings") ? [{ key: "fikir", label: "Fiki settings" }] : []),
     ...(has("fikir.rules") ? [{ key: "synonyms", label: "Synonyms" }, { key: "intents", label: "Intents" }] : []),
     ...(chats ? [{ key: "chats", label: "Conversations" }] : []),
     ...(insights ? [{ key: "unanswered", label: "Unanswered" }, { key: "insights", label: "Insights" }] : []),
@@ -33,8 +33,8 @@ export default async function KnowledgeBasePage({ searchParams }: PageProps<"/ad
   const withApp = ["articles", "intents", "chats", "unanswered", "insights"].includes(tab);
   return (
     <>
-      <PageHeader title="Knowledge base & Fikir"
-        description="Help articles for customers, couriers and shops — and Fikir, the assistant that answers only from the published articles of each app. No outside AI service is used." />
+      <PageHeader title="Knowledge base & Fiki"
+        description="Help articles for customers, couriers and shops — and Fiki, the assistant that answers only from the published articles of each app. No outside AI service is used." />
       <SubTabs base="/admin/knowledge-base" tabs={tabs} active={tab} />
       {withApp && <SubTabs base="/admin/knowledge-base" tabs={appTabs} active={app} param="app" keep={{ tab }} level={2} />}
       {tab === "articles" && <ArticlesTab app={app} edit={first(sp.edit)} status={first(sp.status)} />}

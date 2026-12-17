@@ -586,7 +586,7 @@ export const AM: Record<string, string> = {
   "{n} unread": "{n} ያልተነበቡ",
   "{n} waiting": "{n} እየጠበቁ",
   "All articles": "ሁሉም ጽሑፎች",
-  "Can't find it? Ask Fikir, our assistant, with the button at the bottom of the screen.": "አላገኙትም? ረዳታችንን ፍቅርን በማያ ገጹ ግርጌ ባለው ቁልፍ ይጠይቁ።",
+  "Can't find it? Ask Fiki, our assistant, in Help & requests.": "አላገኙትም? ረዳታችንን ፊኪን በእገዛ እና ጥያቄዎች ገጽ ይጠይቁ።",
   "How the Business app works: products, stock, orders, sales, pay and your team.": "የቢዝነስ መተግበሪያው እንዴት እንደሚሠራ፦ ምርቶች፣ ክምችት፣ ትዕዛዞች፣ ሽያጭ፣ ክፍያ እና ቡድንዎ።",
   "How the courier app works: duty, jobs, pickup, delivery, pay and more.": "የመልእክተኛ መተግበሪያው እንዴት እንደሚሠራ፦ ሥራ ላይ መሆን፣ ሥራዎች፣ መረከብ፣ ማድረስ፣ ክፍያ እና ሌሎችም።",
   "Knowledge base": "የእውቀት ማዕከል",

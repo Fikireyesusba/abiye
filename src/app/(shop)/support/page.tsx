@@ -42,7 +42,7 @@ export default async function SupportPage() {
       <h1 className="mb-2 text-2xl font-semibold tracking-tight sm:text-3xl">{t("support.title")}</h1>
       <p className="mb-6 text-muted-foreground">{t("support.intro")}</p>
       <h2 className="mb-3 text-lg font-semibold">{t("support.newTicket")}</h2>
-      {/* Fikir first (answers from the help articles, then asks the details for a ticket); the plain form only once Fikir could not help. */}
+      {/* Fiki first (answers from the help articles, then asks the details for a ticket); the plain form only once Fiki could not help. */}
       {fikir?.enabled ? (
         <>
           <SupportChat app="customer" name={fikir.name} avatar={fikir.avatar} orders={(orders ?? []).map((o) => o.order_number)}

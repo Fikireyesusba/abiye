@@ -7,7 +7,7 @@ import { kbVisible } from "./links";
 import { buildIndex, type FikirApp, type FikirConfig, type FikirIntent, type FikirSynonym, type KbArticle, type KbIndex, type Lang, type TemplateKey } from "./engine";
 
 /**
- * Loads what Fikir needs for one app with the privileged client. Callers must have checked who is asking
+ * Loads what Fiki needs for one app with the privileged client. Callers must have checked who is asking
  * (signed-in user of that app, or a rate-limited public knowledge base search for the customer app).
  * The search index is kept in memory per server instance and rebuilt when an article is added, changed,
  * published, archived or deleted (checked on every request by the articles' ids + updated_at).
@@ -77,7 +77,7 @@ export async function kbPlaceholders(lang: Lang): Promise<Placeholders> {
   };
 }
 
-/** Daily (cron): delete Fikir conversations not used for longer than the retention period (their messages go with them). */
+/** Daily (cron): delete Fiki conversations not used for longer than the retention period (their messages go with them). */
 export async function purgeOldFikirChats(): Promise<number> {
   const s = await getFikirSettings();
   if (!s) return 0;

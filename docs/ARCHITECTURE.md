@@ -232,9 +232,9 @@ Errors are raised as stable codes (e.g. `out_of_stock`) that the app maps to tra
 
 `next-intl` without URL prefixes. Locale = `NEXT_LOCALE` cookie → `Accept-Language` → English. UI strings in `messages/en.json` / `messages/am.json` (key parity enforced by a unit test). Catalog content is stored bilingually in the DB (`name_en`/`name_am`, …); `localized()` picks the active language with English fallback. Order/payment statuses and every DB error code are translated (enforced by tests).
 
-### Knowledge base & Fikir
+### Knowledge base & Fiki
 
-`kb_articles` (per app: customer / courier / shop; RLS: published customer articles are public, courier and shop articles only for `deliveries.own` / `partner.own`, writes need `kb.manage`). Fikir (`src/lib/fikir/`) is an in-process search engine, with no external AI:
+`kb_articles` (per app: customer / courier / shop; RLS: published customer articles are public, courier and shop articles only for `deliveries.own` / `partner.own`, writes need `kb.manage`). Fiki (shown name since 0134; it comes from `fikir_settings.name`; the code, tables and permission keys keep the `fikir` names) (`src/lib/fikir/`) is an in-process search engine, with no external AI:
 - `text.ts`: normalising, stemming and typos.
 - `engine.ts`: section index, `Retriever` interface (lexical now, semantic later), and `respond()`.
 - `load.ts`: settings and the index, cached per instance and rebuilt when articles' `updated_at` change.

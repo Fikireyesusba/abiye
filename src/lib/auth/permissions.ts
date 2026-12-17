@@ -153,7 +153,7 @@ export const ADMIN_ROUTES: ReadonlyArray<{ href: string; label: string; group: A
 
   { href: "/admin/queues", label: "Ticket queues (L1 / L2 / L3 / HR / Finance)", group: "Support", anyOf: ["support.view", "queue.level_one", "queue.level_two", "queue.level_three", "queue.hr", "queue.finance", "queue.manage"] },
   { href: "/admin/support", label: "Support tickets", group: "Support", anyOf: ["support.view"] },
-  { href: "/admin/knowledge-base", label: "Knowledge base & Fikir", group: "Support", anyOf: ["kb.manage", "fikir.settings", "fikir.rules", "fikir.insights", "fikir.conversations"] },
+  { href: "/admin/knowledge-base", label: "Knowledge base & Fiki", group: "Support", anyOf: ["kb.manage", "fikir.settings", "fikir.rules", "fikir.insights", "fikir.conversations"] },
   { href: "/admin/internal-tickets", label: "Internal requests", group: "Support", anyOf: ["internal_tickets.create", "internal_tickets.engineering"] },
   // Reports
   { href: "/admin/analytics", label: "Analytics", group: "Reports", anyOf: ["analytics.view", "reports.operational"] },

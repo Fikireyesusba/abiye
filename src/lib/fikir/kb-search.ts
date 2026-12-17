@@ -7,7 +7,7 @@ import { getFikirRules, getFikirSettings, getKbIndex, kbPlaceholders } from "./l
 export interface KbSearchHit { articleId: string; slug: string; title: string; heading: string | null; snippet: string }
 
 /**
- * Knowledge base search box (the same engine as Fikir, without the chat). Public for the customer app,
+ * Knowledge base search box (the same engine as Fiki, without the chat). Public for the customer app,
  * so it is limited per IP (30 searches a minute) before the privileged client is used.
  * Returns null when the limit is reached.
  */

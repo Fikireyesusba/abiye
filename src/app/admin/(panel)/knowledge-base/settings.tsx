@@ -21,13 +21,13 @@ export async function FikirSettingsTab() {
   // kb.manage may read and change the settings (row level security); the loader below is only used for defaults.
   const { data: row } = await (await createSupabaseServerClient()).from("fikir_settings").select("id").eq("id", true).maybeSingle();
   const s = row ? await getFikirSettings() : null;
-  if (!s) return <p className="text-sm text-muted-foreground">Fikir settings are missing — run the 0129 database update.</p>;
+  if (!s) return <p className="text-sm text-muted-foreground">Fiki settings are missing — run the 0129 database update.</p>;
   return (
     <div className="space-y-4">
-      <Panel title="Fikir">
+      <Panel title="Fiki">
         <div data-testid="fikir-settings-form">
-        <ActionForm action={saveFikirSettings} submitLabel="Save Fikir settings" className="space-y-4 text-sm">
-          <label className="flex items-center gap-2 font-medium"><input type="checkbox" name="enabled" defaultChecked={s.enabled} data-testid="fikir-enabled" /> Fikir is on (signed-in customers, couriers and shops see the chat button)</label>
+        <ActionForm action={saveFikirSettings} submitLabel="Save Fiki settings" className="space-y-4 text-sm">
+          <label className="flex items-center gap-2 font-medium"><input type="checkbox" name="enabled" defaultChecked={s.enabled} data-testid="fikir-enabled" /> Fiki is on (signed-in customers, couriers and shops see the chat button)</label>
           <div className="grid gap-3 sm:grid-cols-[1fr_8rem]">
             <label className="space-y-1">{label("Name")}<input name="name" required maxLength={40} defaultValue={s.name} className={fieldClass} /></label>
             <label className="space-y-1">{label("Avatar (emoji)")}<input name="avatar" required maxLength={8} defaultValue={s.avatar} className={fieldClass} /></label>
@@ -55,7 +55,7 @@ export async function FikirSettingsTab() {
             ))}
           </fieldset>
           <fieldset className="space-y-2">
-            <legend className="font-medium">How sure Fikir must be (0–1)</legend>
+            <legend className="font-medium">How sure Fiki must be (0–1)</legend>
             <div className="grid gap-3 sm:grid-cols-3">
               <label className="space-y-1">{label("Answer from (higher = fewer, safer answers)")}<input name="min_score" type="number" step="0.01" min={0.05} max={1} defaultValue={s.min_score} className={fieldClass} /></label>
               <label className="space-y-1">{label("Show as related from")}<input name="related_score" type="number" step="0.01" min={0.01} max={1} defaultValue={s.related_score} className={fieldClass} /></label>

@@ -27,12 +27,12 @@ type Option<K extends string = string> = { key: K; label: string };
 interface Draft { topic?: string; orderNumber?: string; subject?: string; impact?: Impact; details?: string }
 
 /**
- * Help & support: Fikir answers from the help articles first. After an answer it asks "anything else?":
- * "No" closes the chat; asking on and on (or no answer found) leads to a ticket, Fikir asking each detail in turn
+ * Help & support: Fiki answers from the help articles first. After an answer it asks "anything else?":
+ * "No" closes the chat; asking on and on (or no answer found) leads to a ticket, Fiki asking each detail in turn
  * (topic → order when needed → title → how bad → details → check and send). The chat is attached to the ticket.
  */
 export function SupportChat({ app, name, avatar, orders = [], labels, topics, impacts, orderRequired = [], orderOptional = [], form }: {
-  /** The plain ticket form: shown under the chat only once Fikir could not help (no answer, or the ticket steps started). */
+  /** The plain ticket form: shown under the chat only once Fiki could not help (no answer, or the ticket steps started). */
   form?: React.ReactNode;
   app: "customer" | "courier" | "shop"; name: string; avatar: string; orders?: string[];
   /** Texts in the app's language (messages → fikirSupport). */
@@ -93,13 +93,13 @@ export function SupportChat({ app, name, avatar, orders = [], labels, topics, im
       const r = await fikirSend({ app, conversationId, message: choose ? "" : q, choose: choose?.articleId }).catch(() => ({ ok: false as const, error: "invalid" as const }));
       if (!r.ok) {
         say(errorText(r.error));
-        // Fikir off or the daily limit: go straight to the ticket.
+        // Fiki off or the daily limit: go straight to the ticket.
         if (r.error === "off" || r.error === "daily") startTicket(t("startTicket"));
         return;
       }
       setConversationId(r.conversationId);
       const o = r.reply.outcome;
-      // "I want to talk to a person / a ticket": Fikir first tries to help, so the question comes first
+      // "I want to talk to a person / a ticket": Fiki first tries to help, so the question comes first
       // (its "send a ticket?" reply is not shown then).
       if (o === "intent" && r.reply.offerTicket && !r.reply.answer && asked === 0) { setStage("chat"); say(t("tellFirst")); focus(); return; }
       setMsgs((m) => [...m, { role: "bot", reply: r.reply, hrefs: r.hrefs }]);
@@ -231,7 +231,7 @@ export function SupportChat({ app, name, avatar, orders = [], labels, topics, im
     </section>
   );
 
-  // Fikir could not help: the plain form becomes available too.
+  // Fiki could not help: the plain form becomes available too.
   const formOpen = Boolean(form) && (stage === "noanswer" || stage === "ticket");
   return (
     <>
@@ -258,7 +258,7 @@ export function SupportChat({ app, name, avatar, orders = [], labels, topics, im
           const r = m.reply;
           return (
             <Bubble key={i} avatar={avatar} testid="support-chat-bot" outcome={r.outcome}>
-              {/* No answer: only the related articles here; Fikir's own "not found" line follows. */}
+              {/* No answer: only the related articles here; Fiki's own "not found" line follows. */}
               {r.outcome !== "no_answer" && <p className="whitespace-pre-line">{r.text.split("\n")[0]}</p>}
               {r.answer && (
                 <div className="mt-2 rounded-lg border bg-background p-3" data-testid="support-chat-answer">
@@ -298,7 +298,7 @@ export function SupportChat({ app, name, avatar, orders = [], labels, topics, im
         )}
       </div>
 
-      {/* Answers to press (what Fikir is waiting for). */}
+      {/* Answers to press (what Fiki is waiting for). */}
       {!pending && (
         <div className="flex flex-wrap gap-2 border-t px-3 py-2 empty:hidden" data-testid="support-chat-choices">
           {stage === "followup" && (<>

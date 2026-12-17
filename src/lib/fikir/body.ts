@@ -47,7 +47,7 @@ export function parseKbBody(text: string): KbSection[] {
   return sections;
 }
 
-/** Plain text of a section, used for search and for Fikir's excerpts. */
+/** Plain text of a section, used for search and for Fiki's excerpts. */
 export function sectionText(s: KbSection): string {
   return s.blocks.map((b) => (b.kind === "p" ? b.text : b.items.map((x, i) => (b.kind === "ol" ? `${i + 1}. ${x}` : `• ${x}`)).join("\n"))).join("\n");
 }

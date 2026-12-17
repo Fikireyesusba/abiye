@@ -1,5 +1,5 @@
 /**
- * Text handling for Fikir's search: normalising, tokenising (English + Amharic), light English stemming,
+ * Text handling for Fiki's search: normalising, tokenising (English + Amharic), light English stemming,
  * stop words and typo-tolerant word matching. Pure functions (unit tested in tests/unit/fikir.test.ts).
  */
 

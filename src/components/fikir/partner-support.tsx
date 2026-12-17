@@ -8,8 +8,8 @@ import { TOPIC_LABEL } from "@/lib/requests/topics";
 import { IMPACTS, IMPACT_LABEL } from "@/lib/tickets/priority";
 
 /**
- * Courier / Abiye Business "Help & requests": Fikir answers first and walks the user into a ticket
- * (topic → title → how bad → details). The plain ticket form appears only once Fikir could not help. Fikir off → only the form.
+ * Courier / Abiye Business "Help & requests": Fiki answers first and walks the user into a ticket
+ * (topic → title → how bad → details). The plain ticket form appears only once Fiki could not help. Fiki off → only the form.
  */
 export async function PartnerSupport({ app, lang, topics, hint }: { app: "courier" | "shop"; lang: AppLang; topics: readonly string[]; hint?: ReactNode }) {
   const t = makeT(lang);
@@ -22,7 +22,7 @@ export async function PartnerSupport({ app, lang, topics, hint }: { app: "courie
       {hint}
     </details>
   );
-  // Fikir first; the plain form appears under the chat only once Fikir could not help. The hint (bank account, staff) stays visible.
+  // Fiki first; the plain form appears under the chat only once Fiki could not help. The hint (bank account, staff) stays visible.
   return (
     <div className="space-y-3">
       <SupportChat app={app} name={fikir.name} avatar={fikir.avatar}

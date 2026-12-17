@@ -1,5 +1,5 @@
 /**
- * Fikir — the knowledge base assistant. A self-contained search engine over the published articles of ONE app
+ * Fiki — the knowledge base assistant. A self-contained search engine over the published articles of ONE app
  * (customer website, courier app or Business app). No outside AI: answers are always excerpts of real articles,
  * never invented text.
  *
@@ -209,7 +209,7 @@ export interface RespondInput {
   context?: FikirContext;
 }
 
-const GREETINGS = new Set(["hi", "hello", "hey", "hiya", "selam", "salam", "good", "morning", "afternoon", "evening", "ሰላም", "ጤና", "ይስጥልኝ", "እንደምን", "አደሩ", "ዋሉ", "አመሹ", "there", "fikir", "ፍቅር"]);
+const GREETINGS = new Set(["hi", "hello", "hey", "hiya", "selam", "salam", "good", "morning", "afternoon", "evening", "ሰላም", "ጤና", "ይስጥልኝ", "እንደምን", "አደሩ", "ዋሉ", "አመሹ", "there", "fiki", "fikir", "ፊኪ", "ፍቅር"]);
 const THANKS = new Set(["thanks", "thank", "you", "thx", "ty", "ok", "okay", "great", "cool", "nice", "perfect", "good", "got", "it", "አመሰግናለሁ", "እናመሰግናለን", "እሺ", "ጥሩ", "በጣም", "አመሰግናለው"]);
 const HUMAN = ["talk to a person", "talk to a human", "real person", "speak to someone", "human agent", "customer service", "open a ticket", "create a ticket", "support ticket", "contact support", "ሰው ማነጋገር", "ቲኬት መክፈት"];
 const FOLLOW_UP = /^(and|also|what about|how about|then|so|and if|what if|but|or)\b|\b(it|that|this|they|them|those|there)\b|^(እና|ታዲያ|ስለ|እሱ|ያ)/;

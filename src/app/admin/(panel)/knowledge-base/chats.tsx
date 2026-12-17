@@ -83,7 +83,7 @@ interface Msg { id: number; conversation_id: string; role: string; body: string;
  *  From admin_fikir_activity (fikir.insights or fikir.conversations): no names, no access to whole chats. */
 async function recent(app: FikirApp): Promise<{ msgs: Msg[]; tickets: number }> {
   const { data, error } = await (await createSupabaseServerClient()).rpc("admin_fikir_activity", { p_app: app, p_days: DAYS });
-  if (error) throw new Error("Could not load Fikir statistics");
+  if (error) throw new Error("Could not load Fiki statistics");
   const r = (data ?? {}) as { messages?: Msg[]; tickets?: number };
   return { msgs: r.messages ?? [], tickets: Number(r.tickets ?? 0) };
 }
@@ -113,9 +113,9 @@ export async function UnansweredTab({ app, showChats }: { app: FikirApp; showCha
     groups.set(key, g);
   }
   return (
-    <Panel title={`Questions Fikir could not answer well (last ${DAYS} days)`}>
+    <Panel title={`Questions Fiki could not answer well (last ${DAYS} days)`}>
       <p className="mb-3 text-sm text-muted-foreground">Write or improve an article (or add synonyms / an intent) for the questions that come up often.</p>
-      <Table head={["Question", "Times", "Marked unhelpful", "Last", ""]} empty="Nothing here — Fikir answered everything.">
+      <Table head={["Question", "Times", "Marked unhelpful", "Last", ""]} empty="Nothing here — Fiki answered everything.">
         {[...groups.values()].sort((a, b) => b.n - a.n).map((g) => (
           <tr key={g.text} data-testid="fikir-unanswered-row">
             <Td className="max-w-lg">{g.text}</Td><Td>{g.n}</Td><Td>{g.unhelpful}</Td>
@@ -169,7 +169,7 @@ export async function InsightsTab({ app }: { app: FikirApp }) {
             {[...faq.values()].sort((a, b) => b.n - a.n).slice(0, 50).map((f) => <tr key={f.text}><Td className="max-w-md">{f.text}</Td><Td>{f.n}</Td></tr>)}
           </Table>
         </Panel>
-        <Panel title="Articles Fikir answered with">
+        <Panel title="Articles Fiki answered with">
           <Table head={["Article", "Shown", "👍", "👎"]} empty="No answers yet." height="50vh">
             {[...perArticle.entries()].sort((a, b) => b[1].shown - a[1].shown).map(([id, s]) => (
               <tr key={id}><Td>{title.get(id) ?? "(deleted article)"}</Td><Td>{s.shown}</Td><Td>{s.up}</Td><Td>{s.down}</Td></tr>

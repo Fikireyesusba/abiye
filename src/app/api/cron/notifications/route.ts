@@ -53,7 +53,7 @@ export async function GET(request: Request) {
     archive.failed += r.failed;
     if (!r.configured || r.sent + r.failed < 10) break;
   }
-  // Fikir keeps conversations only as long as Admin → Knowledge base & Fikir says.
+  // Fiki keeps conversations only as long as Admin → Knowledge base & Fiki says.
   const fikirPurged = await purgeOldFikirChats().catch(() => 0);
   await recordCronRun("notifications", true, { telegram: { configured, sent, failed }, emails, push, archive, monitor, fikirPurged });
   return NextResponse.json({ configured, sent, failed, emails, push, archive });

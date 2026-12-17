@@ -17,7 +17,7 @@ import { IMPACTS, type Impact } from "@/lib/tickets/priority";
 import { toAppError } from "@/lib/errors";
 
 /**
- * Fikir chat (server side). Every call: signed-in user of that app → Fikir on → input checked → rate limits →
+ * Fiki chat (server side). Every call: signed-in user of that app → Fiki on → input checked → rate limits →
  * only then the privileged client (reads the knowledge base and writes the chat log).
  */
 
@@ -105,7 +105,7 @@ export async function fikirSend(input: { app: string; conversationId?: string | 
   return { ok: true, conversationId: conv.id, reply: { ...reply, messageId: Number(bot?.id ?? 0) }, hrefs };
 }
 
-/** 👍 / 👎 on one of Fikir's answers (only the person who asked). */
+/** 👍 / 👎 on one of Fiki's answers (only the person who asked). */
 export async function fikirFeedback(input: { app: string; messageId: number; value: number }): Promise<{ ok: boolean }> {
   const app = appSchema.safeParse(input.app);
   const v = input.value === 1 || input.value === -1 ? input.value : null;
@@ -123,7 +123,7 @@ export type FikirTicketResult = { ok: true; ticketNumber: string; href: string; 
 
 /**
  * "Send to our team": a support ticket from the chat (the user reviewed and edited the text). One per chat.
- * Help & support (customers) / Help & requests (couriers, shops): Fikir asked for the topic, how bad it is and,
+ * Help & support (customers) / Help & requests (couriers, shops): Fiki asked for the topic, how bad it is and,
  * on the customer website, the order when the topic needs one.
  */
 export async function fikirTicket(input: {
