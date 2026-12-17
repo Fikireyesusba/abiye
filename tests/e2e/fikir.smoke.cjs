@@ -83,12 +83,13 @@ const step = (page) => page.locator("[data-testid=support-chat]").getAttribute("
     check(await c.locator("[data-testid=chat-ticket]").count() === 0, "no ticket option before the first question");
     await c.click("[data-testid=support-chat-close]");
     check(await c.locator("[data-testid=support-chat]").count() === 0 && await c.locator("[data-testid=support-chat-open]").count() === 1, "the chat can be closed again");
-    check(await c.locator("[data-testid=support-form-toggle]").count() === 1, "the ticket form is still one tap away");
+    check(await c.locator("[data-testid=support-form-toggle]").count() === 0, "no plain ticket form before Fikir has tried");
     let m = await askS(c, "How do I pay for my order?");
     check(((await m.locator("[data-testid=support-chat-answer] a").first().getAttribute("href")) ?? "") === "/kb/paying", "answer links the source article");
     check((await m.locator("[data-testid=support-chat-answer]").innerText()).length > 60, "answer shows the article section text");
     check(await stage(c) === "followup" && await c.locator("[data-testid=chat-yes]").count() === 1 && await c.locator("[data-testid=chat-no]").count() === 1, "after an answer: anything else? (yes / no)");
     check(await c.locator("[data-testid=chat-ticket]").count() === 0 && await c.locator("[data-testid=chat-not-helped]").count() === 1, "after an answer: \"That didn't help\" instead of a ticket button");
+    check(await c.locator("[data-testid=support-form-toggle]").count() === 0, "after a helpful-looking answer: still no plain form");
     await c.click("[data-testid=chat-no]");
     await c.waitForTimeout(800);
     check(await stage(c) === "closed" && await c.locator("[data-testid=support-chat-input]").count() === 0, "No → chat closed");
@@ -137,6 +138,7 @@ const step = (page) => page.locator("[data-testid=support-chat]").getAttribute("
     await c.click("[data-testid=support-chat-restart]");
     m = await askS(c, "how do I fix the carburettor of a tractor");
     check((await m.getAttribute("data-outcome")) === "no_answer" && await stage(c) === "noanswer", "unrelated question: no made-up answer, ticket offered");
+    check(await c.locator("[data-testid=support-form-toggle]").count() === 1, "Fikir could not help: the plain form is offered too");
     await c.click("[data-testid=chat-ticket]");
     await c.click("[data-testid=chat-topic-app]");
     check(await step(c) === "title" && await c.locator("[data-testid=chat-use-title]").count() === 1, "topic without an order → asks for a title (suggests the question)");
@@ -190,7 +192,7 @@ const step = (page) => page.locator("[data-testid=support-chat]").getAttribute("
     check(sql(`select category || '|' || impact || '|' || (details like '%carburettor%') from support_tickets where subject = 'Courier pay ${RUN}'`) === "earnings|critical|true",
       "courier: ticket with the topic, how bad and the conversation");
     await k.waitForSelector(`text=Courier pay ${RUN}`, { timeout: 15000 });
-    check(await k.locator("[data-testid=new-ticket] summary").count() === 1, "courier: the plain ticket form is still there");
+    check(await k.locator("[data-testid=new-ticket]").count() === 0 && (await k.locator("[data-testid=new-ticket-hint]").innerText()).includes("bank account"), "courier: no plain form before Fikir has tried; the bank-account hint stays");
 
     // ---- Abiye Business: the same in Help & requests, with shop topics
     const sh = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();

@@ -42,16 +42,13 @@ export default async function SupportPage() {
       <h1 className="mb-2 text-2xl font-semibold tracking-tight sm:text-3xl">{t("support.title")}</h1>
       <p className="mb-6 text-muted-foreground">{t("support.intro")}</p>
       <h2 className="mb-3 text-lg font-semibold">{t("support.newTicket")}</h2>
-      {/* Fikir first (answers from the help articles, then asks the details for a ticket); the form stays one tap away. */}
+      {/* Fikir first (answers from the help articles, then asks the details for a ticket); the plain form only once Fikir could not help. */}
       {fikir?.enabled ? (
         <>
           <SupportChat app="customer" name={fikir.name} avatar={fikir.avatar} orders={(orders ?? []).map((o) => o.order_number)}
             labels={supportLabels(locale === "am" ? "am" : "en")} orderRequired={ORDER_REQUIRED} orderOptional={ORDER_OPTIONAL}
-            topics={TICKET_TOPICS.map((k) => ({ key: k, label: t(`support.topics.${k}`) }))} impacts={IMPACTS.map((k) => ({ key: k, label: t(`support.impacts.${k}`) }))} />
-          <details className="mt-4 rounded-xl border bg-card" data-testid="support-form-toggle">
-            <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-primary">{t("fikirSupport.formInstead")}</summary>
-            <div className="border-t p-1"><SupportForm orders={(orders ?? []).map((o) => o.order_number)} /></div>
-          </details>
+            topics={TICKET_TOPICS.map((k) => ({ key: k, label: t(`support.topics.${k}`) }))} impacts={IMPACTS.map((k) => ({ key: k, label: t(`support.impacts.${k}`) }))}
+            form={<SupportForm orders={(orders ?? []).map((o) => o.order_number)} />} />
         </>
       ) : (
         <SupportForm orders={(orders ?? []).map((o) => o.order_number)} />

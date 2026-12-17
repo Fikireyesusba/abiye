@@ -32,9 +32,22 @@ async function loginCustomer(page, base, email, password, next = "/account") {
 }
 
 /** Help & support: the ticket form sits under "Fill in the ticket yourself" while Fikir is on. */
+/**
+ * Help & support: the plain ticket form. While Fikir is on it appears only once Fikir could not help,
+ * so ask something it has no article for first.
+ */
 async function openSupportForm(page) {
-  const toggle = page.locator("[data-testid=support-form-toggle]");
-  if (await toggle.count()) await toggle.locator("summary").click();
+  if (await page.locator("[data-testid=support-chat-closed], [data-testid=support-chat]").count()) {
+    if (await page.locator("[data-testid=support-form-toggle]").count() === 0) {
+      const open = page.locator("[data-testid=support-chat-open]");
+      if (await open.count()) await open.click();
+      await page.fill("[data-testid=support-chat-input]", "how do I fix the carburettor of a tractor");
+      await page.click("[data-testid=support-chat-send]");
+      await page.waitForSelector("[data-testid=support-form-toggle]", { timeout: 20000 });
+    }
+    const toggle = page.locator("[data-testid=support-form-toggle]");
+    if (!(await toggle.evaluate((d) => d.open))) await toggle.locator("summary").click();
+  }
 }
 
 /**

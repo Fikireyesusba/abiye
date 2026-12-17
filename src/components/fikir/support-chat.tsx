@@ -31,7 +31,9 @@ interface Draft { topic?: string; orderNumber?: string; subject?: string; impact
  * "No" closes the chat; asking on and on (or no answer found) leads to a ticket, Fikir asking each detail in turn
  * (topic → order when needed → title → how bad → details → check and send). The chat is attached to the ticket.
  */
-export function SupportChat({ app, name, avatar, orders = [], labels, topics, impacts, orderRequired = [], orderOptional = [] }: {
+export function SupportChat({ app, name, avatar, orders = [], labels, topics, impacts, orderRequired = [], orderOptional = [], form }: {
+  /** The plain ticket form: shown under the chat only once Fikir could not help (no answer, or the ticket steps started). */
+  form?: React.ReactNode;
   app: "customer" | "courier" | "shop"; name: string; avatar: string; orders?: string[];
   /** Texts in the app's language (messages → fikirSupport). */
   labels: SupportLabels;
@@ -229,7 +231,10 @@ export function SupportChat({ app, name, avatar, orders = [], labels, topics, im
     </section>
   );
 
+  // Fikir could not help: the plain form becomes available too.
+  const formOpen = Boolean(form) && (stage === "noanswer" || stage === "ticket");
   return (
+    <>
     <section aria-label={name} className="flex h-[min(34rem,75dvh)] flex-col overflow-hidden rounded-xl border bg-card" data-testid="support-chat" data-stage={stage} data-step={stage === "ticket" ? step : undefined}>
       <header className="flex items-center gap-2 border-b bg-primary px-3 py-2 text-primary-foreground">
         <span className="grid size-8 place-items-center rounded-full bg-primary-foreground/15 text-lg" aria-hidden>{avatar}</span>
@@ -343,6 +348,13 @@ export function SupportChat({ app, name, avatar, orders = [], labels, topics, im
         </form>
       )}
     </section>
+      {formOpen && (
+        <details className="mt-4 rounded-xl border bg-card" data-testid="support-form-toggle">
+          <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-primary">{t("formInstead")}</summary>
+          <div className="border-t p-3">{form}</div>
+        </details>
+      )}
+    </>
   );
 }
 
