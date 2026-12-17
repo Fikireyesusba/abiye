@@ -5,7 +5,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
-## Online payment: gaps closed before switching on (requested 2026-12-17) — ⏳ Owner runs 0137
+## Online payment: gaps closed before switching on (requested 2026-12-17) — ✅ 0137 applied (check returned true)
 Online payment is still **OFF**. Customers see no change. These are the gaps closed so it works properly in the app and in admin once a provider is connected:
 - **Test mode = testers only.** While online payment runs on the provider's test keys, only the customer accounts listed under Admin → Online payment → **Testers** see "Pay online". Everyone else keeps bank transfer, so nobody can get a real order with the provider's public test card. In Live mode every customer sees it. The database checks this again when a payment starts.
 - **Staff decide "needs review" payments.** Payments → new tab **Online payments** (red count when something waits). The order's **Payment** tab also shows its online payments. With `payments.verify`, staff choose:
@@ -18,7 +18,7 @@ Online payment is still **OFF**. Customers see no change. These are the gaps clo
 - **Excel exports** show "Online payment" as the method.
 - **Refund panel:** a hint for online-paid orders (send it back in the provider's dashboard or to the Abiye balance, then record it as "Other" with the provider's reference).
 - **Not changed yet:** Telegram messages. They will be adjusted later, as agreed.
-- **Owner:** run `20261231000137_online_payment_gaps.sql` in the Supabase SQL Editor (one new file). The check should return `true`.
+- **Owner:** ran `20261231000137_online_payment_gaps.sql` in the Supabase SQL Editor; the check returned `true`.
 
 ## Online payment prepared, switched off (requested 2026-12-17) — ✅ 0136 applied (check returned true)
 - The website is now **ready for online payment in Ethiopia** (telebirr, CBE Birr, M-Pesa and cards, through a provider such as **Chapa**). It is **OFF**, and customers see **no change**: they still pay by bank transfer.
