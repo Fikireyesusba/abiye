@@ -17,8 +17,14 @@ const check = (ok, msg) => results.push(`${ok ? "ok  " : "FAIL"} - ${msg}`);
 const RUN = Date.now().toString(36);
 const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text("${text}")`, { timeout: 20000 });
 
+/** The chat starts closed: "Ask {name}" opens it (no-op when it is already open). */
+async function openChat(page) {
+  const btn = page.locator("[data-testid=support-chat-open]");
+  if (await btn.count()) { await btn.click(); await page.waitForSelector("[data-testid=support-chat]"); }
+}
 /** Help & support chat (customers): type a question, wait for Fikir's reply. */
 async function askS(page, text) {
+  await openChat(page);
   const before = await page.locator("[data-testid=support-chat-bot]").count();
   await page.fill("[data-testid=support-chat-input]", text);
   await page.click("[data-testid=support-chat-send]");
@@ -67,7 +73,15 @@ const step = (page) => page.locator("[data-testid=support-chat]").getAttribute("
     check(new URL(c.url()).pathname === "/support", "signed in (sign-in lands on the main page; then Help & support)");
     check(await c.locator("[data-testid=fikir-open]").count() === 0, "no floating Fikir button on the website");
     await c.goto(`${B}/support`);
+    await c.waitForSelector("[data-testid=support-chat-closed]");
+    const askBtn = c.locator("[data-testid=support-chat-open]");
+    check(await c.locator("[data-testid=support-chat]").count() === 0 && /^Ask \S+/.test((await askBtn.innerText()).trim()), "chat starts closed: an \"Ask Fikir\" button");
+    await askBtn.click();
     await c.waitForSelector("[data-testid=support-chat]");
+    const focused = await c.waitForFunction(() => document.activeElement?.getAttribute("data-testid") === "support-chat-input", null, { timeout: 3000 }).then(() => true, () => false);
+    check(focused, "tapping it opens the chat, ready to type");
+    await c.click("[data-testid=support-chat-close]");
+    check(await c.locator("[data-testid=support-chat]").count() === 0 && await c.locator("[data-testid=support-chat-open]").count() === 1, "the chat can be closed again");
     check(await c.locator("[data-testid=support-form-toggle]").count() === 1, "the ticket form is still one tap away");
     let m = await askS(c, "How do I pay for my order?");
     check(((await m.locator("[data-testid=support-chat-answer] a").first().getAttribute("href")) ?? "") === "/kb/paying", "answer links the source article");
@@ -139,6 +153,7 @@ const step = (page) => page.locator("[data-testid=support-chat]").getAttribute("
     check(await k.locator("text=How to pay for your order").count() === 0, "courier sees no customer articles");
     check(await k.locator("[data-testid=fikir-open]").count() === 0, "no floating Fikir button in the courier app");
     await k.goto(`${B}/courier/requests`);
+    check(await k.locator("[data-testid=support-chat-open]").count() === 1 && await k.locator("[data-testid=support-chat]").count() === 0, "courier: \"Ask Fikir\" button, chat closed until tapped");
     m = await askS(k, "how do I go on duty");
     check(((await m.locator("[data-testid=support-chat-answer] a").first().getAttribute("href")) ?? "").startsWith("/courier/kb/"), "courier: Fikir in Help & requests answers from courier articles");
     await k.click("[data-testid=support-chat-restart]");
@@ -165,7 +180,7 @@ const step = (page) => page.locator("[data-testid=support-chat]").getAttribute("
     const sh = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
     await adminLogin(sh, B, shopEmail, "FikirE2E2026xx", "/business");
     await sh.goto(`${B}/business/requests`);
-    check(await sh.locator("[data-testid=fikir-open]").count() === 0 && await sh.locator("[data-testid=support-chat]").count() === 1, "shop: Fikir is in Help & requests (no floating button)");
+    check(await sh.locator("[data-testid=fikir-open]").count() === 0 && await sh.locator("[data-testid=support-chat-open]").count() === 1, "shop: \"Ask Fikir\" button in Help & requests (no floating button)");
     await askS(sh, "how do I fix the carburettor of a tractor");
     await sh.click("[data-testid=chat-ticket]");
     check(await sh.locator("[data-testid=chat-topic-team]").count() === 1, "shop: shop topics");

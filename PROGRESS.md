@@ -5,6 +5,11 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## "Ask Fikir" button to start the chat (requested 2026-12-17) — No SQL needed
+- On the website's **Help & support** and on **Help & requests** in the courier and Abiye Business apps, the chat no longer opens by itself.
+- These pages show a short card with an **"Ask {name}"** button. The name comes from Admin → Knowledge base & Fikir → Fikir settings, so naming it "Fiki" shows "Ask Fiki". In Amharic the button reads "{name}ን ይጠይቁ".
+- Tapping the button opens the chat, ready to type. The ✕ closes it again, and the conversation is kept if it is reopened. The plain ticket form stays below, as before.
+
 ## Women / Men / Kids for products (requested 2026-12-16) — ✅ 0133 applied (check returned true)
 - Products can now be **For: Women, Men, Unisex (women and men) or Kids**. Before, there was no Kids option.
 - **Website:** the shop, department and category pages have a **For: Everyone / Women / Men / Kids** filter. Women and Men also show Unisex products; Kids shows only kids' products. Product cards show "For kids" and the product page shows "For: Kids". The home page has **Shop for: Women / Men / Kids** under the categories, shown once any product is marked; it opens all products for that group. Amharic texts included.

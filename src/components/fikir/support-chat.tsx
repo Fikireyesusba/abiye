@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ExternalLink, Loader2, RotateCcw, Send } from "lucide-react";
+import { ExternalLink, Loader2, RotateCcw, Send, MessageCircle, X } from "lucide-react";
 import { fikirFeedback, fikirSend, fikirTicket, type FikirError } from "@/lib/fikir/actions";
 import type { ArticleRef, FikirReply } from "@/lib/fikir/engine";
 import type { Impact } from "@/lib/tickets/priority";
@@ -48,6 +48,8 @@ export function SupportChat({ app, name, avatar, orders = [], labels, topics, im
   const topicLabel = (k: string) => topics.find((x) => x.key === k)?.label ?? k;
   const impactLabel = (k: string) => impacts.find((x) => x.key === k)?.label ?? k;
   const router = useRouter();
+  // Closed until the user taps "Ask {name}"; closing keeps the conversation.
+  const [open, setOpen] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [stage, setStage] = useState<Stage>("chat");
   const [step, setStep] = useState<Step>("topic");
@@ -205,6 +207,17 @@ export function SupportChat({ app, name, avatar, orders = [], labels, topics, im
   const chip = "rounded-full border bg-background px-3 py-1.5 text-left text-sm hover:border-primary hover:text-primary disabled:opacity-50";
   const primaryChip = "rounded-full bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50";
 
+  if (!open) return (
+    <section aria-label={name} className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-4" data-testid="support-chat-closed">
+      <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary/10 text-2xl" aria-hidden>{avatar}</span>
+      <p className="min-w-0 flex-1 text-sm text-muted-foreground">{t("askIntro", { name })}</p>
+      <button type="button" onClick={() => { setOpen(true); focus(); }} className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm hover:opacity-90 sm:w-auto"
+        data-testid="support-chat-open" aria-expanded={false}>
+        <MessageCircle className="size-4" aria-hidden /> {t("askButton", { name })}
+      </button>
+    </section>
+  );
+
   return (
     <section aria-label={name} className="flex h-[min(34rem,75dvh)] flex-col overflow-hidden rounded-xl border bg-card" data-testid="support-chat" data-stage={stage} data-step={stage === "ticket" ? step : undefined}>
       <header className="flex items-center gap-2 border-b bg-primary px-3 py-2 text-primary-foreground">
@@ -213,6 +226,7 @@ export function SupportChat({ app, name, avatar, orders = [], labels, topics, im
         {msgs.length > 0 && (
           <button type="button" onClick={restart} className="rounded-md p-1.5 hover:bg-primary-foreground/15" aria-label={t("newChat")} title={t("newChat")} data-testid="support-chat-restart"><RotateCcw className="size-4" /></button>
         )}
+        <button type="button" onClick={() => setOpen(false)} className="rounded-md p-1.5 hover:bg-primary-foreground/15" aria-label={t("closeChat")} title={t("closeChat")} data-testid="support-chat-close"><X className="size-4" /></button>
       </header>
 
       <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto p-3 text-sm" aria-live="polite" data-testid="support-chat-messages">

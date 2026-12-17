@@ -951,6 +951,9 @@
       "invalid": "Something went wrong. Please try again.",
       "ticket": "The ticket could not be sent. Please try again in a moment.",
       "order": "I couldn't find that order on your account. Please check the number."
-    }
+    },
+    "askButton": "Ask {name}",
+    "askIntro": "Have a question? {name} answers from our help articles and, if needed, helps you send a ticket to our team.",
+    "closeChat": "Close chat"
   }
 }
