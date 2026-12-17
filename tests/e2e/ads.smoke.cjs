@@ -129,6 +129,14 @@ const stage = (page) => page.locator("[data-testid=support-chat]").getAttribute(
     check(await stage(v) === "noanswer" && await v.locator("[data-testid=chat-visitor-contact]").count() === 1, "no answer: sign in or contact us");
     check(await v.locator("[data-testid=support-form-toggle]").count() === 0 && await v.locator("[data-testid=support-chat][data-stage=ticket]").count() === 0, "visitors never get the ticket form or ticket steps");
     check(Number(sql("select count(*) from fikir_conversations")) === convBefore, "visitor chats are not stored");
+    await v.goto(`${B}/`);
+    check(await v.locator("[data-testid=visitor-fiki] [data-testid=support-chat-open]").count() === 1, "visitors can ask Fiki on the main page");
+    const fk = await v.locator("[data-testid=visitor-fiki]").boundingBox();
+    const hero = await v.locator("[data-testid=home-hero]").boundingBox();
+    check(fk && hero && fk.y > hero.y + hero.height - 1 && fk.y < hero.y + hero.height + 200, "main page: the Ask Fiki card sits right under the top banner");
+    await openChat(v);
+    await ask(v, "How do I pay for my order?");
+    check(await v.locator("[data-testid=support-chat-answer]").count() >= 1, "main page: Fiki answers a visitor");
     for (const path of ["/contact", "/about"]) {
       await v.goto(`${B}${path}`);
       check(await v.locator("[data-testid=visitor-fiki] [data-testid=support-chat-open]").count() === 1, `visitors can ask Fiki on ${path}`);
@@ -140,6 +148,7 @@ const stage = (page) => page.locator("[data-testid=support-chat]").getAttribute(
     check(await c.locator("[data-testid=visitor-fiki]").count() === 0, "signed-in customers do not get the visitor chat");
     await c.goto(`${B}/`);
     check(await c.locator("[data-testid=hero-ads]").count() === 0, "signed-in customers: no top banner, no ads");
+    check(await c.locator("[data-testid=visitor-fiki]").count() === 0, "signed-in customers: no visitor chat on the main page");
     // Fiki switched off: no visitor chat.
     sql("update fikir_settings set enabled = false");
     await v.goto(`${B}/kb`);

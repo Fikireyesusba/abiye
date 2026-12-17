@@ -5,6 +5,10 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## "Ask Fiki" on the main page for visitors (requested 2026-12-17) — No SQL needed
+- Visitors who are not signed in now see the **Ask Fiki** card on the home page, right under the top banner (on phones too). It works like on the Knowledge base, Contact and About us pages: general questions answered from the public help articles, no tickets, with "Sign in to ask our team" / "Contact us" when Fiki cannot help.
+- Signed-in customers do not see it (they use Help & support). It is hidden while Fiki is switched off.
+
 ## Ads on the home page + Fiki for visitors (requested 2026-12-17) — ✅ 0135 applied (check returned true)
 - **Advertisements:** new section Admin → **Advertisements** (menu group Products, also in the admin search). Add a **picture (JPG, PNG, WebP, up to 10 MB), an animated GIF (up to 20 MB) or a video with sound (MP4/WebM, up to 50 MB)**, with an optional link (a page here like `/shop`, or another website `https://…`), an order, and optional show-from / show-until dates. Ads can be hidden, edited (also with a new file) and deleted (the file is deleted too).
 - Only people with the new permission **"Advertisements" (`ads.manage`)** can do this. The Super Admin has it; give it to others in Permissions.
