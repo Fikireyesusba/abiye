@@ -9,7 +9,7 @@ import { CopyButton } from "@/components/shop/copy-button";
 import { CancelOrder } from "@/components/shop/cancel-order";
 import { PaymentForm } from "@/components/shop/payment-form";
 import { OnlinePay } from "@/components/shop/online-pay";
-import { onlinePaymentAvailable } from "@/lib/payments/online/service";
+import { onlinePaymentForCustomer } from "@/lib/payments/online/service";
 import { ONLINE_PROVIDERS } from "@/lib/payments/online/providers";
 import { StatusBadge } from "@/components/status/status-badge";
 import { Button } from "@/components/ui/button";
@@ -79,7 +79,7 @@ export default async function OrderSuccessPage({ params, searchParams }: PagePro
   // Only the account that placed the order can cancel it (checked again by the database).
   const viewerOwns = !!me && !!(await authorizeCustomerOrder(order.id, { userId: me.id }));
   // Online payment (Chapa etc.): only when switched on by the Super Admin AND the provider is connected.
-  const online = canPay && viewerOwns ? await onlinePaymentAvailable() : null;
+  const online = canPay && viewerOwns ? await onlinePaymentForCustomer() : null;
   // A rejected payment cancels the order: show why.
   const lastRejection = ["payment_rejected", "cancelled"].includes(order.status) && order.payment_status === "rejected" ? order.submissions.find((s) => s.status === "rejected") : null;
   const bank = order.bank_snapshot;
@@ -141,7 +141,7 @@ export default async function OrderSuccessPage({ params, searchParams }: PagePro
             return stage ? <p className="rounded-lg border bg-card p-3 text-sm font-medium" data-testid="customer-delivery-stage">{locale === "am" ? stage.am : stage.en}</p> : null;
           })()}
           {["confirmed", "processing", "ready_for_pickup", "out_for_delivery", "completed"].includes(order.status) && (
-            <Banner tone="success" icon={<CheckCircle2 className="size-5" />} title={order.payment_method === "wallet" ? t("wallet.paidWithBalance") : t("order.confirmedTitle")} />
+            <Banner tone="success" icon={<CheckCircle2 className="size-5" />} title={order.payment_method === "wallet" ? t("wallet.paidWithBalance") : order.payment_method === "online" ? t("order.paidOnlineTitle") : t("order.confirmedTitle")} />
           )}
 
           {viewer && vapid && (

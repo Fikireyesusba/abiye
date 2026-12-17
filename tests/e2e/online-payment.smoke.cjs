@@ -61,13 +61,55 @@ const RUN = Date.now().toString(36);
     check(back.status === 303 && (back.headers.get("location") ?? "").endsWith("/account/orders"), "return address while closed → My orders");
     check(sql("select count(*) from payment_webhook_events") === "0" && sql("select count(*) from payment_transactions") === "0", "nothing was recorded");
 
+    // ---- testers (Super Admin): only they see "Pay online" in test mode
+    await o.goto(`${B}/admin/online-payment`);
+    await o.locator("[data-testid=online-pay-testers] [data-testid=edit-unlock]").click();
+    await o.fill("[data-testid=online-pay-testers-input]", `${custEmail.toUpperCase()}\nnot-an-email`);
+    await o.click("[data-testid=online-pay-testers] button:has-text('Save testers')");
+    await o.waitForSelector("[data-sonner-toast]:has-text('Not an email address')", { timeout: 20000 });
+    check(true, "a wrong tester email is refused");
+    await o.fill("[data-testid=online-pay-testers-input]", custEmail.toUpperCase());
+    await o.click("[data-testid=online-pay-testers] button:has-text('Save testers')");
+    await o.waitForSelector("[data-sonner-toast]:has-text('1 tester(s) saved')", { timeout: 20000 });
+    check(sql("select array_to_string(test_emails, ',') from online_payment_settings") === custEmail.toLowerCase(), "tester saved (lower case)");
+
+    // ---- an online payment that needs review: staff decide it
+    const total = sql(`select total_etb from orders where id = '${order.order_id}'`);
+    const txRef = `ABY-E2E${RUN.toUpperCase()}-1`;
+    sql(`insert into payment_transactions (order_id, provider, tx_ref, amount_etb, test_mode) values ('${order.order_id}', 'chapa', '${txRef}', ${total}, true)`);
+    const res2 = sql(`set role service_role; select public.confirm_online_payment('chapa', '${txRef}', 'CH-${RUN}', ${total} - 10)`);
+    check(res2 === "needs_review" && sql(`select status from orders where id = '${order.order_id}'`) === "awaiting_payment", "wrong amount: needs review, order not paid");
+    await o.goto(`${B}/admin/payments`);
+    check((await o.locator("a:has-text('Online payments')").innerText()).includes("1"), "Payments: the Online payments tab shows 1 to decide");
+    await o.goto(`${B}/admin/payments?status=online`);
+    const row = o.locator("[data-testid=online-tx][data-status=needs_review]");
+    check(await row.count() === 1 && (await row.innerText()).includes("amount mismatch"), "the payment is listed with the reason");
+    await o.goto(`${B}/admin/orders/${order.order_id}`);
+    check(await o.locator("text=Online payment").count() > 0 && await o.locator("[data-testid=online-tx-resolve]").count() === 1, "the order opens on its Payment tab with the decision form");
+    await o.selectOption("[data-testid=online-tx-decision]", "confirm");
+    await o.fill("[data-testid=online-tx-note]", "Checked in Chapa: 10 ETB short, accepted");
+    o.once("dialog", (d) => d.accept());
+    await o.click("[data-testid=online-tx-resolve] button:has-text('Decide')");
+    await o.waitForSelector("[data-sonner-toast]:has-text('Confirmed')", { timeout: 20000 });
+    check(sql(`select status || '/' || payment_status || '/' || payment_method from orders where id = '${order.order_id}'`) === "confirmed/verified/online", "confirmed: the order is paid online");
+    check(sql(`select status from payment_transactions where tx_ref = '${txRef}'`) === "paid", "the online payment is marked paid");
+
+    // ---- the customer sees it; the sales report counts it
+    await c.goto(`${B}/order-success/${order.order_id}`);
+    check(await c.locator("text=Paid online — your order is confirmed").count() === 1, "customer: “Paid online — your order is confirmed”");
+    await o.goto(`${B}/admin/reports`);
+    const rep = await o.locator("body").innerText();
+    check(/Paid online — Chapa, telebirr … \(1\)/.test(rep), "sales report: “Paid online (1)”");
+    await o.goto(`${B}/admin/online-payment`);
+    check(await o.locator("[data-testid=online-tx][data-status=paid]").count() === 1, "Online payment page lists it as paid");
+
     // ---- back off
-    sql("update online_payment_settings set enabled = false, provider = 'none'");
+    sql("update online_payment_settings set enabled = false, provider = 'none', test_emails = '{}'");
     await o.goto(`${B}/admin/online-payment`);
     check(await o.locator("[data-testid=online-pay-status]").getAttribute("data-on") === "false", "back to OFF");
-    check(sql(`select status from orders where id = '${order.order_id}'`) === "awaiting_payment", "the order is untouched");
+    
   } finally {
-    sql("update online_payment_settings set enabled = false, provider = 'none', test_mode = true");
+    sql("update online_payment_settings set enabled = false, provider = 'none', test_mode = true, test_emails = '{}'");
     await b.close();
   }
   console.log(results.join("\n"));

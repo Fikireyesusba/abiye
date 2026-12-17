@@ -2,6 +2,7 @@ import "server-only";
 import { getServerEnv } from "@/lib/env";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { getSupabasePublic } from "@/lib/supabase/public";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { dispatchSoon } from "@/lib/telegram/dispatch";
 import { isOnlineProviderId, type OnlineProviderId } from "./providers";
 import { providerCode, providerReady } from "./registry";
@@ -21,6 +22,17 @@ export async function onlinePaymentAvailable(): Promise<OnlinePaymentStatus & { 
   const s = await getOnlinePaymentStatus();
   if (!s.enabled || s.provider === "none" || !providerReady(s.provider)) return null;
   return { ...s, provider: s.provider };
+}
+
+/**
+ * May the signed-in customer pay online right now? Switched on + provider ready, and in test mode only the testers the
+ * Super Admin listed (the database decides, and checks again when the payment starts).
+ */
+export async function onlinePaymentForCustomer() {
+  const live = await onlinePaymentAvailable();
+  if (!live) return null;
+  const { data, error } = await (await createSupabaseServerClient()).rpc("online_payment_for_me");
+  return !error && data === true ? live : null;
 }
 
 export const webhookUrl = (provider: OnlineProviderId) => `${getServerEnv().APP_URL}/api/payments/webhook/${provider}`;

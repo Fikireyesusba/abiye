@@ -27,6 +27,12 @@ select pg_temp.throws($$select public.admin_set_online_payment(true, 'none', tru
 select public.admin_set_online_payment(true, 'chapa', true);
 select pg_temp.ok((select enabled and provider = 'chapa' and test_mode from public.online_payment_settings), 'Super Admin switched on (Chapa, test mode)');
 select pg_temp.ok(exists (select 1 from public.audit_logs where action = 'online_payment_settings'), 'the switch is in the activity log');
+-- test mode is for listed testers only (0137): both customers are testers here
+reset role;
+select lower(email) as c1mail from auth.users where id = :customer \gset
+select lower(email) as c2mail from auth.users where id = :customer2 \gset
+select pg_temp.login(:super);
+select public.admin_set_online_payment_testers(array[:'c1mail', :'c2mail']);
 reset role;
 
 -- customers: not someone else's order; their own gets the database amount

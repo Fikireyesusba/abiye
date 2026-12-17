@@ -35,7 +35,7 @@ It stays **OFF** until a provider is connected. Until then customers pay by bank
 
    The admin page shows ✓ or ✗ for each key name. It never shows the values.
 4. **Webhook.** In the provider's dashboard, set the webhook URL to `https://abiye.site/api/payments/webhook/chapa`. Use the same secret as `CHAPA_WEBHOOK_SECRET`.
-5. **Test.** Open Admin → Online payment and choose Chapa, **Test** mode and **On**. Place a small order and pay it with Chapa's test details. The order should turn *Confirmed* by itself and appear under "Recent online payments".
+5. **Test.** Open Admin → Online payment. Add your own customer account under **Testers** (in Test mode only testers see "Pay online"). Then choose Chapa, **Test** mode and **On**. Place a small order and pay it with Chapa's test details. The order should turn *Confirmed* by itself and appear under "Recent online payments".
 6. **Live.** Replace the test keys with the live keys in Vercel and redeploy. Then choose **Live** on the admin page. Watch the first real payments.
 7. **Something wrong?** Choose **Off**. Customers immediately go back to bank transfer only, and orders already paid are not affected.
 
@@ -57,8 +57,17 @@ Then:
 
 The provider's host must be allowed in the CSP only if the browser loads something from it. A redirect to its payment page needs no CSP change.
 
+## Payments that need review
+
+Go to Payments → **Online payments**, or the order's **Payment** tab. Staff with "verify payments" choose one of:
+
+- **Confirm**: the money arrived; the order is confirmed. A bank receipt still waiting for that order is closed.
+- **Refunded**: the money was returned in the provider's dashboard.
+
+A note is always required. An order that is cancelled, expired or already paid cannot be confirmed: refund it instead.
+
 ## Later
 
-- Sales reports and exports: count `payment_method = 'online'` next to bank and wallet.
-- Refunds of online payments: these go through the provider's dashboard for now. Record them with the existing refund tool.
+- Telegram messages for online payments (wording, "Paid with: Online").
+- Refunds of online payments go through the provider's dashboard. Record them with the existing refund tool (method "Other", with the provider's reference). The refund panel shows this hint for online-paid orders.
 - Wallet top-ups by online payment: same pattern, not prepared yet.

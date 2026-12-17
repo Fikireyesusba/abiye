@@ -6,7 +6,7 @@ import { clientIpKey, rateLimit } from "@/lib/security/rate-limit";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { providerCode } from "./registry";
-import { onlinePaymentAvailable, returnUrl, webhookUrl } from "./service";
+import { onlinePaymentForCustomer, returnUrl, webhookUrl } from "./service";
 
 export type StartOnlineResult = { ok: true; checkoutUrl: string } | { ok: false; error: "off" | "login" | "rate" | "not_payable" | "provider" };
 
@@ -18,7 +18,7 @@ export async function startOnlinePayment(orderId: string): Promise<StartOnlineRe
   if (!z.guid().safeParse(orderId).success) return { ok: false, error: "not_payable" };
   const user = await getCustomerUser();
   if (!user) return { ok: false, error: "login" };
-  const live = await onlinePaymentAvailable();
+  const live = await onlinePaymentForCustomer();
   if (!live) return { ok: false, error: "off" };
   if (!(await rateLimit(`online-pay:${user.id}`, 5, 600)) || !(await rateLimit(`online-pay-ip:${await clientIpKey()}`, 20, 600))) {
     return { ok: false, error: "rate" };

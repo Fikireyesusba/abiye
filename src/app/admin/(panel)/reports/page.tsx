@@ -83,6 +83,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
         <Panel title="Money in">
           <dl className="text-sm">
             <Row label="Online orders paid by bank transfer" value={etb(t.paid_by_bank)} />
+            <Row label={`Paid online — Chapa, telebirr … (${t.paid_online_count ?? 0})`} value={etb(t.paid_online ?? 0)} />
             {Number(t.in_store_count ?? 0) > 0 && (
               <>
                 <Row label={`In-store sales (${t.in_store_count})`} value={etb(t.in_store_sales ?? 0)} />
@@ -97,6 +98,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
               <>
                 <Row label={`Cancelled after payment (${t.cancelled_after_payment_count})`} value="" />
                 <Row label="Bank transfers to refund" value={etb(t.cancelled_after_payment_bank)} muted />
+                {Number(t.cancelled_after_payment_online ?? 0) > 0 && <Row label="Online payments to refund (provider dashboard)" value={etb(t.cancelled_after_payment_online ?? 0)} muted />}
                 <Row label="Refunded to customer balances" value={etb(t.wallet_refunds)} muted />
               </>
             )}
@@ -118,12 +120,12 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
       {range.kind === "month" && (
         <>
           <h3 className="mt-6 mb-2 font-semibold">By day</h3>
-          <Table head={["Day", "Placed", "Paid", "Sales", "Bank", "Balance", "Top-ups"]}>
+          <Table head={["Day", "Placed", "Paid", "Sales", "Bank", "Online", "Balance", "Top-ups"]}>
             {r.by_day.map((d) => (
               <tr key={d.day}>
                 <Td><Link href={`/admin/reports?kind=day&value=${d.day}`} className="text-primary hover:underline print:text-foreground">{d.day}</Link></Td>
                 <Td className="tabular-nums">{d.placed}</Td><Td className="tabular-nums">{d.paid}</Td><Td className="tabular-nums">{etb(d.sales)}</Td>
-                <Td className="tabular-nums">{etb(d.bank)}</Td><Td className="tabular-nums">{etb(d.wallet)}</Td><Td className="tabular-nums">{etb(d.topups)}</Td>
+                <Td className="tabular-nums">{etb(d.bank)}</Td><Td className="tabular-nums">{etb(d.online ?? 0)}</Td><Td className="tabular-nums">{etb(d.wallet)}</Td><Td className="tabular-nums">{etb(d.topups)}</Td>
               </tr>
             ))}
           </Table>

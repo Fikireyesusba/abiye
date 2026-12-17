@@ -425,7 +425,8 @@
     "payOnlineError": "Online payment could not start. Please try again or pay by bank transfer.",
     "payOnlineLogin": "Please sign in to pay online.",
     "payOnlineRate": "Too many tries. Please wait a few minutes.",
-    "orBank": "Or pay by bank transfer below."
+    "orBank": "Or pay by bank transfer below.",
+    "paidOnlineTitle": "Paid online — your order is confirmed"
   },
   "track": {
     "title": "Track your order",

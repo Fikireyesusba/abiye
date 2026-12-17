@@ -16,8 +16,10 @@ const etb = (n: number) => formatETB(toSantim(Number(n)));
 type Refund = { id: string; amount_etb: number; method: string; reason_kind: string; reason: string; reference: string | null; created_at: string };
 
 /** Money back on a paid order (Super Admin): what was refunded so far, and a form for a full or partial refund. */
-export function RefundPanel({ orderId, total, refunded, refunds, hasAccount, shopParts = [] }: {
+export function RefundPanel({ orderId, total, refunded, refunds, hasAccount, shopParts = [], paidOnline = false }: {
   orderId: string; total: number; refunded: number; refunds: Refund[]; hasAccount: boolean;
+  /** Paid online (Chapa …): the money goes back through the provider's dashboard. */
+  paidOnline?: boolean;
   /** Marketplace: shops that handed their items over, and how much of their share can still be taken back. */
   shopParts?: { id: string; shop: string; available: number }[];
 }) {
@@ -26,6 +28,11 @@ export function RefundPanel({ orderId, total, refunded, refunds, hasAccount, sho
     <Panel title="Refunds (money back)">
       <div className="space-y-3 text-sm" data-testid="refund-panel">
         <p>Paid {etb(total)} · refunded <strong>{etb(refunded)}</strong> · left {etb(left)}</p>
+        {paidOnline && left > 0 && (
+          <p className="rounded-md border border-warning/50 bg-warning/10 p-2 text-xs" data-testid="refund-online-hint">
+            Paid online: send the money back in the payment provider’s dashboard (or to the customer’s Abiye balance), then record it here — choose “Other” and put the provider’s refund reference.
+          </p>
+        )}
         {refunds.length > 0 && (
           <ul className="divide-y rounded-md border text-xs">
             {refunds.map((r) => (

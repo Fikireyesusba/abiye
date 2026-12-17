@@ -160,7 +160,7 @@ export async function GET(request: Request) {
       ],
       rows: (data ?? []).map((r) => [r.member_id ?? "", r.order_number, r.code ?? "", r.promotion, r.audience, r.discount_rule, r.items ?? "",
         Number(r.subtotal_etb), Number(r.delivery_fee_etb), Number(r.original_total_etb), Number(r.discount_etb), Number(r.total_etb),
-        r.payment_method === "wallet" ? "Balance" : r.payment_method === "bank_transfer" ? "Bank transfer" : r.payment_method, r.order_status,
+        r.payment_method === "wallet" ? "Balance" : r.payment_method === "bank_transfer" ? "Bank transfer" : r.payment_method === "online" ? "Online payment" : r.payment_method, r.order_status,
         at(r.ordered_at), at(r.paid_at), r.promotion_status]),
     });
   } else if (kind === "courier_orders") {

@@ -691,14 +691,14 @@ isOneToOne: false
                   ]
                 },"online_payment_settings": {
                   Row: {
-                    "enabled": boolean,"id": boolean,"provider": string,"test_mode": boolean,"updated_at": string,"updated_by": string | null
+                    "enabled": boolean,"id": boolean,"provider": string,"test_emails": (string)[],"test_mode": boolean,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "enabled"?: boolean,"id"?: boolean,"provider"?: string,"test_mode"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                    "enabled"?: boolean,"id"?: boolean,"provider"?: string,"test_emails"?: (string)[],"test_mode"?: boolean,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "enabled"?: boolean,"id"?: boolean,"provider"?: string,"test_mode"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                    "enabled"?: boolean,"id"?: boolean,"provider"?: string,"test_emails"?: (string)[],"test_mode"?: boolean,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     
@@ -1025,14 +1025,14 @@ isOneToOne: false
                   ]
                 },"payment_transactions": {
                   Row: {
-                    "amount_etb": number,"created_at": string,"created_by": string | null,"currency": string,"id": string,"order_id": string,"paid_at": string | null,"provider": string,"provider_data": Json | null,"provider_reference": string | null,"review_reason": string | null,"status": string,"test_mode": boolean,"tx_ref": string,"updated_at": string
+                    "amount_etb": number,"created_at": string,"created_by": string | null,"currency": string,"id": string,"order_id": string,"paid_at": string | null,"provider": string,"provider_data": Json | null,"provider_reference": string | null,"resolution_note": string | null,"resolved_at": string | null,"resolved_by": string | null,"review_reason": string | null,"status": string,"test_mode": boolean,"tx_ref": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_etb": number,"created_at"?: string,"created_by"?: string | null,"currency"?: string,"id"?: string,"order_id": string,"paid_at"?: string | null,"provider": string,"provider_data"?: Json | null,"provider_reference"?: string | null,"review_reason"?: string | null,"status"?: string,"test_mode": boolean,"tx_ref": string,"updated_at"?: string
+                    "amount_etb": number,"created_at"?: string,"created_by"?: string | null,"currency"?: string,"id"?: string,"order_id": string,"paid_at"?: string | null,"provider": string,"provider_data"?: Json | null,"provider_reference"?: string | null,"resolution_note"?: string | null,"resolved_at"?: string | null,"resolved_by"?: string | null,"review_reason"?: string | null,"status"?: string,"test_mode": boolean,"tx_ref": string,"updated_at"?: string
                   }
                   Update: {
-                    "amount_etb"?: number,"created_at"?: string,"created_by"?: string | null,"currency"?: string,"id"?: string,"order_id"?: string,"paid_at"?: string | null,"provider"?: string,"provider_data"?: Json | null,"provider_reference"?: string | null,"review_reason"?: string | null,"status"?: string,"test_mode"?: boolean,"tx_ref"?: string,"updated_at"?: string
+                    "amount_etb"?: number,"created_at"?: string,"created_by"?: string | null,"currency"?: string,"id"?: string,"order_id"?: string,"paid_at"?: string | null,"provider"?: string,"provider_data"?: Json | null,"provider_reference"?: string | null,"resolution_note"?: string | null,"resolved_at"?: string | null,"resolved_by"?: string | null,"review_reason"?: string | null,"status"?: string,"test_mode"?: boolean,"tx_ref"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1984,6 +1984,9 @@ isOneToOne: false
 "admin_reset_test_data":
 { Args: { "p_confirm": string }; Returns: Json
                            },
+"admin_resolve_online_payment":
+{ Args: { "p_decision": string,"p_note": string,"p_tx_id": string }; Returns: string
+                           },
 "admin_retry_notification":
 { Args: { "p_id": number }; Returns: undefined
                            },
@@ -2077,6 +2080,9 @@ isOneToOne: false
                            },
 "admin_set_online_payment":
 { Args: { "p_enabled": boolean,"p_provider": string,"p_test_mode": boolean }; Returns: undefined
+                           },
+"admin_set_online_payment_testers":
+{ Args: { "p_emails": (string)[] }; Returns: (string)[]
                            },
 "admin_set_partner_owner":
 { Args: { "p_owner": boolean,"p_profile": string }; Returns: undefined
@@ -2592,6 +2598,9 @@ isOneToOne: false
                            },
 "my_ticket_queue":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"online_payment_for_me":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "online_payment_status":
 { Args: Record<PropertyKey, never>; Returns: Json

@@ -8,6 +8,7 @@ import { PageHeader, Panel, SubTabs, pickTab } from "@/components/admin/ui";
 import { StatusBadge } from "@/components/status/status-badge";
 import { Textarea } from "@/components/ui/textarea";
 import { addOrderNote, reviewPayment } from "@/lib/admin/order-actions";
+import { ONLINE_TX_SELECT, OnlinePaymentsList, type OnlineTx } from "@/components/admin/online-payments-list";
 import { OrderProgress } from "./order-progress";
 import { RefundPanel } from "./refund-panel";
 import { requirePermission } from "@/lib/auth/guards";
@@ -35,6 +36,11 @@ export default async function OrderDetailPage({ params, searchParams }: PageProp
 
   const can = (p: Parameters<typeof ctx.permissions.has>[0]) => ctx.permissions.has(p);
   const delivery = order.fulfillment_method === "delivery" || !!order.partner_shop_id;
+  // Online payment attempts (Chapa …) of this order; staff decide the ones that need review.
+  const { data: onlineRows } = can("payments.view")
+    ? await supabase.from("payment_transactions").select(ONLINE_TX_SELECT).eq("order_id", id).in("status", ["needs_review", "paid", "refunded", "failed"]).order("created_at", { ascending: false })
+    : { data: [] };
+  const onlineTxs = (onlineRows ?? []) as unknown as OnlineTx[];
   const [{ data: submissions }, { data: staff }, { data: courierRows }, { data: people }, { data: partsData }] = await Promise.all([
     can("payments.view")
       ? supabase.from("payment_submissions").select("*").eq("order_id", id).order("submitted_at", { ascending: false })
@@ -71,11 +77,11 @@ export default async function OrderDetailPage({ params, searchParams }: PageProp
   const sp = await searchParams;
   const TABS = [
     { key: "items", label: "Items" },
-    ...(can("payments.view") ? [{ key: "payment", label: "Payment", count: submissions?.filter((x) => x.status === "pending").length }] : []),
+    ...(can("payments.view") ? [{ key: "payment", label: "Payment", count: (submissions?.filter((x) => x.status === "pending").length ?? 0) + onlineTxs.filter((x) => x.status === "needs_review").length }] : []),
     { key: "history", label: "History & notes", count: history.length + notes.length },
   ];
   // Opens on the payment when a receipt is waiting for approval.
-  const tab = sp.tab ? pickTab(TABS, sp.tab) : submissions?.some((x) => x.status === "pending") && can("payments.view") ? "payment" : "items";
+  const tab = sp.tab ? pickTab(TABS, sp.tab) : (submissions?.some((x) => x.status === "pending") || onlineTxs.some((x) => x.status === "needs_review")) && can("payments.view") ? "payment" : "items";
 
   return (
     <>
@@ -96,7 +102,12 @@ export default async function OrderDetailPage({ params, searchParams }: PageProp
       <SubTabs base={`/admin/orders/${order.id}`} tabs={TABS} active={tab} />
       <div className="grid items-start gap-6 xl:grid-cols-[1fr_22rem]">
         <div className="min-w-0 space-y-6">
-          {tab === "payment" && can("payments.view") && (
+          {tab === "payment" && can("payments.view") && onlineTxs.length > 0 && (
+            <Panel title="Online payment">
+              <OnlinePaymentsList txs={onlineTxs} canResolve={can("payments.verify")} showOrder={false} />
+            </Panel>
+          )}
+          {tab === "payment" && can("payments.view") && !(order.payment_method === "online" && !submissions?.length) && (
             <Panel title="Payment evidence">
               {!submissions?.length ? (
                 <p className="text-sm text-muted-foreground">No payment submitted yet. Payment due {formatDateTime(order.payment_due_at, "en")}.</p>
@@ -198,7 +209,7 @@ export default async function OrderDetailPage({ params, searchParams }: PageProp
             me={ctx.userId} pendingPaymentId={can("payments.verify") ? pendingPayment?.id ?? null : null} />
 
           {can("refunds.manage") && ctx.role === "super_admin" && order.payment_status === "verified" && (
-            <RefundPanel orderId={order.id} total={Number(order.total_etb)} refunded={Number(order.refunded_etb)} hasAccount={!!order.user_id}
+            <RefundPanel orderId={order.id} total={Number(order.total_etb)} refunded={Number(order.refunded_etb)} hasAccount={!!order.user_id} paidOnline={order.payment_method === "online"}
               refunds={[...(order.refunds ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at))}
               shopParts={parts.filter((p) => p.status === "collected" && Number(p.payout_etb) - Number(p.refunded_etb ?? 0) > 0)
                 .map((p) => ({ id: p.id, shop: p.shop, available: Math.round((Number(p.payout_etb) - Number(p.refunded_etb ?? 0)) * 100) / 100 }))} />

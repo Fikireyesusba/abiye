@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AlertTriangle } from "lucide-react";
 import { PageHeader, SubTabs, Table, Td } from "@/components/admin/ui";
+import { ONLINE_TX_SELECT, OnlinePaymentsList, type OnlineTx } from "@/components/admin/online-payments-list";
 import { Badge } from "@/components/ui/badge";
 import { requirePermission } from "@/lib/auth/guards";
 import { first } from "@/lib/catalog/search";
@@ -13,13 +14,29 @@ const TABS = [
   { key: "pending", label: "To verify" },
   { key: "verified", label: "Verified" },
   { key: "rejected", label: "Rejected" },
+  { key: "online", label: "Online payments" },
 ] as const;
 
 export default async function PaymentsPage({ searchParams }: PageProps<"/admin/payments">) {
-  await requirePermission("payments.view");
+  const ctx = await requirePermission("payments.view");
   const requested = first((await searchParams).status);
   const status = TABS.find((t) => t.key === requested)?.key ?? "pending";
   const supabase = await createSupabaseServerClient();
+  // Online payments (Chapa …): the ones needing a staff decision first. Before migration 0136 the table is missing: no tab count.
+  const { count: reviewCount } = await supabase.from("payment_transactions").select("id", { count: "exact", head: true }).eq("status", "needs_review");
+  const tabs = TABS.map((t) => (t.key === "online" && reviewCount ? { ...t, count: reviewCount, alert: true } : t));
+  if (status === "online") {
+    const { data: txs } = await supabase.from("payment_transactions").select(ONLINE_TX_SELECT)
+      .in("status", ["needs_review", "paid", "refunded"]).order("created_at", { ascending: false }).limit(200);
+    const list = ((txs ?? []) as unknown as OnlineTx[]).sort((a, b) => Number(b.status === "needs_review") - Number(a.status === "needs_review"));
+    return (
+      <>
+        <PageHeader title="Payments" description="Online payments are checked with the provider by the server; an order is confirmed by itself only when the amount matches. “Needs review” ones wait for your decision." />
+        <SubTabs base="/admin/payments" param="status" tabs={tabs} active={status} />
+        <OnlinePaymentsList txs={list} canResolve={ctx.permissions.has("payments.verify")} empty="No online payments yet." />
+      </>
+    );
+  }
   const { data: subs, error } = await supabase
     .from("payment_submissions")
     .select("id, order_id, transaction_reference, amount_expected_etb, submitted_at, reviewed_at, order:orders(order_number, total_etb)")
@@ -40,7 +57,7 @@ export default async function PaymentsPage({ searchParams }: PageProps<"/admin/p
   return (
     <>
       <PageHeader title="Payments" description="Check every transfer in the bank account before verifying. A screenshot alone is not proof of payment." />
-      <SubTabs base="/admin/payments" param="status" tabs={TABS} active={status} />
+      <SubTabs base="/admin/payments" param="status" tabs={tabs} active={status} />
       <Table scroll head={["Order", "Submitted", status === "pending" ? "Checks" : "Decided"]}
         empty={status === "pending" ? "No payments waiting for verification." : `No ${status} payments.`}>
         {subs.map((s) => {
