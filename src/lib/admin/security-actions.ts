@@ -39,6 +39,17 @@ export async function unblockEmail(_prev: ActionResult | null, fd: FormData): Pr
   return ok(userId ? `Unblocked ${email} and reactivated the account.` : `Unblocked ${email}.`);
 }
 
+/** Unlock an account locked after 3 wrong passwords (recorded in the activity log). */
+export async function unlockAccount(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  await requirePermission("security.manage");
+  const email = String(fd.get("email") ?? "").trim().toLowerCase();
+  if (email.length < 3 || email.length > 254) return fail("Invalid request.");
+  const { error } = await (await createSupabaseServerClient()).rpc("admin_unlock_account", { p_email: email });
+  if (error) return dbError(error);
+  revalidatePath("/admin/security");
+  return ok(`Unlocked ${email}. They can sign in again.`);
+}
+
 /**
  * Super Admin: clear ONE alert ("mark as reviewed") — never in bulk; each is checked on its own.
  * It disappears from the lists and the red badge and comes back only on new activity.

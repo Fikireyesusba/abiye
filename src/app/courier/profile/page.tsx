@@ -13,7 +13,7 @@ import { getServerEnv } from "@/lib/env";
 import { CourierPhoneAlerts } from "@/components/courier/phone-alerts";
 
 export const metadata: Metadata = { title: "Profile" };
-const VEHICLE: Record<string, string> = { on_foot: "On foot", bicycle: "Bicycle", motorcycle: "Motorcycle", car: "Car" };
+const VEHICLE: Record<string, string> = { on_foot: "On foot", bicycle: "Bicycle", motorcycle: "Motorcycle", car: "Car", three_wheeler: "Three-wheeler" };
 
 /** The courier's own details (name and email are set by the office). */
 export default async function CourierProfilePage() {

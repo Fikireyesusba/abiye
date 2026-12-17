@@ -28,7 +28,9 @@ select pg_temp.throws($$select public.admin_remove_staff('aaaaaaaa-0000-0000-000
 select pg_temp.throws($$select public.admin_sign_out_user('aaaaaaaa-0000-0000-0000-000000000001')$$, 'forbidden%', 'cannot sign out internal staff');
 select public.admin_sign_out_user(:customer);
 select pg_temp.throws(format('select public.admin_save_staff_hr(%L, %L)', :staff2, '{"fayda_number": "123456789012"}'), 'forbidden%', 'HR details need hr.manage (0122), not app_users.manage');
-select public.admin_update_courier(:staff2, '{"vehicle": "bicycle"}');
+reset role;
+insert into public.vehicles (kind, assigned_to) values ('bicycle', :staff2); -- a bicycle, no details (0140)
+select pg_temp.login(:staff);
 select public.admin_set_duty(:staff2, true);
 select public.admin_app_user_set_cities(:staff2, array['40000000-0000-0000-0000-000000000001'::uuid]);
 select pg_temp.throws($$select public.admin_set_duty('aaaaaaaa-0000-0000-0000-000000000002', true)$$, 'forbidden%', 'duty of internal staff: not with this permission');

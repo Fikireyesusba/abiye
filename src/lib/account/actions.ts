@@ -3,6 +3,7 @@ import { ACTIVE_COOKIE, SESSION_COOKIE } from "@/lib/security/idle";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { isEmailBlocked, recordSecurityEvent } from "@/lib/security/events";
+import { isLoginLocked, recordLoginFailure, recordLoginSuccess } from "@/lib/security/login-lock";
 import { isStaffAccount } from "@/lib/auth/mfa";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -168,6 +169,8 @@ export async function signInCustomer(_prev: AccountState, fd: FormData): Promise
   }
   // Blocked email: refused quietly (no alert, no event — it is already handled).
   if (await isEmailBlocked(addr)) return { email: typed, error: "blocked" };
+  // 3 wrong passwords lock the account (even the right password is refused until it is unlocked).
+  if (await isLoginLocked(addr)) return { email: typed, error: "locked" };
   // Phone accounts with SMS verification on: password first (without signing this browser in), then a code by SMS.
   if (isPhoneLogin(addr)) {
     const phone = `+${addr.split("@")[0]}`;
@@ -177,6 +180,7 @@ export async function signInCustomer(_prev: AccountState, fd: FormData): Promise
       const probe = createClient(url, publishableKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
       const { data: checked, error: pwError } = await probe.auth.signInWithPassword({ email: addr, password: pw });
       if (pwError || !checked.user) return loginFailed(pwError, addr, typed);
+      await recordLoginSuccess(addr);
       await probe.auth.signOut({ scope: "local" }); // that check is not a sign-in
       if (!(gate.signinMode === "new_device" && (await deviceTrusted(checked.user.id)))) {
         const sent = await sendSmsCode(gate, { phone, purpose: "signin", userId: checked.user.id });
@@ -202,6 +206,7 @@ export async function signInCustomer(_prev: AccountState, fd: FormData): Promise
     }
   }
   if (error) return loginFailed(error, addr, typed);
+  await recordLoginSuccess(addr);
   await endOtherSessions(supabase, { customer: true });
   // A temporary password from staff must be changed first.
   if (signedIn.user?.user_metadata?.must_change_password) redirect("/account/reset-password?temporary=1");
@@ -213,6 +218,7 @@ async function loginFailed(error: { code?: string; status?: number; message: str
   console.warn(`[customer-login] failed: ${error?.code ?? "unknown"} (status ${error?.status ?? "?"})`);
   await recordSecurityEvent("customer_login_failed", { email: addr, metadata: { code: error?.code ?? "unknown" } });
   if (error?.code === "user_banned") return { email: typed, error: "deactivated" };
+  if (await recordLoginFailure(addr, "customer_login", error)) return { email: typed, error: "locked" };
   return { email: typed, error: error && /not confirmed/i.test(error.message) ? "notConfirmed" : "invalidLogin" };
 }
 
@@ -277,6 +283,8 @@ export async function setNewPassword(_prev: AccountState, fd: FormData): Promise
     if (error.code === "same_password" || /different from the old/i.test(error.message)) return { error: "samePassword" };
     return { error: /reauthentic|recent/i.test(error.message) ? "linkExpired" : "generic" };
   }
+  // A new password from the reset link opens an account locked after 3 wrong passwords.
+  await supabase.rpc("account_unlock_after_reset").then(() => undefined, () => undefined);
   // Staff (same login system) go straight back to the admin dashboard.
   redirect((await isStaffAccount(supabase)) ? "/admin?passwordChanged=1" : "/account?passwordChanged=1");
 }

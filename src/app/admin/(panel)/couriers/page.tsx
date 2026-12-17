@@ -16,7 +16,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Couriers & delivery" };
 const etb = (n: number | string | null | undefined) => formatETB(toSantim(Number(n ?? 0)));
-const VEHICLE: Record<string, string> = { on_foot: "On foot", bicycle: "Bicycle", motorcycle: "Motorcycle", car: "Car" };
+const VEHICLE: Record<string, string> = { on_foot: "On foot", bicycle: "Bicycle", motorcycle: "Motorcycle", car: "Car", three_wheeler: "Three-wheeler" };
 
 /**
  * Shop ↔ couriers: who is online now (and for which cities), Dispatch (paid delivery orders waiting,
@@ -61,7 +61,7 @@ export default async function CouriersPage({ searchParams }: PageProps<"/admin/c
             {online.map((c) => (
               <li key={c.id} className="rounded-lg border bg-success/5 px-3 py-2 text-sm">
                 <span className="font-medium">● {c.full_name}</span> <span className="font-mono text-xs text-muted-foreground">{c.member_id}</span>
-                <span className="block text-xs text-muted-foreground">{VEHICLE[c.vehicle ?? ""] ?? "vehicle not set"} · {c.active_deliveries} active · {c.cities || "no city"}</span>
+                <span className="block text-xs text-muted-foreground">{VEHICLE[c.vehicle ?? ""] ?? "no vehicle"} · {c.active_deliveries} active · {c.cities || "no city"}</span>
                 {c.on_duty_since && <span className="block text-xs text-muted-foreground">since {formatDateTime(c.on_duty_since, "en")}</span>}
               </li>
             ))}
@@ -132,7 +132,7 @@ export default async function CouriersPage({ searchParams }: PageProps<"/admin/c
               <Td>{canManage ? <Link href={`/admin/couriers/${c.id}`} className="text-primary hover:underline">{c.full_name}</Link> : c.full_name}</Td>
               <Td>{!c.is_active ? <Badge variant="secondary">deactivated</Badge> : c.on_duty ? <Badge variant="success">online</Badge> : <Badge variant="outline">offline</Badge>}</Td>
               <Td className="max-w-[14rem] text-xs">{c.on_duty ? c.cities || "—" : "—"}</Td>
-              <Td className="text-sm">{VEHICLE[c.vehicle ?? ""] ?? <span className="text-destructive">not set</span>}{c.plate_number ? ` · ${c.plate_number}` : ""}</Td>
+              <Td className="text-sm">{VEHICLE[c.vehicle ?? ""] ?? <span className="text-destructive">no vehicle</span>}{c.plate_number ? ` · ${c.plate_number}` : ""}</Td>
               <Td className="tabular-nums">{c.active_deliveries}</Td>
               <Td className="text-sm tabular-nums">{c.delivered_month} delivered{c.failed_month ? ` · ${c.failed_month} failed` : ""}{c.declined_month ? ` · ${c.declined_month} declined` : ""}</Td>
               {canManage && <Td className="tabular-nums font-medium">{etb(c.unpaid_etb)}</Td>}

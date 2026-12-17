@@ -90,7 +90,7 @@ export async function setDuty(_prev: ActionResult | null, fd: FormData): Promise
   const zones = fd.getAll("zone").map(String).filter((z) => z && z.length === 36);
   if (on && zones.length === 0) return fail("Choose at least one city you can deliver to.");
   const { error } = await (await createSupabaseServerClient()).rpc("courier_set_duty", { p_on: on, p_zone_ids: zones });
-  if (error) return dbError(error);
+  if (error) return error.message === "no_vehicle" ? fail("You need a vehicle before you can start work. Ask the office to give you one (a bicycle is enough).") : dbError(error);
   revalidatePath("/courier", "layout");
   // Going on duty: the city screen closes and the deliveries open.
   if (on) redirect("/courier?duty=on");

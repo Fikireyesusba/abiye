@@ -15,8 +15,9 @@ const ITEM: Record<string, string> = {
 
 /** Employee documents, the vehicle register (cars, motorcycles…) with their documents, and what expires soon. */
 export default async function DocumentsPage({ searchParams }: PageProps<"/admin/documents">) {
-  const ctx = await requirePermission("documents.manage", "hr.manage");
+  const ctx = await requirePermission("documents.manage", "hr.manage", "vehicles.manage");
   const canDocs = ctx.permissions.has("documents.manage");
+  const canVehicles = canDocs || ctx.permissions.has("vehicles.manage");
   const supabase = await createSupabaseServerClient();
   const [{ data: staff }, { data: docs }, { data: vehicles }, { data: expiring }, { data: shops }, { data: legal }] = await Promise.all([
     supabase.from("profiles").select("id, full_name, is_active, role:admin_roles(key, name)").is("removed_at", null).order("full_name"),
@@ -37,12 +38,10 @@ export default async function DocumentsPage({ searchParams }: PageProps<"/admin/
   }
   const soon = (expiring ?? []).filter((e) => (daysLeft(e.expires_on) ?? 999) <= 30).length;
   const TABS = [
-    ...(canDocs ? [
-    { key: "shops", label: "Partner shops", count: (shops ?? []).length },
-    { key: "vehicles", label: "Vehicles", count: (vehicles ?? []).length },
-    ] : []),
-    { key: "expiring", label: "Expiring", count: soon, alert: true },
-    ...(canDocs ? [{ key: "add", label: "Add vehicle" }] : []),
+    ...(canDocs ? [{ key: "shops", label: "Partner shops", count: (shops ?? []).length }] : []),
+    ...(canVehicles ? [{ key: "vehicles", label: "Vehicles", count: (vehicles ?? []).length }] : []),
+    ...(canDocs || ctx.permissions.has("hr.manage") ? [{ key: "expiring", label: "Expiring", count: soon, alert: true }] : []),
+    ...(canVehicles ? [{ key: "add", label: "Add vehicle" }] : []),
   ];
   const tab = pickTab(TABS, (await searchParams).tab);
   const people = (staff ?? []).filter((s) => s.is_active).map((s) => ({ id: s.id, full_name: s.full_name, role: (s.role as { key?: string } | null)?.key ?? "" }));

@@ -1,6 +1,8 @@
 -- Shared helpers for SQL tests (pg_temp => session-local, never persisted)
 \set QUIET on
 begin;
+-- Couriers need a vehicle to go on duty (0140); only 99zzzzzzzzzz_vehicles_lock_test.sql checks that rule.
+alter table public.courier_profiles disable trigger courier_profiles_duty_vehicle;
 set client_min_messages = notice;
 \o /dev/null
 

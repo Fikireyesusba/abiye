@@ -71,7 +71,7 @@ export default async function CourierPage({ params }: PageProps<"/admin/couriers
             <p className="mt-1 text-xs">{c.on_duty ? `● Online for: ${c.cities || "—"}` : "○ Offline"}</p>
           </Panel>
           <Panel title="Account, vehicle & HR">
-            <p className="text-sm text-muted-foreground">Vehicle & licence: {c.vehicle ? c.vehicle.replaceAll("_", " ") : <span className="text-destructive">not set</span>}{c.plate_number ? ` · ${c.plate_number}` : ""}.</p>
+            <p className="text-sm text-muted-foreground">Vehicle: {c.vehicle && c.vehicle !== "on_foot" ? c.vehicle.replaceAll("_", " ") : <span className="text-destructive">no vehicle — cannot start work</span>}{c.plate_number ? ` · ${c.plate_number}` : ""}.</p>
             {[["Insurance", c.insurance_expiry], ["Driving licence", c.licence_expiry]].map(([label, d]) => d && new Date(String(d)) < new Date()
               ? <p key={String(label)} className="mt-2 text-sm text-destructive">{label} expired on {String(d)}.</p> : null)}
             {ctx.permissions.has("app_users.manage")

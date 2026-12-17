@@ -5,7 +5,7 @@ import { ActionForm } from "@/components/admin/action-form";
 import { DatabaseUpdateNeeded, PageHeader, Panel, StatCard, SubTabs, Table, Td, fieldClass, isMissingDbFunction } from "@/components/admin/ui";
 import { UserIdLink } from "@/components/admin/user-id";
 import { Badge } from "@/components/ui/badge";
-import { blockEmail, clearReviewedList, markSecurityReviewed, unblockEmail } from "@/lib/admin/security-actions";
+import { blockEmail, clearReviewedList, markSecurityReviewed, unblockEmail, unlockAccount } from "@/lib/admin/security-actions";
 import { scanConfigured } from "@/lib/security/virus-scan";
 import { requirePermission } from "@/lib/auth/guards";
 import { first } from "@/lib/catalog/search";
@@ -25,6 +25,7 @@ const TABS = [
   { key: "emails", label: "Suspicious emails" },
   { key: "customers", label: "Suspicious customers" },
   { key: "blocked", label: "Blocked" },
+  { key: "locked", label: "Locked accounts" },
   { key: "logins", label: "Admin sign-ins" },
   { key: "events", label: "All events" },
   { key: "scans", label: "File scans" },
@@ -54,14 +55,17 @@ export default async function SecurityPage({ searchParams }: PageProps<"/admin/s
     supabase.rpc("admin_suspicious_emails", { p_days: 7 }),
     supabase.rpc("admin_suspicious_customers", { p_days: 30 }),
   ]);
+  // Accounts locked after 3 wrong passwords (security.manage only).
+  const locked = canBlock ? ((await supabase.rpc("admin_locked_accounts")).data ?? []) : [];
   const emailAlertCount = (allEmails ?? []).filter(isEmailAlert).length;
   const customerAlertCount = (allCustomers ?? []).filter(isCustomerAlert).length;
   const tabs = TABS.map((x) => ({
     ...x,
     ...(x.key === "alerts" ? { count: emailAlertCount + customerAlertCount, alert: true }
       : x.key === "emails" ? { count: emailAlertCount, alert: true }
-      : x.key === "customers" ? { count: customerAlertCount, alert: true } : {}),
-  }));
+      : x.key === "customers" ? { count: customerAlertCount, alert: true }
+      : x.key === "locked" ? { count: locked.length, alert: true } : {}),
+  })).filter((x) => x.key !== "locked" || canBlock);
 
   const BlockForm = ({ email, compact }: { email?: string; compact?: boolean }) => (
     <ActionForm action={blockEmail} hidden={email ? { email } : undefined} submitLabel="Block" variant="destructive" size="sm"
@@ -84,6 +88,7 @@ export default async function SecurityPage({ searchParams }: PageProps<"/admin/s
       {tab === "emails" && <><Emails /><Reviewed /></>}
       {tab === "customers" && <><Customers /><Reviewed /></>}
       {tab === "blocked" && <Blocked />}
+      {tab === "locked" && canBlock && <Locked />}
       {tab === "logins" && <Events kind="admin_login_success" title="Successful admin sign-ins (after the two-step code)" />}
       {tab === "events" && <Events title="All security events (newest first)" />}
       {tab === "scans" && <Scans />}
@@ -312,6 +317,27 @@ export default async function SecurityPage({ searchParams }: PageProps<"/admin/s
               <Td className="text-sm">{r.blocked_by ?? "—"}</Td>
               <Td className="text-xs whitespace-nowrap text-muted-foreground">{formatDateTime(r.created_at, "en")}</Td>
               <Td>{canBlock && <ActionForm action={unblockEmail} hidden={{ email: r.email }} submitLabel="Unblock" variant="outline" size="sm" confirm={`Unblock ${r.email}?`} className="space-y-0" />}</Td>
+            </tr>
+          ))}
+        </Table>
+      </div>
+    );
+  }
+
+  function Locked() {
+    const ACCOUNT: Record<string, string> = { customer: "Customer", courier: "Courier", shop: "Shop user", staff: "Staff", unknown: "No account" };
+    return (
+      <div className="space-y-4">
+        <p className="text-sm text-muted-foreground">Three wrong passwords in a row lock any account (customers, couriers, shop users and staff) — even the right password is refused. The person unlocks it with the “Forgot password” email, or you unlock it here after checking who they are. Each lock is sent to the security Telegram group.</p>
+        <Table scroll head={["Account", "Type", "Wrong passwords", "Locked", "Where", ""]} empty="No locked accounts." >
+          {locked.map((r) => (
+            <tr key={r.email} className="align-top" data-testid="locked-row">
+              <Td><span className="font-medium">{r.full_name || "—"}</span> <UserIdLink id={r.member_id} className="text-xs" /><span className="block text-xs break-all text-muted-foreground">{r.email}</span></Td>
+              <Td className="text-sm">{ACCOUNT[r.account] ?? r.account}</Td>
+              <Td className="text-sm">{r.failures}</Td>
+              <Td className="text-xs whitespace-nowrap text-muted-foreground">{formatDateTime(r.locked_at, "en")}</Td>
+              <Td className="text-xs">{r.last_where === "customer_login" ? "Shop sign-in" : r.last_where === "admin_login" ? "Staff / courier / Business sign-in" : r.last_where ?? "—"}</Td>
+              <Td><ActionForm action={unlockAccount} hidden={{ email: r.email }} submitLabel="Unlock" variant="outline" size="sm" confirm={`Unlock ${r.email}? Check who is asking first.`} className="space-y-0" /></Td>
             </tr>
           ))}
         </Table>

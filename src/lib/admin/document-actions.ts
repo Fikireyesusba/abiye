@@ -98,7 +98,7 @@ const vehicleSchema = z.object({
 });
 
 export async function saveVehicle(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("documents.manage");
+  await requirePermission("documents.manage", "vehicles.manage");
   const v = vehicleSchema.safeParse(formObject(fd));
   if (!v.success) return fail(v.error.issues[0]?.message ?? "Check the details.");
   const { vehicleId, ...p } = v.data;

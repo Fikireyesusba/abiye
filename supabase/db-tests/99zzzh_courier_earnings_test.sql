@@ -39,13 +39,12 @@ select pg_temp.throws(format($$select public.admin_update_courier(%L, '{"vehicle
 select public.admin_assign_courier(:'oid'::uuid, :staff2);
 reset role;
 
--- vehicle & documents (Super Admin): motorcycle / car need make, model, plate, insurance and licence
+-- courier details (couriers.manage): phone and driving licence; the vehicle comes from the register (0140)
 select pg_temp.login(:super);
-select pg_temp.throws(format($$select public.admin_update_courier(%L, '{"vehicle":"motorcycle","plate_number":"AA-1"}')$$, :staff2), 'invalid_request', 'motorcycle without documents is refused');
-select public.admin_update_courier(:staff2, '{"vehicle":"motorcycle","vehicle_make":"Bajaj","vehicle_model":"Boxer","plate_number":"aa-123","insurance_company":"Nyala","insurance_policy":"P-1","insurance_expiry":"2027-12-31","licence_number":"dl-9","licence_expiry":"2028-01-31","phone":"+251911000111"}');
-select pg_temp.ok((select vehicle = 'motorcycle' and plate_number = 'AA-123' and licence_number = 'DL-9' from public.admin_couriers() where id = :staff2), 'motorcycle with documents saved');
-select public.admin_update_courier(:staff2, '{"vehicle":"bicycle","plate_number":"X"}');
-select pg_temp.ok((select vehicle = 'bicycle' and plate_number is null and licence_number is null from public.admin_couriers() where id = :staff2), 'bicycle: no vehicle documents kept');
+select public.admin_update_courier(:staff2, '{"licence_number":"dl-9","licence_expiry":"2028-01-31","phone":"+251911000111"}');
+select pg_temp.ok((select licence_number = 'DL-9' from public.admin_couriers() where id = :staff2), 'courier licence saved');
+select public.admin_save_vehicle(null, format('{"kind":"motorcycle","plate_number":"aa-123","make":"Bajaj","model":"Boxer","assigned_to":"%s"}', :staff2)::jsonb);
+select pg_temp.ok((select vehicle = 'motorcycle' and plate_number = 'AA-123' from public.admin_couriers() where id = :staff2), 'register vehicle shows as the courier''s vehicle');
 reset role;
 
 -- courier: decline → back to dispatch, off duty

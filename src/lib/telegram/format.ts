@@ -107,6 +107,8 @@ export function suggestedAction(row: OutboxRow): string | null {
       return "If you do not recognise this, block the email under Security; otherwise no action is needed.";
     case "security_alert":
       return "Open Security → Active alerts: block the email if it looks malicious, or mark it reviewed.";
+    case "account_locked":
+      return "If the owner calls, check who they are, then unlock under Security → Locked accounts (or they use “Forgot password”). Repeated locks: block the email.";
     case "admin_action":
       return "Nothing to do if this change was expected; otherwise check it in the Activity log.";
     case "promotion_alert":
@@ -257,6 +259,7 @@ export function describe(row: OutboxRow): [string, string] {
     case "test_message": return ["Telegram", "Test message"];
     case "security_event": return SECURITY_KIND[String(p.kind)] ?? ["Security", titleCase(String(p.kind ?? "event"))];
     case "security_alert": return ["Security monitor", "High-risk email"];
+    case "account_locked": return ["Security monitor", "Account locked after 3 wrong passwords"];
     case "admin_action": return [entityLabel(String(p.entity_type ?? "admin")), actionLabel(String(p.action ?? "action"))];
     case "notification_copy": return [CHANNEL[String(p.channel)] ?? titleCase(String(p.channel ?? "notification")), CUSTOMER_EVENT[String(p.event)] ?? titleCase(String(p.event ?? ""))];
     default: return ["Shop", titleCase(row.event_type)];
@@ -495,6 +498,23 @@ function buildBody(row: OutboxRow, appUrl: string): BuiltMessage {
           p.is_staff ? "Check with this staff member; reset their two-step login under Staff if needed." : "Open Security → block the email, or mark it as reviewed if it is fine.",
         ].join("\n") + admin("/admin/security?tab=emails"),
       };
+    case "account_locked": {
+      const ACCOUNT: Record<string, string> = { customer: "Customer", courier: "Courier", shop: "Shop user", staff: "Staff" };
+      return {
+        attachment: null,
+        text: [
+          "🔒 <b>ACCOUNT LOCKED after 3 wrong passwords</b>",
+          "",
+          line("Account", ACCOUNT[String(p.account)] ?? p.account ?? "—"),
+          line("User ID", p.user_id ?? "—"),
+          // Customers' emails stay out of staff Telegram; staff, couriers and shop users are named by their sign-in email.
+          ...(p.email ? [line("Email", p.email)] : []),
+          line("Where", p.where === "customer_login" ? "Shop sign-in" : p.where === "admin_login" ? "Staff / courier / Business sign-in" : p.where ?? "—"),
+          "",
+          "The account stays locked until the owner uses “Forgot password” or staff unlock it.",
+        ].join("\n") + admin("/admin/security?tab=locked"),
+      };
+    }
     case "promotion_alert": {
       const when = (v: unknown) => (typeof v === "string" ? addisTime(v) : "—");
       const used = p.change === "used";

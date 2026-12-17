@@ -37,3 +37,16 @@ describe("Customer push for the order flow", () => {
     expect(buildPush("customer_order_cancelled", { ...base, note: "Cancelled by the shop (X): out of stock" }, "am", "Abiye")?.body).toContain("out of stock");
   });
 });
+
+describe("Account locked alert (3 wrong passwords)", () => {
+  const lock = (payload: Record<string, unknown>) => buildMessage({ id: 2, event_type: "account_locked", attachment_bucket: null, attachment_path: null, payload }, "https://x").text;
+  it("a customer: User ID only, never the email", () => {
+    const m = lock({ user_id: "123456", account: "customer", where: "customer_login", failures: 3 });
+    for (const t of ["ACCOUNT LOCKED", "Customer", "123456", "Shop sign-in", "tab=locked"]) expect(m).toContain(t);
+    expect(m).not.toContain("Email:");
+  });
+  it("a courier: the sign-in email is shown", () => {
+    const m = lock({ user_id: "654321", account: "courier", email: "rider@gmail.com", where: "admin_login", failures: 3 });
+    for (const t of ["Courier", "rider@gmail.com", "Staff / courier / Business sign-in"]) expect(m).toContain(t);
+  });
+});

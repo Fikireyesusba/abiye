@@ -40,6 +40,7 @@ export const PERMISSIONS = [
   "partner.own",
   "partners.manage",
   "documents.manage",
+  "vehicles.manage",
   "hr.manage",
   "refunds.manage",
   "internal_tickets.create",
@@ -138,7 +139,7 @@ export const ADMIN_ROUTES: ReadonlyArray<{ href: string; label: string; group: A
 
   { href: "/admin/couriers", label: "Couriers & delivery", group: "Delivery", anyOf: ["couriers.manage", "orders.manage"] },
   { href: "/admin/delivery-monitor", label: "Delivery monitor", group: "Delivery", anyOf: ["couriers.manage", "orders.manage", "partners.manage"] },
-  { href: "/admin/documents", label: "Documents & vehicles", group: "Delivery", anyOf: ["documents.manage", "hr.manage"] },
+  { href: "/admin/documents", label: "Documents & vehicles", group: "Delivery", anyOf: ["documents.manage", "hr.manage", "vehicles.manage"] },
 
   { href: "/admin/finance", label: "Shop & courier payments", group: "Finance", anyOf: ["finance.payouts"] },
   { href: "/admin/wallet", label: "Wallet", group: "Finance", anyOf: ["wallet.manage"] },

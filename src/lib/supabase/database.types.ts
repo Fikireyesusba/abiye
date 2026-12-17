@@ -715,6 +715,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"login_lockouts": {
+                  Row: {
+                    "email": string,"failures": number,"last_failed_at": string | null,"last_where": string | null,"locked_at": string | null,"unlock_reason": string | null,"unlocked_at": string | null,"unlocked_by": string | null,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "email": string,"failures"?: number,"last_failed_at"?: string | null,"last_where"?: string | null,"locked_at"?: string | null,"unlock_reason"?: string | null,"unlocked_at"?: string | null,"unlocked_by"?: string | null,"user_id"?: string | null
+                  }
+                  Update: {
+                    "email"?: string,"failures"?: number,"last_failed_at"?: string | null,"last_where"?: string | null,"locked_at"?: string | null,"unlock_reason"?: string | null,"unlocked_at"?: string | null,"unlocked_by"?: string | null,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "login_lockouts_unlocked_by_fkey"
+      columns: ["unlocked_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"notifications_outbox": {
                   Row: {
                     "attachment_bucket": string | null,"attachment_path": string | null,"attempts": number,"channel": string,"created_at": string,"dedupe_key": string,"event_type": string,"id": number,"last_error": string | null,"locked_until": string | null,"max_attempts": number,"next_attempt_at": string,"payload": NonNullable<Json>,"recipient_user_id": string | null,"sent_at": string | null,"status": Database["public"]['Enums']["notification_status"]
@@ -1690,6 +1710,9 @@ isOneToOne: false
             "accept_terms":
 { Args: { "p_app": string,"p_version": number }; Returns: undefined
                            },
+"account_unlock_after_reset":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "admin_activity_by_category":
 { Args: { "p_before_id"?: number,"p_category"?: string,"p_from"?: string,"p_limit"?: number,"p_search"?: string,"p_to"?: string }; Returns: {
               "action": string,"actor_id": string,"actor_member_id": string,"actor_name": string,"actor_role": string,"after_data": Json,"before_data": Json,"category": string,"created_at": string,"entity_id": string,"entity_label": string,"entity_type": string,"id": number,"metadata": Json,"subject_member_id": string
@@ -1779,6 +1802,9 @@ isOneToOne: false
                            },
 "admin_assign_promotion":
 { Args: { "p_emails": (string)[],"p_note"?: string,"p_notify"?: boolean,"p_promotion_id": string }; Returns: Json
+                           },
+"admin_assign_vehicle":
+{ Args: { "p_courier": string,"p_new_bicycle"?: boolean,"p_vehicle"?: string }; Returns: string
                            },
 "admin_auto_assign_courier":
 { Args: { "p_order_id": string }; Returns: string
@@ -1921,6 +1947,11 @@ isOneToOne: false
 "admin_last_sign_ins":
 { Args: { "p_before"?: string,"p_from"?: string,"p_search"?: string,"p_to"?: string }; Returns: {
               "created_at": string,"email": string,"full_name": string,"is_staff": boolean,"last_sign_in_at": string,"member_id": string,"role_name": string,"signed_in_now": boolean,"user_id": string
+            }[]
+                           },
+"admin_locked_accounts":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "account": string,"email": string,"failures": number,"full_name": string,"last_failed_at": string,"last_where": string,"locked_at": string,"member_id": string,"user_id": string
             }[]
                            },
 "admin_log_customer_action":
@@ -2314,6 +2345,9 @@ isOneToOne: false
 "admin_unblock_email":
 { Args: { "p_email": string }; Returns: Json
                            },
+"admin_unlock_account":
+{ Args: { "p_email": string }; Returns: undefined
+                           },
 "admin_update_courier":
 { Args: { "p": Json,"p_courier": string }; Returns: undefined
                            },
@@ -2328,6 +2362,11 @@ isOneToOne: false
                            },
 "admin_update_ticket":
 { Args: { "p_assigned_to"?: string,"p_image"?: string,"p_internal"?: boolean,"p_message"?: string,"p_status"?: string,"p_ticket_id": string,"p_unassign"?: boolean }; Returns: undefined
+                           },
+"admin_vehicle_choices":
+{ Args: { "p_courier": string }; Returns: {
+              "assigned_to": string,"holder": string,"id": string,"kind": string,"make": string,"model": string,"owner": string,"plate_number": string
+            }[]
                            },
 "admin_void_instore_sale":
 { Args: { "p_order_id": string,"p_reason": string }; Returns: undefined
@@ -2604,6 +2643,15 @@ isOneToOne: false
                            },
 "login_email_for_phone":
 { Args: { "p_phone": string }; Returns: string
+                           },
+"login_is_locked":
+{ Args: { "p_email": string }; Returns: boolean
+                           },
+"login_record_failure":
+{ Args: { "p_email": string,"p_where": string }; Returns: boolean
+                           },
+"login_record_success":
+{ Args: { "p_email": string }; Returns: undefined
                            },
 "marketplace_public":
 { Args: Record<PropertyKey, never>; Returns: Json

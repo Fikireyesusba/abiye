@@ -9,33 +9,45 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 const phone = (v: string) => (v ? `+251${v.replace(/^(\+251|0)/, "")}` : "");
 const day = z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]);
 
-/** Courier vehicle and documents (Super Admin). Motorcycle / car: make, model, plate, insurance and driving licence required. */
+/** Courier details: phone and driving licence. The vehicle comes from the register (giveVehicle). */
 export async function saveCourier(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  // App users holders: the courier's vehicle & documents (App users → courier).
   await requirePermission("couriers.manage", "app_users.manage");
   const v = z.object({
     courierId: z.guid(),
     phone: z.string().trim().regex(/^((\+251|0)?[79]\d{8})?$/, "Phone: an Ethiopian mobile number (e.g. 0911223344)."),
-    vehicle: z.enum(["on_foot", "bicycle", "motorcycle", "car"], { message: "Choose how the courier delivers." }),
-    vehicle_make: z.string().trim().max(40), vehicle_model: z.string().trim().max(40),
-    plate_number: z.string().trim().max(20).regex(/^[A-Za-z0-9 -]*$/, "Plate number: letters, digits, spaces or -"),
-    insurance_company: z.string().trim().max(80), insurance_policy: z.string().trim().max(40), insurance_expiry: day,
     licence_number: z.string().trim().max(30).regex(/^[A-Za-z0-9 /-]*$/, "Licence number: letters, digits, spaces, / or -"), licence_expiry: day,
   }).safeParse(formObject(fd));
   if (!v.success) return fail(v.error.issues[0]?.message ?? "Check the details.");
   const d = v.data;
   const { error } = await (await createSupabaseServerClient()).rpc("admin_update_courier", {
     p_courier: d.courierId,
-    p: { ...d, courierId: undefined, phone: phone(d.phone) },
+    p: { phone: phone(d.phone), licence_number: d.licence_number, licence_expiry: d.licence_expiry },
   });
-  if (error) {
-    if (error.message === "invalid_request") return fail("Motorcycle or car: fill in make, model, plate number, insurance (company, policy number, expiry) and the driving licence (number, expiry).");
-    return dbError(error);
-  }
-  revalidatePath(`/admin/couriers/${d.courierId}`);
+  if (error) return dbError(error);
   revalidatePath("/admin/app-users", "layout");
-  revalidatePath("/admin/couriers");
+  revalidatePath("/admin/couriers", "layout");
   return ok("Courier saved.");
+}
+
+/**
+ * Give a courier a vehicle from the register (needed to start work), a new bicycle (no details needed),
+ * or take their vehicle back (their shift ends). One vehicle per courier.
+ */
+export async function giveVehicle(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  await requirePermission("vehicles.manage");
+  const v = z.object({ courierId: z.guid(), vehicle: z.union([z.guid(), z.enum(["new_bicycle", "none"])]) }).safeParse(formObject(fd));
+  if (!v.success) return fail("Choose a vehicle.");
+  const { courierId, vehicle } = v.data;
+  const { error } = await (await createSupabaseServerClient()).rpc("admin_assign_vehicle", {
+    p_courier: courierId,
+    p_vehicle: vehicle === "new_bicycle" || vehicle === "none" ? undefined : vehicle,
+    p_new_bicycle: vehicle === "new_bicycle",
+  });
+  if (error) return error.message === "invalid_request" ? fail("That vehicle is not available (in repair or retired).") : dbError(error);
+  revalidatePath("/admin/app-users", "layout");
+  revalidatePath("/admin/couriers", "layout");
+  revalidatePath("/admin/documents", "layout");
+  return ok(vehicle === "none" ? "Vehicle taken back. If the courier was working, their shift has ended." : vehicle === "new_bicycle" ? "Bicycle added and given to the courier." : "Vehicle given to the courier.");
 }
 
 /** Recognise real audio by content (not the file name / browser type). */

@@ -12,7 +12,7 @@ import { PhoneInput } from "@/components/ui/phone-input";
 import { isPhoneLogin, loginLabel } from "@/lib/account/phone-login";
 import { actionLabel } from "@/lib/admin/activity";
 import { appUserAdjustEarning, appUserDelete, appUserMarkRead, appUserRemoveDevice, appUserResetTwoStep, appUserSetActive, appUserSetCities, appUserTempPassword } from "@/lib/admin/app-user-actions";
-import { saveCourier } from "@/lib/admin/courier-admin-actions";
+import { giveVehicle, saveCourier } from "@/lib/admin/courier-admin-actions";
 import { deleteCustomer, resendCustomerInvite, sendCustomerPasswordReset, setCustomerActive, setTemporaryPassword, updateCustomerDetails } from "@/lib/admin/customer-actions";
 import { setPersonDuty } from "@/lib/admin/duty-actions";
 import { setPartnerStaff } from "@/lib/admin/partner-admin-actions";
@@ -30,7 +30,7 @@ import { formatEthiopianPhone } from "@/lib/validation/phone";
 export const metadata: Metadata = { title: "App user" };
 const etb = (n: number | string | null | undefined) => formatETB(toSantim(Number(n ?? 0)));
 const when = (d: string | null | undefined) => (d ? formatDateTime(d, "en") : "—");
-const VEHICLE: Record<string, string> = { on_foot: "On foot", bicycle: "Bicycle", motorcycle: "Motorcycle", car: "Car" };
+const VEHICLE: Record<string, string> = { on_foot: "On foot", bicycle: "Bicycle", motorcycle: "Motorcycle", car: "Car", three_wheeler: "Three-wheeler" };
 const KIND_LABEL = { customer: "Customer", courier: "Courier", shop: "Shop user" } as const;
 const BACK = { customer: "customers", courier: "couriers", shop: "shops" } as const;
 
@@ -68,6 +68,8 @@ export default async function AppUserPage({ params, searchParams }: PageProps<"/
   const active = isCustomer ? !a.deactivated_at : a.is_active === true;
   const hidden = { userId: u.id };
   const phoneLogin = isPhoneLogin(u.email);
+  const choices = u.kind === "courier" && ctx.permissions.has("vehicles.manage")
+    ? ((await supabase.rpc("admin_vehicle_choices", { p_courier: u.id })).data ?? []) : [];
 
   const TABS = [
     { key: "profile", label: "Profile" },
@@ -379,42 +381,37 @@ export default async function AppUserPage({ params, searchParams }: PageProps<"/
 
       {tab === "vehicle" && u.kind === "courier" && (
         <div className="grid items-start gap-6 lg:grid-cols-2">
-          <Panel title="Vehicle & licence">
-            <ActionForm action={saveCourier} hidden={{ courierId: u.id }} submitLabel="Save" className="space-y-3">
-              <Field label="Phone (courier app)"><input name="phone" inputMode="tel" defaultValue={u.courier?.phone ? `0${String(u.courier.phone).slice(4)}` : ""} placeholder="0911223344" className={fieldClass} /></Field>
-              <Field label="Delivers by" hint="Motorcycle or car: make, model, plate number, insurance and driving licence are required.">
-                <select name="vehicle" required defaultValue={String(u.courier?.vehicle ?? "")} className={fieldClass} data-testid="vehicle-select">
-                  <option value="" disabled>Choose…</option>
-                  <option value="on_foot">On foot</option><option value="bicycle">Bicycle</option><option value="motorcycle">Motorcycle</option><option value="car">Car</option>
-                </select>
-              </Field>
-              <fieldset className="space-y-3 rounded-md border p-3">
-                <legend className="px-1 text-xs text-muted-foreground">Motorcycle / car only</legend>
-                <div className="grid grid-cols-2 gap-2">
-                  <Field label="Make"><input name="vehicle_make" maxLength={40} defaultValue={String(u.courier?.vehicle_make ?? "")} className={fieldClass} /></Field>
-                  <Field label="Model"><input name="vehicle_model" maxLength={40} defaultValue={String(u.courier?.vehicle_model ?? "")} className={fieldClass} /></Field>
-                </div>
-                <Field label="Plate number"><input name="plate_number" maxLength={20} defaultValue={String(u.courier?.plate_number ?? "")} className={`${fieldClass} uppercase`} /></Field>
-                <div className="grid grid-cols-2 gap-2">
-                  <Field label="Insurance company"><input name="insurance_company" maxLength={80} defaultValue={String(u.courier?.insurance_company ?? "")} className={fieldClass} /></Field>
-                  <Field label="Policy number"><input name="insurance_policy" maxLength={40} defaultValue={String(u.courier?.insurance_policy ?? "")} className={fieldClass} /></Field>
-                </div>
-                <Field label="Insurance valid until"><input name="insurance_expiry" type="date" defaultValue={String(u.courier?.insurance_expiry ?? "")} className={fieldClass} /></Field>
+          <div className="space-y-6">
+            <Panel title="Vehicle (needed to start work)">
+              {u.courier?.vehicle && u.courier.vehicle !== "on_foot"
+                ? <p className="text-sm" data-testid="courier-vehicle">{VEHICLE[String(u.courier.vehicle)] ?? String(u.courier.vehicle)}{u.courier.plate_number ? <> · <span className="font-mono">{String(u.courier.plate_number)}</span></> : null}{u.courier.vehicle_make ? ` · ${u.courier.vehicle_make} ${u.courier.vehicle_model ?? ""}` : ""}</p>
+                : <p className="text-sm text-destructive" data-testid="courier-no-vehicle">No vehicle — this courier cannot start work until they are given one (a bicycle is enough).</p>}
+              {ctx.permissions.has("vehicles.manage") ? (
+                <ActionForm action={giveVehicle} hidden={{ courierId: u.id }} submitLabel="Save" className="mt-3 space-y-3">
+                  <Field label="Give a vehicle" hint="Motorcycles, cars and three-wheelers are added under Documents & vehicles → Vehicles. A bicycle needs no details.">
+                    <select name="vehicle" required defaultValue={choices.find((c) => c.assigned_to === u.id)?.id ?? ""} className={fieldClass} data-testid="vehicle-select">
+                      <option value="" disabled>Choose…</option>
+                      <option value="new_bicycle">Give a new bicycle</option>
+                      {choices.map((c) => <option key={c.id} value={c.id}>{VEHICLE[c.kind] ?? c.kind}{c.plate_number ? ` · ${c.plate_number}` : ""}{c.make ? ` · ${c.make} ${c.model ?? ""}` : ""}{c.assigned_to === u.id ? " (current)" : ""}</option>)}
+                      <option value="none">Take the vehicle back</option>
+                    </select>
+                  </Field>
+                </ActionForm>
+              ) : <p className="mt-2 text-xs text-muted-foreground">Staff with the “Vehicles” permission give couriers a vehicle.</p>}
+            </Panel>
+            <Panel title="Phone & driving licence">
+              <ActionForm action={saveCourier} hidden={{ courierId: u.id }} submitLabel="Save" className="space-y-3">
+                <Field label="Phone (courier app)"><input name="phone" inputMode="tel" defaultValue={u.courier?.phone ? `0${String(u.courier.phone).slice(4)}` : ""} placeholder="0911223344" className={fieldClass} /></Field>
                 <div className="grid grid-cols-2 gap-2">
                   <Field label="Driving licence number"><input name="licence_number" maxLength={30} defaultValue={String(u.courier?.licence_number ?? "")} className={`${fieldClass} uppercase`} /></Field>
                   <Field label="Licence valid until"><input name="licence_expiry" type="date" defaultValue={String(u.courier?.licence_expiry ?? "")} className={fieldClass} /></Field>
                 </div>
-              </fieldset>
-            </ActionForm>
-            {[["Insurance", u.courier?.insurance_expiry], ["Driving licence", u.courier?.licence_expiry]].map(([label, d]) => d && new Date(String(d)) < new Date()
-              ? <p key={String(label)} className="mt-2 text-sm text-destructive">{label} expired on {String(d)}.</p> : null)}
-          </Panel>
-          <div className="space-y-6">
-            <Panel title="Company vehicles given to them">
-              {(u.vehicles ?? []).length === 0 ? <p className="text-sm text-muted-foreground">None.</p> : (
-                <ul className="space-y-1 text-sm">{(u.vehicles ?? []).map((v) => <li key={String(v.id)}>{String(v.kind)} · {String(v.make ?? "")} {String(v.model ?? "")} · <span className="font-mono">{String(v.plate_number ?? "—")}</span> · {String(v.status)}</li>)}</ul>
-              )}
+              </ActionForm>
+              {[["Insurance", u.courier?.insurance_expiry], ["Driving licence", u.courier?.licence_expiry]].map(([label, d]) => d && new Date(String(d)) < new Date()
+                ? <p key={String(label)} className="mt-2 text-sm text-destructive">{label} expired on {String(d)}.</p> : null)}
             </Panel>
+          </div>
+          <div className="space-y-6">
             {ctx.permissions.has("hr.manage") && <Panel title="Documents">
               {(u.documents ?? []).length === 0 ? <p className="text-sm text-muted-foreground">None.</p> : (
                 <ul className="space-y-1 text-sm">{(u.documents ?? []).map((d) => <li key={String(d.id)}>{String(d.title)} <span className="text-xs text-muted-foreground">· {String(d.kind).replaceAll("_", " ")}{d.expires_on ? ` · valid until ${d.expires_on}` : ""}</span></li>)}</ul>

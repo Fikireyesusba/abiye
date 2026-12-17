@@ -8,6 +8,7 @@ import { clientIpKey, rateLimitAll } from "@/lib/security/rate-limit";
 import { sha256Hex } from "@/lib/security/tokens";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isEmailBlocked, recordSecurityEvent } from "@/lib/security/events";
+import { LOCKED_MESSAGE, isLoginLocked, recordLoginFailure, recordLoginSuccess } from "@/lib/security/login-lock";
 import { isStaffAccount } from "./mfa";
 import { safeAdminRedirect } from "./safe-redirect";
 
@@ -33,6 +34,8 @@ export async function signIn(_prev: LoginState, formData: FormData): Promise<Log
 
   // Blocked email: refused quietly, without trying the password (no alert, no event).
   if (await isEmailBlocked(email)) return { error: "You're not allowed to use this website.", email };
+  // 3 wrong passwords lock the account (even the right password is refused until it is unlocked).
+  if (await isLoginLocked(email)) return { error: LOCKED_MESSAGE, email };
 
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
@@ -40,8 +43,10 @@ export async function signIn(_prev: LoginState, formData: FormData): Promise<Log
     // Visitors get one generic message; the server log keeps the real reason (never the password).
     console.warn(`[admin-login] failed: ${error.code ?? "unknown"} (status ${error.status ?? "?"})`);
     await recordSecurityEvent("admin_login_failed", { email, metadata: { code: error.code ?? "unknown" } });
+    if (await recordLoginFailure(email, "admin_login", error)) return { error: LOCKED_MESSAGE, email };
     return { error: GENERIC, email };
   }
+  await recordLoginSuccess(email);
 
   // Valid Supabase user but not an active staff member: sign straight back out.
   if (!(await isStaffAccount(supabase))) {

@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Vehicle" };
 
 /** One vehicle: details (plate, libre, insurance, Bolo, rider) and its documents. */
 export default async function VehiclePage({ params, searchParams }: PageProps<"/admin/documents/vehicles/[id]">) {
-  await requirePermission("documents.manage");
+  const ctx = await requirePermission("documents.manage", "vehicles.manage");
   const { id } = await params;
   if (!isGuid(id)) notFound();
   const created = (await searchParams).created === "1";
@@ -30,7 +30,7 @@ export default async function VehiclePage({ params, searchParams }: PageProps<"/
       <PageHeader title={`${VEHICLE_TYPE[v.kind] ?? v.kind} ${v.plate_number ?? ""}`} description={[v.make, v.model, v.year, v.colour].filter(Boolean).join(" · ")} />
       {created && <p className="mb-4 rounded-md bg-success/10 p-3 text-sm" role="status">Vehicle added. Now upload its libre, insurance and Bolo below.</p>}
       <div className="grid items-start gap-6 xl:grid-cols-2">
-        <Panel title="Documents"><DocumentList supabase={supabase} docs={docs ?? []} target={{ vehicleId: id }} kinds={VEHICLE_KINDS} /></Panel>
+        {ctx.permissions.has("documents.manage") && <Panel title="Documents"><DocumentList supabase={supabase} docs={docs ?? []} target={{ vehicleId: id }} kinds={VEHICLE_KINDS} /></Panel>}
         <Panel title="Details"><VehicleForm v={v} people={people} /></Panel>
       </div>
     </>
