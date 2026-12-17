@@ -10,14 +10,17 @@ import { cn } from "@/lib/utils";
 
 export type TicketTemplate = { id: number; kind: string; name: string; category: string; labels: string[]; body_hint: string | null };
 type Person = { id: string; full_name: string; user_id: string | null };
+/** Who phoned in (Operations): prefilled from the order page. */
+export type CallerPrefill = { kind?: "customer" | "courier" | "shop"; userId?: string; orderNumber?: string };
 
 /**
  * New internal request from a template (Engineering keeps the templates and their labels up to date).
  * Access requests: only for a member of your own team (you are their manager) — the permission goes to them.
  */
-export function NewTicketForm({ permissions, templates, team, initialKind = "engineering" }: {
-  permissions: { key: string; label: string }[]; templates: TicketTemplate[]; team: Person[]; initialKind?: TicketKind;
+export function NewTicketForm({ permissions, templates, team, initialKind = "engineering", caller }: {
+  permissions: { key: string; label: string }[]; templates: TicketTemplate[]; team: Person[]; initialKind?: TicketKind; caller?: CallerPrefill;
 }) {
+  const [hasCaller, setHasCaller] = useState(!!caller?.kind);
   const kinds = TICKET_KINDS.filter((k) => k !== "access" || team.length > 0);
   const [kind, setKind] = useState<TicketKind>(kinds.includes(initialKind) ? initialKind : "engineering");
   const forKind = templates.filter((t) => t.kind === kind);
@@ -77,6 +80,35 @@ export function NewTicketForm({ permissions, templates, team, initialKind = "eng
               <input name={`value_${i}`} maxLength={500} className={`${fieldClass} mt-1 block`} />
             </label>
           ))}
+        </fieldset>
+      )}
+      {kind === "engineering" && (
+        <fieldset className="space-y-3 rounded-lg border p-3" data-testid="ticket-caller">
+          <label className="flex items-center gap-2 text-sm font-medium">
+            <input type="checkbox" name="hasCaller" checked={hasCaller} onChange={(e) => setHasCaller(e.target.checked)} className="size-4 accent-[var(--primary)]" data-testid="caller-toggle" />
+            A customer, courier or shop phoned about this
+          </label>
+          {hasCaller && (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block text-sm">Who called
+                <select name="callerKind" required defaultValue={caller?.kind ?? "customer"} className={`${fieldClass} mt-1 block`} data-testid="caller-kind">
+                  <option value="customer">Customer</option>
+                  <option value="courier">Courier</option>
+                  <option value="shop">Shop (owner or agent)</option>
+                </select>
+              </label>
+              <label className="block text-sm">Their User ID <span className="text-xs text-muted-foreground">(6 digits)</span>
+                <input name="callerUserId" inputMode="numeric" maxLength={6} defaultValue={caller?.userId ?? ""} className={`${fieldClass} mt-1 block`} data-testid="caller-user-id" />
+              </label>
+              <label className="block text-sm">Phone number they called from
+                <input name="callerPhone" type="tel" maxLength={20} placeholder="09… or +2519…" className={`${fieldClass} mt-1 block`} data-testid="caller-phone" />
+              </label>
+              <label className="block text-sm">Order number <span className="text-xs text-muted-foreground">(if about an order)</span>
+                <input name="callerOrder" maxLength={30} defaultValue={caller?.orderNumber ?? ""} className={`${fieldClass} mt-1 block`} data-testid="caller-order" />
+              </label>
+              <p className="text-xs text-muted-foreground sm:col-span-2">Give at least one: User ID, phone or order number. We find their account; Engineering sees who called.</p>
+            </div>
+          )}
         </fieldset>
       )}
       <label className="block text-sm">How bad is it? <span className="text-xs text-muted-foreground">(sets P1–P4 with the topic&apos;s rule)</span>

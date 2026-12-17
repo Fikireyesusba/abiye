@@ -95,7 +95,7 @@ export async function clearTickets(_prev: ActionResult | null, fd: FormData): Pr
 
 /** Ticket chat (staff): messages after `after`, internal notes included. */
 export async function staffChatPoll(ticketId: string, after: number): Promise<ChatState | null> {
-  await requireEdit("support.view", "queue.level_one", "queue.level_two", "queue.level_three", "queue.hr", "queue.finance");
+  await requirePermission("support.view", "queue.level_one", "queue.level_two", "queue.level_three", "queue.hr", "queue.finance");
   if (!z.guid().safeParse(ticketId).success) return null;
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.rpc("admin_ticket_chat", { p_ticket_id: ticketId, p_after: Math.max(0, Math.floor(after || 0)) });

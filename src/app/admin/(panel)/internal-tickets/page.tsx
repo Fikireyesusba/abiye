@@ -48,6 +48,11 @@ export default async function InternalTicketsPage({ searchParams }: PageProps<"/
     ...(engineer ? [{ key: "templates", label: "Templates", count: templates.length }] : []),
   ];
   const tab = pickTab(tabs, sp.tab);
+  const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
+  const ck = one(sp.caller);
+  const callerPrefill = ck === "customer" || ck === "courier" || ck === "shop"
+    ? { kind: ck as "customer" | "courier" | "shop", userId: /^\d{6}$/.test(one(sp.user) ?? "") ? one(sp.user) : undefined, orderNumber: one(sp.order)?.replace(/[^A-Za-z0-9-]/g, "").slice(0, 30) }
+    : undefined;
   const kindParam = typeof sp.kind === "string" && (TICKET_KINDS as readonly string[]).includes(sp.kind) ? (sp.kind as TicketKind) : undefined;
   const requestable = (perms ?? [])
     .filter((p) => !NOT_REQUESTABLE.has(p.key))
@@ -63,7 +68,7 @@ export default async function InternalTicketsPage({ searchParams }: PageProps<"/
         actions={canCreate && tab !== "new" ? <Button asChild><Link href="/admin/internal-tickets?tab=new" data-testid="new-ticket">New request</Link></Button> : undefined} />
       <SubTabs base="/admin/internal-tickets" tabs={tabs} active={tab} />
       {tab === "new" ? (
-        <NewTicketForm permissions={requestable} templates={templates.filter((t) => t.is_active)} team={team} initialKind={kindParam} />
+        <NewTicketForm permissions={requestable} templates={templates.filter((t) => t.is_active)} team={team} initialKind={kindParam} caller={callerPrefill} />
       ) : tab === "templates" ? (
         <div className="space-y-4" data-testid="ticket-templates">
           <p className="text-sm text-muted-foreground">Templates help people send complete requests. Each label becomes a field in the form (e.g. “Order number”, “Device”). Engineering keeps them up to date.</p>

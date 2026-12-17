@@ -7,6 +7,33 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { dispatchSoon } from "@/lib/telegram/dispatch";
 import { APPROVAL_CATEGORIES, ENGINEERING_CATEGORIES, ENGINEERING_STATUSES, PRIORITIES, TICKET_KINDS } from "./internal-tickets";
 import { dbError, fail, ok, type ActionResult } from "./result";
+import { normalizeEthiopianPhone } from "@/lib/validation/phone";
+
+/** Engineering ticket for someone who phoned Operations (0142): kind + at least one of User ID, phone, order number. */
+function callerFrom(fd: FormData): { caller: Record<string, string> | null } | { error: string } {
+  if (fd.get("hasCaller") !== "on") return { caller: null };
+  const kind = String(fd.get("callerKind") ?? "");
+  if (!["customer", "courier", "shop"].includes(kind)) return { error: "Choose who called." };
+  const userId = String(fd.get("callerUserId") ?? "").replace(/\s/g, "");
+  const phoneRaw = String(fd.get("callerPhone") ?? "").trim();
+  const order = String(fd.get("callerOrder") ?? "").replace(/\s/g, "").toUpperCase().slice(0, 30);
+  if (userId && !/^\d{6}$/.test(userId)) return { error: "User ID: 6 digits." };
+  const phone = phoneRaw ? normalizeEthiopianPhone(phoneRaw) : null;
+  if (phoneRaw && !phone) return { error: "Phone: enter an Ethiopian number (09… or +2519…)." };
+  if (order && !/^[A-Z0-9-]{3,30}$/.test(order)) return { error: "Order number: check it." };
+  if (!userId && !phone && !order) return { error: "Who called: give their User ID, phone or order number." };
+  const caller: Record<string, string> = { kind };
+  if (userId) caller.user_id = userId;
+  if (phone) caller.phone = phone;
+  if (order) caller.order_number = order;
+  return { caller };
+}
+
+const CALLER_ERRORS: Record<string, string> = {
+  user_not_found: "Who called: no account matches that User ID or phone.",
+  order_not_found: "Who called: no order with that number.",
+  invalid_phone: "Phone: enter an Ethiopian number (09… or +2519…).",
+};
 
 const refresh = (id?: string) => {
   revalidatePath("/admin/internal-tickets");
@@ -44,13 +71,19 @@ export async function createInternalTicket(_prev: ActionResult | null, fd: FormD
     const value = String(fd.get(`value_${i}`) ?? "").trim().slice(0, 500);
     if (label && value) fields[label] = value;
   }
+  const c = d.kind === "engineering" ? callerFrom(fd) : { caller: null };
+  if ("error" in c) return fail(c.error);
   const supabase = await createSupabaseServerClient();
   const { data: id, error } = await supabase.rpc("staff_create_ticket", {
     p: { kind: d.kind, category: d.category, priority: d.priority, title: d.title, body: d.body, permission: d.kind === "access" ? d.permission : null,
-         for: forId, template_id: Number.isInteger(tpl) && tpl > 0 ? tpl : null, fields },
+         for: forId, template_id: Number.isInteger(tpl) && tpl > 0 ? tpl : null, fields, ...(c.caller ? { caller: c.caller } : {}) },
   });
-  if (error) return error.message === "invalid_request" && d.kind === "access"
-    ? fail("They already have that access (or it does not exist).") : dbError(error);
+  if (error) {
+    if (c.caller && CALLER_ERRORS[error.message]) return fail(CALLER_ERRORS[error.message]);
+    if (c.caller && error.message === "invalid_request") return fail("Who called: that account is not a " + c.caller.kind + " (check the type, User ID or phone).");
+    return error.message === "invalid_request" && d.kind === "access"
+      ? fail("They already have that access (or it does not exist).") : dbError(error);
+  }
   dispatchSoon(); // Telegram (security & admin group)
   refresh();
   redirect(`/admin/internal-tickets/${id}`);

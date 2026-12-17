@@ -196,3 +196,17 @@ describe("shop / courier applications", () => {
     expect(courier.toLowerCase()).toContain("motorbike");
   });
 });
+
+describe("engineering ticket for a caller (0142)", () => {
+  it("names the caller by kind, User ID and order — never the phone", () => {
+    const m = buildMessage({ id: 30, event_type: "internal_ticket", attachment_bucket: null, attachment_path: null,
+      payload: { kind: "engineering", step: "created", number: "IT-1001", title: "App crashes", requester_user_id: "123456", ticket_id: "t1",
+        caller: "courier", caller_user_id: "654321", order_number: "ET-20261217-0001", phone: "+251911223344" } }, "https://x").text;
+    expect(m).toContain("Reported by");
+    for (const t of ["Courier", "User ID 654321", "Order ET-20261217-0001", "phoned in"]) expect(m).toContain(t);
+    expect(m).not.toContain("+251911223344");
+    const plain = buildMessage({ id: 31, event_type: "internal_ticket", attachment_bucket: null, attachment_path: null,
+      payload: { kind: "engineering", step: "created", number: "IT-1002", title: "x", requester_user_id: "123456", ticket_id: "t2" } }, "https://x").text;
+    expect(plain).not.toContain("Reported by");
+  });
+});

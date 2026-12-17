@@ -15,6 +15,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Internal request" };
+const CALLER_LABEL: Record<string, string> = { customer: "Customer", courier: "Courier", shop: "Shop" };
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default async function InternalTicketPage({ params }: PageProps<"/admin/internal-tickets/[id]">) {
@@ -26,10 +27,12 @@ export default async function InternalTicketPage({ params }: PageProps<"/admin/i
   if (!t) notFound();
   const mine = t.requester_id === ctx.userId;
   if (mine) await supabase.rpc("staff_ticket_seen", { p_ticket: id }); // clears the "new answer" marker
-  const [{ data: messages }, { data: people }] = await Promise.all([
+  const [{ data: messages }, { data: people }, { data: callerRaw }] = await Promise.all([
     supabase.from("internal_ticket_messages").select("id, author_id, body, is_system, created_at").eq("ticket_id", id).order("id"),
     supabase.rpc("internal_ticket_people"),
+    t.caller_kind ? supabase.rpc("internal_ticket_caller", { p_ticket: id }) : Promise.resolve({ data: null }),
   ]);
+  const caller = callerRaw as { kind: string; user_id: string | null; name: string | null; phone: string | null; order_id: string | null; order_number: string | null; shop: string | null } | null;
   const name = new Map((people ?? []).map((p) => [p.id, p.full_name || `User ${p.user_id ?? ""}`]));
   const userId = new Map((people ?? []).map((p) => [p.id, p.user_id]));
   const engineers = (people ?? []).filter((p) => p.engineer);
@@ -88,6 +91,18 @@ export default async function InternalTicketPage({ params }: PageProps<"/admin/i
           </Panel>
         </div>
         <div className="space-y-4">
+          {caller && (
+            <Panel title="Reported by (phoned in)">
+              <dl className="space-y-1 text-sm" data-testid="iticket-caller">
+                <div>Caller: <strong>{CALLER_LABEL[caller.kind] ?? caller.kind}</strong></div>
+                {caller.name && <div>Name: <strong>{caller.name}</strong></div>}
+                {caller.user_id && <div>User ID: <span className="font-mono">{caller.user_id}</span></div>}
+                {caller.phone && <div>Phone: <a className="font-mono underline" href={`tel:${caller.phone}`}>{caller.phone}</a></div>}
+                {caller.shop && <div>Shop: <strong>{caller.shop}</strong></div>}
+                {caller.order_number && <div>Order: {caller.order_id ? <Link className="font-mono underline" href={`/admin/orders/${caller.order_id}`}>{caller.order_number}</Link> : caller.order_number}</div>}
+              </dl>
+            </Panel>
+          )}
           <Panel title="Details">
             <dl className="space-y-1 text-sm">
               {t.for_profile_id && t.for_profile_id !== t.requester_id && <div data-testid="iticket-for">For: <strong>{name.get(t.for_profile_id) ?? "—"}</strong></div>}

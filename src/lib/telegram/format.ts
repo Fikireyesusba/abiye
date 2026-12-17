@@ -279,6 +279,7 @@ const short = (v: unknown, n = 300) => {
   return s.length > n ? `${s.slice(0, n - 1)}…` : s;
 };
 
+const CALLER_KIND: Record<string, string> = { customer: "Customer", courier: "Courier", shop: "Shop" };
 const ITICKET_KIND: Record<string, string> = { engineering: "Engineering ticket", access: "Access request", approval: "Approval request" };
 const ITICKET_STEP: Record<string, string> = { created: "New", resolved: "Resolved", closed: "Closed", approved: "Approved", rejected: "Rejected" };
 const MONITOR_KIND: Record<string, string> = {
@@ -612,6 +613,8 @@ function buildBody(row: OutboxRow, appUrl: string): BuiltMessage {
           ...(p.permission ? [line("Access asked for", p.permission)] : []),
           ...(p.priority && p.priority !== "normal" ? [line("Priority", titleCase(String(p.priority)))] : []),
           line("From User ID", p.requester_user_id),
+          ...(p.caller ? [line("Reported by", [CALLER_KIND[String(p.caller)] ?? "Caller", p.caller_user_id ? `User ID ${String(p.caller_user_id)}` : null,
+            p.shop ? String(p.shop) : null, p.order_number ? `Order ${String(p.order_number)}` : null].filter(Boolean).join(", ") + " (phoned in)")] : []),
           ...(p.step !== "created" && p.by_user_id ? [line("By User ID", p.by_user_id)] : []),
           ...(p.note ? [line("Note", p.note)] : []),
           line("When", addisTime(p.at)),

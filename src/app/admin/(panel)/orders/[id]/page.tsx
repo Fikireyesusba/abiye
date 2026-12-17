@@ -258,6 +258,10 @@ export default async function OrderDetailPage({ params, searchParams }: PageProp
               {order.address_line && <div><dt className="text-muted-foreground">Address</dt><dd>{order.address_line}</dd></div>}
               {order.delivery_instructions && <div><dt className="text-muted-foreground">Instructions</dt><dd>{order.delivery_instructions}</dd></div>}
               {can("customers.view") && order.user_id && <Link href={`/admin/customers/${order.user_id}`} className="inline-block pt-1 text-primary hover:underline">Customer account & history →</Link>}
+              {can("internal_tickets.create") && (
+                <Link href={`/admin/internal-tickets?tab=new&kind=engineering&caller=customer&order=${encodeURIComponent(order.order_number)}`}
+                  className="block pt-1 text-primary hover:underline" data-testid="order-report-engineering">Customer called about a technical issue? Report it to Engineering →</Link>
+              )}
             </dl>
           </Panel>
 
