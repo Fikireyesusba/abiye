@@ -5,7 +5,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
-## New order flow: shops accept, couriers rung one by one, operations alerts (requested 2026-12-17) — ⏳ Owner runs 0139
+## New order flow: shops accept, couriers rung one by one, operations alerts (requested 2026-12-17) — ✅ 0139 applied (check returned true)
 How a paid order now moves (bank transfer approved by Finance, or online payment confirmed automatically when the amount is right — both take the same path):
 1. **Shops get it.** Each shop in the order sees it in the **Business app** as "New — accept it", with the deadline (Telegram shop messages as before). The shop presses **Accept order**, or **Cancel order** — a written reason (5–300 characters) is required, and they confirm.
 2. **Not accepted in 6 hours** → one Telegram alert to the **operations team** with the order, the shop(s) (phone, address, items, who accepted) and the **customer's name and phone**.
@@ -19,7 +19,7 @@ How a paid order now moves (bank transfer approved by Finance, or online payment
 - **Timers** run whenever someone has the admin, courier or Business app open (checked at most every 15 seconds) and from the daily job. For exact timing when nobody is online, optionally add a free cron-job.org job calling `/api/cron/order-timers` every minute (see below).
 - Also fixed: staff going on duty did not get waiting office orders if an older shop-only order was waiting.
 - **Owner:**
-  1. Run `supabase/migrations/20261231000139_order_flow_accept_ring.sql` in the Supabase SQL Editor (the file with the check query was sent in chat).
+  1. Ran `supabase/migrations/20261231000139_order_flow_accept_ring.sql` in the Supabase SQL Editor; the check returned `true`.
   2. Optional — operations Telegram group: create a bot and a group, then in Vercel set `TELEGRAM_OPERATIONS_BOT_TOKEN` and `TELEGRAM_OPERATIONS_CHAT_ID` and redeploy. Until then these alerts go to the orders & payments group. Test it under Admin → Notifications → **Operations group**.
   3. Optional — cron-job.org: every minute, `GET https://abiye.site/api/cron/order-timers` with the header `Authorization: Bearer <your CRON_SECRET>`.
   4. Admin → Permissions: put operations staff in **Operations**.
