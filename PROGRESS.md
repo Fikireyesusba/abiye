@@ -5,7 +5,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
-## Couriers need a vehicle to start work; 3 wrong passwords lock an account (requested 2026-12-17) — ⏳ Owner runs 0140
+## Couriers need a vehicle to start work; 3 wrong passwords lock an account (requested 2026-12-17) — ✅ 0140 applied (check returned true)
 Part 1 of 4 of the latest request. Parts 2–4 (Telegram groups A–E with the Finance and per-shop messages and the visitor "Technical issue" ticket; Operations → Engineering tickets for callers and View/Edit for every permission; Grafana → New Relic) follow.
 - **Vehicle needed to start work.** A courier without a vehicle sees "You need a vehicle before you can start work…" instead of the Start work form. The database refuses it too.
   - **Give a vehicle:** Admin → App users → the courier → **Vehicle & documents** → "Give a vehicle". Choose **Give a new bicycle** (no details needed), a vehicle from the register, or **Take the vehicle back**. One vehicle per courier; giving another one swaps it.
@@ -22,7 +22,7 @@ Part 1 of 4 of the latest request. Parts 2–4 (Telegram groups A–E with the F
   - Unknown sign-in names are treated the same way (nobody can tell which emails exist), but no alert is sent for them.
   - No alerts for normal sign-ins were added. Removing the remaining sign-in messages is part 2.
 - **Owner:**
-  1. Run `supabase/migrations/20261231000140_vehicles_duty_login_lock.sql` in the Supabase SQL Editor (then the check).
+  1. Ran `supabase/migrations/20261231000140_vehicles_duty_login_lock.sql` in the Supabase SQL Editor; the check returned `true`.
   2. Before each courier's next shift: Admin → App users → the courier → Vehicle & documents → **Give a new bicycle** (or their motorcycle/car).
 
 ## New order flow: shops accept, couriers rung one by one, operations alerts (requested 2026-12-17) — ✅ 0139 applied (check returned true)
