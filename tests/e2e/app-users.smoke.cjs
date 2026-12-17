@@ -50,7 +50,7 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     const item = o.locator(`details[data-person="${engId}"]`);
     await item.locator("summary").click();
     await item.locator("form:has(input[name=perm]) [data-testid=edit-unlock]").click();
-    await item.locator("input[value='app_users.manage']").check();
+    await item.locator("input[name=perm][value='app_users.manage']").check();
     await item.locator("button:has-text('Save personal permissions')").click();
     await toast(o, "Personal permissions saved");
     check(sql(`select count(*) from profile_permissions where profile_id = '${engId}' and permission_key = 'app_users.manage'`) === "1", "App users given to one person by hand");

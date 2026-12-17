@@ -26,6 +26,12 @@ async function newRequest(page, kind, title, opts = {}) {
   if (opts.label) await page.locator("[data-testid=ticket-labels] input[name^=value_]").first().fill(opts.label);
   if (opts.category) await page.selectOption("[data-testid=ticket-category]", opts.category);
   if (opts.priority) await page.selectOption("select[name=priority]", opts.priority);
+  if (opts.caller) {
+    await page.check("[data-testid=caller-toggle]");
+    await page.selectOption("[data-testid=caller-kind]", opts.caller.kind);
+    if (opts.caller.userId) await page.fill("[data-testid=caller-user-id]", opts.caller.userId);
+    if (opts.caller.phone) await page.fill("[data-testid=caller-phone]", opts.caller.phone);
+  }
   await page.fill("[data-testid=ticket-title]", title);
   await page.fill("[data-testid=ticket-body]", `${title} — details for the test run ${RUN}`);
   await page.click("button:has-text('Send request')");
@@ -65,11 +71,28 @@ async function newRequest(page, kind, title, opts = {}) {
     const acc = await newRequest(m, "access", `Need payments ${RUN}`, { for: sid, permission: "payments.view" });
     check((await m.locator("[data-testid=iticket-permission]").innerText()) === "See payments" && (await m.locator("[data-testid=iticket-for]").innerText()).includes(`Ticket Staff ${RUN}`),
       "the manager asks access for their team member (shown: for whom, which access)");
+    // Operations: a courier phoned in → Engineering ticket with who called (found by phone)
+    const cphone = `+2519${String(Date.now()).slice(-8)}`;
+    sql(`update profiles set phone = '${cphone}' where id = '${cid}'`);
+    const call = await newRequest(s, "engineering", `Courier app freezes ${RUN}`, { category: "bug", caller: { kind: "courier", phone: "0" + cphone.slice(4) } });
+    check(sql(`select caller_kind || ':' || (caller_profile_id = '${cid}') from internal_tickets where id = '${call}'`) === "courier:true"
+      && (await s.locator("[data-testid=iticket-caller]").innerText()).includes(`Courier ${RUN}`), "caller ticket: the courier is found by phone and shown");
+    check(!sql(`select payload::text from notifications_outbox where event_type = 'internal_ticket' and payload->>'ticket_id' = '${call}'`).includes(cphone),
+      "caller ticket: Telegram has no phone number");
+    await s.goto(`${B}/admin/internal-tickets?tab=new`);
+    await s.check("[data-testid=caller-toggle]");
+    await s.selectOption("[data-testid=caller-kind]", "customer");
+    await s.fill("[data-testid=caller-user-id]", "12");
+    await s.fill("[data-testid=ticket-title]", `Bad caller ${RUN}`);
+    await s.fill("[data-testid=ticket-body]", "details");
+    await s.click("button:has-text('Send request')");
+    await toast(s, "User ID: 6 digits");
+    check(true, "caller ticket: a wrong User ID is refused");
     const apr = await newRequest(s, "approval", `Toner ${RUN}`, { category: "purchase" });
     check(sql(`select count(*) from notifications_outbox where event_type = 'internal_ticket' and payload->>'ticket_id' in ('${eng}', '${acc}', '${apr}')`) === "3",
       "each request announced in the security & admin Telegram group");
     await s.goto(`${B}/admin/internal-tickets`);
-    check(await s.locator(`[data-testid=iticket-${num}]`).count() === 1 && (await s.locator("[data-row]").count()) === 3, "My requests lists all three");
+    check(await s.locator(`[data-testid=iticket-${num}]`).count() === 1 && (await s.locator("[data-row]").count()) === 4, "My requests lists all four");
 
     // engineering: queue, take, ask the requester
     const e = await (await b.newContext({ viewport: { width: 1280, height: 1000 } })).newPage();

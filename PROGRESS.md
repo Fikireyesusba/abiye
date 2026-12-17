@@ -5,6 +5,23 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## View / Edit for every permission; Operations open Engineering tickets for callers (requested 2026-12-17) — ⏳ Owner runs 0142
+Part 3 of 4 of the latest request. Part 4 (Grafana → New Relic) follows.
+- **View or Edit for every permission** (Admin → Permissions, both for permission sets and for one person's own permissions):
+  - Each permission now has two boxes: **View** (can open and see, cannot change anything) and **Edit** (see and change; Edit includes View).
+  - Permissions that only show things (e.g. "See all orders", "Dashboard") have one box.
+  - **Everyone keeps exactly what they had**: all existing permissions became Edit.
+  - A person with View only sees a blue "View only" note at the top of that section; its forms are greyed out with "View only" instead of Save. The database refuses changes too.
+  - An approved access request always gives Edit.
+- **Engineering tickets for people who phone in** (Operations):
+  - Internal requests → New request → Engineering ticket → tick **A customer, courier or shop phoned about this** → who called, and at least one of: their **User ID**, the **phone** they called from, or the **order number**.
+  - The account is found automatically (and must be of the kind chosen). Engineering sees a **Reported by** box on the ticket: type, name, User ID, phone (tap to call), shop and a link to the order.
+  - On an order page: **Customer called about a technical issue? Report it to Engineering →** opens the form already filled in with the order.
+  - The Telegram message (A. Support) says "Reported by: Courier, User ID 123456, Order ET-… (phoned in)" — never the phone number or name.
+- **Owner:**
+  1. Supabase SQL Editor: run `supabase/migrations/20261231000142_view_edit_caller_tickets.sql`, then the check at the end of the file sent in chat — it should return `true`.
+  2. Nothing to set in Vercel.
+
 ## Staff Telegram groups A–E, Finance messages with shops, visitor "Technical issue" tickets (requested 2026-12-17) — ✅ 0141 applied (every part of the check correct)
 Part 2 of 4 of the latest request. Parts 3 (Operations → Engineering tickets for callers; View/Edit for every permission) and 4 (Grafana → New Relic) follow.
 - **Five staff groups** (Admin → Notifications → Telegram groups & alerts, each with a **Send test message** button):

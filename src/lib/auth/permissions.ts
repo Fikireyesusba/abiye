@@ -210,14 +210,21 @@ const ROUTE_EDIT: Record<string, readonly Permission[]> = {
   "/admin/activity": ["audit.manage"],
 };
 
+/** Admin pages that are not in the menu but are a section of their own (e.g. a customer's page, opened from App users). */
+const EXTRA_SECTIONS: { href: string; anyOf: readonly Permission[] }[] = [
+  { href: "/admin/customers", anyOf: ["customers.view"] },
+];
+const EXTRA_EDIT: Record<string, readonly Permission[]> = { "/admin/customers": ["customers.manage", "customers.approve"] };
+
 export function routeEditPermissions(href: string): readonly Permission[] {
+  if (EXTRA_EDIT[href]) return EXTRA_EDIT[href];
   const route = ADMIN_ROUTES.find((r) => r.href === href);
   return ROUTE_EDIT[href] ?? route?.anyOf.filter((p) => !isReadOnlyPermission(p)) ?? [];
 }
 
 /** Menu sections this person can open but not change (View only). */
 export function viewOnlyRoutes(ctx: AdminContext): string[] {
-  return ADMIN_ROUTES.filter((r) => r.anyOf.some((p) => ctx.permissions.has(p)))
+  return [...ADMIN_ROUTES, ...EXTRA_SECTIONS].filter((r) => r.anyOf.some((p) => ctx.permissions.has(p)))
     .filter((r) => { const edit = routeEditPermissions(r.href); return edit.length > 0 && !edit.some((p) => ctx.editable.has(p)); })
     .map((r) => r.href);
 }
@@ -225,7 +232,7 @@ export function viewOnlyRoutes(ctx: AdminContext): string[] {
 /** The menu section a page belongs to (longest match; "/admin" only for the dashboard itself). */
 export function sectionOf(pathname: string): string | null {
   let best: string | null = null;
-  for (const r of ADMIN_ROUTES) {
+  for (const r of [...ADMIN_ROUTES, ...EXTRA_SECTIONS]) {
     const hit = r.href === "/admin" ? pathname === "/admin" : pathname === r.href || pathname.startsWith(`${r.href}/`);
     if (hit && (!best || r.href.length > best.length)) best = r.href;
   }
