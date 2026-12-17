@@ -74,7 +74,10 @@ export interface AdminContext {
   role: RoleKey;
   /** Display name of the person's permission set (e.g. "Manager", "Cashier"). */
   roleName: string;
+  /** Everything the person can open: View or Edit (0142). */
   permissions: ReadonlySet<Permission>;
+  /** What the person can change (Edit). A permission given as View only is in `permissions` but not here. */
+  editable: ReadonlySet<Permission>;
   /** This sign-in's screen is locked (unlock with the PIN at /admin/locked). */
   locked: boolean;
   /** A screen-lock PIN is set (My account). */
@@ -84,6 +87,14 @@ export interface AdminContext {
 export function hasPermission(ctx: AdminContext | null, permission: Permission): boolean {
   return !!ctx && ctx.permissions.has(permission);
 }
+
+/** Edit (change) rights for this permission, not View only. */
+export function canEdit(ctx: AdminContext | null, permission: Permission): boolean {
+  return !!ctx && ctx.editable.has(permission);
+}
+
+/** Permissions that only show things (dashboard.view, orders.view_all…): View and Edit are the same for them. */
+export const isReadOnlyPermission = (key: string) => /\.view(_|$)/.test(key);
 
 export function hasAnyPermission(ctx: AdminContext | null, permissions: readonly Permission[]): boolean {
   return !!ctx && permissions.some((p) => ctx.permissions.has(p));
@@ -98,12 +109,15 @@ export function parseAdminContext(raw: unknown): AdminContext | null {
   const r = raw as Record<string, unknown>;
   if (typeof r.user_id !== "string" || typeof r.role !== "string" || !/^[a-z_]{2,40}$/.test(r.role)) return null;
   const perms = Array.isArray(r.permissions) ? r.permissions.filter(isPermission) : [];
+  // Before 0142 the database sent only "permissions" (all Edit).
+  const edit = Array.isArray(r.edit_permissions) ? r.edit_permissions.filter(isPermission) : perms;
   return {
     userId: r.user_id,
     fullName: typeof r.full_name === "string" ? r.full_name : "",
     role: r.role,
     roleName: typeof r.role_name === "string" && r.role_name ? r.role_name : r.role.replaceAll("_", " "),
     permissions: new Set(perms),
+    editable: new Set(edit),
     locked: r.locked === true,
     hasLockPin: r.has_lock_pin === true,
   };
@@ -174,3 +188,46 @@ export const ADMIN_ROUTES: ReadonlyArray<{ href: string; label: string; group: A
   { href: "/admin/terms", label: "Terms & agreements", group: "System", anyOf: ["settings.manage"] },
   { href: "/admin/data", label: "Export & reset", group: "System", anyOf: ["data.manage"] },
 ];
+
+/**
+ * What changing a section needs (0142), when its menu permission only shows it (…view…). Other sections: their
+ * menu permissions themselves. A person who can open a section but has none of these as Edit sees it "View only".
+ */
+const ROUTE_EDIT: Record<string, readonly Permission[]> = {
+  "/admin": [],
+  "/admin/orders": ["orders.manage", "orders.update_fulfillment"],
+  "/admin/payments": ["payments.verify"],
+  "/admin/follow-up": ["customers.manage"],
+  "/admin/products": ["products.manage"],
+  "/admin/app-users": ["app_users.manage", "customers.manage"],
+  "/admin/performance": ["kpi.manage"],
+  "/admin/queues": ["support.manage", "queue.level_one", "queue.level_two", "queue.level_three", "queue.hr", "queue.finance", "queue.manage"],
+  "/admin/support": ["support.manage"],
+  "/admin/analytics": [],
+  "/admin/reports": [],
+  "/admin/exports": [],
+  "/admin/security": ["security.manage"],
+  "/admin/activity": ["audit.manage"],
+};
+
+export function routeEditPermissions(href: string): readonly Permission[] {
+  const route = ADMIN_ROUTES.find((r) => r.href === href);
+  return ROUTE_EDIT[href] ?? route?.anyOf.filter((p) => !isReadOnlyPermission(p)) ?? [];
+}
+
+/** Menu sections this person can open but not change (View only). */
+export function viewOnlyRoutes(ctx: AdminContext): string[] {
+  return ADMIN_ROUTES.filter((r) => r.anyOf.some((p) => ctx.permissions.has(p)))
+    .filter((r) => { const edit = routeEditPermissions(r.href); return edit.length > 0 && !edit.some((p) => ctx.editable.has(p)); })
+    .map((r) => r.href);
+}
+
+/** The menu section a page belongs to (longest match; "/admin" only for the dashboard itself). */
+export function sectionOf(pathname: string): string | null {
+  let best: string | null = null;
+  for (const r of ADMIN_ROUTES) {
+    const hit = r.href === "/admin" ? pathname === "/admin" : pathname === r.href || pathname.startsWith(`${r.href}/`);
+    if (hit && (!best || r.href.length > best.length)) best = r.href;
+  }
+  return best;
+}

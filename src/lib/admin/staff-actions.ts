@@ -2,7 +2,7 @@
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requirePermission } from "@/lib/auth/guards";
+import { requireEdit } from "@/lib/auth/guards";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { maxBirthDate } from "@/lib/age";
@@ -19,7 +19,7 @@ const tempPassword = () => `${randomBytes(12).toString("base64url")}-Aa9`;
  * is granted through the caller's own session (permission-checked + audited).
  */
 export async function inviteStaff(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("staff.manage");
+  await requireEdit("staff.manage");
   const parsed = z
     .object({ email: z.email().max(254), fullName: z.string().trim().min(1).max(120), role })
     .safeParse({ ...formObject(fd), email: String(fd.get("email") ?? "").trim().toLowerCase() });
@@ -50,7 +50,7 @@ export async function inviteStaff(_prev: ActionResult | null, fd: FormData): Pro
 }
 
 export async function updateStaff(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("staff.manage");
+  await requireEdit("staff.manage");
   const parsed = z.object({ userId: z.guid(), role, active: z.enum(["true", "false"]) }).safeParse(formObject(fd));
   if (!parsed.success) return fail("Invalid request.");
   const supabase = await createSupabaseServerClient();
@@ -68,7 +68,7 @@ export async function updateStaff(_prev: ActionResult | null, fd: FormData): Pro
 }
 
 export async function resetStaffPassword(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("staff.manage");
+  const ctx = await requireEdit("staff.manage");
   const userId = z.guid().safeParse(fd.get("userId"));
   if (!userId.success) return fail("Invalid request.");
   if (userId.data === ctx.userId) return fail("Change your own password under “My account”.");
@@ -83,7 +83,7 @@ export async function resetStaffPassword(_prev: ActionResult | null, fd: FormDat
 
 /** Lost phone: remove a staff member's authenticator; they set up a new one at the next sign-in. */
 export async function resetStaffMfa(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("staff.manage");
+  const ctx = await requireEdit("staff.manage");
   const userId = z.guid().safeParse(fd.get("userId"));
   if (!userId.success) return fail("Invalid request.");
   if (userId.data === ctx.userId) return fail("You cannot reset your own two-step login.");
@@ -109,7 +109,7 @@ export async function resetStaffMfa(_prev: ActionResult | null, fd: FormData): P
  * name for the history; then their sign-in is blocked with the secret key.
  */
 export async function removeStaff(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("staff.manage");
+  const ctx = await requireEdit("staff.manage");
   const userId = z.guid().safeParse(fd.get("userId"));
   if (!userId.success) return fail("Invalid request.");
   if (userId.data === ctx.userId) return fail("You cannot delete your own account.");
@@ -129,7 +129,7 @@ export async function removeStaff(_prev: ActionResult | null, fd: FormData): Pro
 /** Super Admin: a staff member's personal details (name, phone, date of birth, sex). */
 export async function updateStaffDetails(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
   // App users holders: couriers / shop users only (the database refuses internal staff).
-  await requirePermission("staff.manage", "app_users.manage");
+  await requireEdit("staff.manage", "app_users.manage");
   const parsed = z.object({
     userId: z.guid(),
     fullName: z.string().trim().min(1).max(120),
@@ -153,18 +153,21 @@ export async function updateStaffDetails(_prev: ActionResult | null, fd: FormDat
   return ok("Personal details saved.");
 }
 
-const permList = (fd: FormData) => fd.getAll("perm").map(String).filter((p) => /^[a-z_]+\.[a-z_]+$/.test(p)).slice(0, 100);
+const keyList = (fd: FormData, name: string) => fd.getAll(name).map(String).filter((p) => /^[a-z_]+\.[a-z_]+$/.test(p)).slice(0, 100);
+/** "perm" boxes = Edit, "view" boxes = View only (Edit wins when both are ticked; 0142). */
+const permList = (fd: FormData) => keyList(fd, "perm");
+const viewList = (fd: FormData) => { const edit = new Set(permList(fd)); return keyList(fd, "view").filter((k) => !edit.has(k)); };
 
 /** Super Admin: create or edit a permission set (role). Super Admin's own set always has everything. */
 export async function saveRole(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("staff.manage");
+  await requireEdit("staff.manage");
   const parsed = z.object({ roleId: z.union([z.literal(""), z.coerce.number().int().min(1).max(32767)]), name: z.string().trim().min(2).max(60), description: z.string().trim().max(300) })
     .safeParse({ roleId: String(fd.get("roleId") ?? ""), name: fd.get("name"), description: String(fd.get("description") ?? "") });
   if (!parsed.success) return fail("Enter a name (2–60 characters).");
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.rpc("admin_save_role", {
     p_role_id: (parsed.data.roleId === "" ? null : parsed.data.roleId) as unknown as number,
-    p_name: parsed.data.name, p_description: parsed.data.description, p_permissions: permList(fd),
+    p_name: parsed.data.name, p_description: parsed.data.description, p_permissions: permList(fd), p_view: viewList(fd),
   });
   if (error) return dbError(error);
   revalidatePath("/admin", "layout");
@@ -172,7 +175,7 @@ export async function saveRole(_prev: ActionResult | null, fd: FormData): Promis
 }
 
 export async function deleteRole(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("staff.manage");
+  await requireEdit("staff.manage");
   const id = z.coerce.number().int().min(1).safeParse(fd.get("roleId"));
   if (!id.success) return fail("Invalid request.");
   const supabase = await createSupabaseServerClient();
@@ -186,11 +189,11 @@ export async function deleteRole(_prev: ActionResult | null, fd: FormData): Prom
 
 /** Super Admin: extra permissions for one staff member / manager, on top of their set. */
 export async function setMemberPermissions(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("staff.manage");
+  await requireEdit("staff.manage");
   const userId = z.guid().safeParse(fd.get("userId"));
   if (!userId.success) return fail("Invalid request.");
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.rpc("admin_set_member_permissions", { p_user_id: userId.data, p_permissions: permList(fd) });
+  const { error } = await supabase.rpc("admin_set_member_permissions", { p_user_id: userId.data, p_permissions: permList(fd), p_view: viewList(fd) });
   if (error) return dbError(error);
   revalidatePath("/admin/permissions");
   revalidatePath("/admin/staff");
@@ -199,7 +202,7 @@ export async function setMemberPermissions(_prev: ActionResult | null, fd: FormD
 
 /** Teams (departments): add or rename. */
 export async function saveTeam(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("staff.manage");
+  await requireEdit("staff.manage");
   const parsed = z.object({
     id: z.union([z.literal(""), z.coerce.number().int().positive()]),
     name: z.string().trim().min(2, "Team name: 2–60 characters.").max(60),
@@ -217,7 +220,7 @@ export async function saveTeam(_prev: ActionResult | null, fd: FormData): Promis
 
 /** Remove a team you added (its people keep their access, without a team). */
 export async function deleteTeam(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("staff.manage");
+  await requireEdit("staff.manage");
   const id = z.coerce.number().int().positive().safeParse(fd.get("id"));
   if (!id.success) return fail("Invalid request.");
   const supabase = await createSupabaseServerClient();
@@ -229,7 +232,7 @@ export async function deleteTeam(_prev: ActionResult | null, fd: FormData): Prom
 
 /** Move a staff member to another team. */
 export async function setStaffTeam(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("staff.manage");
+  await requireEdit("staff.manage");
   const parsed = z.object({ userId: z.guid(), teamId: z.union([z.literal(""), z.coerce.number().int().positive()]) })
     .safeParse({ userId: fd.get("userId"), teamId: fd.get("teamId") ?? "" });
   if (!parsed.success) return fail("Invalid request.");
@@ -242,7 +245,7 @@ export async function setStaffTeam(_prev: ActionResult | null, fd: FormData): Pr
 
 /** Set (or clear) a staff member's manager — someone with the Manager or Super Admin permission set. */
 export async function setStaffManager(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("staff.manage");
+  await requireEdit("staff.manage");
   const parsed = z.object({ userId: z.guid(), managerId: z.union([z.literal(""), z.guid()]) })
     .safeParse({ userId: fd.get("userId"), managerId: fd.get("managerId") ?? "" });
   if (!parsed.success) return fail("Invalid request.");

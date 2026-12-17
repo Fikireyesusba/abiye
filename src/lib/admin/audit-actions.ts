@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { requirePermission } from "@/lib/auth/guards";
+import { requireEdit } from "@/lib/auth/guards";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { dbError, fail, ok, type ActionResult } from "./result";
 import { zoneToday } from "@/lib/datetime";
@@ -13,7 +13,7 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
  * The clearing itself and the export records are always kept.
  */
 export async function clearActivityLog(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("audit.manage");
+  await requireEdit("audit.manage");
   const from = String(fd.get("from") ?? "");
   const to = String(fd.get("to") ?? "");
   if (!DAY.test(from) || !DAY.test(to) || to < from || to > zoneToday()) return fail("Choose the dates (from ≤ to, not in the future).");

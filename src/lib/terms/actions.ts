@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { fail, formObject, ok, type ActionResult } from "@/lib/admin/result";
-import { requirePermission } from "@/lib/auth/guards";
+import { requireEdit } from "@/lib/auth/guards";
 import { rateLimit } from "@/lib/security/rate-limit";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { TERMS_APPS } from "./terms";
@@ -22,7 +22,7 @@ export async function acceptTerms(app: string, version: number): Promise<{ ok: b
 
 /** Super Admin: every change is published as a new version — everyone must accept it again before using the app. */
 export async function publishTerms(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("settings.manage");
+  const ctx = await requireEdit("settings.manage");
   if (ctx.role !== "super_admin") return fail("Only the Super Admin manages the terms.");
   const v = z.object({
     app: z.enum(TERMS_APPS),

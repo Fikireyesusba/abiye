@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
 import { signOut } from "@/lib/auth/actions";
 import { requireAdmin } from "@/lib/auth/guards";
-import { ADMIN_ROUTES, SUPER_ADMIN_ONLY } from "@/lib/auth/permissions";
+import { ADMIN_ROUTES, SUPER_ADMIN_ONLY, viewOnlyRoutes } from "@/lib/auth/permissions";
+import { ViewOnlyBanner, ViewOnlyProvider } from "@/components/admin/view-only";
 import { AppOpenPing } from "@/components/pwa/app-open-ping";
 import { getAdminBadges } from "@/lib/admin/badges";
 import { AdminBadgesProvider, PendingPaymentsLink } from "@/components/admin/admin-badges";
@@ -62,6 +63,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
 
   return (
     <AdminBadgesProvider feed={badges}>
+    <ViewOnlyProvider routes={viewOnlyRoutes(ctx)}>
     <AppOpenPing account={ctx.userId} />
     <div className="flex min-h-screen bg-muted/30 print:bg-white">
       <AdminSidebar items={items} />
@@ -98,12 +100,13 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
             </form>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 print:max-w-none print:p-0">{children}</main>
+        <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 print:max-w-none print:p-0"><ViewOnlyBanner />{children}</main>
       </div>
       {ticketWorker && <TicketRinger userId={ctx.userId} initial={queue.latest ?? null} serverNow={Date.parse(queue.now ?? "") || 0} />}
       <Toaster />
       <IdleSignOut minutes={IDLE_MINUTES.admin} kind="admin" heartbeat warning={{ text: "You will be signed out in 1 minute because of inactivity.", stay: "Stay signed in" }} />
     </div>
+    </ViewOnlyProvider>
     </AdminBadgesProvider>
   );
 }

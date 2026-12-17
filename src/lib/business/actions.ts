@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requirePermission } from "@/lib/auth/guards";
+import { requireEdit } from "@/lib/auth/guards";
 import { dbError, fail, formObject, ok, type ActionResult } from "@/lib/admin/result";
 import { rateLimitAll } from "@/lib/security/rate-limit";
 import { dispatchSoon } from "@/lib/telegram/dispatch";
@@ -12,7 +12,7 @@ const pinForm = (what: string) => z.object({ orderId: z.guid(), code: z.string()
 
 /** The courier arrived: the shop enters the courier's PIN. */
 export async function receiveFromCourier(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("partner.own");
+  const ctx = await requireEdit("partner.own");
   const v = pinForm("courier").safeParse(formObject(fd));
   if (!v.success) return fail(v.error.issues[0]?.message ?? "Invalid request.");
   if (!(await rateLimitAll([[`partner-pin:${ctx.userId}`, 40, 3600]]))) return fail("Too many tries. Please wait a while.");
@@ -29,7 +29,7 @@ export async function receiveFromCourier(_prev: ActionResult | null, fd: FormDat
 
 /** The customer came: the shop enters the customer's PIN → order completed. */
 export async function handToCustomer(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("partner.own");
+  const ctx = await requireEdit("partner.own");
   const v = pinForm("customer").safeParse(formObject(fd));
   if (!v.success) return fail(v.error.issues[0]?.message ?? "Invalid request.");
   if (!(await rateLimitAll([[`partner-pin:${ctx.userId}`, 40, 3600]]))) return fail("Too many tries. Please wait a while.");
@@ -46,7 +46,7 @@ export async function handToCustomer(_prev: ActionResult | null, fd: FormData): 
 
 /** Marketplace: the shop has packed its items of an order → the courier is told to come and collect them. */
 export async function packShopPart(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("partner.own");
+  const ctx = await requireEdit("partner.own");
   const v = z.object({ partId: z.guid() }).safeParse(formObject(fd));
   if (!v.success) return fail("Invalid request.");
   if (!(await rateLimitAll([[`merchant:${ctx.userId}`, 120, 3600]]))) return fail("Too many tries. Please wait a while.");
@@ -63,7 +63,7 @@ export async function packShopPart(_prev: ActionResult | null, fd: FormData): Pr
 
 /** A new paid order: the shop accepts it (couriers are rung once every shop in the order has accepted). */
 export async function acceptShopPart(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("partner.own");
+  const ctx = await requireEdit("partner.own");
   const v = z.object({ partId: z.guid() }).safeParse(formObject(fd));
   if (!v.success) return fail("Invalid request.");
   if (!(await rateLimitAll([[`merchant:${ctx.userId}`, 120, 3600]]))) return fail("Too many tries. Please wait a while.");
@@ -79,7 +79,7 @@ export async function acceptShopPart(_prev: ActionResult | null, fd: FormData): 
 
 /** The shop cannot supply the order: a written reason is required; the whole order is cancelled for the customer. */
 export async function cancelShopPart(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("partner.own");
+  const ctx = await requireEdit("partner.own");
   const v = z.object({ partId: z.guid(), reason: z.string().trim().min(5, "Write the reason (at least 5 characters).").max(300, "The reason is too long (300 characters at most).") })
     .safeParse(formObject(fd));
   if (!v.success) return fail(v.error.issues[0]?.path[0] === "reason" ? v.error.issues[0].message : "Invalid request.");
@@ -97,7 +97,7 @@ export async function cancelShopPart(_prev: ActionResult | null, fd: FormData): 
 
 /** Marketplace: the courier came to collect; the shop enters the code shown in the courier's app. */
 export async function handPartToCourier(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("partner.own");
+  const ctx = await requireEdit("partner.own");
   const v = z.object({ partId: z.guid(), code: z.string().trim().regex(/^\d{4}$/, "Enter the courier's 4-digit code.") }).safeParse(formObject(fd));
   if (!v.success) return fail(v.error.issues[0]?.message ?? "Invalid request.");
   if (!(await rateLimitAll([[`partner-pin:${ctx.userId}`, 40, 3600]]))) return fail("Too many tries. Please wait a while.");

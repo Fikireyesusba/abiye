@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { toAppError } from "@/lib/errors";
 import { dbError, fail, formObject, ok, type ActionResult } from "@/lib/admin/result";
-import { requirePermission } from "@/lib/auth/guards";
+import { requireEdit } from "@/lib/auth/guards";
 import { rateLimit } from "@/lib/security/rate-limit";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { ONLINE_PROVIDERS, ONLINE_PROVIDER_IDS } from "@/lib/payments/online/providers";
@@ -11,7 +11,7 @@ import { providerReady } from "@/lib/payments/online/registry";
 
 /** Super Admin: switch online payment on/off and choose the provider (the database checks the role again). */
 export async function adminSetOnlinePayment(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("settings.manage");
+  const ctx = await requireEdit("settings.manage");
   if (ctx.role !== "super_admin") return fail("Only the Super Admin switches online payment.");
   if (!(await rateLimit(`online-pay-setting:${ctx.userId}`, 20, 3600))) return fail("Too many changes. Please wait a while.");
   const v = z.object({
@@ -38,7 +38,7 @@ export async function adminSetOnlinePayment(_prev: ActionResult | null, fd: Form
 
 /** Super Admin: customer emails that see "Pay online" while in test mode (one per line or comma separated). */
 export async function adminSetOnlinePaymentTesters(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("settings.manage");
+  const ctx = await requireEdit("settings.manage");
   if (ctx.role !== "super_admin") return fail("Only the Super Admin chooses the testers.");
   if (!(await rateLimit(`online-pay-setting:${ctx.userId}`, 20, 3600))) return fail("Too many changes. Please wait a while.");
   const raw = String(fd.get("emails") ?? "").slice(0, 6000);
@@ -54,7 +54,7 @@ export async function adminSetOnlinePaymentTesters(_prev: ActionResult | null, f
 
 /** Staff (payments.verify): decide an online payment that needs review — confirm the order, or record that it was refunded. */
 export async function adminResolveOnlinePayment(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("payments.verify");
+  const ctx = await requireEdit("payments.verify");
   if (!(await rateLimit(`online-pay-resolve:${ctx.userId}`, 60, 3600))) return fail("Too many tries. Please wait a while.");
   const v = z.object({
     txId: z.guid(),

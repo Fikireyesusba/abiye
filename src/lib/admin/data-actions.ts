@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { requirePermission } from "@/lib/auth/guards";
+import { requireEdit } from "@/lib/auth/guards";
 import { getMfaState } from "@/lib/auth/mfa";
 import { recordSecurityEvent } from "@/lib/security/events";
 import { rateLimit } from "@/lib/security/rate-limit";
@@ -14,7 +14,7 @@ import { fail, ok, type ActionResult } from "./result";
  * a fresh authenticator code, and (checked by the database) an "export everything" in the last 30 minutes.
  */
 export async function resetTestData(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("data.manage");
+  const ctx = await requireEdit("data.manage");
   if (fd.get("understood") !== "on") return fail("Tick the box to confirm you understand this cannot be undone.");
   if (!(await rateLimit(`data-reset:${ctx.userId}`, 5, 3600))) return fail("Too many attempts. Try again later.");
   const supabase = await createSupabaseServerClient();

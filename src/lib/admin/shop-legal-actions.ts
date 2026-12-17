@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requirePermission } from "@/lib/auth/guards";
+import { requireEdit } from "@/lib/auth/guards";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { dbError, fail, formObject, ok, type ActionResult } from "./result";
 
@@ -25,7 +25,7 @@ const schema = z.object({
 
 /** Business licence, TIN and the owner's personal details of a partner shop (partners.manage). ID numbers stay out of the Activity log. */
 export async function saveShopLegal(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("partners.manage");
+  await requireEdit("partners.manage");
   const v = schema.safeParse(formObject(fd));
   if (!v.success) return fail(v.error.issues[0]?.message ?? "Check the details.");
   const { shopId, ...d } = v.data;

@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requirePermission } from "@/lib/auth/guards";
+import { requireEdit } from "@/lib/auth/guards";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { dispatchSoon } from "@/lib/telegram/dispatch";
 import { ORDER_STATUSES } from "./order-flow";
@@ -11,7 +11,7 @@ const guid = z.guid();
 const note = z.string().trim().max(1000).optional().transform((v) => v || undefined);
 
 export async function reviewPayment(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("payments.verify");
+  await requireEdit("payments.verify");
   const parsed = z
     .object({ submissionId: guid, decision: z.enum(["verified", "rejected"]), note, orderId: guid.optional() })
     .safeParse(formObject(fd));
@@ -38,7 +38,7 @@ export async function reviewPayment(_prev: ActionResult | null, fd: FormData): P
 }
 
 export async function updateOrderStatus(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("orders.manage", "orders.update_fulfillment");
+  await requireEdit("orders.manage", "orders.update_fulfillment");
   const parsed = z.object({ orderId: guid, status: z.enum(ORDER_STATUSES), note }).safeParse(formObject(fd));
   if (!parsed.success) return fail("Invalid request.");
   const { orderId, status, note: n } = parsed.data;
@@ -54,7 +54,7 @@ export async function updateOrderStatus(_prev: ActionResult | null, fd: FormData
 
 /** Step 2: a staff member starts preparing the paid order. */
 export async function startPreparing(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("orders.manage", "orders.update_fulfillment");
+  const ctx = await requireEdit("orders.manage", "orders.update_fulfillment");
   const parsed = z.object({ orderId: guid, staff: z.union([guid, z.literal("")]) }).safeParse(formObject(fd));
   if (!parsed.success) return fail("Invalid request.");
   const staff = parsed.data.staff || ctx.userId;
@@ -72,7 +72,7 @@ export async function startPreparing(_prev: ActionResult | null, fd: FormData): 
 
 /** Step 3: packed. Delivery / partner shop: a courier is required (it rings in their app); our shop: ready for the customer. */
 export async function markReady(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("orders.manage", "orders.update_fulfillment");
+  await requireEdit("orders.manage", "orders.update_fulfillment");
   const parsed = z.object({ orderId: guid, courier: z.union([guid, z.literal("")]).default("") }).safeParse(formObject(fd));
   if (!parsed.success) return fail("Invalid request.");
   const { error } = await (await createSupabaseServerClient()).rpc("admin_mark_ready", {
@@ -91,7 +91,7 @@ export async function markReady(_prev: ActionResult | null, fd: FormData): Promi
 
 /** Money back on a paid order (Super Admin): full or partial; to the customer's balance at once, or paid outside (bank / cash). */
 export async function refundOrder(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("refunds.manage");
+  const ctx = await requireEdit("refunds.manage");
   if (ctx.role !== "super_admin") return fail("Only the Super Admin can refund.");
   const v = z.object({
     orderId: guid,
@@ -129,7 +129,7 @@ export async function refundOrder(_prev: ActionResult | null, fd: FormData): Pro
 
 /** Bonus (+) or deduction (−) for a courier or a partner shop, settled with their next payout (Super Admin). */
 export async function adjustEarning(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("refunds.manage");
+  const ctx = await requireEdit("refunds.manage");
   if (ctx.role !== "super_admin") return fail("Only the Super Admin can adjust earnings.");
   const v = z.object({
     party: z.enum(["courier", "partner"]), id: guid,
@@ -150,7 +150,7 @@ export async function adjustEarning(_prev: ActionResult | null, fd: FormData): P
 }
 
 export async function assignOrder(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("orders.manage");
+  await requireEdit("orders.manage");
   const parsed = z.object({ orderId: guid, assignee: z.union([guid, z.literal("")]) }).safeParse(formObject(fd));
   if (!parsed.success) return fail("Invalid request.");
   const supabase = await createSupabaseServerClient();
@@ -165,7 +165,7 @@ export async function assignOrder(_prev: ActionResult | null, fd: FormData): Pro
 
 /** Give a delivery order to a courier (or take it back). The customer gets a 4-digit delivery code. */
 export async function assignCourier(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("orders.manage");
+  await requireEdit("orders.manage");
   const parsed = z.object({ orderId: guid, courier: z.union([guid, z.literal("")]) }).safeParse(formObject(fd));
   if (!parsed.success) return fail("Invalid request.");
   const supabase = await createSupabaseServerClient();
@@ -184,7 +184,7 @@ export async function assignCourier(_prev: ActionResult | null, fd: FormData): P
 }
 
 export async function addOrderNote(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("orders.manage", "orders.update_fulfillment");
+  await requireEdit("orders.manage", "orders.update_fulfillment");
   const parsed = z.object({ orderId: guid, body: z.string().trim().min(1).max(2000) }).safeParse(formObject(fd));
   if (!parsed.success) return fail("Write a note first (max 2000 characters).");
   const supabase = await createSupabaseServerClient();
@@ -196,7 +196,7 @@ export async function addOrderNote(_prev: ActionResult | null, fd: FormData): Pr
 
 /** Accept a shop's part for the shop (e.g. the shop phoned in). Engineering / managers only (orders.manage). */
 export async function acceptPartForShop(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("orders.manage");
+  await requireEdit("orders.manage");
   const v = z.object({ partId: guid }).safeParse(formObject(fd));
   if (!v.success) return fail("Invalid request.");
   const { error } = await (await createSupabaseServerClient()).rpc("admin_part_accept", { p_part: v.data.partId });
@@ -208,7 +208,7 @@ export async function acceptPartForShop(_prev: ActionResult | null, fd: FormData
 
 /** Start ringing couriers again from the longest-idle one (after nobody accepted, or more couriers came on duty). */
 export async function ringCouriersAgain(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("orders.manage");
+  await requireEdit("orders.manage");
   const v = z.object({ orderId: guid }).safeParse(formObject(fd));
   if (!v.success) return fail("Invalid request.");
   const { data, error } = await (await createSupabaseServerClient()).rpc("admin_ring_couriers", { p_order: v.data.orderId });
@@ -224,7 +224,7 @@ export async function ringCouriersAgain(_prev: ActionResult | null, fd: FormData
 
 /** How long a courier's phone rings for an order, and how long shops have to accept. */
 export async function saveOrderFlow(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("orders.manage");
+  await requireEdit("orders.manage");
   const v = z.object({ ringMinutes: z.coerce.number().int().min(1).max(30), acceptHours: z.coerce.number().int().min(1).max(72) }).safeParse(formObject(fd));
   if (!v.success) return fail("Ring time is 1–30 minutes; shop accept time is 1–72 hours.");
   const { error } = await (await createSupabaseServerClient()).rpc("admin_set_order_flow", { p_ring_minutes: v.data.ringMinutes, p_accept_hours: v.data.acceptHours });

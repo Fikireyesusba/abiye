@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requirePermission } from "@/lib/auth/guards";
+import { requireEdit } from "@/lib/auth/guards";
 import { sendCustomerEmailNow } from "@/lib/email/dispatch";
 import { rateLimitAll } from "@/lib/security/rate-limit";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
@@ -11,7 +11,7 @@ import { dbError, fail, formObject, ok, type ActionResult } from "./result";
 
 /** Approve a new customer account: they can order straight away (and get an email). */
 export async function approveCustomer(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("customers.approve");
+  await requireEdit("customers.approve");
   const v = z.object({ userId: z.guid() }).safeParse(formObject(fd));
   if (!v.success) return fail("Invalid request.");
   const { error } = await (await createSupabaseServerClient()).rpc("admin_approve_customer", { p_user_id: v.data.userId });
@@ -26,7 +26,7 @@ export async function approveCustomer(_prev: ActionResult | null, fd: FormData):
  * ("due to security reasons…") and the account is deleted with the secret key — only after that check passed.
  */
 export async function rejectCustomer(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("customers.approve");
+  const ctx = await requireEdit("customers.approve");
   const v = z.object({ userId: z.guid(), reason: z.string().trim().min(5, "Give a reason (at least 5 characters).").max(500) }).safeParse(formObject(fd));
   if (!v.success) return fail(v.error.issues.find((i) => i.path[0] === "reason")?.message ?? "Invalid request.");
   if (!(await rateLimitAll([[`reject-account:${ctx.userId}`, 60, 3600]]))) return fail("Too many requests. Try again later.");

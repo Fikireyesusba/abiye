@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requirePermission } from "@/lib/auth/guards";
+import { requireEdit } from "@/lib/auth/guards";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { dbError, fail, formObject, ok, type ActionResult } from "./result";
@@ -10,7 +10,7 @@ const BAN = "876000h";
 
 /** Super Admin: block an email everywhere (sign-up, sign-in, ordering). An existing customer account is deactivated and banned. */
 export async function blockEmail(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("security.manage");
+  await requireEdit("security.manage");
   const parsed = z.object({ email: z.email().max(254), reason: z.string().trim().min(2).max(500) })
     .safeParse({ ...formObject(fd), email: String(fd.get("email") ?? "").trim().toLowerCase() });
   if (!parsed.success) return fail("Enter the email and a reason.");
@@ -27,7 +27,7 @@ export async function blockEmail(_prev: ActionResult | null, fd: FormData): Prom
 }
 
 export async function unblockEmail(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("security.manage");
+  await requireEdit("security.manage");
   const email = String(fd.get("email") ?? "").trim().toLowerCase();
   if (!z.email().safeParse(email).success) return fail("Invalid request.");
   const supabase = await createSupabaseServerClient();
@@ -41,7 +41,7 @@ export async function unblockEmail(_prev: ActionResult | null, fd: FormData): Pr
 
 /** Unlock an account locked after 3 wrong passwords (recorded in the activity log). */
 export async function unlockAccount(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("security.manage");
+  await requireEdit("security.manage");
   const email = String(fd.get("email") ?? "").trim().toLowerCase();
   if (email.length < 3 || email.length > 254) return fail("Invalid request.");
   const { error } = await (await createSupabaseServerClient()).rpc("admin_unlock_account", { p_email: email });
@@ -55,7 +55,7 @@ export async function unlockAccount(_prev: ActionResult | null, fd: FormData): P
  * It disappears from the lists and the red badge and comes back only on new activity.
  */
 export async function markSecurityReviewed(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("security.manage");
+  await requireEdit("security.manage");
   const type = fd.get("type") === "customer" ? "customer" : fd.get("type") === "email" ? "email" : null;
   if (!type) return fail("Invalid request.");
   const note = String(fd.get("note") ?? "").trim().slice(0, 500) || undefined;
@@ -72,7 +72,7 @@ export async function markSecurityReviewed(_prev: ActionResult | null, fd: FormD
 
 /** Super Admin: remove one entry (or all) from the "Recently reviewed" list. The review itself stays, so the alert does not return. */
 export async function clearReviewedList(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("security.manage");
+  await requireEdit("security.manage");
   const type = fd.get("type") === "email" ? "email" : fd.get("type") === "customer" ? "customer" : null;
   const subject = String(fd.get("subject") ?? "").trim().slice(0, 320);
   if (fd.get("all") !== "1" && (!type || !subject)) return fail("Invalid request.");

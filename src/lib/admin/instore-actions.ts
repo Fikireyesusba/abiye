@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requirePermission } from "@/lib/auth/guards";
+import { requireEdit } from "@/lib/auth/guards";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { ethiopianPhoneSchema } from "@/lib/validation/checkout";
 import { dbError, fail, formObject, ok, type ActionResult } from "./result";
@@ -20,7 +20,7 @@ export type InStoreResult = { ok: true; orderId: string; orderNumber: string; to
 
 /** Record a sale made at the shop counter (paid on the spot). Prices and stock come from the database. */
 export async function recordInStoreSale(input: unknown): Promise<InStoreResult> {
-  await requirePermission("orders.manage");
+  await requireEdit("orders.manage");
   const parsed = saleSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Add at least one product with a quantity, and choose how it was paid." };
   const v = parsed.data;
@@ -48,7 +48,7 @@ export async function recordInStoreSale(input: unknown): Promise<InStoreResult> 
 
 /** Void a counter sale (mistake or return): stock comes back. */
 export async function voidInStoreSale(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("orders.manage");
+  await requireEdit("orders.manage");
   const parsed = z.object({ orderId: z.guid(), reason: z.string().trim().min(2).max(500) }).safeParse(formObject(fd));
   if (!parsed.success) return fail("Enter the reason for voiding the sale.");
   const supabase = await createSupabaseServerClient();

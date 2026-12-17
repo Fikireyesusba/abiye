@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requirePermission } from "@/lib/auth/guards";
+import { requireEdit } from "@/lib/auth/guards";
 import { fromZoneInput } from "@/lib/datetime";
 import { publicImageUrl } from "@/lib/storage";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -57,7 +57,7 @@ async function checkFile(path: string): Promise<{ ok: true; kind: Kind } | { ok:
 }
 
 export async function saveAd(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("ads.manage");
+  await requireEdit("ads.manage");
   const parsed = adSchema.safeParse(formObject(fd));
   const supabase = await createSupabaseServerClient();
   const bucket = supabase.storage.from("site-ads");
@@ -99,7 +99,7 @@ export async function saveAd(_prev: ActionResult | null, fd: FormData): Promise<
 
 /** Show / hide without deleting. */
 export async function toggleAd(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("ads.manage");
+  await requireEdit("ads.manage");
   const parsed = z.object({ id: z.guid(), show: z.enum(["1", "0"]) }).safeParse(formObject(fd));
   if (!parsed.success) return fail("Invalid request.");
   const supabase = await createSupabaseServerClient();
@@ -112,7 +112,7 @@ export async function toggleAd(_prev: ActionResult | null, fd: FormData): Promis
 }
 
 export async function deleteAd(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("ads.manage");
+  await requireEdit("ads.manage");
   const id = z.guid().safeParse(fd.get("id"));
   if (!id.success) return fail("Invalid request.");
   const supabase = await createSupabaseServerClient();

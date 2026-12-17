@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requirePermission } from "@/lib/auth/guards";
+import { requireEdit } from "@/lib/auth/guards";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { dbError, fail, formObject, ok, type ActionResult } from "./result";
 
@@ -20,7 +20,7 @@ function parse(fd: FormData) {
 }
 
 export async function reviewNewProduct(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("products.approve");
+  await requireEdit("products.approve");
   const v = parse(fd);
   if (v === "reason") return fail("Write the reason for the shop (at least 3 characters).");
   if (!v) return fail("Invalid request.");
@@ -33,7 +33,7 @@ export async function reviewNewProduct(_prev: ActionResult | null, fd: FormData)
 }
 
 export async function reviewProductChange(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("products.approve");
+  await requireEdit("products.approve");
   const v = parse(fd);
   if (v === "reason") return fail("Write the reason for the shop (at least 3 characters).");
   if (!v) return fail("Invalid request.");

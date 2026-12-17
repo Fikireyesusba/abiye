@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requirePermission } from "@/lib/auth/guards";
+import { requireEdit } from "@/lib/auth/guards";
 import { dbError, fail, formObject, ok, type ActionResult } from "@/lib/admin/result";
 import { rateLimitAll } from "@/lib/security/rate-limit";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
@@ -25,7 +25,7 @@ function teamError(error: { code?: string; message?: string; details?: string | 
 }
 
 export async function setShopAgentActive(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("partner.own");
+  const ctx = await requireEdit("partner.own");
   if (!(await rateLimitAll([[`shop-team:${ctx.userId}`, 20, 3600]]))) return fail("Too many requests. Try again later.");
   const v = z.object({ profileId: z.guid(), active: z.enum(["true", "false"]) }).safeParse(formObject(fd));
   if (!v.success) return fail("Invalid request.");

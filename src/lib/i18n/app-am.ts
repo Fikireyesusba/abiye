@@ -152,6 +152,7 @@ export const AM: Record<string, string> = {
   "Earlier payment": "ቀደም ያለ ክፍያ",
   "Earnings & payments": "ገቢ እና ክፍያዎች",
   "Edit": "አስተካክል",
+  "View only": "ለማየት ብቻ",
   "Email (Gmail)": "ኢሜይል (Gmail)",
   "Email:": "ኢሜይል፦",
   "Enter = send · Shift+Enter = new line": "Enter = ላክ · Shift+Enter = አዲስ መስመር",

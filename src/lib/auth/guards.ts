@@ -64,3 +64,14 @@ export async function requirePermission(...anyOf: Permission[]): Promise<AdminCo
   telegramSoon();
   return ctx;
 }
+
+/**
+ * Server actions (anything that changes data): the person needs Edit for one of these permissions — View only is
+ * not enough (0142). The returned context's `permissions` are the Edit ones, so further checks in the action mean Edit.
+ */
+export async function requireEdit(...anyOf: Permission[]): Promise<AdminContext> {
+  const ctx = await requireAdmin();
+  if (!anyOf.some((p) => ctx.editable.has(p))) notFound();
+  telegramSoon();
+  return { ...ctx, permissions: ctx.editable };
+}

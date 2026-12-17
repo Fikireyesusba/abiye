@@ -1,7 +1,7 @@
 "use server";
 import { getAppT } from "@/lib/i18n/app-lang";
 import { revalidatePath } from "next/cache";
-import { requirePermission } from "@/lib/auth/guards";
+import { requireEdit } from "@/lib/auth/guards";
 import { dbError, fail, formObject, ok, type ActionResult } from "@/lib/admin/result";
 import { rateLimitAll } from "@/lib/security/rate-limit";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -10,7 +10,7 @@ import { ensureShopsWebhook, shopsBotToken } from "@/lib/telegram/shops";
 
 /** Shop owner: send paid orders to this Telegram username (that person taps Start in the shop bot once). */
 export async function saveTelegramUsername(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("partner.own");
+  const ctx = await requireEdit("partner.own");
   const raw = String(formObject(fd).username ?? "").trim();
   const username = raw.replace(/^(https?:\/\/)?(www\.)?(t\.me|telegram\.me)\//i, "").replace(/^@/, "");
   if (!/^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(username)) return fail("Enter a Telegram username like @abebe_shop (5–32 letters, numbers or _).");
@@ -31,7 +31,7 @@ export async function saveTelegramUsername(_prev: ActionResult | null, fd: FormD
 }
 
 export async function sendTelegramTest(): Promise<ActionResult> {
-  const ctx = await requirePermission("partner.own");
+  const ctx = await requireEdit("partner.own");
   if (!(await rateLimitAll([[`shop-tg-test:${ctx.userId}`, 5, 3600]]))) return fail("Too many tries. Please wait a while.");
   const { error } = await (await createSupabaseServerClient()).rpc("merchant_telegram_test");
   if (error) return error.message === "not_found" ? fail("Connect Telegram first.") : dbError(error);
@@ -40,7 +40,7 @@ export async function sendTelegramTest(): Promise<ActionResult> {
 }
 
 export async function disconnectTelegram(): Promise<ActionResult> {
-  await requirePermission("partner.own");
+  await requireEdit("partner.own");
   const { error } = await (await createSupabaseServerClient()).rpc("merchant_telegram_unlink");
   if (error) return dbError(error);
   revalidatePath("/business", "layout");

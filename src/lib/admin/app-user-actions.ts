@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { requirePermission } from "@/lib/auth/guards";
+import { requireEdit } from "@/lib/auth/guards";
 import { rateLimit } from "@/lib/security/rate-limit";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -20,7 +20,7 @@ const tempPassword = () => `${randomBytes(12).toString("base64url")}-Aa9`;
 const userId = z.object({ userId: z.guid() });
 
 async function guard(kind: string, max = 60) {
-  const ctx = await requirePermission("app_users.manage");
+  const ctx = await requireEdit("app_users.manage");
   const allowed = await rateLimit(`admin:app-users:${kind}:${ctx.userId}`, max, 3600);
   return { ctx, allowed };
 }

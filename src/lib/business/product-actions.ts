@@ -3,7 +3,7 @@ import { AUDIENCES } from "@/lib/catalog/audience";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { requirePermission } from "@/lib/auth/guards";
+import { requireEdit } from "@/lib/auth/guards";
 import { dbError, fail, formObject, ok, type ActionResult } from "@/lib/admin/result";
 import { rateLimitAll } from "@/lib/security/rate-limit";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -44,7 +44,7 @@ async function limited(userId: string) {
 }
 
 export async function createMerchantProduct(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("partner.own");
+  const ctx = await requireEdit("partner.own");
   const raw = formObject(fd);
   const v = productSchema.safeParse(raw);
   if (!v.success) return fail(v.error.issues[0]?.message ?? "Check the product details.");
@@ -58,7 +58,7 @@ export async function createMerchantProduct(_prev: ActionResult | null, fd: Form
 }
 
 export async function updateMerchantProduct(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("partner.own");
+  const ctx = await requireEdit("partner.own");
   const raw = formObject(fd);
   const id = guid.safeParse(raw.productId);
   const v = productSchema.safeParse(raw);
@@ -74,7 +74,7 @@ export async function updateMerchantProduct(_prev: ActionResult | null, fd: Form
 }
 
 export async function setMerchantStock(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("partner.own");
+  const ctx = await requireEdit("partner.own");
   const raw = formObject(fd);
   const id = guid.safeParse(raw.productId);
   const qty = z.coerce.number().int().min(0).max(100000).safeParse(raw.stock_quantity);
@@ -88,7 +88,7 @@ export async function setMerchantStock(_prev: ActionResult | null, fd: FormData)
 }
 
 export async function setMerchantProductState(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("partner.own");
+  await requireEdit("partner.own");
   const raw = formObject(fd);
   const id = guid.safeParse(raw.productId);
   const state = z.enum(["listed", "hidden", "removed"]).safeParse(raw.state);
@@ -102,7 +102,7 @@ export async function setMerchantProductState(_prev: ActionResult | null, fd: Fo
 
 /** Called after the browser uploaded to product-images/shops/<shop>/<product>/<uuid>.<ext>. Checks the file is a real image. */
 export async function attachMerchantImage(input: { productId: unknown; path: unknown }): Promise<ActionResult> {
-  const ctx = await requirePermission("partner.own");
+  const ctx = await requireEdit("partner.own");
   const productId = guid.safeParse(input.productId);
   if (!productId.success || typeof input.path !== "string") return fail("Invalid request.");
   const m = input.path.match(new RegExp(`^shops/[0-9a-f-]{36}/${productId.data}/[0-9a-f-]{36}\\.(jpg|png|webp)$`));
@@ -128,7 +128,7 @@ export async function attachMerchantImage(input: { productId: unknown; path: unk
 }
 
 export async function removeMerchantImage(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("partner.own");
+  await requireEdit("partner.own");
   const raw = formObject(fd);
   const id = guid.safeParse(raw.imageId);
   if (!id.success) return fail("Invalid request.");

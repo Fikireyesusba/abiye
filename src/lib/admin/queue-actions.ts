@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireAdmin, requirePermission } from "@/lib/auth/guards";
+import { requireAdmin, requireEdit } from "@/lib/auth/guards";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { dbError, fail, ok, type ActionResult } from "./result";
 
@@ -20,7 +20,7 @@ export async function setMyTicketAvailability(on: boolean): Promise<ActionResult
 
 /** Super Admin (queue.manage): add / remove someone from the L1 / L2 / L3 queue. */
 export async function setQueueMember(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("queue.manage");
+  await requireEdit("queue.manage");
   const parsed = z.object({ profileId: z.guid(), level: z.coerce.number().int().min(1).max(3), member: z.enum(["true", "false"]) })
     .safeParse({ profileId: fd.get("profileId"), level: fd.get("level"), member: fd.get("member") });
   if (!parsed.success) return fail("Invalid request.");
@@ -45,7 +45,7 @@ export async function myLatestAssignedTicket(): Promise<AssignedTicket> {
 
 /** Super Admin (queue.manage): which priority (P1–P4) a topic + "how bad" gets. */
 export async function setPriorityRule(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("queue.manage");
+  await requireEdit("queue.manage");
   const parsed = z.object({
     scope: z.enum(["support", "internal"]), category: z.string().regex(/^[a-z_]{2,30}$/),
     impact: z.enum(["critical", "high", "other", "info"]), priority: z.coerce.number().int().min(1).max(4),

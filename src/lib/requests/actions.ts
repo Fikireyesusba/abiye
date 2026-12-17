@@ -3,7 +3,7 @@ import { getAppT } from "@/lib/i18n/app-lang";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { removeChatImage, signChatImages, uploadChatImage } from "@/lib/tickets/images";
-import { requirePermission } from "@/lib/auth/guards";
+import { requireEdit } from "@/lib/auth/guards";
 import { dbError, fail, formObject, ok, type ActionResult } from "@/lib/admin/result";
 import { rateLimitAll } from "@/lib/security/rate-limit";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -43,7 +43,7 @@ function ticketError(error: { message: string; details?: string | null }): Actio
 }
 
 async function send(category: string, subject: string, details: string, kind: string | null, request: Record<string, unknown> | null, impact?: Impact): Promise<ActionResult> {
-  const ctx = await requirePermission("deliveries.own", "partner.own");
+  const ctx = await requireEdit("deliveries.own", "partner.own");
   if (!(await rateLimitAll([[`partner-ticket:${ctx.userId}`, 10, 3600]]))) return fail("Too many tickets. Please wait a while.");
   const { data, error } = await (await createSupabaseServerClient()).rpc("partner_ticket_create", {
     p_category: category, p_subject: subject, p_details: details, p_request_kind: kind ?? undefined, p_request: (request ?? undefined) as never,
@@ -71,7 +71,7 @@ export async function createPartnerTicket(_prev: ActionResult | null, fd: FormDa
 
 /** Add a message to an open ticket. */
 export async function replyPartnerTicket(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("deliveries.own", "partner.own");
+  const ctx = await requireEdit("deliveries.own", "partner.own");
   const v = z.object({ ticketId: z.guid(), body: z.string().trim().min(1, "Write a message.").max(3000) }).safeParse(formObject(fd));
   if (!v.success) return fail(v.error.issues[0]?.message ?? "Write a message.");
   if (!(await rateLimitAll([[`partner-ticket-reply:${ctx.userId}`, 30, 3600]]))) return fail("Too many messages. Please wait a while.");
@@ -123,7 +123,7 @@ export async function requestProductAccess(_prev: ActionResult | null, fd: FormD
 
 /** Shop owner: take product rights away at once (no request needed to reduce rights). */
 export async function removeProductAccess(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("partner.own");
+  await requireEdit("partner.own");
   const v = z.object({ profileId: z.guid() }).safeParse(formObject(fd));
   if (!v.success) return fail("Invalid request.");
   const { error } = await (await createSupabaseServerClient()).rpc("merchant_remove_product_access", { p_profile: v.data.profileId });
@@ -134,7 +134,7 @@ export async function removeProductAccess(_prev: ActionResult | null, fd: FormDa
 
 /** Chat: messages after `after` (marks the chat read). */
 export async function partnerChatPoll(ticketId: string, after: number): Promise<ChatState | null> {
-  await requirePermission("deliveries.own", "partner.own");
+  await requireEdit("deliveries.own", "partner.own");
   if (!z.guid().safeParse(ticketId).success) return null;
   const { data, error } = await (await createSupabaseServerClient()).rpc("partner_ticket_chat", { p_ticket_id: ticketId, p_after: Math.max(0, Math.floor(after || 0)) });
   if (error || !data) return null;
@@ -143,7 +143,7 @@ export async function partnerChatPoll(ticketId: string, after: number): Promise<
 
 /** Chat: write to Abiye. */
 export async function partnerChatSend(ticketId: string, body: string, _internal?: boolean, image?: FormData): Promise<ChatSendResult> {
-  const ctx = await requirePermission("deliveries.own", "partner.own");
+  const ctx = await requireEdit("deliveries.own", "partner.own");
   const file = image?.get("image") ?? null;
   const v = z.object({ ticketId: z.guid(), body: z.string().trim().max(3000, "At most 3000 characters.") }).safeParse({ ticketId, body });
   if (!v.success) return { ok: false, error: v.error.issues[0]?.message ?? "Write a message." };

@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { rateLimit } from "@/lib/security/rate-limit";
 import { removeChatImage, removeOrphanChatImages, signChatImages, uploadChatImage } from "@/lib/tickets/images";
-import { requirePermission } from "@/lib/auth/guards";
+import { requireEdit, requirePermission } from "@/lib/auth/guards";
 import { isEscalation, QUEUE_SHORT } from "@/lib/tickets/queues";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { TICKET_STATUSES } from "@/lib/support/topics";
@@ -13,7 +13,7 @@ import { dbError, fail, ok, type ActionResult } from "./result";
 
 /** Staff: change status / assignee and/or write to the customer (or an internal note). */
 export async function updateTicket(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("support.manage", "queue.level_one", "queue.level_two", "queue.level_three", "queue.hr", "queue.finance"); // the database checks the ticket's level
+  await requireEdit("support.manage", "queue.level_one", "queue.level_two", "queue.level_three", "queue.hr", "queue.finance"); // the database checks the ticket's level
   const parsed = z.object({
     ticketId: z.guid(),
     status: z.enum(TICKET_STATUSES).optional(),
@@ -40,7 +40,7 @@ export async function updateTicket(_prev: ActionResult | null, fd: FormData): Pr
 
 /** Move a ticket to another queue: L1 (first line) → L2 (Engineering) → L3 (Super Admin), or back down. */
 export async function moveTicket(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("support.manage", "queue.level_one", "queue.level_two", "queue.level_three", "queue.hr", "queue.finance");
+  await requireEdit("support.manage", "queue.level_one", "queue.level_two", "queue.level_three", "queue.hr", "queue.finance");
   const v = z.object({
     ticketId: z.guid(), level: z.coerce.number().int().min(1).max(5), from: z.coerce.number().int().min(1).max(5).optional().catch(undefined),
     note: z.string().trim().max(1000).optional(),
@@ -67,7 +67,7 @@ export async function moveTicket(_prev: ActionResult | null, fd: FormData): Prom
 
 /** Change a ticket's priority (P1–P4). */
 export async function setTicketPriority(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("support.manage", "queue.level_one", "queue.level_two", "queue.level_three", "queue.hr", "queue.finance");
+  await requireEdit("support.manage", "queue.level_one", "queue.level_two", "queue.level_three", "queue.hr", "queue.finance");
   const v = z.object({ ticketId: z.guid(), priority: z.coerce.number().int().min(1).max(4) }).safeParse({ ticketId: fd.get("ticketId"), priority: fd.get("priority") });
   if (!v.success) return fail("Choose P1–P4.");
   const { error } = await (await createSupabaseServerClient()).rpc("admin_ticket_set_priority", { p_ticket_id: v.data.ticketId, p_priority: v.data.priority });
@@ -79,7 +79,7 @@ export async function setTicketPriority(_prev: ActionResult | null, fd: FormData
 
 /** Delete closed / resolved tickets opened in a date range — only after they were exported (checked by the database). */
 export async function clearTickets(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("support.manage");
+  await requireEdit("support.manage");
   const day = /^\d{4}-\d{2}-\d{2}$/;
   const from = String(fd.get("from") ?? ""), to = String(fd.get("to") ?? "");
   if (!day.test(from) || !day.test(to) || to < from) return fail("Choose a valid date range.");
@@ -95,7 +95,7 @@ export async function clearTickets(_prev: ActionResult | null, fd: FormData): Pr
 
 /** Ticket chat (staff): messages after `after`, internal notes included. */
 export async function staffChatPoll(ticketId: string, after: number): Promise<ChatState | null> {
-  await requirePermission("support.view", "queue.level_one", "queue.level_two", "queue.level_three", "queue.hr", "queue.finance");
+  await requireEdit("support.view", "queue.level_one", "queue.level_two", "queue.level_three", "queue.hr", "queue.finance");
   if (!z.guid().safeParse(ticketId).success) return null;
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.rpc("admin_ticket_chat", { p_ticket_id: ticketId, p_after: Math.max(0, Math.floor(after || 0)) });
@@ -105,7 +105,7 @@ export async function staffChatPoll(ticketId: string, after: number): Promise<Ch
 
 /** Ticket chat (staff): a message to the courier / shop, or an internal note. */
 export async function staffChatSend(ticketId: string, body: string, internal: boolean, image?: FormData): Promise<ChatSendResult> {
-  const ctx = await requirePermission("support.manage", "queue.level_one", "queue.level_two", "queue.level_three", "queue.hr", "queue.finance"); // the database checks the ticket's level
+  const ctx = await requireEdit("support.manage", "queue.level_one", "queue.level_two", "queue.level_three", "queue.hr", "queue.finance"); // the database checks the ticket's level
   const file = image?.get("image") ?? null;
   const v = z.object({ ticketId: z.guid(), body: z.string().trim().max(3000, "At most 3000 characters.") }).safeParse({ ticketId, body });
   if (!v.success) return { ok: false, error: v.error.issues[0]?.message ?? "Write a message." };

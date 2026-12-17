@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requirePermission } from "@/lib/auth/guards";
+import { requireEdit } from "@/lib/auth/guards";
 import type { Json } from "@/lib/supabase/database.types";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { normalizeEthiopianPhone } from "@/lib/validation/phone";
@@ -71,7 +71,7 @@ function build(key: SettingsKey, f: Record<string, string>, current: Record<stri
 }
 
 export async function saveSettings(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("settings.manage");
+  await requireEdit("settings.manage");
   const key = String(fd.get("key")) as SettingsKey;
   if (!(key in settingsSchemas)) return fail("Unknown setting.");
   const supabase = await createSupabaseServerClient();
@@ -99,7 +99,7 @@ export async function saveSettings(_prev: ActionResult | null, fd: FormData): Pr
 
 /** Super Admin: lower delivery fee for bigger purchases (up to 5 steps: from N ETB, P% off the city's delivery price). */
 export async function saveDeliveryDiscounts(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("settings.manage");
+  const ctx = await requireEdit("settings.manage");
   if (ctx.role !== "super_admin") return fail("Only the Super Admin can change the delivery discounts.");
   const steps: { min_amount_etb: number; percent: number }[] = [];
   for (let i = 0; i < 5; i++) {
@@ -134,7 +134,7 @@ const slotSchema = z.enum(["logo", "appIcon", "hero"]);
 
 /** Logo / app icon / hero image: browser uploads to site-assets/branding/<uuid>.<ext>; we verify content, then link it. */
 export async function setBrandImage(input: { slot: unknown; path: unknown }): Promise<ActionResult> {
-  await requirePermission("settings.manage");
+  await requireEdit("settings.manage");
   const slot = slotSchema.safeParse(input.slot);
   const path = typeof input.path === "string" ? input.path : "";
   const m = path.match(/^branding\/[0-9a-f-]{36}\.(jpg|png|webp)$/);
@@ -160,7 +160,7 @@ export async function setBrandImage(input: { slot: unknown; path: unknown }): Pr
 }
 
 export async function clearBrandImage(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("settings.manage");
+  await requireEdit("settings.manage");
   const slot = slotSchema.safeParse(fd.get("slot"));
   if (!slot.success) return fail("Invalid request.");
   const { key, field } = SLOTS[slot.data];
@@ -187,7 +187,7 @@ const bankSchema = z.object({
 });
 
 export async function saveBankAccount(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("bank_accounts.manage");
+  await requireEdit("bank_accounts.manage");
   const parsed = bankSchema.safeParse(formObject(fd));
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Check the bank details.");
   const { id, is_active, branch, ...rest } = parsed.data;
@@ -215,7 +215,7 @@ const zoneSchema = z.object({
 });
 
 export async function saveDeliveryZone(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("settings.manage");
+  await requireEdit("settings.manage");
   const parsed = zoneSchema.safeParse(formObject(fd));
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Check the delivery zone.");
   const { id, is_active, estimated_days, ...rest } = parsed.data;

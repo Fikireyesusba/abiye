@@ -1,13 +1,13 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requirePermission } from "@/lib/auth/guards";
+import { requireEdit } from "@/lib/auth/guards";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { dbError, fail, formObject, ok, type ActionResult } from "./result";
 
 /** Approve or reject a product review (reviews.manage). Approved reviews appear on the product page. */
 export async function moderateReview(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("reviews.manage");
+  await requireEdit("reviews.manage");
   const parsed = z
     .object({ reviewId: z.guid(), decision: z.enum(["approved", "rejected"]), note: z.string().trim().max(500).optional() })
     .safeParse(formObject(fd));

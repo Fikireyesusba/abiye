@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requirePermission } from "@/lib/auth/guards";
+import { requireEdit } from "@/lib/auth/guards";
 import { rateLimit } from "@/lib/security/rate-limit";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { dbError, fail, formObject, ok, type ActionResult } from "./result";
@@ -11,7 +11,7 @@ const periodEnd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
 /** Finance: the bank account a shop / courier is paid to. */
 export async function saveFinanceBank(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("finance.payouts");
+  const ctx = await requireEdit("finance.payouts");
   const v = z.object({
     party, id: z.guid(),
     bank_name: z.string().trim().min(2, "Bank: at least 2 characters.").max(80),
@@ -30,7 +30,7 @@ export async function saveFinanceBank(_prev: ActionResult | null, fd: FormData):
 
 /** Finance: record a net payment that was made (the amount must be the calculated net). */
 export async function confirmFinancePayment(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("finance.payouts");
+  const ctx = await requireEdit("finance.payouts");
   const v = z.object({
     party, id: z.guid(), period_end: periodEnd,
     amount: z.coerce.number().positive("Amount: more than 0.").max(10_000_000),

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import type { ActionResult } from "@/lib/admin/result";
 import { cn } from "@/lib/utils";
 import { useT } from "@/components/app-lang/app-lang";
+import { useViewOnly } from "@/components/admin/view-only";
 
 type Action = (prev: ActionResult | null, fd: FormData) => Promise<ActionResult>;
 
@@ -49,7 +50,9 @@ export function ActionForm({
   const t = useT();
   const label = typeof submitLabel === "string" ? t(submitLabel) : submitLabel;
   const [editing, setEditing] = useState(false);
-  const isLocked = lockable && !editing;
+  // View only (0142): the form shows its values but cannot be sent.
+  const viewOnly = useViewOnly();
+  const isLocked = viewOnly || (lockable && !editing);
   const [state, setState] = useState<ActionResult | null>(null);
   const [pending, startTransition] = useTransition();
   const ref = useRef<HTMLFormElement>(null);
@@ -83,7 +86,7 @@ export function ActionForm({
       }}
     >
       {hidden && Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
-      {lockable ? (
+      {lockable || viewOnly ? (
         <fieldset disabled={isLocked} data-locked={isLocked ? "true" : undefined}
           className="contents [&_:is(input,select,textarea):disabled]:cursor-default [&_:is(input,select,textarea):disabled]:bg-muted/40 [&_:is(input,select,textarea):disabled]:opacity-100 [&_:is(input,select,textarea):disabled]:text-foreground">
           {children}
@@ -93,7 +96,9 @@ export function ActionForm({
       {keepSuccess && state?.ok && state.message && (
         <p role="status" className="rounded-md bg-success/10 p-3 text-sm break-words whitespace-pre-line text-foreground">{t(state.message)}</p>
       )}
-      {isLocked ? (
+      {viewOnly ? (
+        <p className="text-xs text-muted-foreground" data-testid="view-only-form">{t("View only")}</p>
+      ) : isLocked ? (
         <Button type="button" variant="outline" size={size} onClick={() => setEditing(true)} data-testid="edit-unlock">
           <Pencil /> {t("Edit")}
         </Button>

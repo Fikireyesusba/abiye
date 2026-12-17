@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { requirePermission } from "@/lib/auth/guards";
+import { requireEdit } from "@/lib/auth/guards";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { dbError, fail, formObject, ok, type ActionResult } from "./result";
 
@@ -22,7 +22,7 @@ const shopSchema = z.object({
 
 /** Partner shop: create or change (Super Admin — partners.manage). */
 export async function savePartnerShop(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("partners.manage");
+  await requireEdit("partners.manage");
   const v = shopSchema.safeParse(formObject(fd));
   if (!v.success) return fail(v.error.issues[0]?.message ?? "Check the details.");
   const d = v.data;
@@ -43,7 +43,7 @@ export async function savePartnerShop(_prev: ActionResult | null, fd: FormData):
 /** Link a "Partner shop" staff member to a shop (or unlink with an empty shop). */
 export async function setPartnerStaff(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
   // App users → Shop users: link a shop user to their shop.
-  await requirePermission("partners.manage", "app_users.manage");
+  await requireEdit("partners.manage", "app_users.manage");
   const v = z.object({ profileId: z.guid(), shopId: z.union([z.literal(""), z.guid()]) }).safeParse(formObject(fd));
   if (!v.success) return fail("Choose a staff member.");
   const { error } = await (await createSupabaseServerClient()).rpc("admin_set_partner_staff", {
@@ -57,7 +57,7 @@ export async function setPartnerStaff(_prev: ActionResult | null, fd: FormData):
 
 /** Marketplace: the shop sells its own products, is a pickup point, and its commission (empty = default). */
 export async function setShopMarketplace(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("partners.manage");
+  await requireEdit("partners.manage");
   const raw = formObject(fd);
   const v = z.object({ shopId: z.guid(), commission_pct: z.union([z.literal(""), z.coerce.number().min(0).max(100)]).default("") }).safeParse(raw);
   if (!v.success) return fail("Commission: a percentage from 0 to 100 (or empty for the default).");
@@ -71,7 +71,7 @@ export async function setShopMarketplace(_prev: ActionResult | null, fd: FormDat
 }
 
 export async function setDefaultCommission(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("partners.manage");
+  await requireEdit("partners.manage");
   const v = z.coerce.number().min(0).max(100).safeParse(formObject(fd).commission_pct);
   if (!v.success) return fail("Commission: a percentage from 0 to 100.");
   const { error } = await (await createSupabaseServerClient()).rpc("admin_set_default_commission", { p_pct: v.data });
@@ -82,7 +82,7 @@ export async function setDefaultCommission(_prev: ActionResult | null, fd: FormD
 
 /** Marketplace master switch (shop products on the store) and the delivery price for each extra shop stop. */
 export async function setMarketplaceOptions(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("partners.manage");
+  await requireEdit("partners.manage");
   const f = formObject(fd);
   const pct = z.coerce.number().min(0).max(100).safeParse(f.extra_stop_pct);
   if (!pct.success) return fail("Extra stop: a percentage from 0 to 100.");
@@ -95,7 +95,7 @@ export async function setMarketplaceOptions(_prev: ActionResult | null, fd: Form
 
 /** Marketplace phase 3: the shop's owner manages its team (agents) in the Business app. */
 export async function setPartnerOwner(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("partners.manage");
+  await requireEdit("partners.manage");
   const v = z.object({ profileId: z.guid(), shopId: z.guid(), owner: z.enum(["true", "false"]) }).safeParse(formObject(fd));
   if (!v.success) return fail("Invalid request.");
   const { error } = await (await createSupabaseServerClient()).rpc("admin_set_partner_owner", { p_profile: v.data.profileId, p_owner: v.data.owner === "true" });
@@ -107,7 +107,7 @@ export async function setPartnerOwner(_prev: ActionResult | null, fd: FormData):
 
 /** Give or remove an agent's right to add and edit products (the owner always has it). */
 export async function setAgentProductAccess(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("partners.manage");
+  await requireEdit("partners.manage");
   const v = z.object({ profileId: z.guid(), shopId: z.guid(), on: z.enum(["true", "false"]) }).safeParse(formObject(fd));
   if (!v.success) return fail("Invalid request.");
   const { error } = await (await createSupabaseServerClient()).rpc("admin_set_product_access", { p_profile: v.data.profileId, p_on: v.data.on === "true" });

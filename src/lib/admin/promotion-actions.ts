@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requirePermission } from "@/lib/auth/guards";
+import { requireEdit } from "@/lib/auth/guards";
 import { dispatchSoon } from "@/lib/telegram/dispatch";
 import { fromZoneInput } from "@/lib/datetime";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -41,7 +41,7 @@ const promotionSchema = z
   });
 
 export async function savePromotion(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("promotions.manage");
+  await requireEdit("promotions.manage");
   const parsed = promotionSchema.safeParse(formObject(fd));
   if (!parsed.success) return fail(parsed.error.issues.find((i) => i.code === "custom" || i.message.includes(":"))?.message ?? "Please check the highlighted values.");
   const v = parsed.data;
@@ -69,7 +69,7 @@ export async function savePromotion(_prev: ActionResult | null, fd: FormData): P
 
 /** Delete: Super Admin only; only a promotion that was never used and that no customer holds. */
 export async function deletePromotion(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("promotions.manage");
+  const ctx = await requireEdit("promotions.manage");
   if (ctx.role !== "super_admin") return fail("Only the Super Admin can delete a promotion. Revoke it instead.");
   const id = z.guid().safeParse(fd.get("id"));
   if (!id.success) return fail("Invalid request.");
@@ -83,7 +83,7 @@ export async function deletePromotion(_prev: ActionResult | null, fd: FormData):
 
 /** Revoke (cancel) a promotion with a reason: it stops working at once and stays in the records. */
 export async function revokePromotion(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("promotions.manage");
+  await requireEdit("promotions.manage");
   const parsed = z.object({ id: z.guid(), reason: z.string().trim().min(5, "Give a reason (at least 5 characters).").max(300) }).safeParse(formObject(fd));
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Invalid request.");
   const supabase = await createSupabaseServerClient();
@@ -114,7 +114,7 @@ const bannerSchema = z.object({
 
 /** The browser uploads the image to site-assets/banners/<uuid>.<ext> first; the content is verified here. */
 export async function saveBanner(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("promotions.manage");
+  await requireEdit("promotions.manage");
   const parsed = bannerSchema.safeParse(formObject(fd));
   if (!parsed.success) return fail(parsed.error.issues.find((i) => i.message.includes(":"))?.message ?? "Please check the values.");
   const v = parsed.data;
@@ -151,7 +151,7 @@ export async function saveBanner(_prev: ActionResult | null, fd: FormData): Prom
 }
 
 export async function deleteBanner(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("promotions.manage");
+  await requireEdit("promotions.manage");
   const id = z.guid().safeParse(fd.get("id"));
   if (!id.success) return fail("Invalid request.");
   const supabase = await createSupabaseServerClient();
@@ -166,7 +166,7 @@ export async function deleteBanner(_prev: ActionResult | null, fd: FormData): Pr
 // ---------------------------------------------------------------- personal codes
 /** Give a personal promotion to customers, by User ID or email (one per line, or separated by commas/spaces). */
 export async function assignPromotion(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("promotions.manage");
+  await requireEdit("promotions.manage");
   const id = z.guid().safeParse(fd.get("promotionId"));
   const emails = [...new Set(String(fd.get("emails") ?? "").split(/[\s,;]+/).map((e) => e.trim().toLowerCase()).filter(Boolean))];
   if (!id.success) return fail("Choose a promotion.");
@@ -197,7 +197,7 @@ export async function assignPromotion(_prev: ActionResult | null, fd: FormData):
 
 /** Remove a code from a customer (with a reason). Not possible once it was used. */
 export async function unassignPromotion(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("promotions.manage");
+  await requireEdit("promotions.manage");
   const parsed = z.object({ promotionId: z.guid(), userId: z.guid(), reason: z.string().trim().min(5, "Give a reason (at least 5 characters).").max(300) }).safeParse(formObject(fd));
   if (!parsed.success) return fail(parsed.error.issues.find((i) => i.path[0] === "reason")?.message ?? "Invalid request.");
   const supabase = await createSupabaseServerClient();
@@ -210,7 +210,7 @@ export async function unassignPromotion(_prev: ActionResult | null, fd: FormData
 
 /** Create a unique code for ONE customer (e.g. MEKDES-7K2Q), give it and send it by email / phone notification. */
 export async function createPersonalCode(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("promotions.manage");
+  await requireEdit("promotions.manage");
   const parsed = z.object({
     userId: z.guid(),
     discountType: z.enum(["percent", "fixed"]),

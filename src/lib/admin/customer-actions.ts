@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { requirePermission } from "@/lib/auth/guards";
+import { requireEdit } from "@/lib/auth/guards";
 import { rateLimit } from "@/lib/security/rate-limit";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -21,7 +21,7 @@ const BAN_DURATION = "876000h";
  */
 async function guard(kind: string) {
   // App users → Customers (the database limits app_users.manage to customer accounts).
-  const ctx = await requirePermission("customers.manage", "app_users.manage");
+  const ctx = await requireEdit("customers.manage", "app_users.manage");
   if (!(await rateLimit(`admin:customers:${kind}:${ctx.userId}`, 30, 3600))) return { ctx, limited: true as const };
   return { ctx, limited: false as const };
 }

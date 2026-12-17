@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { dbError, fail, formObject, ok, type ActionResult } from "@/lib/admin/result";
-import { requirePermission } from "@/lib/auth/guards";
+import { requireEdit } from "@/lib/auth/guards";
 import { rateLimit } from "@/lib/security/rate-limit";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { normalizeEthiopianPhone } from "@/lib/validation/phone";
@@ -11,7 +11,7 @@ import { smsProviderReady } from "@/lib/sms/registry";
 
 /** Super Admin: SMS code verification for phone accounts (the database checks the role again). */
 export async function adminSetSmsSettings(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("settings.manage");
+  const ctx = await requireEdit("settings.manage");
   if (ctx.role !== "super_admin") return fail("Only the Super Admin changes SMS verification.");
   if (!(await rateLimit(`sms-setting:${ctx.userId}`, 20, 3600))) return fail("Too many changes. Please wait a while.");
   const v = z.object({

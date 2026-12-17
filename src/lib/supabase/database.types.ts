@@ -589,14 +589,14 @@ isOneToOne: false
                   ]
                 },"internal_tickets": {
                   Row: {
-                    "assignee_id": string | null,"body": string,"category": string,"created_at": string,"decided_at": string | null,"decided_by": string | null,"decision_note": string | null,"fields": NonNullable<Json>,"for_profile_id": string | null,"id": string,"impact": string | null,"kind": string,"last_activity_at": string,"last_activity_by": string | null,"number": string,"priority": string,"priority_set_by": string | null,"requested_permission": string | null,"requester_id": string,"requester_seen_at": string,"status": string,"template_id": number | null,"title": string
+                    "assignee_id": string | null,"body": string,"caller_kind": string | null,"caller_order_id": string | null,"caller_phone": string | null,"caller_profile_id": string | null,"caller_shop_id": string | null,"category": string,"created_at": string,"decided_at": string | null,"decided_by": string | null,"decision_note": string | null,"fields": NonNullable<Json>,"for_profile_id": string | null,"id": string,"impact": string | null,"kind": string,"last_activity_at": string,"last_activity_by": string | null,"number": string,"priority": string,"priority_set_by": string | null,"requested_permission": string | null,"requester_id": string,"requester_seen_at": string,"status": string,"template_id": number | null,"title": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "assignee_id"?: string | null,"body": string,"category": string,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"decision_note"?: string | null,"fields"?: NonNullable<Json>,"for_profile_id"?: string | null,"id"?: string,"impact"?: string | null,"kind": string,"last_activity_at"?: string,"last_activity_by"?: string | null,"number"?: string,"priority"?: string,"priority_set_by"?: string | null,"requested_permission"?: string | null,"requester_id": string,"requester_seen_at"?: string,"status": string,"template_id"?: number | null,"title": string
+                    "assignee_id"?: string | null,"body": string,"caller_kind"?: string | null,"caller_order_id"?: string | null,"caller_phone"?: string | null,"caller_profile_id"?: string | null,"caller_shop_id"?: string | null,"category": string,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"decision_note"?: string | null,"fields"?: NonNullable<Json>,"for_profile_id"?: string | null,"id"?: string,"impact"?: string | null,"kind": string,"last_activity_at"?: string,"last_activity_by"?: string | null,"number"?: string,"priority"?: string,"priority_set_by"?: string | null,"requested_permission"?: string | null,"requester_id": string,"requester_seen_at"?: string,"status": string,"template_id"?: number | null,"title": string
                   }
                   Update: {
-                    "assignee_id"?: string | null,"body"?: string,"category"?: string,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"decision_note"?: string | null,"fields"?: NonNullable<Json>,"for_profile_id"?: string | null,"id"?: string,"impact"?: string | null,"kind"?: string,"last_activity_at"?: string,"last_activity_by"?: string | null,"number"?: string,"priority"?: string,"priority_set_by"?: string | null,"requested_permission"?: string | null,"requester_id"?: string,"requester_seen_at"?: string,"status"?: string,"template_id"?: number | null,"title"?: string
+                    "assignee_id"?: string | null,"body"?: string,"caller_kind"?: string | null,"caller_order_id"?: string | null,"caller_phone"?: string | null,"caller_profile_id"?: string | null,"caller_shop_id"?: string | null,"category"?: string,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"decision_note"?: string | null,"fields"?: NonNullable<Json>,"for_profile_id"?: string | null,"id"?: string,"impact"?: string | null,"kind"?: string,"last_activity_at"?: string,"last_activity_by"?: string | null,"number"?: string,"priority"?: string,"priority_set_by"?: string | null,"requested_permission"?: string | null,"requester_id"?: string,"requester_seen_at"?: string,"status"?: string,"template_id"?: number | null,"title"?: string
                   }
                   Relationships: [
                     {
@@ -604,6 +604,18 @@ isOneToOne: false
       columns: ["assignee_id"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "internal_tickets_caller_order_id_fkey"
+      columns: ["caller_order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "internal_tickets_caller_shop_id_fkey"
+      columns: ["caller_shop_id"]
+isOneToOne: false
+      referencedRelation: "partner_shops"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "internal_tickets_decided_by_fkey"
@@ -1229,14 +1241,14 @@ isOneToOne: false
                   ]
                 },"profile_permissions": {
                   Row: {
-                    "granted_at": string,"granted_by": string | null,"permission_key": string,"profile_id": string
+                    "access": string,"granted_at": string,"granted_by": string | null,"permission_key": string,"profile_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "granted_at"?: string,"granted_by"?: string | null,"permission_key": string,"profile_id": string
+                    "access"?: string,"granted_at"?: string,"granted_by"?: string | null,"permission_key": string,"profile_id": string
                   }
                   Update: {
-                    "granted_at"?: string,"granted_by"?: string | null,"permission_key"?: string,"profile_id"?: string
+                    "access"?: string,"granted_at"?: string,"granted_by"?: string | null,"permission_key"?: string,"profile_id"?: string
                   }
                   Relationships: [
                     {
@@ -1367,14 +1379,14 @@ isOneToOne: false
                   ]
                 },"role_permissions": {
                   Row: {
-                    "permission_key": string,"role_id": number
+                    "access": string,"permission_key": string,"role_id": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "permission_key": string,"role_id": number
+                    "access"?: string,"permission_key": string,"role_id": number
                   }
                   Update: {
-                    "permission_key"?: string,"role_id"?: number
+                    "access"?: string,"permission_key"?: string,"role_id"?: number
                   }
                   Relationships: [
                     {
@@ -2145,6 +2157,8 @@ isOneToOne: false
                            },
 "admin_save_role":
 { Args: { "p_description": string,"p_name": string,"p_permissions": (string)[],"p_role_id": number }; Returns: number
+                           } |
+{ Args: { "p_description": string,"p_name": string,"p_permissions": (string)[],"p_role_id": number,"p_view": (string)[] }; Returns: number
                            },
 "admin_save_shop_legal":
 { Args: { "p": Json,"p_shop": string }; Returns: undefined
@@ -2200,6 +2214,8 @@ isOneToOne: false
                            },
 "admin_set_member_permissions":
 { Args: { "p_permissions": (string)[],"p_user_id": string }; Returns: undefined
+                           } |
+{ Args: { "p_permissions": (string)[],"p_user_id": string,"p_view": (string)[] }; Returns: undefined
                            },
 "admin_set_metrics_token":
 { Args: { "p_hash": string }; Returns: undefined
@@ -2629,6 +2645,9 @@ isOneToOne: false
                            },
 "house_shop_id":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"internal_ticket_caller":
+{ Args: { "p_ticket": string }; Returns: Json
                            },
 "internal_ticket_counts":
 { Args: Record<PropertyKey, never>; Returns: Json

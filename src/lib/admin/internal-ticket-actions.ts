@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { requirePermission } from "@/lib/auth/guards";
+import { requireEdit } from "@/lib/auth/guards";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { dispatchSoon } from "@/lib/telegram/dispatch";
 import { APPROVAL_CATEGORIES, ENGINEERING_CATEGORIES, ENGINEERING_STATUSES, PRIORITIES, TICKET_KINDS } from "./internal-tickets";
@@ -16,7 +16,7 @@ const refresh = (id?: string) => {
 
 /** Any staff member: open an engineering ticket, an access request or an approval request. */
 export async function createInternalTicket(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("internal_tickets.create");
+  await requireEdit("internal_tickets.create");
   const parsed = z.object({
     kind: z.enum(TICKET_KINDS),
     category: z.string().max(20),
@@ -58,7 +58,7 @@ export async function createInternalTicket(_prev: ActionResult | null, fd: FormD
 
 /** Requester or handler writes in the ticket's conversation. */
 export async function replyInternalTicket(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("internal_tickets.create", "internal_tickets.engineering");
+  await requireEdit("internal_tickets.create", "internal_tickets.engineering");
   const parsed = z.object({ ticketId: z.guid(), body: z.string().trim().min(1, "Write a message.").max(4000) })
     .safeParse({ ticketId: fd.get("ticketId"), body: fd.get("body") ?? "" });
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Invalid request.");
@@ -71,7 +71,7 @@ export async function replyInternalTicket(_prev: ActionResult | null, fd: FormDa
 
 /** Engineering: change status / take or assign the ticket (with an optional note). */
 export async function updateInternalTicket(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("internal_tickets.engineering");
+  await requireEdit("internal_tickets.engineering");
   const parsed = z.object({
     ticketId: z.guid(), status: z.enum(ENGINEERING_STATUSES), assignee: z.union([z.guid(), z.literal("")]), note: z.string().trim().max(1000),
   }).safeParse({ ticketId: fd.get("ticketId"), status: fd.get("status"), assignee: fd.get("assignee") ?? "", note: fd.get("note") ?? "" });
@@ -87,7 +87,7 @@ export async function updateInternalTicket(_prev: ActionResult | null, fd: FormD
 
 /** Super Admin: approve (access requests: the permission is given at once) or reject (reason required). */
 export async function decideInternalTicket(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("internal_tickets.create");
+  const ctx = await requireEdit("internal_tickets.create");
   if (ctx.role !== "super_admin") return fail("Only the Super Admin decides requests.");
   const parsed = z.object({ ticketId: z.guid(), decision: z.enum(["approve", "reject"]), note: z.string().trim().max(1000) })
     .safeParse({ ticketId: fd.get("ticketId"), decision: fd.get("decision"), note: fd.get("note") ?? "" });
@@ -105,7 +105,7 @@ export async function decideInternalTicket(_prev: ActionResult | null, fd: FormD
 
 /** Engineering: add or change a request template (its labels are the fields people fill in). */
 export async function saveTicketTemplate(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("internal_tickets.engineering");
+  await requireEdit("internal_tickets.engineering");
   const labels = String(fd.get("labels") ?? "").split(/\r?\n|,/).map((x) => x.trim()).filter(Boolean).slice(0, 12);
   const parsed = z.object({
     id: z.union([z.literal(""), z.coerce.number().int().positive()]),
@@ -124,7 +124,7 @@ export async function saveTicketTemplate(_prev: ActionResult | null, fd: FormDat
 
 /** Engineering (engineering tickets) or Super Admin (all): change the priority P1–P4. */
 export async function setInternalTicketPriority(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("internal_tickets.create", "internal_tickets.engineering");
+  await requireEdit("internal_tickets.create", "internal_tickets.engineering");
   const parsed = z.object({ ticketId: z.guid(), priority: z.coerce.number().int().min(1).max(4) }).safeParse({ ticketId: fd.get("ticketId"), priority: fd.get("priority") });
   if (!parsed.success) return fail("Choose P1–P4.");
   const { error } = await (await createSupabaseServerClient()).rpc("admin_internal_ticket_set_priority", { p_ticket_id: parsed.data.ticketId, p_priority: parsed.data.priority });

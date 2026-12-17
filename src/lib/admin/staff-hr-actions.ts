@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requirePermission } from "@/lib/auth/guards";
+import { requireEdit } from "@/lib/auth/guards";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { dbError, fail, formObject, ok, type ActionResult } from "./result";
 
@@ -27,7 +27,7 @@ const schema = z.object({
 /** HR details of a staff member (staff.manage; saved through the database function, logged without the values). */
 export async function saveStaffHr(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
   // HR details: hr.manage only (HR and the Super Admin).
-  await requirePermission("hr.manage");
+  await requireEdit("hr.manage");
   const v = schema.safeParse(formObject(fd));
   if (!v.success) return fail(v.error.issues[0]?.message ?? "Check the details.");
   const { profileId, ...d } = v.data;

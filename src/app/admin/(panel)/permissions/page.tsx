@@ -6,6 +6,7 @@ import { memberIds } from "@/lib/admin/member-ids";
 import { setAgentProductAccess, setPartnerOwner } from "@/lib/admin/partner-admin-actions";
 import { deleteRole, saveRole, setMemberPermissions, updateStaff } from "@/lib/admin/staff-actions";
 import { requirePermission } from "@/lib/auth/guards";
+import { isReadOnlyPermission } from "@/lib/auth/permissions";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Permissions" };
@@ -22,6 +23,10 @@ const AREA: Record<string, string> = {
 const area = (key: string) => AREA[key.split(".")[0]] ?? "Other";
 type RoleRef = { key: string } | null;
 type Audience = "staff" | "courier" | "shop";
+/** View = see only; Edit = see and change (0142). */
+type Level = "none" | "view" | "edit";
+const rank: Record<Level, number> = { none: 0, view: 1, edit: 2 };
+const higher = (a: Level, b: Level): Level => (rank[a] >= rank[b] ? a : b);
 const AUDIENCE_LABEL: Record<Audience, string> = { staff: "Staff", courier: "Courier", shop: "Shop user" };
 
 /**
@@ -44,9 +49,9 @@ export default async function PermissionsPage({ searchParams }: PageProps<"/admi
   const canShops = ctx.permissions.has("partners.manage");
   const [{ data: roleRows }, { data: rolePerms }, { data: allPerms }, { data: personal }, everyone, holders, shopTeam] = await Promise.all([
     supabase.from("admin_roles").select("id, key, name, description, is_builtin, audience").order("id"),
-    supabase.from("role_permissions").select("role_id, permission_key"),
+    supabase.from("role_permissions").select("role_id, permission_key, access"),
     supabase.from("admin_permissions").select("key, description, audience").order("key"),
-    supabase.from("profile_permissions").select("profile_id, permission_key"),
+    supabase.from("profile_permissions").select("profile_id, permission_key, access"),
     loadProfiles(),
     supabase.rpc("admin_permission_holders"),
     canShops ? supabase.rpc("admin_partner_staff") : Promise.resolve({ data: [] as { id: string; shop_id: string; shop: string; is_owner: boolean; can_manage_products: boolean }[] }),
@@ -54,7 +59,11 @@ export default async function PermissionsPage({ searchParams }: PageProps<"/admi
   if (isMissingDbFunction(holders.error)) return <DatabaseUpdateNeeded title="Permissions" migration="20261209000098_app_users.sql" />;
   const ROLES = (roleRows ?? []).map((r) => ({ id: r.id, key: r.key, label: r.name, text: r.description ?? "", builtin: r.is_builtin,
     audience: (r.audience ?? "staff") as Audience,
-    perms: new Set((rolePerms ?? []).filter((x) => x.role_id === r.id).map((x) => x.permission_key)) }));
+    perms: new Set((rolePerms ?? []).filter((x) => x.role_id === r.id).map((x) => x.permission_key)),
+    level: new Map<string, Level>((rolePerms ?? []).filter((x) => x.role_id === r.id).map((x) => [x.permission_key, (x.access === "view" ? "view" : "edit") as Level])) }));
+  const levelIn = (m: Map<string, Level> | undefined, k: string): Level => m?.get(k) ?? "none";
+  const personalLevels = (id: string) => new Map<string, Level>((personal ?? []).filter((x) => x.profile_id === id)
+    .map((x) => [x.permission_key, (x.access === "view" ? "view" : "edit") as Level]));
   const roleOf = (p: { role: unknown }) => (p.role as RoleRef)?.key ?? "staff";
   const audienceOf = (p: { role: unknown }) => ROLES.find((r) => r.key === roleOf(p))?.audience ?? "staff";
   const people = everyone.filter((p) => audienceOf(p) === "staff");
@@ -66,21 +75,47 @@ export default async function PermissionsPage({ searchParams }: PageProps<"/admi
   const label = new Map((allPerms ?? []).map((p) => [p.key, p.description]));
   const memberId = await memberIds(everyone.map((p) => p.id));
   const team = new Map((shopTeam.data ?? []).map((t) => [t.id, t]));
-  /** Check boxes of one audience only: staff sets / people never see courier or shop permissions, and the other way round. */
-  const permBoxes = (aud: Audience, checked: (k: string) => boolean, locked?: (k: string) => boolean) => {
+  /**
+   * The View / Edit grid of one audience only: staff sets / people never see courier or shop permissions, and the
+   * other way round. "perm" = Edit, "view" = View only. Permissions that only show things have one box (View = Edit).
+   * `fixed` = what the person's set already gives (shown ticked and greyed out).
+   */
+  const permBoxes = (aud: Audience, level: (k: string) => Level, fixed?: (k: string) => Level) => {
     const list = perms.filter((x) => audOfPerm(x) === aud);
     const areas = aud === "staff" ? [...new Set(list.map((x) => area(x.key)))].sort() : [aud === "courier" ? "Courier app" : "Business app (shop)"];
+    const box = "size-3.5 accent-[var(--primary)]";
     return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-audience={aud}>
+    <div className="grid gap-3 lg:grid-cols-2" data-audience={aud} data-testid="perm-grid">
       {areas.map((a) => (
         <fieldset key={a} className="rounded-md border p-2">
           <legend className="px-1 text-xs font-medium text-muted-foreground">{a}</legend>
-          {list.filter((x) => aud !== "staff" || area(x.key) === a).map((x) => (
-            <label key={x.key} className="flex items-start gap-2 py-0.5 text-xs">
-              <input type="checkbox" name="perm" value={x.key} defaultChecked={checked(x.key)} disabled={locked?.(x.key)} className="mt-0.5 size-3.5 accent-[var(--primary)]" />
-              <span>{x.description}{locked?.(x.key) && <span className="text-muted-foreground"> (from the set)</span>}</span>
-            </label>
-          ))}
+          <table className="w-full text-xs">
+            <thead><tr className="text-muted-foreground"><th className="text-left font-normal">Permission</th><th className="w-12 font-normal">View</th><th className="w-12 font-normal">Edit</th></tr></thead>
+            <tbody>
+              {list.filter((x) => aud !== "staff" || area(x.key) === a).map((x) => {
+                const lv = level(x.key);
+                const fx = fixed?.(x.key) ?? "none";
+                const readOnly = isReadOnlyPermission(x.key);
+                return (
+                  <tr key={x.key} className="border-t align-top" data-perm-row={x.key}>
+                    <td className="py-1 pr-2">{x.description}{fx !== "none" && <span className="text-muted-foreground"> (set: {fx === "edit" || readOnly ? "yes" : "view"})</span>}</td>
+                    {readOnly ? (
+                      <td colSpan={2} className="py-1 text-center">
+                        <input type="checkbox" name="perm" value={x.key} defaultChecked={lv !== "none"} disabled={fx !== "none"} className={box} aria-label={`${x.description}: view`} />
+                      </td>
+                    ) : (<>
+                      <td className="py-1 text-center">
+                        <input type="checkbox" name="view" value={x.key} defaultChecked={lv !== "none"} disabled={fx !== "none"} className={box} aria-label={`${x.description}: view`} />
+                      </td>
+                      <td className="py-1 text-center">
+                        <input type="checkbox" name="perm" value={x.key} defaultChecked={lv === "edit"} disabled={fx === "edit"} className={box} aria-label={`${x.description}: edit`} />
+                      </td>
+                    </>)}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </fieldset>
       ))}
     </div>
@@ -112,7 +147,7 @@ export default async function PermissionsPage({ searchParams }: PageProps<"/admi
           {people.filter((p) => p.id !== ctx.userId).map((p) => {
             const key = roleOf(p);
             const set = ROLES.find((r) => r.key === key);
-            const mine = new Set((personal ?? []).filter((x) => x.profile_id === p.id).map((x) => x.permission_key));
+            const mine = personalLevels(p.id);
             return (
               <details key={p.id} data-row className="rounded-xl border bg-card p-4" data-person={p.id}>
                 <summary className="flex cursor-pointer flex-wrap items-center gap-2 text-sm">
@@ -131,7 +166,7 @@ export default async function PermissionsPage({ searchParams }: PageProps<"/admi
                   </ActionForm>
                   {key === "super_admin" ? <p className="text-xs text-muted-foreground">A Super Admin has every permission.</p> : (
                     <ActionForm action={setMemberPermissions} hidden={{ userId: p.id }} submitLabel="Save personal permissions" size="sm" className="space-y-3">
-                      {permBoxes("staff", (k) => mine.has(k) || !!set?.perms.has(k), (k) => !!set?.perms.has(k))}
+                      {permBoxes("staff", (k) => higher(levelIn(mine, k), levelIn(set?.level, k)), (k) => levelIn(set?.level, k))}
                     </ActionForm>
                   )}
                 </div>
@@ -148,7 +183,7 @@ export default async function PermissionsPage({ searchParams }: PageProps<"/admi
           {external.map((p) => {
             const aud = audienceOf(p);
             const set = ROLES.find((r) => r.key === roleOf(p));
-            const mine = new Set((personal ?? []).filter((x) => x.profile_id === p.id).map((x) => x.permission_key));
+            const mine = personalLevels(p.id);
             const t = team.get(p.id);
             return (
               <details key={p.id} data-row className="rounded-xl border bg-card p-4" data-external={p.id}>
@@ -163,7 +198,7 @@ export default async function PermissionsPage({ searchParams }: PageProps<"/admi
                 <div className="mt-3 space-y-4">
                   <p className="text-xs text-muted-foreground">Set: <span className="font-medium text-foreground">{set?.label ?? roleOf(p)}</span> (fixed). Ticked and greyed out = already in the set.</p>
                   <ActionForm action={setMemberPermissions} hidden={{ userId: p.id }} submitLabel="Save personal permissions" size="sm" className="space-y-3">
-                    {permBoxes(aud, (k) => mine.has(k) || !!set?.perms.has(k), (k) => !!set?.perms.has(k))}
+                    {permBoxes(aud, (k) => higher(levelIn(mine, k), levelIn(set?.level, k)), (k) => levelIn(set?.level, k))}
                   </ActionForm>
                   {aud === "shop" && t && (
                     <fieldset className="rounded-md border p-2" data-testid="shop-rights">
@@ -192,7 +227,7 @@ export default async function PermissionsPage({ searchParams }: PageProps<"/admi
 
       {tab === "sets" && (
         <div className="space-y-4" data-testid="permission-sets">
-          <p className="text-sm text-muted-foreground">A permission set decides what its members can see and do. Edit one or create your own (e.g. “Cashier”), then choose it for people under Per person. Changes apply immediately.</p>
+          <p className="text-sm text-muted-foreground">A permission set decides what its members can see and do. For each permission tick <strong>View</strong> (see only) or <strong>Edit</strong> (see and change; Edit includes View). Edit one or create your own (e.g. “Cashier”), then choose it for people under Per person. Changes apply immediately.</p>
           {[...staffRoles, ...externalRoles].map((r, i) => {
             const members = everyone.filter((p) => roleOf(p) === r.key).length;
             return (
@@ -216,7 +251,7 @@ export default async function PermissionsPage({ searchParams }: PageProps<"/admi
                         <label className="text-sm">Name<input name="name" required minLength={2} maxLength={60} defaultValue={r.label} className={`${fieldClass} mt-1`} /></label>
                         <label className="text-sm">Description<input name="description" maxLength={300} defaultValue={r.text} className={`${fieldClass} mt-1`} /></label>
                       </div>
-                      {permBoxes(r.audience, (k) => r.perms.has(k))}
+                      {permBoxes(r.audience, (k) => levelIn(r.level, k))}
                     </ActionForm>
                     {!r.builtin && members === 0 && (
                       <ActionForm action={deleteRole} hidden={{ roleId: String(r.id) }} submitLabel="Delete this set" variant="outline" size="sm" confirm={`Delete the permission set “${r.label}”?`} />
@@ -233,7 +268,7 @@ export default async function PermissionsPage({ searchParams }: PageProps<"/admi
                 <label className="text-sm">Name<input name="name" required minLength={2} maxLength={60} placeholder="e.g. Cashier" className={`${fieldClass} mt-1`} /></label>
                 <label className="text-sm">Description<input name="description" maxLength={300} placeholder="What this set is for" className={`${fieldClass} mt-1`} /></label>
               </div>
-              {permBoxes("staff", (k) => k === "dashboard.view")}
+              {permBoxes("staff", (k) => (k === "dashboard.view" ? "edit" : "none"))}
             </ActionForm>
           </Panel>
         </div>

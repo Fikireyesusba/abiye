@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requirePermission } from "@/lib/auth/guards";
+import { requireEdit } from "@/lib/auth/guards";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { dispatchReceiptArchive } from "@/lib/email/archive";
 import { dispatchCustomerEmails } from "@/lib/email/dispatch";
@@ -12,7 +12,7 @@ import { rateLimitAll } from "@/lib/security/rate-limit";
 import { dbError, fail, ok, type ActionResult } from "./result";
 
 export async function retryNotification(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("settings.manage");
+  await requireEdit("settings.manage");
   const id = z.coerce.number().int().positive().safeParse(fd.get("id"));
   if (!id.success) return fail("Invalid request.");
   const supabase = await createSupabaseServerClient();
@@ -27,7 +27,7 @@ export async function retryNotification(_prev: ActionResult | null, fd: FormData
 
 /** Retry every failed message at once (customer messages and both Telegram groups). */
 export async function retryAllFailed(): Promise<ActionResult> {
-  await requirePermission("settings.manage");
+  await requireEdit("settings.manage");
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.rpc("admin_notifications", { p_limit: 1000 });
   if (error) return dbError(error);
@@ -48,7 +48,7 @@ export async function retryAllFailed(): Promise<ActionResult> {
 /** Telegram alerts for payments / top-ups waiting for approval (off by default: only approved payments are sent). */
 /** Grafana metrics token (Super Admin): a new random token is shown ONCE; only its fingerprint is stored. */
 export async function createMetricsToken(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("settings.manage");
+  const ctx = await requireEdit("settings.manage");
   if (ctx.role !== "super_admin") return fail("Only the Super Admin can do this.");
   const remove = fd.get("remove") === "1";
   const { randomBytes, createHash } = await import("node:crypto");
@@ -64,7 +64,7 @@ export async function createMetricsToken(_prev: ActionResult | null, fd: FormDat
 
 /** Test message for the receipts, support or delivery group. */
 export async function sendGroupTest(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("settings.manage");
+  await requireEdit("settings.manage");
   const raw = String(fd.get("group") ?? "");
   const group = (TELEGRAM_GROUPS as readonly string[]).includes(raw) ? (raw as TelegramGroup) : null;
   if (!group) return fail("Invalid request.");
@@ -82,7 +82,7 @@ export async function sendGroupTest(_prev: ActionResult | null, fd: FormData): P
 
 /** Shop bot: connect it to this site again (sets the Telegram webhook). */
 export async function reconnectShopsBot(): Promise<ActionResult> {
-  const ctx = await requirePermission("settings.manage");
+  const ctx = await requireEdit("settings.manage");
   if (!(await rateLimitAll([[`shops-bot-hook:${ctx.userId}`, 10, 3600]]))) return fail("Too many tries. Please wait a while.");
   if (!shopsBotToken()) return fail("No shop bot — set TELEGRAM_SHOPS_BOT_TOKEN in Vercel and redeploy.");
   if (!(await ensureShopsWebhook(true))) return fail("Telegram refused or could not be reached. Check the token in Vercel (no spaces), redeploy, then try again.");
@@ -95,7 +95,7 @@ export async function reconnectShopsBot(): Promise<ActionResult> {
  * downloaded their Excel export in the last 30 minutes (checked by the database). Waiting messages are kept.
  */
 export async function clearNotifications(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("settings.manage");
+  await requireEdit("settings.manage");
   const from = String(fd.get("from") ?? "");
   const to = String(fd.get("to") ?? "");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || to < from) return fail("Choose the dates (from ≤ to).");

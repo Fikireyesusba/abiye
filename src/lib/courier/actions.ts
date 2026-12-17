@@ -3,7 +3,7 @@ import { getAppT } from "@/lib/i18n/app-lang";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { requirePermission } from "@/lib/auth/guards";
+import { requireEdit } from "@/lib/auth/guards";
 import { dbError, fail, formObject, ok, type ActionResult } from "@/lib/admin/result";
 import { rateLimitAll } from "@/lib/security/rate-limit";
 import { dispatchSoon } from "@/lib/telegram/dispatch";
@@ -13,7 +13,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 const orderId = z.object({ orderId: z.guid() });
 
 export async function pickUp(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("deliveries.own");
+  await requireEdit("deliveries.own");
   const v = orderId.safeParse(formObject(fd));
   if (!v.success) return fail("Invalid request.");
   const { error } = await (await createSupabaseServerClient()).rpc("courier_pick_up", { p_order_id: v.data.orderId });
@@ -27,7 +27,7 @@ export async function pickUp(_prev: ActionResult | null, fd: FormData): Promise<
 }
 
 export async function deliver(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("deliveries.own");
+  const ctx = await requireEdit("deliveries.own");
   const v = z.object({ orderId: z.guid(), code: z.string().trim().regex(/^\d{4}$/, "Enter the customer's 4-digit code.") }).safeParse(formObject(fd));
   if (!v.success) return fail(v.error.issues[0]?.message ?? "Invalid request.");
   if (!(await rateLimitAll([[`deliver:${ctx.userId}`, 30, 3600]]))) return fail("Too many tries. Please wait a while.");
@@ -44,7 +44,7 @@ export async function deliver(_prev: ActionResult | null, fd: FormData): Promise
 
 /** Take an open delivery for one of my cities (first courier wins). */
 export async function takeDelivery(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("deliveries.own");
+  const ctx = await requireEdit("deliveries.own");
   const v = orderId.safeParse(formObject(fd));
   if (!v.success) return fail("Invalid request.");
   if (!(await rateLimitAll([[`take:${ctx.userId}`, 30, 3600]]))) return fail("Too many tries. Please wait a while.");
@@ -57,7 +57,7 @@ export async function takeDelivery(_prev: ActionResult | null, fd: FormData): Pr
 
 /** Partner shop order: the courier enters the PIN the shop shows them (the shop enters the courier's PIN too). */
 export async function handOffToShop(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("deliveries.own");
+  const ctx = await requireEdit("deliveries.own");
   const v = z.object({ orderId: z.guid(), code: z.string().trim().regex(/^\d{4}$/, "Enter the shop's 4-digit PIN.") }).safeParse(formObject(fd));
   if (!v.success) return fail(v.error.issues[0]?.message ?? "Invalid request.");
   if (!(await rateLimitAll([[`deliver:${ctx.userId}`, 30, 3600]]))) return fail("Too many tries. Please wait a while.");
@@ -73,7 +73,7 @@ export async function handOffToShop(_prev: ActionResult | null, fd: FormData): P
 }
 
 export async function couldNotDeliver(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("deliveries.own");
+  await requireEdit("deliveries.own");
   const v = z.object({ orderId: z.guid(), reason: z.string().trim().min(3, "Say what happened (at least 3 characters).").max(300) }).safeParse(formObject(fd));
   if (!v.success) return fail(v.error.issues[0]?.message ?? "Invalid request.");
   const { error } = await (await createSupabaseServerClient()).rpc("courier_fail", { p_order_id: v.data.orderId, p_reason: v.data.reason });
@@ -85,7 +85,7 @@ export async function couldNotDeliver(_prev: ActionResult | null, fd: FormData):
 
 /** On duty for chosen cities / off duty (no Telegram alert; Dispatch shows who is available for each city). */
 export async function setDuty(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("deliveries.own");
+  await requireEdit("deliveries.own");
   const on = fd.get("on") === "true";
   const zones = fd.getAll("zone").map(String).filter((z) => z && z.length === 36);
   if (on && zones.length === 0) return fail("Choose at least one city you can deliver to.");
@@ -99,7 +99,7 @@ export async function setDuty(_prev: ActionResult | null, fd: FormData): Promise
 
 /** The courier keeps their phone up to date (vehicle and documents are set by the office). */
 export async function updateMyDetails(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("deliveries.own");
+  await requireEdit("deliveries.own");
   const v = z.object({ phone: z.string().trim().regex(/^(\+251|0)?[79]\d{8}$/, "Enter an Ethiopian mobile number (e.g. 0911223344).") }).safeParse(formObject(fd));
   if (!v.success) return fail(v.error.issues[0]?.message ?? "Check your phone number.");
   const { error } = await (await createSupabaseServerClient()).rpc("courier_update_details", { p_phone: `+251${v.data.phone.replace(/^(\+251|0)/, "")}` });
@@ -110,7 +110,7 @@ export async function updateMyDetails(_prev: ActionResult | null, fd: FormData):
 
 /** The courier's own bank account for payments (the office sees that the courier changed it). */
 export async function saveMyBank(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("deliveries.own");
+  const ctx = await requireEdit("deliveries.own");
   const v = z.object({
     bank_name: z.string().trim().min(2, "Bank: at least 2 characters.").max(80),
     account_holder: z.string().trim().min(2, "Account name: at least 2 characters.").max(120),
@@ -132,7 +132,7 @@ export async function saveMyBank(_prev: ActionResult | null, fd: FormData): Prom
 
 /** Decline an assigned delivery before pickup: back to the office; you are set off duty (turn it on again when ready). */
 export async function declineDelivery(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("deliveries.own");
+  await requireEdit("deliveries.own");
   const v = z.object({ orderId: z.guid(), reason: z.string().trim().min(3, "Say why (at least 3 characters).").max(300) }).safeParse(formObject(fd));
   if (!v.success) return fail(v.error.issues[0]?.message ?? "Invalid request.");
   const { error } = await (await createSupabaseServerClient()).rpc("courier_decline", { p_order_id: v.data.orderId, p_reason: v.data.reason });
@@ -143,13 +143,13 @@ export async function declineDelivery(_prev: ActionResult | null, fd: FormData):
 }
 
 export async function markNotificationsRead(): Promise<void> {
-  await requirePermission("deliveries.own");
+  await requireEdit("deliveries.own");
   await (await createSupabaseServerClient()).rpc("courier_mark_notifications_read");
 }
 
 /** Delete one of the courier's own notifications (swipe left or the bin button). */
 export async function deleteNotification(id: number): Promise<boolean> {
-  await requirePermission("deliveries.own");
+  await requireEdit("deliveries.own");
   if (!Number.isSafeInteger(id) || id <= 0) return false;
   const { error } = await (await createSupabaseServerClient()).rpc("courier_delete_notification", { p_id: id });
   revalidatePath("/courier", "layout");
@@ -158,7 +158,7 @@ export async function deleteNotification(id: number): Promise<boolean> {
 
 /** Delete all of the courier's own notifications. */
 export async function clearNotifications(): Promise<boolean> {
-  await requirePermission("deliveries.own");
+  await requireEdit("deliveries.own");
   const { error } = await (await createSupabaseServerClient()).rpc("courier_clear_notifications");
   revalidatePath("/courier", "layout");
   return !error;
@@ -166,7 +166,7 @@ export async function clearNotifications(): Promise<boolean> {
 
 /** A ringing delivery offer: accept it (first answer wins) before the ring ends. */
 export async function acceptOffer(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("deliveries.own");
+  const ctx = await requireEdit("deliveries.own");
   const v = z.object({ offerId: z.guid() }).safeParse(formObject(fd));
   if (!v.success) return fail("Invalid request.");
   if (!(await rateLimitAll([[`offer:${ctx.userId}`, 60, 3600]]))) return fail("Too many tries. Please wait a while.");
@@ -179,7 +179,7 @@ export async function acceptOffer(_prev: ActionResult | null, fd: FormData): Pro
 
 /** Decline a ringing offer; the next courier is rung straight away. */
 export async function declineOffer(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("deliveries.own");
+  const ctx = await requireEdit("deliveries.own");
   const v = z.object({ offerId: z.guid() }).safeParse(formObject(fd));
   if (!v.success) return fail("Invalid request.");
   if (!(await rateLimitAll([[`offer:${ctx.userId}`, 60, 3600]]))) return fail("Too many tries. Please wait a while.");

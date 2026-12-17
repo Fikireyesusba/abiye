@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requirePermission } from "@/lib/auth/guards";
+import { requireEdit } from "@/lib/auth/guards";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { dbError, fail, formObject, ok, type ActionResult } from "./result";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -11,7 +11,7 @@ const day = z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]);
 
 /** Courier details: phone and driving licence. The vehicle comes from the register (giveVehicle). */
 export async function saveCourier(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("couriers.manage", "app_users.manage");
+  await requireEdit("couriers.manage", "app_users.manage");
   const v = z.object({
     courierId: z.guid(),
     phone: z.string().trim().regex(/^((\+251|0)?[79]\d{8})?$/, "Phone: an Ethiopian mobile number (e.g. 0911223344)."),
@@ -34,7 +34,7 @@ export async function saveCourier(_prev: ActionResult | null, fd: FormData): Pro
  * or take their vehicle back (their shift ends). One vehicle per courier.
  */
 export async function giveVehicle(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("vehicles.manage");
+  await requireEdit("vehicles.manage");
   const v = z.object({ courierId: z.guid(), vehicle: z.union([z.guid(), z.enum(["new_bicycle", "none"])]) }).safeParse(formObject(fd));
   if (!v.success) return fail("Choose a vehicle.");
   const { courierId, vehicle } = v.data;
@@ -62,7 +62,7 @@ function audioType(b: Uint8Array): { ext: string; mime: string } | null {
 
 /** Ringtone the courier app plays when a delivery is assigned (MP3 / OGG / WAV / M4A, max 2 MB). */
 export async function uploadRingtone(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("couriers.manage");
+  await requireEdit("couriers.manage");
   if (fd.get("remove") === "1") {
     const { error } = await (await createSupabaseServerClient()).rpc("admin_set_courier_ringtone", { p_path: null as unknown as string });
     if (error) return dbError(error);
@@ -90,7 +90,7 @@ export async function uploadRingtone(_prev: ActionResult | null, fd: FormData): 
 
 /** Delivery monitor thresholds (Super Admin): when late deliveries and wrong PINs are alerted on Telegram. */
 export async function saveDeliveryMonitor(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("couriers.manage");
+  await requireEdit("couriers.manage");
   const v = z.object({
     enabled: z.string().optional(),
     dispatch_wait_hours: z.coerce.number().min(0.25, "Waiting for a courier: at least 0.25 h.").max(168),
@@ -108,7 +108,7 @@ export async function saveDeliveryMonitor(_prev: ActionResult | null, fd: FormDa
 
 /** Assign a courier automatically when a delivery / partner-shop order is paid (Super Admin). */
 export async function setAutoAssign(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("couriers.manage");
+  await requireEdit("couriers.manage");
   const on = fd.get("on") === "true";
   const { error } = await (await createSupabaseServerClient()).rpc("admin_set_auto_assign", { p_on: on });
   if (error) return dbError(error);
@@ -118,7 +118,7 @@ export async function setAutoAssign(_prev: ActionResult | null, fd: FormData): P
 
 /** Super Admin: courier pay when several orders go in one trip (customers' delivery fee is never changed). */
 export async function saveTripPay(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("couriers.manage");
+  const ctx = await requireEdit("couriers.manage");
   if (ctx.role !== "super_admin") return fail("Only the Super Admin sets courier pay rules.");
   const parsed = z.object({
     enabled: z.boolean(), same_city: z.boolean(),

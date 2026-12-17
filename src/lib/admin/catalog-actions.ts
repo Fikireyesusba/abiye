@@ -3,7 +3,7 @@ import { AUDIENCES } from "@/lib/catalog/audience";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { requirePermission } from "@/lib/auth/guards";
+import { requireEdit } from "@/lib/auth/guards";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { PRODUCT_IMAGE_TYPES, validateUpload } from "@/lib/validation/upload";
 import { dbError, fail, formObject, ok, type ActionResult } from "./result";
@@ -61,7 +61,7 @@ const productSchema = z
   .refine((v) => v.sale_price_etb === null || v.sale_price_etb < v.price_etb, { message: "Sale price must be lower than the regular price" });
 
 export async function saveProduct(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("products.manage");
+  const ctx = await requireEdit("products.manage");
   const parsed = productSchema.safeParse(formObject(fd));
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Please check the form.");
   const v = parsed.data;
@@ -97,7 +97,7 @@ export async function saveProduct(_prev: ActionResult | null, fd: FormData): Pro
 }
 
 export async function setProductStatus(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("products.manage");
+  await requireEdit("products.manage");
   const parsed = z.object({ id: guid, status: z.enum(["draft", "active", "archived"]) }).safeParse(formObject(fd));
   if (!parsed.success) return fail("Invalid request.");
   const supabase = await createSupabaseServerClient();
@@ -111,7 +111,7 @@ export async function setProductStatus(_prev: ActionResult | null, fd: FormData)
 }
 
 export async function deleteProduct(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("products.manage");
+  await requireEdit("products.manage");
   const id = guid.safeParse(fd.get("id"));
   if (!id.success) return fail("Invalid request.");
   const supabase = await createSupabaseServerClient();
@@ -130,7 +130,7 @@ export async function deleteProduct(_prev: ActionResult | null, fd: FormData): P
 
 /** Called after the browser uploaded to product-images/products/<id>/<uuid>.<ext>. Verifies content before linking. */
 export async function attachProductImage(input: { productId: unknown; path: unknown; altEn?: unknown; altAm?: unknown }): Promise<ActionResult> {
-  const ctx = await requirePermission("products.manage");
+  const ctx = await requireEdit("products.manage");
   const productId = guid.safeParse(input.productId);
   if (!productId.success || typeof input.path !== "string") return fail("Invalid request.");
   const m = input.path.match(new RegExp(`^products/${productId.data}/[0-9a-f-]{36}\\.(jpg|png|webp)$`));
@@ -168,7 +168,7 @@ export async function attachProductImage(input: { productId: unknown; path: unkn
 }
 
 export async function setPrimaryImage(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("products.manage");
+  const ctx = await requireEdit("products.manage");
   const parsed = z.object({ imageId: guid, productId: guid }).safeParse(formObject(fd));
   if (!parsed.success) return fail("Invalid request.");
   const supabase = await createSupabaseServerClient();
@@ -182,7 +182,7 @@ export async function setPrimaryImage(_prev: ActionResult | null, fd: FormData):
 }
 
 export async function deleteProductImage(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("products.manage");
+  const ctx = await requireEdit("products.manage");
   const parsed = z.object({ imageId: guid, productId: guid }).safeParse(formObject(fd));
   if (!parsed.success) return fail("Invalid request.");
   const supabase = await createSupabaseServerClient();
@@ -212,7 +212,7 @@ const categorySchema = z.object({
 });
 
 export async function saveCategory(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("categories.manage");
+  await requireEdit("categories.manage");
   const parsed = categorySchema.safeParse(formObject(fd));
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Please check the form.");
   const v = parsed.data;
@@ -230,7 +230,7 @@ export async function saveCategory(_prev: ActionResult | null, fd: FormData): Pr
 }
 
 export async function deleteCategory(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("categories.manage");
+  await requireEdit("categories.manage");
   const id = guid.safeParse(fd.get("id"));
   if (!id.success) return fail("Invalid request.");
   const supabase = await createSupabaseServerClient();
@@ -258,7 +258,7 @@ const departmentSchema = z.object({
 
 /** Admin → Categories → Departments: add a department (its own shop page /<key> and menu link) or change one. */
 export async function saveDepartment(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("categories.manage");
+  await requireEdit("categories.manage");
   const parsed = departmentSchema.safeParse(formObject(fd));
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Please check the form.");
   const v = parsed.data;
@@ -282,7 +282,7 @@ export async function saveDepartment(_prev: ActionResult | null, fd: FormData): 
 }
 
 export async function deleteDepartment(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("categories.manage");
+  await requireEdit("categories.manage");
   const key = z.string().regex(DEPARTMENT_KEY).max(40).safeParse(fd.get("key"));
   if (!key.success) return fail("Invalid request.");
   const supabase = await createSupabaseServerClient();
@@ -298,7 +298,7 @@ export async function deleteDepartment(_prev: ActionResult | null, fd: FormData)
 
 // ---------------------------------------------------------------- inventory
 export async function adjustStock(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("inventory.manage");
+  await requireEdit("inventory.manage");
   const parsed = z
     .object({
       productId: guid,

@@ -2,14 +2,14 @@
 import { getAppT } from "@/lib/i18n/app-lang";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requirePermission } from "@/lib/auth/guards";
+import { requireEdit } from "@/lib/auth/guards";
 import { dbError, fail, formObject, ok, type ActionResult } from "@/lib/admin/result";
 import { rateLimitAll } from "@/lib/security/rate-limit";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 /** Abiye Business app: the shop owner sets the shop's bank account (owner checked again in the database; owners are emailed). */
 export async function saveShopBank(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("partner.own");
+  const ctx = await requireEdit("partner.own");
   const v = z.object({
     bank_name: z.string().trim().min(2, "Bank: at least 2 characters.").max(80),
     account_holder: z.string().trim().min(2, "Account name: at least 2 characters.").max(120),

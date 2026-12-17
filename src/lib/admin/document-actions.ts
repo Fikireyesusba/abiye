@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { requirePermission } from "@/lib/auth/guards";
+import { requireEdit } from "@/lib/auth/guards";
 import { rateLimitAll } from "@/lib/security/rate-limit";
 import { scanCustomerUpload } from "@/lib/security/upload-scan";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
@@ -22,7 +22,7 @@ const KINDS = ["fayda", "passport", "contract", "driving_licence", "cv", "certif
  */
 export async function uploadDocument(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
   // People's documents: hr.manage; vehicles and shops: documents.manage (checked again by the database).
-  const ctx = await requirePermission(fd.get("profileId") ? "hr.manage" : "documents.manage");
+  const ctx = await requireEdit(fd.get("profileId") ? "hr.manage" : "documents.manage");
   const v = z.object({
     profileId: z.union([z.literal(""), z.guid()]).default(""),
     vehicleId: z.union([z.literal(""), z.guid()]).default(""),
@@ -69,7 +69,7 @@ export async function uploadDocument(_prev: ActionResult | null, fd: FormData): 
 }
 
 export async function deleteDocument(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("documents.manage", "hr.manage"); // the database checks which one this document needs
+  await requireEdit("documents.manage", "hr.manage"); // the database checks which one this document needs
   const v = z.object({ documentId: z.guid() }).safeParse(formObject(fd));
   if (!v.success) return fail("Invalid request.");
   const { data: path, error } = await (await createSupabaseServerClient()).rpc("admin_delete_document", { p_id: v.data.documentId });
@@ -98,7 +98,7 @@ const vehicleSchema = z.object({
 });
 
 export async function saveVehicle(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("documents.manage", "vehicles.manage");
+  await requireEdit("documents.manage", "vehicles.manage");
   const v = vehicleSchema.safeParse(formObject(fd));
   if (!v.success) return fail(v.error.issues[0]?.message ?? "Check the details.");
   const { vehicleId, ...p } = v.data;

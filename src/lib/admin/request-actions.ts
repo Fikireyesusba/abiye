@@ -2,7 +2,7 @@
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requirePermission } from "@/lib/auth/guards";
+import { requireEdit } from "@/lib/auth/guards";
 import { rateLimitAll } from "@/lib/security/rate-limit";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -30,7 +30,7 @@ function decideError(error: { message?: string; details?: string | null }): Acti
 }
 
 export async function decideTicketRequest(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("finance.payouts", "partners.manage");
+  const ctx = await requireEdit("finance.payouts", "partners.manage");
   const v = z.object({ id: z.guid(), decision: z.enum(["approve", "reject"]), kind: z.enum(["bank_change", "new_agent", "product_access"]),
     note: z.string().trim().max(1000).optional() }).safeParse(formObject(fd));
   if (!v.success) return fail("Invalid request.");

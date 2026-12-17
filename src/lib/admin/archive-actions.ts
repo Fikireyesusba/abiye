@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
-import { requirePermission } from "@/lib/auth/guards";
+import { requireEdit } from "@/lib/auth/guards";
 import { getSiteSettings } from "@/lib/catalog/settings";
 import { buildArchiveEmail, dispatchReceiptArchive, sendArchiveEmail } from "@/lib/email/archive";
 import { emailConfigured } from "@/lib/email/dispatch";
@@ -23,7 +23,7 @@ async function currentAddress(): Promise<string | null> {
 
 /** Super Admin: set (or clear) the archive address. The previous address is told about the change. */
 export async function saveReceiptArchive(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("settings.manage");
+  const ctx = await requireEdit("settings.manage");
   const email = String(fd.get("email") ?? "").trim().toLowerCase();
   if (email && (email.length > 254 || !EMAIL.test(email))) return fail("Enter a valid email address.");
   if (!(await rateLimit(`archive:set:${ctx.userId}`, 10, 3600))) return fail("Too many changes. Try again later.");
@@ -42,7 +42,7 @@ export async function saveReceiptArchive(_prev: ActionResult | null, fd: FormDat
 
 /** Send a sample archive email (no real receipt) so the owner can check it arrives. */
 export async function sendArchiveTest(): Promise<ActionResult> {
-  const ctx = await requirePermission("settings.manage");
+  const ctx = await requireEdit("settings.manage");
   if (!emailConfigured()) return fail("Email is not configured (RESEND_API_KEY / EMAIL_FROM in Vercel).");
   const to = await currentAddress();
   if (!to) return fail("Save an archive address first.");
@@ -59,7 +59,7 @@ export async function sendArchiveTest(): Promise<ActionResult> {
 
 /** Queue receipts decided in a period (e.g. before the archive was set up). Already archived ones are skipped. */
 export async function archivePastReceipts(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("settings.manage");
+  const ctx = await requireEdit("settings.manage");
   const from = String(fd.get("from") ?? "");
   const to = String(fd.get("to") ?? "");
   if (!DAY.test(from) || !DAY.test(to) || to < from) return fail("Choose a valid date range.");

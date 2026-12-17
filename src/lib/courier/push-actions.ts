@@ -1,6 +1,6 @@
 "use server";
 import { z } from "zod";
-import { requirePermission } from "@/lib/auth/guards";
+import { requireEdit } from "@/lib/auth/guards";
 import { rateLimit } from "@/lib/security/rate-limit";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -13,7 +13,7 @@ const schema = z.object({
 
 /** Courier: this phone gets an alert for every new delivery / ready for pickup, even with the app closed. */
 export async function saveCourierPush(input: unknown): Promise<{ ok: boolean }> {
-  const ctx = await requirePermission("deliveries.own");
+  const ctx = await requireEdit("deliveries.own");
   const parsed = schema.safeParse(input);
   if (!parsed.success || !(await rateLimit(`push:courier:${ctx.userId}`, 20, 3600))) return { ok: false };
   const { error } = await (await createSupabaseServerClient()).rpc("claim_push_device", {
@@ -23,14 +23,14 @@ export async function saveCourierPush(input: unknown): Promise<{ ok: boolean }> 
 }
 
 export async function removeCourierPush(endpoint: unknown): Promise<{ ok: boolean }> {
-  await requirePermission("deliveries.own");
+  await requireEdit("deliveries.own");
   if (typeof endpoint !== "string" || endpoint.length > 1000) return { ok: false };
   await (await createSupabaseServerClient()).from("push_subscriptions").delete().eq("endpoint", endpoint);
   return { ok: true };
 }
 
 export async function courierPushOn(endpoint: unknown): Promise<boolean> {
-  await requirePermission("deliveries.own");
+  await requireEdit("deliveries.own");
   if (typeof endpoint !== "string") return false;
   const { count } = await (await createSupabaseServerClient()).from("push_subscriptions").select("id", { count: "exact", head: true }).eq("endpoint", endpoint);
   return (count ?? 0) > 0;

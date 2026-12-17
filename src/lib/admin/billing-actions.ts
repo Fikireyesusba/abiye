@@ -1,14 +1,14 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requirePermission } from "@/lib/auth/guards";
+import { requireEdit } from "@/lib/auth/guards";
 import { rateLimitAll } from "@/lib/security/rate-limit";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { dbError, fail, formObject, ok, type ActionResult } from "./result";
 
 /** Billing (billing.manage): the shop's monthly price for each extra user licence. Empty = not set yet (no charge). */
 export async function setLicencePrice(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("billing.manage");
+  const ctx = await requireEdit("billing.manage");
   const v = z.object({ shopId: z.guid(), price: z.union([z.literal(""), z.coerce.number().min(0, "Price: 0 or more.").max(100000)]) }).safeParse(formObject(fd));
   if (!v.success) return fail(v.error.issues[0]?.message ?? "Invalid price.");
   if (!(await rateLimitAll([[`billing:${ctx.userId}`, 60, 3600]]))) return fail("Too many actions. Please wait a while.");
@@ -21,7 +21,7 @@ export async function setLicencePrice(_prev: ActionResult | null, fd: FormData):
 
 /** Bill a finished month now (normally the daily job does it on the 1st). */
 export async function billShopMonth(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const ctx = await requirePermission("billing.manage");
+  const ctx = await requireEdit("billing.manage");
   const v = z.object({ shopId: z.guid(), month: z.string().regex(/^\d{4}-\d{2}$/) }).safeParse(formObject(fd));
   if (!v.success) return fail("Invalid request.");
   if (!(await rateLimitAll([[`billing:${ctx.userId}`, 60, 3600]]))) return fail("Too many actions. Please wait a while.");
