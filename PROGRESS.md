@@ -5,6 +5,23 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Monitoring moves from Grafana to New Relic; stock and document alerts go to Monitoring (requested 2026-12-17) — ⏳ Owner runs 0143
+Part 4 of 4 of the latest request.
+- **How it works now:** Supabase calls the website **every minute** (its own scheduler). Each call:
+  - runs the order and delivery timers (courier rings, shops not accepting, late deliveries) — so the optional cron-job.org job is no longer needed;
+  - sends the numbers to **New Relic** (revenue, payments waiting, deliveries, couriers online, stock, documents, notifications, database size …; totals and IDs only);
+  - sends problems to **E. Monitoring**: 🚨 when a problem starts (or new items join it), 🔁 every 4 h while it lasts, ✅ when fixed — with details, what to do and an Open-in-admin link.
+- **Alerts in E. Monitoring:** payments / top-ups waiting over an hour, paid orders without a courier (30 min), no courier online, late deliveries, orders locked by wrong PINs, many wrong PINs, **products sold out / low on stock**, **documents expiring / expired**, stuck or failing notifications, a daily job that did not run, suspicious emails, money to give back, accounts waiting for approval, database nearly full. Sign-ins are still not sent (they stay under Security).
+- **Admin → Notifications → Telegram groups & alerts → Monitoring (New Relic):** Start / Stop monitoring, last check, New Relic status, active alerts, and **Download the dashboard file** (with your New Relic account ID) for New Relic → Dashboards → Import.
+- **Grafana removed:** the `/api/metrics` link, its token and the Grafana files are gone. You can delete the Grafana Cloud stack.
+- Step-by-step: `docs/NEW_RELIC.md` (also a "Website not reporting" alert that New Relic sends straight to Telegram).
+- **Owner:**
+  1. Supabase SQL Editor: run `supabase/migrations/20261231000143_new_relic_monitoring.sql`, then the check sent in chat — it should return `true`. (If it says pg_cron / pg_net are needed: Database → Extensions → switch both on, run again.)
+  2. New Relic: free account → your name → API keys → copy the **INGEST - LICENSE** key.
+  3. Vercel: `NEW_RELIC_LICENSE_KEY` = that key (Sensitive) → Redeploy.
+  4. Admin → Notifications → Telegram groups & alerts → **Start monitoring**; within a minute it shows "numbers sent".
+  5. Optional: dashboard file → New Relic → Dashboards → Import; "Website not reporting" alert (docs/NEW_RELIC.md, step 6).
+
 ## View / Edit for every permission; Operations open Engineering tickets for callers (requested 2026-12-17) — ✅ 0142 applied (check returned true)
 Part 3 of 4 of the latest request. Part 4 (Grafana → New Relic) follows.
 - **View or Edit for every permission** (Admin → Permissions, both for permission sets and for one person's own permissions):
