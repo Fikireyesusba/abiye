@@ -6,32 +6,10 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { dispatchReceiptArchive } from "@/lib/email/archive";
 import { dispatchCustomerEmails } from "@/lib/email/dispatch";
 import { dispatchCustomerPush } from "@/lib/push/dispatch";
-import { dispatchGroup, dispatchNotifications, groupConfig, securityTelegramConfig, telegramConfig } from "@/lib/telegram/dispatch";
+import { dispatchGroup, dispatchNotifications, GROUP_ENV, groupConfig, TELEGRAM_GROUPS, type TelegramGroup } from "@/lib/telegram/dispatch";
 import { ensureShopsWebhook, shopsBotToken } from "@/lib/telegram/shops";
 import { rateLimitAll } from "@/lib/security/rate-limit";
 import { dbError, fail, ok, type ActionResult } from "./result";
-
-export async function sendTestNotification(): Promise<ActionResult> {
-  await requirePermission("settings.manage");
-  if (!telegramConfig()) return fail("The orders & payments group is not configured (TELEGRAM_BOT_TOKEN / TELEGRAM_ADMIN_CHAT_ID).");
-  const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.rpc("admin_queue_test_notification");
-  if (error) return dbError(error);
-  const r = await dispatchGroup(false, 20); // send now so the admin sees the result immediately
-  revalidatePath("/admin/notifications");
-  return r.failed ? fail("Test message could not be delivered — see the error below.") : ok("Test message sent to the orders & payments group.");
-}
-
-export async function sendSecurityTest(): Promise<ActionResult> {
-  await requirePermission("settings.manage");
-  if (!securityTelegramConfig()) return fail("The security group is not configured (TELEGRAM_SECURITY_BOT_TOKEN / TELEGRAM_SECURITY_CHAT_ID).");
-  const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.rpc("admin_queue_security_test");
-  if (error) return dbError(error);
-  const r = await dispatchGroup(true, 20);
-  revalidatePath("/admin/notifications");
-  return r.failed ? fail("Test message could not be delivered — see the error below.") : ok("Test message sent to the security group.");
-}
 
 export async function retryNotification(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
   await requirePermission("settings.manage");
@@ -68,15 +46,6 @@ export async function retryAllFailed(): Promise<ActionResult> {
 }
 
 /** Telegram alerts for payments / top-ups waiting for approval (off by default: only approved payments are sent). */
-export async function savePendingPaymentAlerts(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  await requirePermission("settings.manage");
-  const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.rpc("admin_set_pending_payment_alerts", { p_on: fd.get("pending_payments") === "on" });
-  if (error) return dbError(error);
-  revalidatePath("/admin/notifications");
-  return ok("Saved.");
-}
-
 /** Grafana metrics token (Super Admin): a new random token is shown ONCE; only its fingerprint is stored. */
 export async function createMetricsToken(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
   const ctx = await requirePermission("settings.manage");
@@ -96,15 +65,15 @@ export async function createMetricsToken(_prev: ActionResult | null, fd: FormDat
 /** Test message for the receipts, support or delivery group. */
 export async function sendGroupTest(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
   await requirePermission("settings.manage");
-  const raw = fd.get("group");
-  const group = raw === "delivery" || raw === "receipts" || raw === "support" || raw === "operations" ? raw : null;
+  const raw = String(fd.get("group") ?? "");
+  const group = (TELEGRAM_GROUPS as readonly string[]).includes(raw) ? (raw as TelegramGroup) : null;
   if (!group) return fail("Invalid request.");
   if (!groupConfig(group)) {
-    const v = group.toUpperCase();
-    return fail(`The ${group} group is not configured (TELEGRAM_${v}_BOT_TOKEN / TELEGRAM_${v}_CHAT_ID).`);
+    const e = GROUP_ENV[group];
+    return fail(`The ${group} group is not configured (${e.token} / ${e.chat}).`);
   }
   const supabase = await createSupabaseServerClient();
-  const { error } = group === "operations" ? await supabase.rpc("admin_operations_test") : await supabase.rpc("admin_queue_group_test", { p_group: group });
+  const { error } = await supabase.rpc("admin_queue_group_test", { p_group: group });
   if (error) return dbError(error);
   const r = await dispatchGroup(group, 20);
   revalidatePath("/admin/notifications");

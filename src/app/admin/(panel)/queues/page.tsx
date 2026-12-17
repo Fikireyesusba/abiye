@@ -22,7 +22,7 @@ const LEVELS = [
   { key: "4", label: "HR", about: "Staff, courier and shop identity matters. Abiye opens a ticket here automatically when an ID, licence or document expires within 30 days (or has expired); it resolves itself once the new expiry date is saved." },
   { key: "5", label: "Finance", about: "Payments, payouts, bank details and billing questions moved here from the other queues." },
 ] as const;
-const SOURCE: Record<string, string> = { customer: "Customer", courier: "Courier", shop: "Shop", system: "Automatic" };
+const SOURCE: Record<string, string> = { customer: "Customer", courier: "Courier", shop: "Shop", system: "Automatic", visitor: "Visitor (not signed in)" };
 
 export default async function TicketQueuesPage({ searchParams }: PageProps<"/admin/queues">) {
   const ctx = await requirePermission("support.view", "queue.level_one", "queue.level_two", "queue.level_three", "queue.hr", "queue.finance", "queue.manage");

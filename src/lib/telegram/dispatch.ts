@@ -12,7 +12,7 @@ import { buildMessage, CAPTION_LIMIT, esc, MESSAGE_LIMIT, truncate, type OutboxR
 import { dispatchShops, shopsBotToken } from "./shops";
 
 const ATTACHMENT_BUCKETS = new Set(["payment-receipts"]);
-const FEED_EVENTS = new Set(["notification_copy", "security_test", "receipts_test"]);
+const FEED_EVENTS = new Set(["notification_copy", "security_test", "receipts_test", "payments_test", "exports_test"]);
 
 /** Orders & payments group (first bot). */
 export function telegramConfig(): TelegramConfig | null {
@@ -21,42 +21,68 @@ export function telegramConfig(): TelegramConfig | null {
   return { token: env.TELEGRAM_BOT_TOKEN, chatId: env.TELEGRAM_ADMIN_CHAT_ID, apiBase: env.TELEGRAM_API_BASE ?? "https://api.telegram.org" };
 }
 
-/** Website Telegram groups (work messages). Monitoring, security and stock alerts come from Grafana (migration 0086). */
-export type TelegramGroup = "orders" | "security" | "receipts" | "support" | "delivery" | "operations";
-export const TELEGRAM_GROUPS = ["orders", "security", "receipts", "support", "delivery", "operations"] as const;
+/**
+ * Staff Telegram groups (0141): A support, B orders (new paid orders + operations alerts), C payments (Finance),
+ * D exports (Excel files), E monitoring (security, locked accounts, critical changes). Which message goes where:
+ * private.telegram_group in the database.
+ */
+export type TelegramGroup = "support" | "orders" | "payments" | "exports" | "monitoring";
+export const TELEGRAM_GROUPS = ["support", "orders", "payments", "exports", "monitoring"] as const;
+
+/** Where each group's bot and chat come from in Vercel (older names still work, so nothing has to be renamed). */
+export const GROUP_ENV: Record<TelegramGroup, { token: string; chat: string; fallback?: string }> = {
+  support: { token: "TELEGRAM_SUPPORT_BOT_TOKEN", chat: "TELEGRAM_SUPPORT_CHAT_ID" },
+  orders: { token: "TELEGRAM_BOT_TOKEN", chat: "TELEGRAM_ADMIN_CHAT_ID" },
+  payments: { token: "TELEGRAM_PAYMENTS_BOT_TOKEN", chat: "TELEGRAM_PAYMENTS_CHAT_ID", fallback: "the receipts bot (TELEGRAM_RECEIPTS_…), else the orders group" },
+  exports: { token: "TELEGRAM_EXPORTS_BOT_TOKEN", chat: "TELEGRAM_EXPORTS_CHAT_ID", fallback: "the receipts bot (TELEGRAM_RECEIPTS_…)" },
+  monitoring: { token: "TELEGRAM_MONITORING_BOT_TOKEN", chat: "TELEGRAM_MONITORING_CHAT_ID", fallback: "the security bot (TELEGRAM_SECURITY_…)" },
+};
 
 function configFrom(token: string | undefined, chatId: string | undefined): TelegramConfig | null {
   if (!token || !chatId) return null;
   return { token, chatId, apiBase: getServerEnv().TELEGRAM_API_BASE ?? "https://api.telegram.org" };
 }
 
-/** Bot + chat of a group (null = not set up). */
-export function groupConfig(group: TelegramGroup): TelegramConfig | null {
+/** The group's own bot + chat (null = not set up). */
+export function ownGroupConfig(group: TelegramGroup): TelegramConfig | null {
   const env = getServerEnv();
   switch (group) {
-    case "orders": return configFrom(env.TELEGRAM_BOT_TOKEN, env.TELEGRAM_ADMIN_CHAT_ID);
-    case "security": return configFrom(env.TELEGRAM_SECURITY_BOT_TOKEN, env.TELEGRAM_SECURITY_CHAT_ID);
-    case "receipts": return configFrom(env.TELEGRAM_RECEIPTS_BOT_TOKEN, env.TELEGRAM_RECEIPTS_CHAT_ID);
     case "support": return configFrom(env.TELEGRAM_SUPPORT_BOT_TOKEN, env.TELEGRAM_SUPPORT_CHAT_ID);
-    case "delivery": return configFrom(env.TELEGRAM_DELIVERY_BOT_TOKEN, env.TELEGRAM_DELIVERY_CHAT_ID);
-    case "operations": return configFrom(env.TELEGRAM_OPERATIONS_BOT_TOKEN, env.TELEGRAM_OPERATIONS_CHAT_ID);
+    case "orders": return configFrom(env.TELEGRAM_BOT_TOKEN, env.TELEGRAM_ADMIN_CHAT_ID);
+    case "payments": return configFrom(env.TELEGRAM_PAYMENTS_BOT_TOKEN, env.TELEGRAM_PAYMENTS_CHAT_ID);
+    case "exports": return configFrom(env.TELEGRAM_EXPORTS_BOT_TOKEN, env.TELEGRAM_EXPORTS_CHAT_ID);
+    case "monitoring": return configFrom(env.TELEGRAM_MONITORING_BOT_TOKEN, env.TELEGRAM_MONITORING_CHAT_ID);
   }
 }
 
-/** Security group (second bot): security events, alerts, admin sign-ins and admin actions. */
-export function securityTelegramConfig(): TelegramConfig | null {
+/**
+ * Bot + chat a group's messages are sent with: its own, else the older group it replaces
+ * (payments and exports: the receipts bot; monitoring: the security bot). Payments falls back to the orders
+ * group last, so Finance never misses a payment. Excel files never go to the orders group.
+ */
+export function groupConfig(group: TelegramGroup): TelegramConfig | null {
   const env = getServerEnv();
-  if (!env.TELEGRAM_SECURITY_BOT_TOKEN || !env.TELEGRAM_SECURITY_CHAT_ID) return null;
-  return { token: env.TELEGRAM_SECURITY_BOT_TOKEN, chatId: env.TELEGRAM_SECURITY_CHAT_ID, apiBase: env.TELEGRAM_API_BASE ?? "https://api.telegram.org" };
+  const receipts = configFrom(env.TELEGRAM_RECEIPTS_BOT_TOKEN, env.TELEGRAM_RECEIPTS_CHAT_ID);
+  switch (group) {
+    case "payments": return ownGroupConfig("payments") ?? receipts ?? ownGroupConfig("orders");
+    case "exports": return ownGroupConfig("exports") ?? receipts;
+    case "monitoring": return ownGroupConfig("monitoring") ?? configFrom(env.TELEGRAM_SECURITY_BOT_TOKEN, env.TELEGRAM_SECURITY_CHAT_ID);
+    default: return ownGroupConfig(group);
+  }
 }
 
-/** "Open in admin" links: Super Admin address for the security and receipts groups, staff address otherwise. */
+/** Monitoring group (security events, locked accounts, critical changes). */
+export function securityTelegramConfig(): TelegramConfig | null {
+  return groupConfig("monitoring");
+}
+
+/** "Open in admin" links: Super Admin address for monitoring, payments and exports, staff address otherwise. */
 function adminBase(group: TelegramGroup): string {
-  return surfaceUrl(group === "security" || group === "receipts" ? "super" : "staff") ?? getServerEnv().APP_URL;
+  return surfaceUrl(group === "monitoring" || group === "payments" || group === "exports" ? "super" : "staff") ?? getServerEnv().APP_URL;
 }
 
 /** Payment alerts: what was bought, read fresh from the order (every line, delivery fee and discounts). */
-const BREAKDOWN_EVENTS = new Set(["new_order", "payment_resubmitted", "payment_verified"]);
+const BREAKDOWN_EVENTS = new Set(["new_order", "payment_resubmitted", "payment_verified", "wallet_order_paid"]);
 
 async function deliver(cfg: TelegramConfig, row: OutboxRow, group: TelegramGroup = "orders"): Promise<SendResult> {
   if (BREAKDOWN_EVENTS.has(row.event_type) && typeof row.payload.order_id === "string") {
@@ -126,13 +152,9 @@ export async function dispatchNotifications(limit = 20): Promise<DispatchSummary
  * leaves its rows waiting (they expire).
  */
 export async function dispatchGroup(group: TelegramGroup | boolean, limit = 20): Promise<DispatchSummary> {
-  const g: TelegramGroup = group === true ? "security" : group === false ? "orders" : group;
-  // Delivery steps and operations alerts use the orders bot until their own bot is set up.
-  if ((g === "delivery" || g === "operations") && !groupConfig(g)) return { configured: false, sent: 0, failed: 0 };
+  const g: TelegramGroup = group === true ? "monitoring" : group === false ? "orders" : group;
   const cfg = groupConfig(g);
-  const groups = g === "orders"
-    ? ["orders", ...(groupConfig("delivery") ? [] : ["delivery"]), ...(groupConfig("operations") ? [] : ["operations"])]
-    : [g];
+  const groups = [g];
   if (!cfg) return { configured: false, sent: 0, failed: 0 };
   const db = getSupabaseAdmin();
   const { data: rows, error } = await db.rpc("claim_telegram_groups", { p_groups: groups, p_limit: limit });

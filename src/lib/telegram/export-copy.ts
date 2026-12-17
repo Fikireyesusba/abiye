@@ -29,6 +29,6 @@ export function sendExportCopy(file: ArrayBuffer | Uint8Array, filename: string,
       await db.storage.from("excel-exports").remove([path]);
       return;
     }
-    await dispatchGroup("receipts", 5).catch((e: Error) => console.error("[export-copy] send failed (will retry):", e.message));
+    await dispatchGroup("exports", 5).catch((e: Error) => console.error("[export-copy] send failed (will retry):", e.message));
   });
 }

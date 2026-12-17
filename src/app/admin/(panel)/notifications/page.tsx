@@ -4,7 +4,7 @@ import { CheckCircle2, XCircle } from "lucide-react";
 import { ActionForm } from "@/components/admin/action-form";
 import { PageHeader, Panel, SubTabs, Table, Td, fieldClass, pickTab } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/badge";
-import { clearNotifications, retryAllFailed, retryNotification, createMetricsToken, savePendingPaymentAlerts, reconnectShopsBot, sendGroupTest, sendSecurityTest, sendTestNotification } from "@/lib/admin/notification-actions";
+import { clearNotifications, retryAllFailed, retryNotification, createMetricsToken, reconnectShopsBot, sendGroupTest } from "@/lib/admin/notification-actions";
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { describe } from "@/lib/telegram/format";
@@ -14,7 +14,7 @@ import { requirePermission } from "@/lib/auth/guards";
 import { formatDateTime, zoneDayStartIso, zoneToday } from "@/lib/datetime";
 import { getServerEnv } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { groupConfig, securityTelegramConfig, telegramConfig } from "@/lib/telegram/dispatch";
+import { GROUP_ENV, groupConfig, ownGroupConfig, TELEGRAM_GROUPS, type TelegramGroup } from "@/lib/telegram/dispatch";
 import { shopsBotStatus } from "@/lib/telegram/shops";
 import { emailConfigured } from "@/lib/email/dispatch";
 import { pushConfigured, pushSetupProblems } from "@/lib/push/dispatch";
@@ -26,20 +26,29 @@ export const maxDuration = 60; // "Send past receipts" keeps emailing for up to 
 
 type Row = { id: number; channel: string; event_type: string; status: "pending" | "processing" | "sent" | "failed" | "dead"; attempts: number; max_attempts: number;
   last_error: string | null; created_at: string; sent_at: string | null; reference: string | null };
+/** The five staff groups (0141), in the order they are shown. Which message goes where: private.telegram_group. */
+const GROUPS: { key: TelegramGroup; letter: string; title: string; gets: string }[] = [
+  { key: "support", letter: "A", title: "Support tickets", gets: "Every new ticket (customers, couriers, shop users and visitors' technical issues), customer replies and ratings, new accounts to approve, courier / shop applications and requests, internal requests and tickets moved between queues." },
+  { key: "orders", letter: "B", title: "Orders", gets: "New orders only: once the payment is verified (or paid with balance / online), with every product, its shop and price. Plus problems to act on: a shop that has not accepted in time, a shop that cancelled (refund needed), no courier accepted — with the customer's and the shop's phone. No order or delivery status changes." },
+  { key: "payments", letter: "C", title: "Payments (Finance)", gets: "Every manual payment waiting for approval: the products (each with its shop), the customer, the amount, the bank reference and the receipt. Resubmitted receipts, the receipt file of every verified / rejected payment, wallet top-ups, online payments to check and refunds." },
+  { key: "exports", letter: "D", title: "Data export (Excel)", gets: "A copy of every Excel export (the file itself), with who exported it." },
+  { key: "monitoring", letter: "E", title: "Monitoring", gets: "Accounts locked after 3 wrong passwords, blocked uploads (virus scan), critical admin changes (permissions, staff, bank accounts, settings, blocked emails, data resets, wallet adjustments), promotion changes and wrong delivery PINs. No sign-in messages." },
+];
 const CATEGORIES = [
-  { key: "payments", label: "Payments & wallet", hint: "Receipts and top-ups waiting for approval, completed payments (verified, paid with balance)", group: "orders" },
-  { key: "orders", label: "Orders", hint: "Older order-step messages", group: "orders" },
-  { key: "receipts", label: "Receipt files", hint: "Every verified / rejected receipt, with the file", group: "receipts" },
-  { key: "security", label: "Security & admin", hint: "New accounts to approve, promotions, internal requests (older: security events and admin actions, now sent by Grafana)", group: "security" },
-  { key: "customers", label: "Customer messages", hint: "Emails and phone notifications to customers, receipt-archive emails (and their copies in Telegram)", group: "orders" },
-  { key: "other", label: "Tests", hint: "Test messages", group: "orders" },
+  ...GROUPS.map((g) => ({ key: g.key, label: `${g.letter}. ${g.title}`, hint: g.gets, group: g.key })),
+  { key: "shops", label: "Shops", hint: "Paid orders sent to each shop's own Telegram (shop bot)", group: "shops" },
+  { key: "customers", label: "Customer messages", hint: "Emails and phone notifications to customers, receipt-archive emails", group: "customers" },
 ] as const;
+const SUPPORT_EVENTS = ["support_ticket", "support_reply", "support_rating", "support_test", "account_pending", "partner_application", "partner_request", "internal_ticket", "ticket_level"];
+const PAYMENT_EVENTS = ["new_order", "payment_resubmitted", "payment_rejected", "receipt_record", "receipts_test", "payments_test", "wallet_topup", "topup_verified", "topup_rejected", "online_payment_review", "order_refunded"];
+const MONITORING_EVENTS = ["security_event", "security_alert", "admin_action", "security_test", "account_locked", "promotion_alert", "delivery_pin_alert", "document_expiry", "low_stock", "out_of_stock", "stock_test"];
 function categoryOf(r: Pick<Row, "channel" | "event_type">): (typeof CATEGORIES)[number]["key"] {
   if (r.channel !== "telegram" || r.event_type === "notification_copy") return "customers";
-  if (["security_event", "security_alert", "admin_action", "security_test", "account_pending", "promotion_alert", "internal_ticket", "low_stock", "out_of_stock", "stock_test"].includes(r.event_type)) return "security";
-  if (["new_order", "payment_resubmitted", "payment_verified", "payment_rejected", "wallet_topup", "topup_verified", "topup_rejected", "wallet_order_paid"].includes(r.event_type)) return "payments";
-  if (["receipt_record", "receipts_test"].includes(r.event_type)) return "receipts";
-  if (r.event_type === "test_message") return "other";
+  if (r.event_type.startsWith("shop_")) return "shops";
+  if (SUPPORT_EVENTS.includes(r.event_type)) return "support";
+  if (PAYMENT_EVENTS.includes(r.event_type)) return "payments";
+  if (r.event_type === "excel_export" || r.event_type === "exports_test") return "exports";
+  if (MONITORING_EVENTS.includes(r.event_type)) return "monitoring";
   return "orders";
 }
 // Names in the list (the detailed name is in each Telegram message).
@@ -47,18 +56,20 @@ const LIST_LABEL: Record<string, string> = {
   security_event: "Security event", security_alert: "🚨 Security alert", admin_action: "Admin action",
   notification_copy: "Copy of a customer message", security_test: "Test message (security group)", test_message: "Test message (orders group)",
   stock_test: "Test message (stock group)", receipts_test: "Test message (receipts group)", receipt_record: "Receipt file",
+  payments_test: "Test message (payments group)", exports_test: "Test message (exports group)", account_locked: "🔒 Account locked",
 };
 const CHANNEL_LABEL: Record<string, string> = { telegram: "Telegram", email: "Email", push: "Phone", archive: "Archive email" };
 const TONE = { sent: "success", pending: "secondary", processing: "info", failed: "warning", dead: "destructive" } as const;
 
 export default async function NotificationsPage({ searchParams }: PageProps<"/admin/notifications">) {
   const ctx = await requirePermission("settings.manage");
-  const configured = !!telegramConfig();
-  const securityConfigured = !!securityTelegramConfig();
-  const receiptsConfigured = !!groupConfig("receipts");
-  const supportConfigured = !!groupConfig("support");
-  const deliveryConfigured = !!groupConfig("delivery");
-  const operationsConfigured = !!groupConfig("operations");
+  const env = getServerEnv();
+  const receiptsBot = !!(env.TELEGRAM_RECEIPTS_BOT_TOKEN && env.TELEGRAM_RECEIPTS_CHAT_ID);
+  /** How a group is connected: its own bot, an older bot it falls back to, or not at all. */
+  const groupStatus = (g: TelegramGroup) => ownGroupConfig(g) ? "own"
+    : !groupConfig(g) ? "none"
+    : g === "monitoring" ? "security" : receiptsBot && (g === "payments" || g === "exports") ? "receipts" : "orders";
+  const FALLBACK_NAME: Record<string, string> = { security: "the security bot (TELEGRAM_SECURITY_…)", receipts: "the receipts bot (TELEGRAM_RECEIPTS_…)", orders: "the orders bot" };
   const emailOn = emailConfigured();
   const pushOn = pushConfigured();
   const pushProblems = pushSetupProblems();
@@ -104,7 +115,7 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
   const cats = CATEGORIES.map((c) => {
     const list = rows.filter((r) => categoryOf(r) === c.key);
     return { ...c, list, failed: list.filter(isProblem).length, waiting: list.filter((r) => r.status === "pending" || r.status === "processing").length };
-  }).filter((c) => c.list.length || c.key !== "other");
+  });
   // Opens on the first category with a failed message, else the first one.
   const cat = cats.find((c) => c.key === (Array.isArray(sp.cat) ? sp.cat[0] : sp.cat)) ?? cats.find((c) => c.failed) ?? cats[0];
 
@@ -184,54 +195,22 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
       )}
       {tab === "telegram" && (<>
       <div className="mb-6 grid gap-4 md:grid-cols-2">
-        <Panel title="Orders & payments group">
-          <p className="mb-2 flex items-center gap-2 text-sm">
-            {configured ? <CheckCircle2 className="size-5 text-success" aria-hidden /> : <XCircle className="size-5 text-destructive" aria-hidden />}
-            {configured ? "Connected (TELEGRAM_BOT_TOKEN / TELEGRAM_ADMIN_CHAT_ID)." : "Not connected — set TELEGRAM_BOT_TOKEN and TELEGRAM_ADMIN_CHAT_ID in Vercel, then redeploy."}
-          </p>
-          <p className="mb-3 text-xs text-muted-foreground">Payments only: receipts and wallet top-ups waiting for your approval, and completed payments (verified, or paid with balance) — for orders. No order steps or copies of customer messages.</p>
-          <ActionForm action={sendTestNotification} submitLabel="Send test message" variant="outline" size="sm" />
-        </Panel>
-        <Panel title="Security group">
-          <p className="mb-2 flex items-center gap-2 text-sm">
-            {securityConfigured ? <CheckCircle2 className="size-5 text-success" aria-hidden /> : <XCircle className="size-5 text-destructive" aria-hidden />}
-            {securityConfigured ? "Connected (TELEGRAM_SECURITY_BOT_TOKEN / TELEGRAM_SECURITY_CHAT_ID)." : "Not connected — create a second bot and group, then set TELEGRAM_SECURITY_BOT_TOKEN and TELEGRAM_SECURITY_CHAT_ID in Vercel and redeploy. Until then security messages are kept 24 hours, then dropped."}
-          </p>
-          <p className="mb-3 text-xs text-muted-foreground">New customer accounts waiting for approval, promotion changes, internal requests. Failed sign-ins, suspicious emails, admin changes, deliveries, PINs, documents and stock alerts come from <strong>Grafana</strong> (its own Telegram group) — every event is still listed under Security and the Activity log.</p>
-          <ActionForm action={sendSecurityTest} submitLabel="Send test message" variant="outline" size="sm" />
-        </Panel>
-        <Panel title="Receipts group">
-          <p className="mb-2 flex items-center gap-2 text-sm">
-            {receiptsConfigured ? <CheckCircle2 className="size-5 text-success" aria-hidden /> : <XCircle className="size-5 text-destructive" aria-hidden />}
-            {receiptsConfigured ? "Connected (TELEGRAM_RECEIPTS_BOT_TOKEN / TELEGRAM_RECEIPTS_CHAT_ID)." : "Not connected — set TELEGRAM_RECEIPTS_BOT_TOKEN and TELEGRAM_RECEIPTS_CHAT_ID in Vercel and redeploy. Until then receipt files wait 2 days, then are dropped (the email archive still gets them)."}
-          </p>
-          <p className="mb-3 text-xs text-muted-foreground">The receipt file of every verified or rejected payment and top-up, with order, amount, reference, bank account, customer, who decided and why — in addition to the receipt-archive email. Also a copy of every Excel export (orders, payments, activity, notifications, sales reports, full export).</p>
-          <ActionForm action={sendGroupTest} hidden={{ group: "receipts" }} submitLabel="Send test message" variant="outline" size="sm" />
-        </Panel>
-        <Panel title="Delivery group">
-          <p className="mb-2 flex items-center gap-2 text-sm">
-            {deliveryConfigured ? <CheckCircle2 className="size-5 text-success" aria-hidden /> : <XCircle className="size-5 text-destructive" aria-hidden />}
-            {deliveryConfigured ? "Connected (TELEGRAM_DELIVERY_BOT_TOKEN / TELEGRAM_DELIVERY_CHAT_ID)." : "Not connected — create a bot and a group for deliveries, then set TELEGRAM_DELIVERY_BOT_TOKEN and TELEGRAM_DELIVERY_CHAT_ID in Vercel and redeploy. Until then delivery steps go to the orders & payments group."}
-          </p>
-          <p className="mb-3 text-xs text-muted-foreground">Every delivery step: picked up, delivered, declined by the courier, could not deliver, handed over at the partner shop. (Late deliveries, wrong PINs and locked orders come from Grafana — route them here in Grafana, see docs/GRAFANA.md.)</p>
-          <ActionForm action={sendGroupTest} hidden={{ group: "delivery" }} submitLabel="Send test message" variant="outline" size="sm" />
-        </Panel>
-        <Panel title="Operations group">
-          <p className="mb-2 flex items-center gap-2 text-sm" data-testid="operations-group-status">
-            {operationsConfigured ? <CheckCircle2 className="size-5 text-success" aria-hidden /> : <XCircle className="size-5 text-destructive" aria-hidden />}
-            {operationsConfigured ? "Connected (TELEGRAM_OPERATIONS_BOT_TOKEN / TELEGRAM_OPERATIONS_CHAT_ID)." : "Not connected — create a bot and a group for the operations team, then set TELEGRAM_OPERATIONS_BOT_TOKEN and TELEGRAM_OPERATIONS_CHAT_ID in Vercel and redeploy. Until then these alerts go to the orders & payments group."}
-          </p>
-          <p className="mb-3 text-xs text-muted-foreground">A shop did not accept a paid order in time, a shop cancelled an order (with its reason — the customer must be refunded: open a Finance ticket and call the customer), or no courier accepted. These messages include the order, the shops and the customer&apos;s name and phone.</p>
-          <ActionForm action={sendGroupTest} hidden={{ group: "operations" }} submitLabel="Send test message" variant="outline" size="sm" />
-        </Panel>
-        <Panel title="Support group">
-          <p className="mb-2 flex items-center gap-2 text-sm">
-            {supportConfigured ? <CheckCircle2 className="size-5 text-success" aria-hidden /> : <XCircle className="size-5 text-destructive" aria-hidden />}
-            {supportConfigured ? "Connected (TELEGRAM_SUPPORT_BOT_TOKEN / TELEGRAM_SUPPORT_CHAT_ID)." : "Not connected — create a bot and a group for support, then set TELEGRAM_SUPPORT_BOT_TOKEN and TELEGRAM_SUPPORT_CHAT_ID in Vercel and redeploy. Until then tickets are only in Support tickets."}
-          </p>
-          <p className="mb-3 text-xs text-muted-foreground">Every new support ticket (topic, order number, details, customer and User ID) and every customer reply.</p>
-          <ActionForm action={sendGroupTest} hidden={{ group: "support" }} submitLabel="Send test message" variant="outline" size="sm" />
-        </Panel>
+        {GROUPS.map((g) => {
+          const st = groupStatus(g.key);
+          const e = GROUP_ENV[g.key];
+          return (
+            <Panel key={g.key} title={`${g.letter}. ${g.title}`}>
+              <p className="mb-2 flex items-center gap-2 text-sm" data-testid={`group-${g.key}-status`} data-status={st}>
+                {st === "none" ? <XCircle className="size-5 text-destructive" aria-hidden /> : <CheckCircle2 className="size-5 text-success" aria-hidden />}
+                {st === "own" ? `Connected (${e.token} / ${e.chat}).`
+                  : st === "none" ? `Not connected — create a bot and a group, then set ${e.token} and ${e.chat} in Vercel and redeploy.${g.key === "exports" ? " Until then Excel copies are not sent." : ""}`
+                  : `Sent with ${FALLBACK_NAME[st]} for now. For its own group, set ${e.token} and ${e.chat} in Vercel and redeploy.`}
+              </p>
+              <p className="mb-3 text-xs text-muted-foreground">{g.gets}</p>
+              <ActionForm action={sendGroupTest} hidden={{ group: g.key }} submitLabel="Send test message" variant="outline" size="sm" />
+            </Panel>
+          );
+        })}
         {shopBot && <Panel title="Shop bot (paid orders to shops)">
           {(() => {
             const b = shopBot;
@@ -261,8 +240,8 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
         </Panel>}
       </div>
       {feed && (
-        <Panel title="Telegram activity feed" className="mb-6">
-          <p className="mb-3 text-sm text-muted-foreground">Approved payments go to the orders & payments group (payments waiting for approval only if switched on below); receipt files and support tickets to their groups. Monitoring and security alerts (late deliveries, PINs, documents, stock, failed sign-ins, suspicious emails, admin changes) come only from <strong>Grafana</strong>, with the User IDs / order numbers and a link.</p>
+        <Panel title="Monitoring link (metrics)" className="mb-6">
+          <p className="mb-3 text-sm text-muted-foreground">Each message goes to one of the five groups above. Sign-in activity, order and delivery status changes, late deliveries, documents and stock are not sent to Telegram — they are under Security, the order, Couriers &amp; delivery, Documents and Inventory.</p>
           {ctx.role === "super_admin" && (
             <div className="mb-4 space-y-2 border-b pb-4 text-sm" data-testid="grafana-token">
               <p><strong>Grafana metrics link:</strong> <span className="font-mono">{appUrl.replace(/\/$/, "")}/api/metrics</span> —{" "}
@@ -272,10 +251,6 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
               {monitoring.metrics_token_hash && <ActionForm action={createMetricsToken} hidden={{ remove: "1" }} submitLabel="Remove token" size="sm" variant="secondary" confirm="Remove the token? Grafana can no longer read the metrics." />}
             </div>
           )}
-          <ActionForm action={savePendingPaymentAlerts} submitLabel="Save" size="sm" className="mb-4 space-y-2 border-b pb-4">
-            <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="pending_payments" defaultChecked={feed.pending_payments ?? false} className="mt-0.5 size-4 accent-[var(--primary)]" data-testid="pending-payments-toggle" />
-              <span><strong>Also alert order payments waiting for approval</strong> → orders &amp; payments group. Off: only approved payments are sent; waiting ones show as red counts under Payments. (Top-ups are always alerted: waiting, approved and rejected.)</span></label>
-          </ActionForm>
         </Panel>
       )}
       </>)}
@@ -325,7 +300,7 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
       <SubTabs base="/admin/notifications" param="cat" level={2} keep={{ tab: "messages", q: nq || undefined, from: nFrom || undefined, to: nTo || undefined }} active={cat.key}
         tabs={cats.map((c) => ({ key: c.key, label: c.failed ? `${c.label} · ${c.failed} failed` : c.label, count: c.list.length }))} />
       <section data-category={cat.key} className="space-y-2">
-        <p className="text-xs text-muted-foreground">{cat.hint}{cat.key !== "customers" && ` · ${({ security: "Security group", receipts: "Receipts group", orders: "Orders & payments group" } as Record<string, string>)[cat.group]}`}
+        <p className="text-xs text-muted-foreground">{cat.hint}{cat.key !== "customers" && ` · ${({ support: "Support group", orders: "Orders group", payments: "Payments group", exports: "Data export group", monitoring: "Monitoring group", shops: "Each shop's Telegram" } as Record<string, string>)[cat.group]}`}
           {cat.waiting > 0 && <Badge variant="info" className="ml-2">{cat.waiting} waiting</Badge>}</p>
         <Table scroll head={["#", "Event", "Via", "About", "Status", "Attempts", "Created", "Last error", ""]} empty="Nothing yet.">
           {cat.list.map((r) => (

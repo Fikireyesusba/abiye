@@ -28,7 +28,7 @@ const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 type Bank = { bank_name?: string; account_holder?: string; account_number?: string; account_ending?: string } | null;
 type AdminTicket = {
   ticket: {
-    id: string; ticket_number: string; subject: string; details: string; category: string; status: string; level: number; source: "customer" | "courier" | "shop" | "system";
+    id: string; ticket_number: string; subject: string; details: string; category: string; status: string; level: number; source: "customer" | "courier" | "shop" | "system" | "visitor";
     user_id: string; order_id: string | null; order_number: string | null; assigned_to: string | null; rating: number | null; rating_comment: string | null;
     created_at: string; resolved_at: string | null; closed_at: string | null; level_changed_at: string | null;
     priority: number; impact: string; priority_set_by: string | null; waiting_since: string | null;
@@ -42,7 +42,7 @@ type AdminTicket = {
   can_write: boolean;
   staff: { id: string; name: string }[] | null;
 };
-const SOURCE: Record<string, string> = { customer: "Customer", courier: "Courier", shop: "Shop user", system: "About" };
+const SOURCE: Record<string, string> = { customer: "Customer", courier: "Courier", shop: "Shop user", system: "About", visitor: "Visitor (not signed in)" };
 const NEEDS: Record<string, string> = { "finance.payouts": "the finance team (Shop & courier payments)", "partners.manage": "partner shops staff" };
 const bankLine = (b: Bank) => (b ? `${b.bank_name ?? ""} · ${b.account_holder ?? ""} · ${b.account_number ?? `ending ${b.account_ending ?? ""}`}` : "none");
 
@@ -134,7 +134,7 @@ export default async function SupportTicketAdminPage({ params }: PageProps<"/adm
           )}
           {chat && (
             <TicketChat ticketId={k.id} initial={chat} side="staff" poll={staffChatPoll} send={staffChatSend}
-              placeholder={system ? "Internal note (automatic ticket — staff only)" : `Write to the ${SOURCE[k.source].toLowerCase()}… (they see it within seconds, with a red dot)`} />
+              placeholder={system ? "Internal note (automatic ticket — staff only)" : k.source === "visitor" ? "Note for staff (the visitor has no account and does not see this — call or email them)" : `Write to the ${SOURCE[k.source].toLowerCase()}… (they see it within seconds, with a red dot)`} />
           )}
           {canWrite ? (
             <>
@@ -194,6 +194,7 @@ export default async function SupportTicketAdminPage({ params }: PageProps<"/adm
             <dl className="space-y-1 text-sm">
               <div>{k.source === "customer" ? <Link href={`/admin/customers/${k.user_id}`} className="font-medium text-primary hover:underline">{who.name || who.email}</Link> : <span className="font-medium">{who.name}</span>}</div>
               {shop && <div>Shop: <Link href={`/admin/partners/${shop.id}`} className="text-primary hover:underline">{shop.name}</Link>{who.is_owner ? " (owner)" : ""}</div>}
+              {k.source === "visitor" && <p className="rounded-md bg-amber-500/10 p-2 text-xs" data-testid="visitor-ticket-note">Not signed in: they cannot read answers here. Contact them by the email or phone below, then resolve the ticket.</p>}
               <div className="break-all text-muted-foreground">{who.email}</div>
               {who.phone && <div className="text-muted-foreground">{who.phone}</div>}
               <div data-testid="ticket-user-id"><UserIdLink id={who.member_id} /></div>

@@ -40,6 +40,7 @@ export interface BuiltMessage {
 
 /** Build the staff message for an outbox row. `appUrl` is used for admin deep links. */
 /** Operations group alerts (0139). */
+export const FINANCE_EVENTS = new Set(["new_order", "payment_resubmitted"]);
 export const OPS_EVENTS = new Set(["ops_shop_overdue", "ops_shop_cancelled", "ops_no_courier", "operations_test"]);
 
 export function buildMessage(row: OutboxRow, appUrl: string): BuiltMessage {
@@ -50,7 +51,8 @@ export function buildMessage(row: OutboxRow, appUrl: string): BuiltMessage {
   // that was tried when it is not one of our accounts — it is what can be blocked).
   const known = typeof p.user_id === "string" && /^[1-9][0-9]{5}$/.test(p.user_id);
   // Operations alerts keep the customer's name and phone: the team calls the customer (owner's decision, 0139).
-  const ops = OPS_EVENTS.has(row.event_type);
+  // Finance (manual payment to check) keeps them too: the owner asked for the customer's details there (0141).
+  const ops = OPS_EVENTS.has(row.event_type) || FINANCE_EVENTS.has(row.event_type);
   let text = msg.text
     .split("\n")
     .filter((l) => ops || (!/^(Customer|Phone|To|Account|Name|Customer name)( [^:]*)?: /.test(l) && !(known && /^Email: /.test(l))))
@@ -150,6 +152,7 @@ export function suggestedAction(row: OutboxRow): string | null {
     case "notification_copy":
       return p.status === "dead" ? "The message could not be delivered — contact the customer another way (Support or phone)." : null;
     case "support_ticket":
+      if (p.visitor) return "L1: take the ticket under Ticket queues and contact the visitor by the email or phone on the ticket (they have no account to read answers).";
       return "L1: assign the ticket and answer it under Ticket queues (move it to L2 if Engineering must fix something).";
     case "ticket_level":
       return Number(p.to_level) > 3 || Number(p.from_level) > 3 ? `${queue(p.to_level, p.to_queue)}: take the ticket under Ticket queues.`
@@ -165,6 +168,7 @@ export function suggestedAction(row: OutboxRow): string | null {
     case "ops_no_courier":
       return "Call couriers for this city or ask one to go on duty; then press “Ring couriers again” on the order, or assign one under Couriers & delivery → Dispatch.";
     case "security_test": case "stock_test": case "receipts_test": case "support_test": case "delivery_test": case "test_message": case "operations_test":
+    case "payments_test": case "exports_test":
       return "Nothing to do — this group is connected.";
     default:
       return null;
@@ -200,7 +204,7 @@ const ORDER_STEP: Record<string, string> = {
 const SUPPORT_TOPIC: Record<string, string> = {
   order: "An order", payment: "A payment", delivery: "Delivery or pickup", wallet: "Wallet",
   account: "My account", product: "A product", app: "Website or app problem", other: "Other",
-  bank: "Bank account", team: "Team / agents", earnings: "Earnings & payments",
+  bank: "Bank account", team: "Team / agents", earnings: "Earnings & payments", technical: "Technical issue",
 };
 const titleCase = (s: string) => s.replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase());
 
@@ -220,7 +224,9 @@ export function describe(row: OutboxRow): [string, string] {
     case "new_order": return ["Payments", "Receipt uploaded — verify payment"];
     case "order_placed": return ["Orders", "Order placed (awaiting payment)"];
     case "order_status": return ["Orders", ORDER_STEP[String(p.to)] ?? titleCase(String(p.to ?? ""))];
-    case "security_test": return ["Security group", "Test message"];
+    case "security_test": return ["Monitoring group", "Test message"];
+    case "payments_test": return ["Payments group", "Test message"];
+    case "exports_test": return ["Data export group", "Test message"];
     case "stock_test": return ["Stock group", "Test message"];
     case "receipts_test": return ["Receipts group", "Test message"];
     case "promotion_alert": return ["Promotions", PROMO_CHANGE[String(p.change)] ?? titleCase(String(p.change ?? "change"))];
@@ -246,17 +252,17 @@ export function describe(row: OutboxRow): [string, string] {
     case "support_rating": return ["Support", "Ticket rated"];
     case "receipt_record": return [p.kind === "wallet_topup" ? "Wallet top-up receipt" : "Payment receipt", p.result === "rejected" ? "Rejected" : "Verified"];
     case "payment_resubmitted": return ["Payments", "Receipt resubmitted"];
-    case "payment_verified": return ["Payments", "Payment verified"];
+    case "payment_verified": return ["Orders", "New order (payment verified)"];
     case "topup_verified": return ["Wallet", "Top-up approved"];
     case "topup_rejected": return ["Wallet", "Top-up rejected"];
     case "payment_rejected": return ["Payments", "Payment rejected"];
     case "online_payment_review": return ["Payments", "Online payment to check"];
     case "order_cancelled": return ["Orders", "Order cancelled"];
     case "wallet_topup": return ["Wallet", "Top-up to verify"];
-    case "wallet_order_paid": return ["Wallet", "Order paid with balance"];
+    case "wallet_order_paid": return ["Orders", "New order (paid with balance)"];
     case "low_stock": return ["Inventory", "Low stock"];
     case "out_of_stock": return ["Inventory", "Sold out"];
-    case "test_message": return ["Telegram", "Test message"];
+    case "test_message": return ["Orders group", "Test message"];
     case "security_event": return SECURITY_KIND[String(p.kind)] ?? ["Security", titleCase(String(p.kind ?? "event"))];
     case "security_alert": return ["Security monitor", "High-risk email"];
     case "account_locked": return ["Security monitor", "Account locked after 3 wrong passwords"];
@@ -293,13 +299,19 @@ function breakdownLines(b: OrderBreakdown): string[] {
       + (b.delivery_discount_pct > 0 && b.delivery_full_etb ? ` — ${b.delivery_discount_pct}% off the full price ${money(b.delivery_full_etb)}` : "");
   return [
     `Products (${b.items.length}):`,
-    ...b.items.slice(0, 30).map((i) => `• ${esc(i.name)} × ${i.quantity} — ${money(i.line_etb)}${i.quantity > 1 ? ` (${money(i.unit_etb)} each)` : ""}`),
+    ...b.items.slice(0, 30).map((i) => `• ${esc(i.name)} × ${i.quantity} — ${money(i.line_etb)}${i.quantity > 1 ? ` (${money(i.unit_etb)} each)` : ""}${i.shop ? `\n   Shop: ${esc(i.shop)}` : ""}`),
     ...(b.items.length > 30 ? [`• … and ${b.items.length - 30} more`] : []),
     `Subtotal: ${money(b.subtotal_etb)}`,
     delivery,
     b.promo_discount_etb > 0 ? `Promo code${b.promo_code ? ` ${esc(b.promo_code)}` : ""}: <b>−${money(b.promo_discount_etb)}</b>` : "Promo code: none",
     `Total: <b>${money(b.total_etb)}</b>`,
+    ...(shopsOf(b).length > 1 ? [`Shops in this order (${shopsOf(b).length}): ${shopsOf(b).map(esc).join(", ")}`] : []),
   ];
+}
+
+/** The shops selling the products of an order, in order of appearance. */
+function shopsOf(b: OrderBreakdown): string[] {
+  return [...new Set(b.items.map((i) => i.shop).filter((s): s is string => !!s))];
 }
 
 type OpsShop = { name?: string; phone?: string; address?: string; status?: string; accepted?: boolean; items?: string; subtotal_etb?: number };
@@ -371,7 +383,7 @@ function buildBody(row: OutboxRow, appUrl: string): BuiltMessage {
     case "payment_verified":
       return {
         attachment: null,
-        text: `✅ <b>PAYMENT VERIFIED</b>\n\n${line("Order", p.order_number)}\n`
+        text: `🛒 <b>NEW ORDER — PAYMENT VERIFIED</b>\n\n${line("Order", p.order_number)}\n`
           + (p.breakdown ? breakdownLines(p.breakdown as OrderBreakdown).join("\n") : `Amount: ${esc(etb(p.total_etb))}`) + orderLink,
       };
     case "topup_rejected":
@@ -441,10 +453,12 @@ function buildBody(row: OutboxRow, appUrl: string): BuiltMessage {
           line("Order ID", p.order_number),
           line("Customer", p.customer_name),
           line("Phone", phone(p.customer_phone)),
-          "Products:",
-          ...items.slice(0, 30).map((i) => `• ${esc(i.name)} × ${esc(i.quantity)}`),
-          "",
-          line("Total", `${esc(p.total_etb)} ETB`),
+          ...(p.breakdown ? breakdownLines(p.breakdown as OrderBreakdown) : [
+            "Products:",
+            ...items.slice(0, 30).map((i) => `• ${esc(i.name)} × ${esc(i.quantity)}`),
+            "",
+            line("Total", `${esc(p.total_etb)} ETB`),
+          ]),
           line("Delivery", p.fulfillment_method === "pickup" ? "Pickup at shop" : [p.city, p.address_line].filter(Boolean).join(" — ")),
         ].join("\n") + orderLink,
       };
@@ -771,10 +785,11 @@ function buildBody(row: OutboxRow, appUrl: string): BuiltMessage {
           ...(isNew ? [line("Topic", SUPPORT_TOPIC[String(p.category)] ?? p.category)] : []),
           line("Subject", p.subject),
           ...(p.order_number ? [line("Order", p.order_number)] : []),
-          line(p.source === "courier" ? "Courier" : p.source === "shop" ? "Shop user" : "Customer", [p.customer, p.email].filter(Boolean).join(" · ") || "—"),
+          p.visitor ? "From: a visitor (not signed in) — their contact details are on the ticket"
+            : line(p.source === "courier" ? "Courier" : p.source === "shop" ? "Shop user" : "Customer", [p.customer, p.email].filter(Boolean).join(" · ") || "—"),
           ...(p.shop ? [line("Shop", p.shop)] : []),
           ...(p.request ? [line("Request", p.request)] : []),
-          line("User ID", p.user_id ?? "—"),
+          ...(p.visitor ? [] : [line("User ID", p.user_id ?? "—")]),
           "",
           esc(short(isNew ? p.details : p.message, 1500)),
         ].join("\n") + (p.ticket_id ? admin(`/admin/support/${p.ticket_id}`) : ""),
@@ -819,15 +834,19 @@ function buildBody(row: OutboxRow, appUrl: string): BuiltMessage {
     case "delivery_test":
       return { attachment: null, text: `✅ <b>Test message — delivery group</b>\n\nDelivery steps (picked up, delivered, declined, could not deliver, at the partner shop) will arrive here.\n${line("Requested by", p.requested_by)}` };
     case "support_test":
-      return { attachment: null, text: `✅ <b>Test message — support group</b>\n\nNew support tickets and customer replies will arrive here.\n${line("Requested by", p.requested_by)}` };
+      return { attachment: null, text: `✅ <b>Test message — A. Support tickets</b>\n\nNew tickets (also visitors' technical issues), replies, account approvals, applications and requests will arrive here.\n${line("Requested by", p.requested_by)}` };
+    case "payments_test":
+      return { attachment: null, text: `✅ <b>Test message — C. Payments (Finance)</b>\n\nManual payments to check (products, their shops, the customer, reference and receipt), receipt files, top-ups and refunds will arrive here.\n${line("Requested by", p.requested_by)}` };
+    case "exports_test":
+      return { attachment: null, text: `✅ <b>Test message — D. Data export</b>\n\nA copy of every Excel export (the file) will arrive here.\n${line("Requested by", p.requested_by)}` };
     case "stock_test":
       return { attachment: null, text: `✅ <b>Test message — stock group</b>\n\nLow-stock and sold-out alerts will arrive here.\n${line("Requested by", p.requested_by)}` };
     case "receipts_test":
       return { attachment: null, text: `✅ <b>Test message — receipts group</b>\n\nEvery verified or rejected payment receipt (with the file) will arrive here.\n${line("Requested by", p.requested_by)}` };
     case "security_test":
-      return { attachment: null, text: `✅ <b>Test message — security group</b>\n\nSecurity alerts, sign-ins and admin actions will arrive here.\n${line("Requested by", p.requested_by)}` };
+      return { attachment: null, text: `✅ <b>Test message — E. Monitoring</b>\n\nLocked accounts, blocked uploads, critical admin changes, promotions and wrong delivery PINs will arrive here (no sign-in messages).\n${line("Requested by", p.requested_by)}` };
     case "test_message":
-      return { attachment: null, text: "✅ <b>Test message — orders & payments group</b>\n\nOrders, payments, top-ups and stock alerts will arrive here." };
+      return { attachment: null, text: "✅ <b>Test message — B. Orders</b>\n\nNew paid orders (products, shops, prices) and problems to act on (shop late or cancelled, no courier) will arrive here." };
     default:
       return { attachment: null, text: `ℹ️ ${esc(row.event_type)}${p.order_number ? `\n${line("Order", p.order_number)}` : ""}` };
   }
