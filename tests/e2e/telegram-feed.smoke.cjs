@@ -66,8 +66,7 @@ async function waitFor(fn, ms = 20000) {
 const cron = () => fetch(`${B}/api/cron/notifications`, { headers: { authorization: `Bearer ${process.env.CRON_SECRET}` } });
 
 (async () => {
-  // These tests cover the "payment waiting for approval" alerts (off by default since 0057): switch them on for the run.
-  require("child_process").execSync(`psql -q "postgresql://postgres:postgres@127.0.0.1:54322/postgres"`, { input: `insert into website_settings (key, value, is_public) values ('telegram_feed', '{"pending_payments": true}', false) on conflict (key) do update set value = website_settings.value || excluded.value;` });
+  // Groups (0141): orders = TELEGRAM_BOT_TOKEN; payments and exports fall back to the receipts bot; monitoring to the security bot.
   await new Promise((r) => tgServer.listen(TG_PORT, "127.0.0.1", r));
   await new Promise((r) => mailServer.listen(MAIL_PORT, "127.0.0.1", r));
   sql("update notifications_outbox set status = 'dead', last_error = 'e2e reset' where status in ('pending','failed','processing'); delete from rate_limits; delete from website_settings where key = 'telegram_feed';");
@@ -119,8 +118,9 @@ const cron = () => fetch(`${B}/api/cron/notifications`, { headers: { authorizati
     await o.waitForSelector("[data-sonner-toast]");
     await cron();
     await sleep(1500);
-    check(sql(`select count(*) from audit_logs where action = 'email_blocked' and entity_id = '${INTRUDER.toLowerCase()}'`) >= "1" && !has("ADMIN ACTION: EMAIL BLOCKED"),
-      "blocking an email: in the Activity log, not posted by the website (Grafana 'Sensitive admin change')");
+    check(sql(`select count(*) from audit_logs where action = 'email_blocked' and entity_id = '${INTRUDER.toLowerCase()}'`) >= "1"
+      && await waitFor(() => secMsgs.some((t) => t.includes("ADMIN ACTION: EMAIL BLOCKED") && /Action by: User ID \d{6}/.test(t))),
+      "blocking an email: in the Activity log and in the monitoring group (who by User ID)");
 
     // ---- copy of a customer notification
     const cid = await ensureCustomer(`feed-${RUN}@example.com`, "FeedE2E2026x");
@@ -144,12 +144,14 @@ const cron = () => fetch(`${B}/api/cron/notifications`, { headers: { authorizati
       'access_token_hash',encode(sha256('a${key}'::bytea),'hex'),'transaction_reference','FTFEED${RUN}',
       'receipt',jsonb_build_object('path','orders/feed/${RUN}.png','mime','image/png','size',100,'sha256',encode(sha256('feed${RUN}'::bytea),'hex'))))`);
     await cron();
-    check(await waitFor(() => orderMsgs.some((t) => t.includes(num) && t.includes("Receipt uploaded — verify payment"))), "receipt uploaded → orders group (approval needed)");
+    check(await waitFor(() => recMsgs.some((t) => t.includes(num) && t.includes("Receipt uploaded — verify payment") && t.includes("Feed Buyer"))),
+      "receipt uploaded → payments group (approval needed), with the customer");
+    check(!orderMsgs.some((t) => t.includes(num) && t.includes("Receipt uploaded")), "payments to check are not in the orders group");
     sql(`begin; select set_config('request.jwt.claims', json_build_object('sub', (select id from auth.users where email = '${OWNER.email}'), 'role', 'authenticated', 'aal', 'aal2')::text, true);
          set local role authenticated; select public.admin_review_payment((select id from payment_submissions where transaction_reference = 'FTFEED${RUN}'), 'verified'); commit;`);
     await cron();
-    check(await waitFor(() => recMsgs.some((t) => t.includes("PAYMENT VERIFIED") && t.includes(num) && t.includes(`FTFEED${RUN}`))), "verified receipt → receipts group");
-    check(await waitFor(() => orderMsgs.some((t) => t.includes("PAYMENT VERIFIED") && t.includes(num))), "completed (verified) payment → orders group");
+    check(await waitFor(() => recMsgs.some((t) => t.includes("PAYMENT VERIFIED") && t.includes(num) && t.includes(`FTFEED${RUN}`))), "verified receipt → payments group");
+    check(await waitFor(() => orderMsgs.some((t) => t.includes("NEW ORDER — PAYMENT VERIFIED") && t.includes(num))), "verified payment → new order in the orders group");
     // stock: Grafana alerts with the SKU — no website message, no stock group any more
     sql("update products set stock_quantity = 80, low_stock_threshold = 5 where sku = 'SMP-CH-001'; update products set stock_quantity = 3 where sku = 'SMP-CH-001'; update products set stock_quantity = 80 where sku = 'SMP-CH-001'");
     await cron();
@@ -164,24 +166,24 @@ const cron = () => fetch(`${B}/api/cron/notifications`, { headers: { authorizati
     await sleep(1500);
     check(!orderMsgs.some((t) => t.includes("ORDER READY FOR PICKUP") && t.includes(num)), "order steps are not sent");
     await o.goto(`${B}/admin/notifications?tab=telegram`);
-    await o.locator("button:has-text('Send test message')").nth(1).click();
-    check(await waitFor(() => secMsgs.some((t) => t.includes("Test message — security group"))), "security group test message");
+    await o.locator("button:has-text('Send test message')").nth(4).click();
+    check(await waitFor(() => secMsgs.some((t) => t.includes("Test message — E. Monitoring"))), "monitoring group test message");
     await o.goto(`${B}/admin/notifications?tab=messages`);
-    check(await o.locator("nav[aria-label=Sub-sections] a:has-text('Security & admin')").count() === 1 && await o.locator("nav[aria-label=Sub-sections] a:has-text('Payments & wallet')").count() === 1, "notifications grouped by category");
+    check(await o.locator("nav[aria-label=Sub-sections] a:has-text('E. Monitoring')").count() === 1 && await o.locator("nav[aria-label=Sub-sections] a:has-text('C. Payments')").count() === 1, "notifications grouped by category");
     await o.goto(`${B}/admin/notifications?tab=telegram`);
 
     // ---- every Excel export: a copy (the file) in the receipts group
     const tday = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Warsaw" }).format(new Date());
     const exp = await o.request.get(`${B}/admin/orders/export?from=${tday}&to=${tday}&status=all`);
     check(exp.ok(), "orders exported");
-    check(await waitFor(() => recMsgs.some((t) => t.includes("EXCEL EXPORT") && t.includes(`orders-${tday}_to_${tday}.xlsx`))), "the Excel file was also sent to the receipts group");
+    check(await waitFor(() => recMsgs.some((t) => t.includes("EXCEL EXPORT") && t.includes(`orders-${tday}_to_${tday}.xlsx`))), "the Excel file was also sent to the exports group (receipts bot until its own is set)");
     const xrow = `select status || ':' || (select count(*) from storage.objects s where s.bucket_id = 'excel-exports' and s.name = o.attachment_path)
       from notifications_outbox o where event_type = 'excel_export' and payload ->> 'file_name' = 'orders-${tday}_to_${tday}.xlsx' order by id desc limit 1`;
     check(await waitFor(() => sql(xrow) === "sent:0"),
       "sent through the queue (retried if Telegram fails); the stored copy is removed once sent");
     const promoExp = await o.request.get(`${B}/admin/exports/download?kind=promotions&from=${tday}&to=${tday}`);
     check(promoExp.ok() && await waitFor(() => recMsgs.some((t) => t.includes("EXCEL EXPORT") && t.includes("Promotion uses") && t.includes(`promotions-${tday}_to_${tday}.xlsx`))),
-      "the promotion-uses Excel is sent to the receipts group too");
+      "the promotion-uses Excel is sent to the exports group too");
 
     // ---- promotions: every change is a security alert
     await o.goto(`${B}/admin/promotions?tab=new`);
@@ -191,13 +193,13 @@ const cron = () => fetch(`${B}/api/cron/notifications`, { headers: { authorizati
     await o.click("button:has-text('Create promotion')");
     await o.waitForSelector("[data-sonner-toast]:has-text('Promotion created')");
     check(await waitFor(() => secMsgs.some((t) => t.includes("PROMOTION: CREATED") && t.includes(`FEED${RUN}`.toUpperCase()) && t.includes("15% off") && /Action by User ID: \d{6}/.test(t))),
-      "creating a promotion: security alert with the code, discount and who did it");
-    check(!orderMsgs.some((t) => t.includes(`FEED${RUN}`.toUpperCase())) && !recMsgs.some((t) => t.includes(`FEED${RUN}`.toUpperCase())), "promotion alerts only in the security group");
+      "creating a promotion: monitoring alert with the code, discount and who did it");
+    check(!orderMsgs.some((t) => t.includes(`FEED${RUN}`.toUpperCase())) && !recMsgs.some((t) => t.includes(`FEED${RUN}`.toUpperCase())), "promotion alerts only in the monitoring group");
     await o.goto(`${B}/admin/notifications?tab=telegram`);
 
     // ---- bot without rights → hint + Retry all failed
     rightsError = true;
-    await o.locator("button:has-text('Send test message')").first().click();
+    await o.locator("button:has-text('Send test message')").nth(1).click();
     await o.waitForSelector("[data-sonner-toast]:has-text('could not be delivered')");
     await o.goto(`${B}/admin/notifications?tab=messages`);
     check((await o.locator("main").innerText()).includes("cannot post in the group"), "explains the missing bot rights");
@@ -205,7 +207,7 @@ const cron = () => fetch(`${B}/api/cron/notifications`, { headers: { authorizati
     const beforeRetry = orderMsgs.length;
     await o.click("button:has-text('Retry all failed')");
     await o.waitForSelector("[data-sonner-toast]:has-text('retried')");
-    check(await waitFor(() => orderMsgs.slice(beforeRetry).some((t) => t.includes("Test message — orders & payments group"))), "Retry all failed delivers once the bot can post");
+    check(await waitFor(() => orderMsgs.slice(beforeRetry).some((t) => t.includes("Test message — B. Orders"))), "Retry all failed delivers once the bot can post");
 
     // ---- cleanup: the old switches and the stock group are gone
     await o.goto(`${B}/admin/notifications?tab=telegram`);

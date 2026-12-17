@@ -32,7 +32,7 @@ const GROUPS: { key: TelegramGroup; letter: string; title: string; gets: string 
   { key: "orders", letter: "B", title: "Orders", gets: "New orders only: once the payment is verified (or paid with balance / online), with every product, its shop and price. Plus problems to act on: a shop that has not accepted in time, a shop that cancelled (refund needed), no courier accepted — with the customer's and the shop's phone. No order or delivery status changes." },
   { key: "payments", letter: "C", title: "Payments (Finance)", gets: "Every manual payment waiting for approval: the products (each with its shop), the customer, the amount, the bank reference and the receipt. Resubmitted receipts, the receipt file of every verified / rejected payment, wallet top-ups, online payments to check and refunds." },
   { key: "exports", letter: "D", title: "Data export (Excel)", gets: "A copy of every Excel export (the file itself), with who exported it." },
-  { key: "monitoring", letter: "E", title: "Monitoring", gets: "Accounts locked after 3 wrong passwords, blocked uploads (virus scan), critical admin changes (permissions, staff, bank accounts, settings, blocked emails, data resets, wallet adjustments), promotion changes and wrong delivery PINs. No sign-in messages." },
+  { key: "monitoring", letter: "E", title: "Monitoring", gets: "Accounts locked after 3 wrong passwords, blocked uploads (virus scan), critical admin changes (permissions, staff, bank accounts, settings, blocked emails, data resets, wallet adjustments), and promotion changes. No sign-in messages." },
 ];
 const CATEGORIES = [
   ...GROUPS.map((g) => ({ key: g.key, label: `${g.letter}. ${g.title}`, hint: g.gets, group: g.key })),

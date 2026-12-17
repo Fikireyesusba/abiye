@@ -35,7 +35,7 @@ select public.admin_set_telegram_feed(true, true, true);
 reset role;
 insert into public.audit_logs (actor_id, action, entity_type, entity_id, metadata) values (:super, 'email_blocked', 'security', 'bad@example.com', '{"reason":"spam"}');
 insert into public.audit_logs (actor_id, action, entity_type, entity_id) values (:super, 'order_status', 'order', 'x');
-select pg_temp.ok((select payload ->> 'actor' is not null and payload -> 'metadata' ->> 'reason' = 'spam' from public.notifications_outbox
+select pg_temp.ok((select payload ->> 'actor_user_id' = private.member_of(:super) and payload -> 'metadata' ->> 'reason' = 'spam' from public.notifications_outbox
                     where event_type = 'admin_action' and payload ->> 'action' = 'email_blocked'), 'blocking an email is reported with who and why');
 select pg_temp.ok(not exists (select 1 from public.notifications_outbox where event_type = 'admin_action' and payload ->> 'action' = 'order_status'), 'routine order work is not repeated');
 

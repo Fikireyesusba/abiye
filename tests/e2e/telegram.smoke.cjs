@@ -115,8 +115,9 @@ const cron = (auth = true) => fetch(`${B}/api/cron/notifications`, { headers: au
       `href="${B}/admin/orders/`]) {
       check(photo?.caption?.includes(s), `caption contains “${s}”`);
     }
-    check(!photo?.caption?.includes("phish") && !photo?.caption?.includes("91 176"),
-      "the customer is named by User ID only (no name / phone in the staff chat)");
+    check(photo?.caption?.includes("Customer: &lt;a href=&quot;https://phish.example&quot;&gt;Click&lt;/a&gt; &amp; Co") && !photo?.caption?.includes('<a href="https://phish'),
+      "finance (payments) message: the customer's name, escaped (no link injection)");
+    check(/Phone: \+251 9/.test(photo?.caption ?? "") && photo?.caption?.includes("Shop: "), "finance message: the customer's phone and the shop of each product");
     check(sql(`select status from notifications_outbox where payload->>'order_number' = '${orderNumber}' and event_type = 'new_order'`) === "sent", "outbox row marked sent");
 
     // ---- 2. Telegram outage: order flow unaffected, message retried later, sent exactly once
@@ -161,9 +162,9 @@ const cron = (auth = true) => fetch(`${B}/api/cron/notifications`, { headers: au
     await a.goto(`${B}/admin/notifications?tab=telegram`);
     check((await a.locator("text=Connected (TELEGRAM_BOT_TOKEN").count()) === 1, "admin sees Telegram is configured");
     const beforeTest = received.length;
-    await a.locator("button:has-text('Send test message')").first().click();
+    await a.locator("button:has-text('Send test message')").nth(1).click(); // B. Orders
     await a.waitForSelector('[data-sonner-toast]:has-text("Test message sent")');
-    check(received.slice(beforeTest).some((x) => x.text?.includes("Test message — orders & payments group")), "test message delivered");
+    check(received.slice(beforeTest).some((x) => x.text?.includes("Test message — B. Orders")), "test message delivered");
     const deadId = sql(`select id from notifications_outbox where payload->>'job_number' = '${jobNumber}'`);
     sql(`update notifications_outbox set status = 'dead', last_error = '400 Bad Request: chat not found' where id = ${deadId}`);
     await a.goto(`${B}/admin/notifications?tab=messages&cat=payments`);

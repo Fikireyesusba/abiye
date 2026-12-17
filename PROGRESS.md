@@ -5,8 +5,29 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Staff Telegram groups A–E, Finance messages with shops, visitor "Technical issue" tickets (requested 2026-12-17) — ⏳ Owner runs 0141
+Part 2 of 4 of the latest request. Parts 3 (Operations → Engineering tickets for callers; View/Edit for every permission) and 4 (Grafana → New Relic) follow.
+- **Five staff groups** (Admin → Notifications → Telegram groups & alerts, each with a **Send test message** button):
+  - **A. Support tickets** — every new ticket (customers, couriers, shop users, and visitors' technical issues), replies, ratings, accounts to approve, applications, requests, internal tickets, tickets moved between queues.
+  - **B. Orders** — new orders only, once paid (payment verified, paid with balance), with every product, its shop and price; plus problems to act on (shop late or cancelled, no courier accepted) with the customer's and shop's phone. **No order or delivery status changes** (as answered in Q3).
+  - **C. Payments (Finance)** — every manual payment waiting for approval: the products (each with its **shop**, and "Shops in this order" when there are several), the **customer's name and phone**, amount, bank reference and receipt. Also resubmitted receipts, receipt files of decisions, top-ups, online payments to check, refunds.
+  - **D. Data export** — a copy of every Excel export (the file).
+  - **E. Monitoring** — accounts locked after 3 wrong passwords, blocked uploads (virus scan), critical admin changes (permissions, staff accounts, bank accounts, settings, blocked emails, data resets, wallet adjustments…), promotion changes. **No sign-in messages.** People are named by User ID only.
+  - Payment alerts are now always sent (the old "payments waiting for approval" switch is gone). Stock and document-expiry alerts are not sent to Telegram for now; they move to New Relic in part 4.
+- **Shops after approval:** unchanged — each connected shop gets its own message with only its items and prices. The message now says to **accept the order in the Business app first**, then pack.
+- **Visitors (not signed in) can report a technical issue** from Fiki: when Fiki can't help, **Report a technical issue** → name, email or phone (09…/07…) and what happened. It becomes a ticket "Technical issue (visitor)" in L1 with the page they were on. The ticket page shows their name and email/phone so staff can contact them; the Telegram message does not. Limits: 3 per hour per network, 3 per day per email/phone, 3 open per contact. Signed-in customers keep their usual ticket topics.
+- **Owner:**
+  1. Run `supabase/migrations/20261231000141_telegram_groups_visitor_ticket.sql` in the Supabase SQL Editor (one file).
+  2. Optional — own bots/groups in Vercel, then redeploy. Until set, the existing bots are used:
+     - C. Payments: `TELEGRAM_PAYMENTS_BOT_TOKEN` + `TELEGRAM_PAYMENTS_CHAT_ID` (until then: the receipts bot, else the orders bot)
+     - D. Data export: `TELEGRAM_EXPORTS_BOT_TOKEN` + `TELEGRAM_EXPORTS_CHAT_ID` (until then: the receipts bot)
+     - E. Monitoring: `TELEGRAM_MONITORING_BOT_TOKEN` + `TELEGRAM_MONITORING_CHAT_ID` (until then: the security bot)
+     - A. Support (`TELEGRAM_SUPPORT_…`) and B. Orders (`TELEGRAM_BOT_TOKEN` / `TELEGRAM_ADMIN_CHAT_ID`) stay as they are.
+     - `TELEGRAM_DELIVERY_…` and `TELEGRAM_OPERATIONS_…` are no longer used and can be deleted (operations alerts now go to B. Orders).
+  3. Admin → Notifications → Telegram groups & alerts: press **Send test message** for each group.
+
 ## Couriers need a vehicle to start work; 3 wrong passwords lock an account (requested 2026-12-17) — ✅ 0140 applied (check returned true)
-Part 1 of 4 of the latest request. Parts 2–4 (Telegram groups A–E with the Finance and per-shop messages and the visitor "Technical issue" ticket; Operations → Engineering tickets for callers and View/Edit for every permission; Grafana → New Relic) follow.
+Part 1 of 4 of the latest request.
 - **Vehicle needed to start work.** A courier without a vehicle sees "You need a vehicle before you can start work…" instead of the Start work form. The database refuses it too.
   - **Give a vehicle:** Admin → App users → the courier → **Vehicle & documents** → "Give a vehicle". Choose **Give a new bicycle** (no details needed), a vehicle from the register, or **Take the vehicle back**. One vehicle per courier; giving another one swaps it.
   - Motorcycles, cars and three-wheelers are added under **Documents & vehicles → Add vehicle** (a plate is required; a bicycle needs nothing).

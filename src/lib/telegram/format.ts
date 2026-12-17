@@ -687,8 +687,10 @@ function buildBody(row: OutboxRow, appUrl: string): BuiltMessage {
         text: [
           `🛡 <b>ADMIN ACTION: ${esc(actionLabel(String(p.action)).toUpperCase())}</b>`,
           "",
-          line("By", `${p.actor ?? "System"}${p.role ? ` (${String(p.role).replaceAll("_", " ")})` : ""}`),
+          // Staff messages name people by User ID only.
+          line("Action by", p.actor_user_id ? `User ID ${p.actor_user_id}${p.role ? ` (${String(p.role).replaceAll("_", " ")})` : ""}` : "System"),
           line("Area", entityLabel(String(p.entity_type ?? ""))),
+          ...(p.subject_user_id ? [line("Changed account", `User ID ${p.subject_user_id}`)] : []),
           ...(p.entity_id ? [line("Item", p.entity_id)] : []),
           ...meta.slice(0, 10).map(([k, v]) => line(titleCase(k), short(v, 200))),
           ...(p.before ? [line("Before", short(p.before, 400))] : []),
@@ -844,7 +846,7 @@ function buildBody(row: OutboxRow, appUrl: string): BuiltMessage {
     case "receipts_test":
       return { attachment: null, text: `✅ <b>Test message — receipts group</b>\n\nEvery verified or rejected payment receipt (with the file) will arrive here.\n${line("Requested by", p.requested_by)}` };
     case "security_test":
-      return { attachment: null, text: `✅ <b>Test message — E. Monitoring</b>\n\nLocked accounts, blocked uploads, critical admin changes, promotions and wrong delivery PINs will arrive here (no sign-in messages).\n${line("Requested by", p.requested_by)}` };
+      return { attachment: null, text: `✅ <b>Test message — E. Monitoring</b>\n\nLocked accounts, blocked uploads, critical admin changes and promotions will arrive here (no sign-in messages).\n${line("Requested by", p.requested_by)}` };
     case "test_message":
       return { attachment: null, text: "✅ <b>Test message — B. Orders</b>\n\nNew paid orders (products, shops, prices) and problems to act on (shop late or cancelled, no courier) will arrive here." };
     default:

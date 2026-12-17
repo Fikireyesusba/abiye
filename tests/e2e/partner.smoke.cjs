@@ -263,7 +263,7 @@ const ZONE = "40000000-0000-0000-0000-000000000001";
     await o.goto(`${U("ops")}/admin/delivery-monitor?tab=people`);
     check((await o.locator("[data-testid=monitor-person]", { hasText: `Shop Clerk ${RUN}` }).innerText()).includes(shopName), "Delivery monitor: shop staff with their shop and last activity");
     check(sql(`select string_agg(payload->>'step', ',' order by id) from notifications_outbox where event_type = 'delivery_update' and payload->>'order_id' = '${orderId}'`)
-      === "open,assigned,ready,picked_up,at_shop,collected", "every step announced in the orders & payments Telegram group");
+      === "", "delivery steps are not sent to staff Telegram (0141: status is shown in the admin only)");
 
     // ---- Courier rung when paid (accepts in the app), office cancels at the shop → courier and shop see it cancelled
     await c.goto(`${U("courier")}/courier/duty`);

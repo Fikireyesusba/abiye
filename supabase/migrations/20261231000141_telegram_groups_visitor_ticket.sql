@@ -240,3 +240,34 @@ end;
 $$;
 revoke all on function public.admin_queue_group_test(text) from public, anon;
 grant execute on function public.admin_queue_group_test(text) to authenticated;
+
+-- Critical admin changes go to the monitoring group again (0086 had stopped them). Staff messages name people by
+-- User ID only: who did it, and whose account changed; no before / after of personal records (profiles).
+create or replace function private.feed_admin_action()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_personal boolean := new.entity_type in ('profiles', 'customer_accounts');
+  v_subject uuid := case when new.entity_type in ('profiles', 'customer_accounts') and coalesce(new.entity_id, '') ~ '^[0-9a-fA-F-]{36}$' then new.entity_id::uuid end;
+begin
+  if not private.feed_on('admin') then return null; end if;
+  if not (new.action in ('email_blocked', 'email_unblocked', 'security_reviewed', 'data_reset', 'audit_cleared', 'mfa_reset',
+                         'wallet_adjusted', 'customer_deactivated', 'customer_reactivated', 'customer_deleted', 'password_reset_sent',
+                         'receipt_archive_set', 'receipt_archive_backfill', 'account_unlocked', 'temporary_password_set')
+          or new.action like 'export\_%'
+          or new.entity_type in ('profiles', 'role_permissions', 'bank_accounts', 'website_settings')) then
+    return null;
+  end if;
+  perform private.enqueue_notification('admin_action', 'feed:admin:' || new.id, jsonb_build_object(
+    'action', new.action, 'entity_type', new.entity_type,
+    'entity_id', case when v_personal then null else new.entity_id end,
+    'actor_user_id', private.member_of(new.actor_id), 'subject_user_id', private.member_of(v_subject), 'role', new.actor_role,
+    'before', case when v_personal then '' else left(coalesce(new.before_data::text, ''), 1500) end,
+    'after', case when v_personal then '' else left(coalesce(new.after_data::text, ''), 1500) end,
+    'metadata', case when v_personal then '{}'::jsonb else new.metadata end, 'at', new.created_at));
+  return null;
+end;
+$$;

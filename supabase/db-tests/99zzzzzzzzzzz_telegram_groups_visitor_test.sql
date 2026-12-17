@@ -31,6 +31,15 @@ select pg_temp.ok((select array_agg(dedupe_key order by dedupe_key) from public.
                   = array['g:locked', 'g:new', 'g:roles', 'g:virus'],
   'sent: manual payments (always), locked accounts, critical changes, blocked uploads; not: sign-ins, order/delivery steps, export notes, stock');
 
+-- critical admin change: who did it and whose account, by User ID only (no names, no personal before / after)
+delete from public.website_settings where key = 'telegram_feed';
+insert into public.audit_logs (actor_id, actor_role, action, entity_type, entity_id, before_data, after_data)
+values (:super, 'super_admin', 'update', 'profiles', :staff, '{"full_name":"Old Name"}', '{"full_name":"New Name"}');
+select pg_temp.ok((select payload ->> 'actor_user_id' = private.member_of(:super) and payload ->> 'subject_user_id' = private.member_of(:staff)
+                          and not payload ? 'actor' and payload ->> 'entity_id' is null and not (payload::text like '%Name%')
+                     from public.notifications_outbox where event_type = 'admin_action' and payload ->> 'entity_type' = 'profiles' order by id desc limit 1),
+  'staff change → monitoring group with User IDs only');
+
 -- ---- group tests
 select pg_temp.login(:manager);
 select pg_temp.throws($$select public.admin_queue_group_test('payments')$$, 'forbidden%', 'only Super Admin sends group tests');

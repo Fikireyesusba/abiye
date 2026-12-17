@@ -416,7 +416,7 @@ async function tryLogin(page, base, email, password) {
     await c.goto(`${U("courier")}/courier/earnings`);
     check((await c.locator("main").innerText()).includes("CASH-001"), "courier sees the payment (with the reference)");
     check(sql(`select string_agg(payload->>'step', ',' order by id) from notifications_outbox where event_type = 'delivery_update' and payload->>'order_id' = '${order.order_id}'`)
-      === "open,assigned,ready,picked_up,delivered", "every step announced in the orders & payments Telegram group");
+      === "", "delivery steps are not sent to staff Telegram (0141: status is shown in the admin only)");
     await m.goto(`${U("ocs")}/admin/orders/${order.order_id}`);
     check((await m.locator("[data-testid=order-progress]").innerText()).includes("Delivered (customer's PIN)"), "admin order page: every step ticked in one progress panel");
 

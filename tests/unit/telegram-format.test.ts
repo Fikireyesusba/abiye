@@ -154,10 +154,13 @@ describe("Telegram activity feed", () => {
     const a = buildMessage(row("security_alert", { email: "bad@example.com", score: 9, is_staff: true, last_kind: "admin_login_failed" }), "");
     expect(a.text).toContain("SECURITY ALERT");
     expect(a.text).toContain("STAFF account");
-    const b = buildMessage(row("admin_action", { action: "email_blocked", entity_type: "security", entity_id: "bad@example.com", actor: "Owner", role: "super_admin", metadata: { reason: "spam" } }), "");
+    const b = buildMessage(row("admin_action", { action: "email_blocked", entity_type: "security", entity_id: "bad@example.com", actor: "Owner", actor_user_id: "123456", role: "super_admin", metadata: { reason: "spam" } }), "");
     expect(b.text).toContain("ADMIN ACTION: EMAIL BLOCKED");
     expect(b.text).toContain("Service: Security · Type: Email blocked");
-    expect(b.text).toContain("By: Owner (super admin)");
+    expect(b.text).toContain("Action by: User ID 123456 (super admin)");
+    expect(b.text).not.toContain("Owner");
+    const staffEdit = buildMessage(row("admin_action", { action: "update", entity_type: "profiles", subject_user_id: "654321", actor_user_id: "123456", before: "", after: "" }), "").text;
+    expect(staffEdit).toContain("Changed account: User ID 654321");
     expect(b.text).toContain("Reason: spam");
     const c = buildMessage(row("notification_copy", { channel: "push", event: "customer_order_confirmed", status: "dead", attempts: 4, error: "HTTP 410", to: "c@example.com", order_number: "ET-9" }), "");
     expect(c.text).toContain("FAILED: PAYMENT CONFIRMED");

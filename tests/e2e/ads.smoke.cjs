@@ -161,6 +161,23 @@ const stage = (page) => page.locator("[data-testid=support-chat]").getAttribute(
     check(await stage(v) === "noanswer" && await v.locator("[data-testid=chat-visitor-contact]").count() === 1, "no answer: sign in or contact us");
     check(await v.locator("[data-testid=support-form-toggle]").count() === 0 && await v.locator("[data-testid=support-chat][data-stage=ticket]").count() === 0, "visitors never get the ticket form or ticket steps");
     check(Number(sql("select count(*) from fikir_conversations")) === convBefore, "visitor chats are not stored");
+    // The one ticket a visitor can send: a technical issue (name, email or phone, what happened).
+    await v.click("[data-testid=chat-visitor-report]");
+    check(await stage(v) === "report" && await v.locator("[data-testid=visitor-report-form]").count() === 1, "visitor: 'Report a technical issue' opens a short form");
+    await v.fill("[data-testid=visitor-report-name]", "Visitor Tester");
+    await v.fill("[data-testid=visitor-report-contact]", "0911 22 33 77");
+    await v.fill("[data-testid=visitor-report-details]", "short");
+    await v.click("[data-testid=visitor-report-send]");
+    await v.waitForSelector("[data-testid=visitor-report-error]");
+    check(await stage(v) === "report", "too short: asked to describe it, nothing sent");
+    await v.fill("[data-testid=visitor-report-details]", `The checkout button does nothing ${RUN}`);
+    await v.click("[data-testid=visitor-report-send]");
+    await v.waitForFunction(() => document.querySelector("[data-testid=support-chat]")?.getAttribute("data-stage") === "done", null, { timeout: 15000 });
+    const vt = sql(`select ticket_number || '|' || source || '|' || category || '|' || visitor_contact || '|' || replace(details, E'\n', ' ') from support_tickets where details like '%${RUN}%'`).split("|");
+    check(vt[1] === "visitor" && vt[2] === "technical" && vt[3] === "+251911223377" && vt[4].includes("Page: /"), "ticket saved: visitor, technical issue, phone normalised, page noted");
+    check((await v.locator("[data-testid=support-chat-say]").last().innerText()).includes(vt[0]), "the visitor sees the ticket number");
+    check(sql(`select count(*) from notifications_outbox where event_type = 'support_ticket' and payload ->> 'number' = '${vt[0]}' and payload::text not like '%911223377%' and payload::text not like '%Visitor Tester%'`) === "1",
+      "support group told without the visitor's name or phone");
     await v.goto(`${B}/`);
     check(await v.locator("[data-testid=visitor-fiki] [data-testid=support-chat-open]").count() === 1, "visitors can ask Fiki on the main page");
     const fab = v.locator("[data-testid=visitor-fiki] [data-testid=support-chat-open]");
