@@ -5,6 +5,11 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Next session: Telegram rebuild + Grafana alongside New Relic (planned 2026-12-18)
+
+- Plan, open decisions and the owner's preparation are in `docs/PLAN-TELEGRAM-GRAFANA.md`.
+- Same dashboard in both tools; monitoring alerts reach Telegram only from Grafana; event messages stay with Abiye.
+
 ## ✅ New Relic live (numbers sent 17 Dec 2026, 20:45)
 
 - Owner: optional next — import the dashboard and add the "website not reporting" alert (docs/NEW_RELIC.md steps 5–6).
