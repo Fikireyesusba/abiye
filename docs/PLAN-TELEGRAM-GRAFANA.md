@@ -2,59 +2,59 @@
 
 ## Goal
 
-- **The same numbers and the same dashboard in both Grafana and New Relic.** The one-minute heartbeat (0143) sends each snapshot to both.
-  One list of pages and panels in the code builds both dashboard files.
-- **Monitoring problem alerts reach Telegram only from Grafana**, through one alert rule per alert type plus a
-  "website not reporting" rule. Each alert sends 🚨 when it starts, 🔁 every 4 h while it lasts and ✅ when it is fixed.
-  - New Relic only shows the numbers. It has no alert workflows (turn off any you created).
-  - Abiye stops sending its own `monitoring_alert` messages. The admin panel still lists the active problems.
-- **Event messages stay with Abiye**, because Grafana only sees numbers: support, new orders, payments to approve,
-  top-ups, refunds, receipts, Excel files, security events, locked accounts, shop orders.
+- **Grafana:** keeps the setup the owner already has: the scrape job, the contact point to "Abiye Monitoring" and the imported
+  alert rules (see the 0086–0099 version of the old `docs/GRAFANA.md` in git history, commit before c442468).
+  - Bring back `/api/metrics`, which 0143 removed. It serves the same numbers as the New Relic push, from the same
+    `collectMetrics()`.
+  - Super Admin makes a new token. The owner puts it in the existing scrape job (password).
+- **New Relic: monitoring only.** It gets the numbers and the dashboard, with no alerts or workflows.
+- **The same dashboard in both.** One page/panel list in the code builds both files: NRQL for New Relic and PromQL for Grafana.
+  Re-import both (Grafana: Overwrite).
+- **Only Grafana sends monitoring problem alerts to Telegram** (the "Abiye Monitoring" group).
+  - Abiye stops sending `monitoring_alert`, `low_stock`, `out_of_stock` and `document_expiry`.
+  - Abiye also stops `delivery_pin_alert`, because Grafana already has the locked-orders and wrong-PIN rules.
+  - The admin pages keep showing these problems.
+  - The Grafana rule file is updated to match the alert list in `src/lib/monitoring/alerts.ts`. Sign-in, admin-change and
+    waiting-courier alerts are not sent (Telegram policy).
+- **Event messages stay with Abiye.**
 
-## Telegram today (code + Vercel on 2026-12-18)
+## Telegram groups after the rebuild (owner decisions 2026-12-18: reuse the existing bots, no deletions needed)
 
-| Group | Bot in Vercel | Messages |
-|---|---|---|
-| A Support | `TELEGRAM_SUPPORT_…` | tickets, replies, ratings, accounts waiting, applications, courier/shop requests, engineering tickets |
-| B Orders | `TELEGRAM_BOT_TOKEN` + `TELEGRAM_ADMIN_CHAT_ID` | payment approved, wallet-paid orders, operations (shop late / shop cancelled / no courier) |
-| C Payments (Finance) | none → falls back to `TELEGRAM_RECEIPTS_…` | payment to approve, re-sent/rejected, top-ups, online payment review, refunds, receipts |
-| D Excel exports | none → falls back to `TELEGRAM_RECEIPTS_…` | every Excel file |
-| E Monitoring | none → falls back to `TELEGRAM_SECURITY_…` | security, locked accounts, critical changes, PIN alerts, documents, low stock / sold out, monitoring alerts |
-| Shops | `TELEGRAM_SHOPS_BOT_TOKEN` (the shop bot) | each shop's own group: its paid orders, group linked/removed |
+| Group | Telegram chat | Bot / Vercel | Messages |
+|---|---|---|---|
+| Support | Abiye Support | `TELEGRAM_SUPPORT_…` (unchanged) | tickets, replies, ratings, accounts waiting, applications, requests, engineering tickets |
+| Orders | Orders | `TELEGRAM_BOT_TOKEN` + `TELEGRAM_ADMIN_CHAT_ID` (unchanged) | payment approved, wallet-paid orders |
+| Operations | Deliveries | `TELEGRAM_DELIVERY_…` (already in Vercel, now used) | shop has not accepted, shop cancelled (refund needed), no courier accepted |
+| Finance | Abiye Receipts → rename to "Abiye Finance" | receipts bot (`TELEGRAM_RECEIPTS_…`, unchanged) | payment to approve, re-sent / rejected, top-ups, online payments, refunds, receipts |
+| Excel exports | Abiye Stock → rename to "Abiye Excel" (stock alerts move to Grafana) | the Abiye Stock bot → new `TELEGRAM_EXPORTS_BOT_TOKEN` + `TELEGRAM_EXPORTS_CHAT_ID` | every Excel file |
+| Security | Security Alerts | `TELEGRAM_SECURITY_…` (unchanged) | security events, locked accounts, critical admin changes, promotions |
+| Monitoring | Abiye Monitoring | in Grafana only (contact point) | all monitoring problem alerts + "website or database down" |
+| Shops | each shop's group (e.g. Abiye Shop) | `TELEGRAM_SHOPS_BOT_TOKEN` (unchanged) | that shop's paid orders |
 
-Not used by the code: `TELEGRAM_DELIVERY_BOT_TOKEN` / `TELEGRAM_DELIVERY_CHAT_ID`.
+Still to decide: the Security group gets many "ADMIN ACTION" messages (203 unread). Should it keep only critical changes?
 
-Duplicate today: low stock, sold out and documents arrive in E as their own message **and** as a monitoring alert.
+## Owner preparation
 
-## Decisions to make at the start of the session
+1. **Today:** Grafana is sending "Website or database down" because 0143 removed the link it reads. The website is not down.
+   To stop the repeats until tomorrow: Grafana → **Alerting → Silences → New silence** → label `alertname` = `Website or database down`
+   → duration `1d` → **Save**.
+2. **Telegram:** rename "Abiye Receipts" to "Abiye Finance" and "Abiye Stock" to "Abiye Excel" (group info → Edit).
+   In @BotFather → `/mybots` → the stock bot → **API Token**: keep it ready for Vercel. Never paste it in chat.
+   Chat IDs are found together tomorrow.
+3. **New Relic:** nothing to do. Turn off any workflow under Alerts if one was created.
 
-1. Do C (Finance), D (Excel) and E (Monitoring) get their own Telegram groups, or keep sharing the receipts and security groups?
-2. Should the delivery group be used (e.g. operations alerts: shop late, shop cancelled, no courier), or should its two settings be deleted from Vercel?
-3. Low stock / sold out / documents: send them only as Grafana alerts, or only as Abiye messages?
-4. Anything else to change in "which message goes to which group" (the table above).
+## Engineering steps
 
-## Owner preparation (browser only; never paste keys or tokens into chat)
-
-1. **Grafana Cloud:** sign in at grafana.com → **My Account** → check that your stack still exists (or create a free one).
-   Then go to the stack → **OpenTelemetry → Configure**. Note down the **OTLP endpoint** URL and the **Instance ID**. Press
-   **Generate now** to create a token. Keep the token page open, or save the token somewhere safe. It goes into Vercel tomorrow.
-2. **Telegram (only if you want new groups for decision 1):** in @BotFather create one bot per new group
-   (`/newbot`), create the group, add the bot, and keep each token safe. Chat IDs are found together tomorrow.
-3. **New Relic:** nothing to do. If you created a workflow or destination under Alerts, deactivate it.
-
-## Engineering steps (tomorrow)
-
-1. `src/lib/monitoring/grafana.ts`: push the same metrics to Grafana Cloud over OTLP/HTTP.
-   - New Vercel settings: `GRAFANA_OTLP_URL`, `GRAFANA_INSTANCE_ID`, `GRAFANA_OTLP_TOKEN`.
-   - The heartbeat route pushes to both tools in parallel.
-   - The admin panel shows "numbers sent" for each.
-2. `dashboard.ts`: one panel list builds both dashboard files.
-   - New Relic uses NRQL; Grafana uses PromQL (`abiye_*` names).
-   - Add a "Download the Grafana dashboard" button.
-3. Alert metric: `abiye_alert{alert, title, severity, ids, action, page}`, so one Grafana rule can raise a separate
-   Telegram message per alert type with today's wording, and no message is needed for each new alert type.
-4. Migration: stop queueing `monitoring_alert` for Telegram (keep the alert list for the admin panel).
-   Apply the Telegram routing decisions above.
-5. `docs/GRAFANA.md`: copy-paste steps for the contact point (group E bot + chat), message template,
-   the alert rule (`abiye_alert > 0`, grouped by `alert`, repeat 4 h, resolved on) and the "no data for 5 min" rule.
-6. Tests (unit, db, e2e monitoring with a Grafana mock), docs, PROGRESS, the owner's SQL file.
+1. Migration 0144:
+   - Metrics token (Super Admin, fingerprint only).
+   - `metrics_snapshot_for(token)`.
+   - Routing: operations events → `delivery`, exports → its own group.
+   - Stop queueing `monitoring_alert`, `low_stock`, `out_of_stock`, `document_expiry` and `delivery_pin_alert`.
+   - The heartbeat/report keeps the admin alert list.
+   - db test.
+2. `/api/metrics`: Prometheus text from `collectMetrics()`, Basic auth with the token, rate limited.
+3. `dashboard.ts`: one panel list → `newRelicDashboard()` + `grafanaDashboard()`. Two download buttons.
+   Grafana alert rules YAML is generated from `ALERTS` (download button).
+4. Telegram dispatch: add the `delivery` group (`TELEGRAM_DELIVERY_…`, falls back to Orders). Update the admin groups page.
+5. Docs: restore `docs/GRAFANA.md` (new token, re-import dashboard + rules); `NEW_RELIC.md` (no alerts); ARCHITECTURE; PROGRESS.
+6. Tests: unit, db, bundle, e2e (monitoring, telegram, telegram-feed, stock-alerts, documents), owner SQL file.
