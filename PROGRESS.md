@@ -5,13 +5,13 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
-## Notification when the selfie or ID document is approved — migration 0152 (waiting for the owner)
+## Notification when the selfie or ID document is approved — ✅ 0152 applied (check returned true)
 
 - When staff approve a selfie or ID document, the trigger `identity_checks_approved_notice` (`private.identity_approved_notice`) queues `customer_identity_approved`: an email, plus a phone notification if the person turned notifications on. The text says what to do next (send the other part, wait for it, or "you're verified") and points to the right app (shop / courier / Business).
 - Couriers also get a row in the courier app's Notifications tab (`courier_notifications.kind = 'identity'`) with an Open link to the verification page.
 - Nothing is sent for a rejection; the person sees the reason on the verification page.
 - Texts: `src/lib/push/templates.ts`, `src/lib/email/templates.ts`. Tests: `tests/unit/identity-notice.test.ts`, db identity test (49 checks), identity e2e 42/42, courier 99/99.
-- Owner: paste `supabase/migrations/20261231000152_identity_approved_notice.sql` in the Supabase SQL Editor.
+- Applied in production by the owner (check returned true).
 
 ## Selfie and ID document verified separately — ✅ 0151 applied (check returned true)
 
