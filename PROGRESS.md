@@ -7,10 +7,11 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 ## Customer side menu tidied (no migration)
 
-- Side menu is now: Home, Personal details · My account (Wallet, My discounts, My orders, and **Verify identity only until verified**) · **Help & support**, **Settings** · Language · Sign out.
+- Side menu is now: Home, Personal details · My account (Wallet, My discounts, My orders) · **Help & support**, **Settings** · Language · Sign out.
+- **Not verified yet:** the profile circle at the top of the side menu shows a shield with **Verify** and opens the selfie + ID page. Once approved it shows their photo and nothing about verifying (no menu row, no Personal details row).
 - **Contact, About us, Terms & Agreement and Privacy policy** moved inside Help & support (a "More" list under the tickets).
 - **Sign out** is only at the bottom of the side menu (removed from Settings). Settings: theme, notifications, app version.
-- Personal details shows the identity status row (Verify identity / checking / Identity verified) so it stays reachable after verification.
+- Personal details shows a Verify identity row only until verified.
 - Test: `tests/e2e/collect-shop.smoke.cjs` checks the new menu.
 
 ## Identity verification: live selfie + Fayda/passport — ✅ 0150 applied (check returned true)

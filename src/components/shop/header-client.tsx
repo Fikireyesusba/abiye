@@ -95,7 +95,6 @@ export function AccountMenu({ viewer, services }: { viewer: DrawerViewer | null;
           ...(services.wallet ? [{ href: "/account/wallet", label: t("balance"), icon: Wallet }] : []),
           { href: "/account/offers", label: t("offers"), icon: Megaphone },
           { href: "/account/orders", label: t("orders"), icon: History },
-          ...(viewer.verify ? [{ href: "/account/verification", label: t("verifyIdentity"), icon: ShieldCheck }] : []),
         ] },
         // Contact, About us, Terms and Privacy live inside Help & support; Sign out only at the bottom.
         { id: "more", rows: [
@@ -121,11 +120,20 @@ export function AccountMenu({ viewer, services }: { viewer: DrawerViewer | null;
                 <X className="size-5" aria-hidden />
               </button>
               <div className="flex items-center gap-4">
-                <span className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full border-4 border-white/80 bg-white/90 text-xl font-semibold text-primary" aria-hidden>
-                  {/* The approved selfie (identity check) is the profile photo. */}
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {viewer?.photoUrl ? <img src={viewer.photoUrl} alt="" className="size-full object-cover" data-testid="drawer-photo" /> : viewer ? initials : <UserRound className="size-8" />}
-                </span>
+                {viewer?.verify ? (
+                  // Not verified yet: the profile circle itself says "Verify" and opens the selfie + ID page (gone once approved).
+                  <Link href="/account/verification" onClick={() => setOpen(false)} aria-label={t("verifyIdentity")} data-testid="drawer-verify"
+                    className="flex size-16 shrink-0 flex-col items-center justify-center gap-0.5 rounded-full border-4 border-white/80 bg-white/90 text-primary hover:bg-white">
+                    <ShieldCheck className="size-5" aria-hidden />
+                    <span className="text-[11px] leading-none font-semibold">{t("verify")}</span>
+                  </Link>
+                ) : (
+                  <span className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full border-4 border-white/80 bg-white/90 text-xl font-semibold text-primary" aria-hidden>
+                    {/* The approved selfie (identity check) is the profile photo. */}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    {viewer?.photoUrl ? <img src={viewer.photoUrl} alt="" className="size-full object-cover" data-testid="drawer-photo" /> : viewer ? initials : <UserRound className="size-8" />}
+                  </span>
+                )}
                 {viewer ? (
                   <div className="min-w-0">
                     <p className="truncate font-semibold">{viewer.name || viewer.email}</p>

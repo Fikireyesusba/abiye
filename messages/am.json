@@ -853,7 +853,8 @@
     "contactSection": "ያግኙን",
     "terms": "ውሎች እና ስምምነት",
     "userId": "የተጠቃሚ መለያ ቁጥር {id}",
-    "verifyIdentity": "ማንነት ያረጋግጡ"
+    "verifyIdentity": "ማንነት ያረጋግጡ",
+    "verify": "ያረጋግጡ"
   },
   "profile": {
     "title": "መገለጫ",

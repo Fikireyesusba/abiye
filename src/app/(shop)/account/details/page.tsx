@@ -48,11 +48,11 @@ export default async function PersonalDetailsPage() {
           <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
         </Link>
       )}
-      {/* Identity check (selfie + ID): the side menu shows it only until verified, so it stays reachable here. */}
-      {identity?.app_user && identity.enabled && (
+      {/* Identity check (selfie + ID) until verified; nothing is shown once approved. */}
+      {identity?.required && (
         <Link href="/account/verification" className="mt-4 flex items-center gap-4 rounded-xl border bg-card px-4 py-4 hover:bg-muted/40" data-testid="details-identity">
           <ShieldCheck className="size-5 shrink-0 text-muted-foreground" aria-hidden />
-          <span className="min-w-0 flex-1">{identity.status === "verified" ? t("identity.verifiedTitle") : identity.status === "pending" ? t("identity.pendingTitle") : t("identity.menu")}</span>
+          <span className="min-w-0 flex-1">{identity.status === "pending" ? t("identity.pendingTitle") : t("identity.menu")}</span>
           <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
         </Link>
       )}

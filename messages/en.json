@@ -853,7 +853,8 @@
     "contactSection": "Contact",
     "terms": "Terms & Agreement",
     "userId": "User ID {id}",
-    "verifyIdentity": "Verify identity"
+    "verifyIdentity": "Verify identity",
+    "verify": "Verify"
   },
   "profile": {
     "title": "Profile",
