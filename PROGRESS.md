@@ -5,7 +5,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
-## Owner document 19.12, Part 4: Excel exports for every feature — migration 0149 (waiting for the owner)
+## Owner document 19.12, Part 4: Excel exports for every feature — ✅ 0149 applied (check returned true)
 
 - Everything is on **Reports → Excel exports** (Super Admin, two-step login), now grouped like the admin menu: Sales & orders · Users · Products · Shops & marketplace · Delivery · Finance · Staff tools · Support · Reports · Security · System.
 - **New exports (27)**: Stalled checkouts, Order feedback, Staff, Couriers, Shops, Shop users, Account approvals, Payouts due, Expiring documents, Categories, Inventory movements, Promotion codes, Advertisements, Product reviews, Product approvals, Applications, Vehicles, Online payments, Permissions, Internal requests, Knowledge base, Fiki conversations, Security events (no IPs), Blocked emails, Terms accepted, Delivery prices, Bank accounts. Each needs that section's permission; dated ones have From / To.
@@ -13,7 +13,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Every download is in the activity log (`export_<kind>`, `export_account` with the User ID / shop) and a copy goes to the receipts Telegram group, like the other exports.
 - Database: `admin_feature_export(kind, from, to)`, `admin_account_export(member, shop)`, `private.require_any_view`, `admin_log_export` knows the new kinds. Code: `src/lib/admin/feature-exports.ts`, `src/lib/admin/xlsx.ts`, routes `/admin/exports/feature` and `/admin/exports/account`.
 - Tests: db `99zzzzzzzzzzzzzzzzzzzz_feature_exports_test.sql`; unit `feature-exports.test.ts`; e2e `feature-exports.smoke.cjs` 34/34 (new); exports-tickets 21/21, export 14/14, export-reset 19/19, payments-export 15/15, partner 57/57, admin, users-section 25/25. `npm run check`, `test:db`, `test:db:bundle` pass. 0149 .txt run twice on a fresh DB: `t`, `t`.
-- **Owner:** paste `supabase/migrations/20261231000149_feature_exports.sql` into the Supabase SQL Editor (CHECK returns true).
+- **Owner:** 0149 pasted into the Supabase SQL Editor; CHECK returned true.
 - The owner document 19.12 plan is complete after this.
 
 ## Owner document 19.12, Part 3: Shop promotions — ✅ 0148 applied (check returned true)
