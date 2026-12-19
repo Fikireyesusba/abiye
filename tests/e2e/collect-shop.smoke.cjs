@@ -44,10 +44,11 @@ const ADAMA = "40000000-0000-0000-0000-000000000002";
     await p.click("header button[aria-controls=account-menu]");
     await p.waitForSelector("#account-menu");
     const menu = p.locator("#account-menu");
-    check(await menu.locator("[data-testid=view-profile]").count() === 0 && (await menu.locator("[data-testid=drawer-user-id]").innerText()).includes("User ID"),
-      "menu header: name and User ID (no View profile)");
+    check(await menu.locator("[data-testid=view-profile]").count() === 0 && /^\d+$/.test((await menu.locator("[data-testid=drawer-user-id]").innerText()).trim())
+      && await menu.locator("[data-testid=drawer-details][href='/account/details']").count() === 1,
+      "menu header: name with the User ID number only, Personal details link under it (no View profile)");
     const hrefs = async (g) => menu.locator(`[data-testid=drawer-group-${g}] a`).evaluateAll((as) => as.map((a) => a.getAttribute("href")));
-    check(JSON.stringify(await hrefs("top")) === JSON.stringify(["/", "/account/details"]), "Home, then Personal details");
+    check(JSON.stringify(await hrefs("top")) === JSON.stringify(["/"]), "Home at the top (Personal details moved under the name)");
     const acc = await hrefs("account");
     check((await menu.locator("[data-testid=drawer-group-account]").innerText()).toLowerCase().includes("my account")
       && JSON.stringify(acc.filter((h) => h !== "/account/wallet")) === JSON.stringify(["/account/offers", "/account/orders"]), "My account: Wallet, My discounts, My orders");

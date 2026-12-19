@@ -5,6 +5,11 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Customer side menu: User ID number next to the name, Personal details under it (no migration)
+
+- Menu header: the name with only the User ID number beside it (`drawer-user-id`, screen readers still hear "User ID …"); the line under the name is now a "Personal details ›" link (`drawer-details`) instead of "User ID …". The separate Personal details row is gone; Home stays at the top.
+- Tests: collect-shop 26/26, exports-tickets 21/21, identity 47/47, languages 21/21.
+
 ## Verification: no "verify by <date>" banner; blue upload buttons for the ID photos (no migration)
 
 - `IdentityBanner` now shows only once the days are over and ordering / work is blocked (not while there are days left, not while a check waits for review, not on the verification page). Before that the profile circle says "Verify". Removed the `bannerDue` / `bannerPending` texts.
