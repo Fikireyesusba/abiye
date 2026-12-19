@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireEdit } from "@/lib/auth/guards";
+import { rateLimitAll } from "@/lib/security/rate-limit";
 import { dispatchSoon } from "@/lib/telegram/dispatch";
 import { fromZoneInput } from "@/lib/datetime";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -93,6 +94,22 @@ export async function revokePromotion(_prev: ActionResult | null, fd: FormData):
   revalidatePath("/admin/customers", "layout");
   revalidatePath("/", "layout");
   return ok("Promotion revoked — the code no longer works.");
+}
+
+/** Shop promotions: approve a shop's code (it works at once), or reject it with a reason the shop sees. */
+export async function reviewShopPromotion(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  const ctx = await requireEdit("promotions.manage");
+  if (!(await rateLimitAll([[`shop-promo-review:${ctx.userId}`, 120, 3600]]))) return fail("Too many requests. Try again later.");
+  const parsed = z.object({ id: z.guid(), decision: z.enum(["approve", "reject"]), note: z.string().trim().max(300).default("") }).safeParse(formObject(fd));
+  if (!parsed.success) return fail("Invalid request.");
+  const v = parsed.data;
+  if (v.decision === "reject" && v.note.length < 5) return fail("Give the shop a reason (at least 5 characters).");
+  const { error } = await (await createSupabaseServerClient()).rpc("admin_review_shop_promotion", { p_id: v.id, p_approve: v.decision === "approve", p_note: v.note });
+  if (error) return error.message === "invalid_request" && error.details === "not waiting" ? fail("This promotion was already reviewed.") : dbError(error);
+  dispatchSoon();
+  revalidatePath("/admin/promotions");
+  revalidatePath("/admin", "layout");
+  return ok(v.decision === "approve" ? "Approved — the shop's code works now." : "Rejected — the shop sees your reason.");
 }
 
 // ---------------------------------------------------------------- homepage banners

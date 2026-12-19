@@ -70,6 +70,7 @@
     "test:smoke:push": "NODE_PATH=$(npm root -g):$(pwd)/node_modules node --env-file=.env.local tests/e2e/push.smoke.cjs",
     "test:smoke:export-reset": "NODE_PATH=$(npm root -g):$(pwd)/node_modules node --env-file=.env.local tests/e2e/export-reset.smoke.cjs",
     "test:smoke:feedback-kb": "NODE_PATH=$(npm root -g):$(pwd)/node_modules node --env-file=.env.local tests/e2e/feedback-kb.smoke.cjs",
+    "test:smoke:shop-promotions": "NODE_PATH=$(npm root -g):$(pwd)/node_modules node --env-file=.env.local tests/e2e/shop-promotions.smoke.cjs",
     "test:smoke:users-section": "NODE_PATH=$(npm root -g):$(pwd)/node_modules node --env-file=.env.local tests/e2e/users-section.smoke.cjs",
     "db:bundle": "node scripts/build-production-sql.mjs",
     "test:db:bundle": "BUNDLE=1 bash scripts/db-test.sh"

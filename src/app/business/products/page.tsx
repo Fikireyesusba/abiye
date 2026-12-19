@@ -3,7 +3,7 @@ import { getAppLang } from "@/lib/i18n/app-lang";
 import { makeT } from "@/lib/i18n/app-text";
 import Image from "next/image";
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { Plus, Tag } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { productBadge, type MerchantProduct } from "@/components/business/merchant-product";
 import { Button } from "@/components/ui/button";
@@ -32,6 +32,7 @@ export default async function BusinessProductsPage({ searchParams }: PageProps<"
     <div className="space-y-4">
       <div className="flex items-center gap-3">
         <h1 className="flex-1 text-xl font-semibold">{t("My products")}</h1>
+        <Button asChild size="sm" variant="outline"><Link href="/business/products/promotions" data-testid="promotions-link"><Tag /> {t("Promotions")}</Link></Button>
         {canEdit && <Button asChild size="sm"><Link href="/business/products/new" data-testid="add-product"><Plus /> {t("Add product")}</Link></Button>}
       </div>
       {!canEdit && <p className="rounded-md border bg-muted/40 p-3 text-sm" data-testid="no-product-rights">{t("Only the shop owner and agents allowed by Abiye can add or edit products. You can update stock. Ask your shop owner if you need this.")}</p>}

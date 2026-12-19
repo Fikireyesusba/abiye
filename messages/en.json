@@ -194,7 +194,9 @@
     "sms_off": "Code by SMS is not available right now. Please try again later.",
     "sms_daily_limit": "We cannot send more SMS codes today. Please try again tomorrow or contact us.",
     "feedback_not_allowed": "You can send feedback once your order is completed.",
-    "feedback_closed": "Feedback can be changed only within 7 days."
+    "feedback_closed": "Feedback can be changed only within 7 days.",
+    "promo_code_taken": "That promo code is already used. Choose another code.",
+    "promo_locked": "An approved promotion cannot be changed. End it and create a new one."
   },
   "header": {
     "menu": "Menu",

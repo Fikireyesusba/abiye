@@ -5,6 +5,17 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Owner document 19.12, Part 3: Shop promotions — migration 0148 (waiting for the owner)
+
+- **Business app → My products → Promotions** (shop owner; agents can only look): create a promo code for the shop's own products — % or ETB off, all products or one, optional start date, end date (required, at most one year), optional minimum order and maximum uses. Status: Waiting for approval → Live (or Starts later) / Rejected (with Abiye's reason; change and send again) / Ended / Stopped by Abiye. The owner can withdraw a waiting code or end a live one. Each code shows how often it was used and how much discount was given. Amharic included.
+- **Admin → Promotions → Shop promotions** (promotions.manage): every shop's codes, waiting ones first, with the shop, discount, dates, uses and commission example. Approve (works at once) or Reject with a reason; a live code can be revoked. The menu shows a badge for codes waiting. The Promotions tab now lists only Abiye's own codes.
+- **Money:** the discount comes off the shop's share. Abiye's commission is on the price after the discount (`order_shop_parts.discount_etb`). Example: 1,000 ETB lamp, 15% code → customer pays 850, commission 10% = 85, shop gets 765. Abiye's own codes are still paid by Abiye. The code is priced only in `create_order` (never the browser); only approved codes work, and only on that shop's products. The shop's order card shows "− 150 ETB your promotion"; the admin order page shows "shop's promotion −…".
+- A discount without a code is still the product's sale price (My products, approved by Abiye).
+- Database: `promotions` + `shop_id`, `review_status`, `review_note`, `submitted_at`, `reviewed_at`, `reviewed_by`; `order_shop_parts.discount_etb`; `merchant_promotions`, `merchant_save_promotion`, `merchant_end_promotion`, `admin_shop_promotions`, `admin_review_shop_promotion`; `apply_promotion`, `create_order`, `merchant_parts`, `admin_order_parts`, `promo_summary` updated. New error codes `promo_code_taken`, `promo_locked`.
+- Tests: db `99zzzzzzzzzzzzzzzzzzz_shop_promotions_test.sql` (34 checks); e2e `shop-promotions.smoke.cjs` 16/16 (new). `npm run check`, `test:db`, `test:db:bundle` pass. 0148 .txt run twice on a fresh DB: `t`, `t`.
+- **Owner:** paste `supabase/migrations/20261231000148_shop_promotions.sql` into the Supabase SQL Editor (CHECK returns true).
+- Next: Part 4 (Excel everywhere).
+
 ## Owner document 19.12, Part 2: Users section (no migration)
 
 - **Admin menu → Users** (in this order): Customers · Staff · Couriers · Shops · Shop users · Account approvals · **Payouts due** · **Expiring documents**. Customers, Couriers and Shop users each have their own list with **All / Active / Deactivated / Add new** tabs (`/admin/app-users/customers|couriers|shop-users`).

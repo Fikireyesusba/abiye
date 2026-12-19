@@ -23,6 +23,8 @@ const ADMIN_MESSAGES: Record<string, string> = {
   forbidden: "You do not have permission to do that.",
   feedback_not_allowed: "Feedback can be sent once the order is completed.",
   feedback_closed: "Feedback can be changed for 7 days only.",
+  promo_code_taken: "That promo code is already used. Choose another code.",
+  promo_locked: "An approved promotion cannot be changed. End it and create a new one.",
   rate_limited: "Too many tries. Please wait 15 minutes.",
   online_payment_off: "Online payment is switched off.",
   sms_off: "SMS verification is switched off.",

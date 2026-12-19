@@ -8,6 +8,8 @@ import { UserIdLink } from "@/components/admin/user-id";
 import { amOnly } from "@/lib/admin/am-only";
 import { assignPromotion, deleteBanner, deletePromotion, revokePromotion, savePromotion, unassignPromotion } from "@/lib/admin/promotion-actions";
 import { requirePermission } from "@/lib/auth/guards";
+import { canEdit } from "@/lib/auth/permissions";
+import { ShopPromotions, type AdminShopPromo } from "./shop-promotions";
 import { formatDateTime, toZoneInput } from "@/lib/datetime";
 import { formatETB, toSantim } from "@/lib/money";
 import { publicImageUrl } from "@/lib/storage";
@@ -85,14 +87,17 @@ export default async function PromotionsPage({ searchParams }: PageProps<"/admin
   const ctx = await requirePermission("promotions.manage");
   const superAdmin = ctx.role === "super_admin";
   const supabase = await createSupabaseServerClient();
-  const [{ data: promos }, { data: banners }, { data: cats }, { data: prods }, { data: used }, { data: holders }] = await Promise.all([
-    supabase.from("promotions").select("*").order("created_at", { ascending: false }),
+  const [{ data: promos }, { data: banners }, { data: cats }, { data: prods }, { data: used }, { data: holders }, { data: shopPromoData }] = await Promise.all([
+    supabase.from("promotions").select("*").is("shop_id", null).order("created_at", { ascending: false }),
     supabase.from("homepage_banners").select("*").order("sort_order"),
     supabase.from("categories").select("id, name_en, parent_id").order("sort_order"),
     supabase.from("products").select("id, name_en, sku").neq("status", "archived").order("name_en").limit(1000),
     supabase.from("orders").select("promotion_id, status, payment_status").not("promotion_id", "is", null).limit(10000),
     supabase.rpc("admin_promotion_customers", {}),
+    supabase.rpc("admin_shop_promotions"),
   ]);
+  const shopPromos = (shopPromoData ?? []) as unknown as AdminShopPromo[];
+  const waiting = shopPromos.filter((p) => p.status === "pending").length;
   const holdersOf = (id: string) => (holders ?? []).filter((h) => h.promotion_id === id);
   const categories: Option[] = (cats ?? []).map((c) => ({ id: c.id, name: c.parent_id ? `— ${c.name_en}` : c.name_en }));
   const products: Option[] = (prods ?? []).map((p) => ({ id: p.id, name: `${p.name_en} (${p.sku})` }));
@@ -112,6 +117,7 @@ export default async function PromotionsPage({ searchParams }: PageProps<"/admin
   const TABS = [
     { key: "codes", label: "Promotions", count: (promos ?? []).length },
     { key: "new", label: "New promotion" },
+    { key: "shops", label: "Shop promotions", count: waiting || shopPromos.length, ...(waiting ? { alert: true } : {}) },
     { key: "banners", label: "Homepage banners", count: (banners ?? []).length },
     { key: "new-banner", label: "New banner" },
   ];
@@ -212,6 +218,7 @@ export default async function PromotionsPage({ searchParams }: PageProps<"/admin
       </section>
       )}
 
+      {tab === "shops" && <ShopPromotions list={shopPromos} canEdit={canEdit(ctx, "promotions.manage")} />}
       {tab === "new-banner" && <Panel title="New banner"><BannerForm /></Panel>}
       {tab === "banners" && (
       <section className="space-y-4">

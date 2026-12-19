@@ -26,9 +26,10 @@ order feedback goes to Abiye (and the shop sees feedback on its sales).
 - Removed from the menu (old links open the new place): App users, Partner shops, Billing, Shop & courier payments,
   HR, Documents & vehicles, Signed-in users stays under Security.
 
-## Part 3 — Shops promote their products
-- Business app → **Promotions**: the shop creates a discount on its own products (% or ETB off, start/end dates,
-  optional code). Status: waiting for approval → approved (live) / rejected with reason / ended.
+## Part 3 — Shops promote their products (done: migration 0148)
+- Business app → **Promotions**: the shop creates a promo code for its own products (% or ETB off, start/end dates).
+  Status: waiting for approval → approved (live) / rejected with reason / ended. A discount without a code is the
+  product's sale price (already in My products, with Abiye's product approval).
 - Abiye staff approve under Promotions → "Shop promotions". The discount comes off the **shop's share** (Abiye's
   commission is on the discounted price). Prices are checked in `create_order` as now (never the browser).
 

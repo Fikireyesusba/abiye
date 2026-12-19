@@ -883,14 +883,14 @@ isOneToOne: false
                   ]
                 },"order_shop_parts": {
                   Row: {
-                    "accept_due_at": string | null,"accepted_at": string | null,"accepted_by": string | null,"cancel_reason": string | null,"cancelled_by": string | null,"collected_at": string | null,"commission_etb": number,"commission_pct": number,"created_at": string,"handoff_code": string | null,"handoff_tries": number,"id": string,"order_id": string,"overdue_alerted_at": string | null,"payout_etb": number,"ready_at": string | null,"refunded_etb": number,"shop_id": string,"status": string,"subtotal_etb": number,"updated_at": string
+                    "accept_due_at": string | null,"accepted_at": string | null,"accepted_by": string | null,"cancel_reason": string | null,"cancelled_by": string | null,"collected_at": string | null,"commission_etb": number,"commission_pct": number,"created_at": string,"discount_etb": number,"handoff_code": string | null,"handoff_tries": number,"id": string,"order_id": string,"overdue_alerted_at": string | null,"payout_etb": number,"ready_at": string | null,"refunded_etb": number,"shop_id": string,"status": string,"subtotal_etb": number,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "accept_due_at"?: string | null,"accepted_at"?: string | null,"accepted_by"?: string | null,"cancel_reason"?: string | null,"cancelled_by"?: string | null,"collected_at"?: string | null,"commission_etb": number,"commission_pct": number,"created_at"?: string,"handoff_code"?: string | null,"handoff_tries"?: number,"id"?: string,"order_id": string,"overdue_alerted_at"?: string | null,"payout_etb": number,"ready_at"?: string | null,"refunded_etb"?: number,"shop_id": string,"status"?: string,"subtotal_etb": number,"updated_at"?: string
+                    "accept_due_at"?: string | null,"accepted_at"?: string | null,"accepted_by"?: string | null,"cancel_reason"?: string | null,"cancelled_by"?: string | null,"collected_at"?: string | null,"commission_etb": number,"commission_pct": number,"created_at"?: string,"discount_etb"?: number,"handoff_code"?: string | null,"handoff_tries"?: number,"id"?: string,"order_id": string,"overdue_alerted_at"?: string | null,"payout_etb": number,"ready_at"?: string | null,"refunded_etb"?: number,"shop_id": string,"status"?: string,"subtotal_etb": number,"updated_at"?: string
                   }
                   Update: {
-                    "accept_due_at"?: string | null,"accepted_at"?: string | null,"accepted_by"?: string | null,"cancel_reason"?: string | null,"cancelled_by"?: string | null,"collected_at"?: string | null,"commission_etb"?: number,"commission_pct"?: number,"created_at"?: string,"handoff_code"?: string | null,"handoff_tries"?: number,"id"?: string,"order_id"?: string,"overdue_alerted_at"?: string | null,"payout_etb"?: number,"ready_at"?: string | null,"refunded_etb"?: number,"shop_id"?: string,"status"?: string,"subtotal_etb"?: number,"updated_at"?: string
+                    "accept_due_at"?: string | null,"accepted_at"?: string | null,"accepted_by"?: string | null,"cancel_reason"?: string | null,"cancelled_by"?: string | null,"collected_at"?: string | null,"commission_etb"?: number,"commission_pct"?: number,"created_at"?: string,"discount_etb"?: number,"handoff_code"?: string | null,"handoff_tries"?: number,"id"?: string,"order_id"?: string,"overdue_alerted_at"?: string | null,"payout_etb"?: number,"ready_at"?: string | null,"refunded_etb"?: number,"shop_id"?: string,"status"?: string,"subtotal_etb"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1371,14 +1371,14 @@ isOneToOne: false
                   ]
                 },"promotions": {
                   Row: {
-                    "category_id": string | null,"code": string | null,"created_at": string,"description_am": string,"description_en": string,"discount_type": string,"discount_value": number,"ends_at": string | null,"id": string,"is_active": boolean,"max_redemptions": number | null,"min_order_etb": number,"once_per_customer": boolean,"product_id": string | null,"restricted": boolean,"revoked_at": string | null,"revoked_by": string | null,"revoked_reason": string | null,"show_on_homepage": boolean,"starts_at": string | null,"title_am": string,"title_en": string,"updated_at": string
+                    "category_id": string | null,"code": string | null,"created_at": string,"description_am": string,"description_en": string,"discount_type": string,"discount_value": number,"ends_at": string | null,"id": string,"is_active": boolean,"max_redemptions": number | null,"min_order_etb": number,"once_per_customer": boolean,"product_id": string | null,"restricted": boolean,"review_note": string | null,"review_status": string,"reviewed_at": string | null,"reviewed_by": string | null,"revoked_at": string | null,"revoked_by": string | null,"revoked_reason": string | null,"shop_id": string | null,"show_on_homepage": boolean,"starts_at": string | null,"submitted_at": string | null,"title_am": string,"title_en": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "category_id"?: string | null,"code"?: string | null,"created_at"?: string,"description_am"?: string,"description_en"?: string,"discount_type": string,"discount_value": number,"ends_at"?: string | null,"id"?: string,"is_active"?: boolean,"max_redemptions"?: number | null,"min_order_etb"?: number,"once_per_customer"?: boolean,"product_id"?: string | null,"restricted"?: boolean,"revoked_at"?: string | null,"revoked_by"?: string | null,"revoked_reason"?: string | null,"show_on_homepage"?: boolean,"starts_at"?: string | null,"title_am": string,"title_en": string,"updated_at"?: string
+                    "category_id"?: string | null,"code"?: string | null,"created_at"?: string,"description_am"?: string,"description_en"?: string,"discount_type": string,"discount_value": number,"ends_at"?: string | null,"id"?: string,"is_active"?: boolean,"max_redemptions"?: number | null,"min_order_etb"?: number,"once_per_customer"?: boolean,"product_id"?: string | null,"restricted"?: boolean,"review_note"?: string | null,"review_status"?: string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"revoked_at"?: string | null,"revoked_by"?: string | null,"revoked_reason"?: string | null,"shop_id"?: string | null,"show_on_homepage"?: boolean,"starts_at"?: string | null,"submitted_at"?: string | null,"title_am": string,"title_en": string,"updated_at"?: string
                   }
                   Update: {
-                    "category_id"?: string | null,"code"?: string | null,"created_at"?: string,"description_am"?: string,"description_en"?: string,"discount_type"?: string,"discount_value"?: number,"ends_at"?: string | null,"id"?: string,"is_active"?: boolean,"max_redemptions"?: number | null,"min_order_etb"?: number,"once_per_customer"?: boolean,"product_id"?: string | null,"restricted"?: boolean,"revoked_at"?: string | null,"revoked_by"?: string | null,"revoked_reason"?: string | null,"show_on_homepage"?: boolean,"starts_at"?: string | null,"title_am"?: string,"title_en"?: string,"updated_at"?: string
+                    "category_id"?: string | null,"code"?: string | null,"created_at"?: string,"description_am"?: string,"description_en"?: string,"discount_type"?: string,"discount_value"?: number,"ends_at"?: string | null,"id"?: string,"is_active"?: boolean,"max_redemptions"?: number | null,"min_order_etb"?: number,"once_per_customer"?: boolean,"product_id"?: string | null,"restricted"?: boolean,"review_note"?: string | null,"review_status"?: string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"revoked_at"?: string | null,"revoked_by"?: string | null,"revoked_reason"?: string | null,"shop_id"?: string | null,"show_on_homepage"?: boolean,"starts_at"?: string | null,"submitted_at"?: string | null,"title_am"?: string,"title_en"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1392,6 +1392,12 @@ isOneToOne: false
       columns: ["product_id"]
 isOneToOne: false
       referencedRelation: "products"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "promotions_shop_id_fkey"
+      columns: ["shop_id"]
+isOneToOne: false
+      referencedRelation: "partner_shops"
       referencedColumns: ["id"]
     }
                   ]
@@ -2203,6 +2209,9 @@ isOneToOne: false
 "admin_review_product":
 { Args: { "p_approve": boolean,"p_id": string,"p_note"?: string }; Returns: undefined
                            },
+"admin_review_shop_promotion":
+{ Args: { "p_approve": boolean,"p_id": string,"p_note": string }; Returns: undefined
+                           },
 "admin_review_topup":
 { Args: { "p_decision": string,"p_note"?: string,"p_topup_id": string }; Returns: Json
                            },
@@ -2333,6 +2342,9 @@ isOneToOne: false
                            },
 "admin_shop_billing":
 { Args: { "p_shop": string }; Returns: Json
+                           },
+"admin_shop_promotions":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "admin_sign_out_user":
 { Args: { "p_user_id": string }; Returns: number
@@ -2758,6 +2770,9 @@ isOneToOne: false
 "merchant_create_product":
 { Args: { "p": Json,"p_stock": number }; Returns: string
                            },
+"merchant_end_promotion":
+{ Args: { "p_id": string }; Returns: string
+                           },
 "merchant_licence_price":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -2791,11 +2806,17 @@ isOneToOne: false
 "merchant_products":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"merchant_promotions":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "merchant_remove_image":
 { Args: { "p_image": string }; Returns: string
                            },
 "merchant_remove_product_access":
 { Args: { "p_profile": string }; Returns: undefined
+                           },
+"merchant_save_promotion":
+{ Args: { "p_code": string,"p_ends": string,"p_id"?: string,"p_max"?: number,"p_min"?: number,"p_product"?: string,"p_starts"?: string,"p_title": string,"p_type": string,"p_value": number }; Returns: string
                            },
 "merchant_set_agent_active":
 { Args: { "p_active": boolean,"p_profile": string }; Returns: undefined

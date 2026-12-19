@@ -58,7 +58,7 @@ export default async function OrderDetailPage({ params, searchParams }: PageProp
   type Offer = { courier: string; status: string; round: number; offered_at: string; expires_at: string; answered_at: string | null; reason: string | null };
   const offers = (offersData ?? []) as unknown as Offer[];
   const OFFER_LABEL: Record<string, string> = { ringing: "Ringing now", accepted: "Accepted", declined: "Declined", expired: "No answer", cancelled: "Stopped" };
-  type Part = { id: string; shop: string; shop_id: string; phone: string | null; status: string; subtotal_etb: number; commission_pct: number;
+  type Part = { id: string; shop: string; shop_id: string; phone: string | null; status: string; subtotal_etb: number; discount_etb?: number; commission_pct: number;
     commission_etb: number; payout_etb: number; refunded_etb?: number; ready_at: string | null; collected_at: string | null; locked: boolean; items: { name: string; quantity: number }[] | null;
     accepted_at?: string | null; accept_due_at?: string | null; cancel_reason?: string | null; house?: boolean };
   const parts = (partsData ?? []) as unknown as Part[];
@@ -174,7 +174,7 @@ export default async function OrderDetailPage({ params, searchParams }: PageProp
                     <span className={`ml-auto text-xs ${p.status === "collected" ? "text-success" : p.status === "cancelled" ? "text-destructive" : "text-muted-foreground"}`}>{PART_LABEL[p.status] ?? p.status}</span>
                   </div>
                   <p className="text-xs text-muted-foreground">{(p.items ?? []).map((i) => `${i.quantity}× ${i.name}`).join(", ")}</p>
-                  {!p.house && <p className="text-xs">Sales {etb(p.subtotal_etb)} · Abiye fee {Number(p.commission_pct)}% = {etb(p.commission_etb)} · shop gets <span className="font-semibold">{etb(p.payout_etb)}</span></p>}
+                  {!p.house && <p className="text-xs">Sales {etb(p.subtotal_etb)}{Number(p.discount_etb ?? 0) > 0 && <> · shop&apos;s promotion −{etb(Number(p.discount_etb))}</>} · Abiye fee {Number(p.commission_pct)}% = {etb(p.commission_etb)} · shop gets <span className="font-semibold">{etb(p.payout_etb)}</span></p>}
                   {p.accepted_at ? <p className="text-xs text-success" data-testid="part-accepted">Accepted {formatDateTime(p.accepted_at, "en")}</p>
                     : p.status === "preparing" && (
                       <div className="flex flex-wrap items-center gap-2 text-xs" data-testid="part-waiting-accept">
