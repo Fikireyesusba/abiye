@@ -2,7 +2,7 @@
 
 Since migration **0145**:
 - **Grafana sends every monitoring alert to Telegram** (the "Abiye Monitoring" group): 🚨 when a problem starts (or new items
-  join it), repeated **every 5 minutes** while it lasts. No message when it is fixed (owner's choice, 2026-12-19). Each message has the details (time in Warsaw, order / SKU /
+  join it), repeated **every 5 minutes** while it lasts, ✅ when it is fixed (owner's choice, 2026-12-19). Each message has the details (time in Warsaw, order / SKU /
   plate / User ID, reason), what to do, and an **Open in admin** link.
 - **New Relic shows the same numbers and the same dashboard**, without alerts (docs/NEW_RELIC.md).
 - The website no longer sends monitoring alerts itself. It also does not send low stock, sold out, documents or wrong PINs as
@@ -83,10 +83,10 @@ Severity: {{ .Labels.severity }}
 If **Test** reports a template error on the 🕒 line, replace that line with `🕒 Since {{ .StartsAt.Format "02 Jan 15:04 MST" }}`.
 The time is then shown in UTC.
 
-In the same contact point, tick **Disable resolved message** (only problems are sent, no ✅ when fixed) → **Save contact point**.
+Leave **Disable resolved message** off, so a ✅ message arrives when a problem is fixed.
 
 **Notification policies** → Default policy → **⋯ → Edit** → contact point `Telegram – Abiye`, Group by `alertname`,
-Timing options: Group wait `30s`, **Group interval `1m`**, **Repeat interval `5m`** → **Update default policy**.
+Timing options: Group wait `30s`, **Group interval `30s`**, **Repeat interval `5m`** → **Update default policy**.
 A problem is then repeated every 5 minutes until it is fixed. Long-lasting ones (low stock, documents expiring) repeat too:
 fix them, or silence one for a while under **Alerting → Silences**.
 
