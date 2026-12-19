@@ -5,13 +5,13 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
-## Selfie and ID document verified separately — migration 0151 (waiting for the owner)
+## Selfie and ID document verified separately — ✅ 0151 applied (check returned true)
 
 - The verification page has two steps, **1. Selfie** and **2. ID document**, each sent with its own button and with its own status (waiting / rejected with the reason / approved). If only one is rejected, only that one is sent again.
 - **Verified = both approved** (orders, courier duty, Business app unblock). An approved selfie still becomes the profile photo straight away.
 - Admin → Identity checks: each part is its own check (column "What": Selfie / ID document). Reviewing an ID document shows the person's selfie next to it to compare, and the other way round. "Not verified yet" shows what is missing per part. Account page: "Ask to verify again" can ask for the selfie, the ID document or both.
 - 0151: `identity_checks.part` (selfie | document), one waiting check per part, `customer_accounts.selfie_verified_at / document_verified_at`; new `submit_identity_selfie`, `submit_identity_document`; `submit_identity_check` (0150) kept for older app versions (sends both). Existing checks are split into the two parts with the same status.
-- **Owner:** paste `supabase/migrations/20261231000151_identity_parts.sql` into the Supabase SQL Editor.
+- Applied by the owner in the Supabase SQL Editor.
 
 ## Selfie: green face circle and a photo quality check (no migration)
 
