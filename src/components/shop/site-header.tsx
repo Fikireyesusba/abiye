@@ -91,10 +91,7 @@ export async function SiteHeader() {
         </div>
       )}
       {identity?.required && (
-        <IdentityBanner me={identity} href="/account/verification" locale={locale === "am" ? "am" : "en"} text={{
-          due: t("identity.bannerDue", { date: "{date}" }), blocked: t("identity.bannerBlocked"),
-          pending: t("identity.bannerPending"), action: t("identity.verifyNow"),
-        }} />
+        <IdentityBanner me={identity} href="/account/verification" text={{ blocked: t("identity.bannerBlocked"), action: t("identity.verifyNow") }} />
       )}
     </header>
   );

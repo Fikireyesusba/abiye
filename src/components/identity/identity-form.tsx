@@ -1,13 +1,13 @@
 "use client";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Camera, FileUp, RotateCcw, ShieldCheck } from "lucide-react";
+import { Camera, CheckCircle2, FileUp, ImageUp, RotateCcw, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { submitIdentityDocument, submitIdentitySelfie } from "@/lib/identity/actions";
 
 export type IdentityFormText = {
   step1: string; selfieHelp: string; faceHint: string; tooDark: string; tooBright: string; blurry: string; openCamera: string; takePhoto: string; retake: string; cameraDenied: string; cameraMissing: string;
-  step2: string; docType: string; fayda: string; passport: string; docNumber: string; docExpiry: string; front: string; back: string;
+  step2: string; docType: string; fayda: string; passport: string; docNumber: string; docExpiry: string; front: string; back: string; uploadFront: string; uploadBack: string; changeFile: string;
   fileHelp: string; sendSelfie: string; sendDocument: string; sending: string; needSelfie: string; needFront: string; needNumber: string; fileTooLarge: string;
   privacy: string; errors: Record<string, string>;
 };
@@ -183,6 +183,26 @@ export function SelfieForm({ text }: { text: IdentityFormText }) {
   );
 }
 
+const DOC_ACCEPT = "image/jpeg,image/png,image/webp,application/pdf";
+
+/** A photo of the ID: a blue upload button (unlike the green Send button) that shows the chosen file. */
+function DocFile({ name, label, button, change, required, testid }: { name: string; label: string; button: string; change: string; required?: boolean; testid: string }) {
+  const [file, setFile] = useState<string | null>(null);
+  return (
+    <div className="text-sm">
+      <span className="block">{label}</span>
+      <label className={`mt-1 flex min-h-12 w-full cursor-pointer items-center gap-2 rounded-md px-4 py-2 font-medium focus-within:ring-2 focus-within:ring-ring ${
+        file ? "border-2 border-info bg-info/10 text-foreground" : "bg-info text-white hover:bg-info/90"}`} data-testid={`${testid}-button`}>
+        {file ? <CheckCircle2 className="size-5 shrink-0 text-info" aria-hidden /> : <ImageUp className="size-5 shrink-0" aria-hidden />}
+        <span className="min-w-0 flex-1 truncate" data-testid={`${testid}-name`}>{file ?? button}</span>
+        {file && <span className="shrink-0 text-xs text-info underline">{change}</span>}
+        <input name={name} type="file" accept={DOC_ACCEPT} capture="environment" required={required} className="sr-only"
+          onChange={(e) => setFile(e.currentTarget.files?.[0]?.name ?? null)} data-testid={testid} />
+      </label>
+    </div>
+  );
+}
+
 /** Step 2: the ID document (Fayda or passport), sent and reviewed on its own. */
 export function DocumentForm({ text }: { text: IdentityFormText }) {
   const router = useRouter();
@@ -229,17 +249,11 @@ export function DocumentForm({ text }: { text: IdentityFormText }) {
           <input name="docNumber" required maxLength={30} autoComplete="off" className={FIELD} data-testid="identity-doc-number" />
         </label>
         <label className="block text-sm">{text.docExpiry}
-          <input name="docExpiry" type="date" className={FIELD} data-testid="identity-doc-expiry" />
+          <input name="docExpiry" type="date" className={`${FIELD} min-w-0 max-w-full appearance-none`} data-testid="identity-doc-expiry" />
         </label>
         <p className="text-xs text-muted-foreground">{text.fileHelp}</p>
-        <label className="block text-sm">{text.front}
-          <input name="front" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" capture="environment" required className="mt-1 block w-full text-sm" data-testid="identity-front" />
-        </label>
-        {docType === "fayda" && (
-          <label className="block text-sm">{text.back}
-            <input name="back" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" capture="environment" className="mt-1 block w-full text-sm" data-testid="identity-back" />
-          </label>
-        )}
+        <DocFile name="front" label={text.front} button={text.uploadFront} change={text.changeFile} required testid="identity-front" />
+        {docType === "fayda" && <DocFile name="back" label={text.back} button={text.uploadBack} change={text.changeFile} testid="identity-back" />}
       </div>
       <p className="flex items-start gap-2 rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground"><ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden /> {text.privacy}</p>
       {error && <p role="alert" className="text-sm text-destructive" data-testid="identity-doc-error">{error}</p>}

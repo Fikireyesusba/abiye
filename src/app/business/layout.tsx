@@ -83,12 +83,7 @@ export default async function BusinessLayout({ children }: { children: React.Rea
           <Button type="submit" variant="ghost" size="icon" aria-label={t("Sign out")}><LogOut className="size-4" /></Button>
         </form>
       </header>
-      <IdentityBanner me={identity} href="/business/verification" locale={lang} text={{
-        due: t("Verify your identity (selfie and ID) by {date} to keep using Abiye Business."),
-        blocked: t("Verify your identity to use Abiye Business."),
-        pending: t("Your identity check is waiting for review."),
-        action: t("Verify now"),
-      }} />
+      <IdentityBanner me={identity} href="/business/verification" text={{ blocked: t("Verify your identity to use Abiye Business."), action: t("Verify now") }} />
       <main className="mx-auto w-full max-w-xl p-4">
         {error ? (
           <p className="rounded-xl border bg-card p-6 text-center text-muted-foreground" data-testid="no-shop">

@@ -59,6 +59,17 @@ async function sendDocument(page, number) {
     await c.click("[data-testid=identity-banner-link]");
     await c.waitForURL(/\/account\/verification/);
     check(await c.locator("[data-testid=identity-blocked]").count() === 1, "verification page says ordering is blocked");
+    check(await c.locator("[data-testid=identity-banner]").count() === 0, "no banner on the verification page itself");
+    check(await c.locator("[data-testid=identity-front-button]").evaluate((e) => getComputedStyle(e).backgroundColor) !== await c.locator("[data-testid=identity-doc-send]").evaluate((e) => getComputedStyle(e).backgroundColor),
+      "upload buttons have their own colour (not the green Send button)");
+    await c.setInputFiles("[data-testid=identity-front]", IMG);
+    check((await c.locator("[data-testid=identity-front-name]").innerText()).length > 0 && !(await c.locator("[data-testid=identity-front-name]").innerText()).includes("Upload"),
+      "after choosing, the button shows the file name");
+    sql(`update customer_accounts set identity_due_at = now() + interval '10 days' where id = '${uid}'`);
+    await c.goto(`${B}/`);
+    check(await c.locator("[data-testid=identity-banner]").count() === 0, "no \"verify by <date>\" banner while there are days left");
+    sql(`update customer_accounts set identity_due_at = now() - interval '1 day' where id = '${uid}'`);
+    await c.goto(`${B}/account/verification`);
     check(await c.locator("[data-testid=identity-doc-type] option").count() === 2, "documents: Fayda and passport only");
     check(await c.locator("input[type=file][data-testid=identity-front]").count() === 1 && await c.locator("input[type=file][data-testid=identity-selfie]").count() === 0,
       "selfie has no file picker (live camera only)");

@@ -5,6 +5,12 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Verification: no "verify by <date>" banner; blue upload buttons for the ID photos (no migration)
+
+- `IdentityBanner` now shows only once the days are over and ordering / work is blocked (not while there are days left, not while a check waits for review, not on the verification page). Before that the profile circle says "Verify". Removed the `bannerDue` / `bannerPending` texts.
+- ID document form: "Photo of the front / back" are blue upload buttons (`DocFile`, testids `identity-front-button` / `-name`), different from the green Send button; after choosing they show the file name with "Change". The expiry date field no longer sticks out on iPhone.
+- Tests: identity e2e 47/47, courier 99/99, partner 57/57, languages 21/21.
+
 ## Notification when the selfie or ID document is rejected — ✅ 0153 applied (check returned true)
 
 - 0153 extends the 0152 trigger (`private.identity_approved_notice`): a pending → rejected check now queues `customer_identity_rejected` (email + phone notification if turned on) with the part, the reason staff wrote and "send a new one", pointing to the right app (shop / courier / Business). The email adds a tip (light/face in the circle, or whole ID sharp, no glare).

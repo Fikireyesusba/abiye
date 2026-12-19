@@ -31,7 +31,7 @@ export function identityAppText(t: T, app: "courier" | "shop"): IdentityPanelTex
       cameraMissing: t("No camera found. Please use your phone."),
       step2: t("2. ID document"), docType: t("Document"), fayda: t("Fayda (national ID)"), passport: t("Passport"),
       docNumber: t("ID number"), docExpiry: t("Expiry date (if shown)"), front: t("Photo of the front"), back: t("Photo of the back"),
-      fileHelp: t("Take a photo or choose a file (JPG, PNG or PDF)."),
+      fileHelp: t("Take a photo or choose a file (JPG, PNG or PDF)."), uploadFront: t("Upload front"), uploadBack: t("Upload back"), changeFile: t("Change"),
       sendSelfie: t("Send selfie"), sendDocument: t("Send ID document"), sending: t("Sending…"),
       needSelfie: t("Take a selfie first."), needFront: t("Add a photo of your document."), needNumber: t("Enter the ID number."),
       fileTooLarge: t("The file is too large (maximum 2 MB)."),

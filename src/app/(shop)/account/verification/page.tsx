@@ -31,7 +31,7 @@ export default async function VerificationPage({ searchParams }: { searchParams:
     form: {
       step1: t("step1"), selfieHelp: t("selfieHelp"), faceHint: t("faceHint"), tooDark: t("tooDark"), tooBright: t("tooBright"), blurry: t("blurry"), openCamera: t("openCamera"), takePhoto: t("takePhoto"), retake: t("retake"),
       cameraDenied: t("cameraDenied"), cameraMissing: t("cameraMissing"), step2: t("step2"), docType: t("docType"), fayda: t("fayda"),
-      passport: t("passport"), docNumber: t("docNumber"), docExpiry: t("docExpiry"), front: t("front"), back: t("back"), fileHelp: t("fileHelp"),
+      passport: t("passport"), docNumber: t("docNumber"), docExpiry: t("docExpiry"), front: t("front"), back: t("back"), fileHelp: t("fileHelp"), uploadFront: t("uploadFront"), uploadBack: t("uploadBack"), changeFile: t("changeFile"),
       sendSelfie: t("sendSelfie"), sendDocument: t("sendDocument"), sending: t("sending"), needSelfie: t("needSelfie"), needFront: t("needFront"), needNumber: t("needNumber"),
       fileTooLarge: t("fileTooLarge"), privacy: t("privacy"), errors,
     },

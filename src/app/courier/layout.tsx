@@ -69,12 +69,7 @@ export default async function CourierLayout({ children }: { children: React.Reac
           <Button type="submit" variant="ghost" size="icon" aria-label={t("Sign out")}><LogOut className="size-4" /></Button>
         </form>
       </header>
-      <IdentityBanner me={identity} href="/courier/verification" locale={lang} text={{
-        due: t("Verify your identity (selfie and ID) by {date} to keep working."),
-        blocked: t("Verify your identity to go on duty and take deliveries."),
-        pending: t("Your identity check is waiting for review."),
-        action: t("Verify now"),
-      }} />
+      <IdentityBanner me={identity} href="/courier/verification" text={{ blocked: t("Verify your identity to go on duty and take deliveries."), action: t("Verify now") }} />
       <main className="mx-auto w-full max-w-xl p-4">{children}</main>
       <CourierNav unread={Number(me.unread ?? 0)} tickets={Number(ticketsUnread ?? 0)} />
       <CourierRinger latestAssigned={me.latest_unread_assigned ?? null} ringtoneUrl={publicImageUrl("app-sounds", me.ringtone_path)} />
