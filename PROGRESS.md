@@ -5,6 +5,13 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Selfie: green face circle and a photo quality check (no migration)
+
+- The live camera (customer site, courier app, Business app; one shared form) shows a **green circle** with the rest dimmed and the hint "Fit your whole face inside the green circle and hold still."
+- The saved selfie is the square the person sees (so the face in the circle is the photo and the profile photo).
+- On "Take photo" a quick check of the circle area refuses **too dark**, **too bright** or **blurred** photos with a hint to try again (`quality()` in `src/components/identity/identity-form.tsx`). Staff still make the decision.
+- Test: `identity.smoke.cjs` checks the circle and that a dark camera is refused.
+
 ## Courier and Business apps: Verify in the profile circle (no migration)
 
 - The header icon (truck / shop) is now a profile circle: **Verify** (shield) until the person is verified, opening the selfie + ID page; then their approved selfie; otherwise the app icon. Component `src/components/identity/app-profile-circle.tsx`.

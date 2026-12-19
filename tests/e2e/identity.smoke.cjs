@@ -58,6 +58,29 @@ async function sendCheck(page, number) {
     check(await c.locator("input[type=file][data-testid=identity-front]").count() === 1 && await c.locator("input[type=file][data-testid=identity-selfie]").count() === 0,
       "selfie has no file picker (live camera only)");
 
+    // A dark camera (lens covered): the green circle shows, and the photo is refused with a hint.
+    const dark = await (await b.newContext({ permissions: ["camera"], storageState: await cctx.storageState() })).newPage();
+    await dark.addInitScript(() => {
+      navigator.mediaDevices.getUserMedia = async () => {
+        const cv = document.createElement("canvas");
+        cv.width = 640; cv.height = 480;
+        const g = cv.getContext("2d");
+        const paint = () => { g.fillStyle = "#050505"; g.fillRect(0, 0, 640, 480); };
+        paint(); setInterval(paint, 100);
+        return cv.captureStream(10);
+      };
+    });
+    await dark.goto(`${B}/account/verification`);
+    await dark.click("[data-testid=identity-camera]");
+    await dark.waitForFunction(() => { const v = document.querySelector("[data-testid=identity-video]"); return v && v.videoWidth > 0; }, null, { timeout: 15000 });
+    check(await dark.locator("[data-testid=identity-face-guide]").isVisible() && (await dark.locator("[data-testid=identity-face-hint]").innerText()).includes("green circle"),
+      "camera shows the green face circle and the hint");
+    await dark.click("[data-testid=identity-take]");
+    await dark.waitForSelector("[data-testid=identity-error]");
+    check((await dark.locator("[data-testid=identity-error]").innerText()).includes("too dark") && await dark.locator("[data-testid=identity-selfie-preview]").count() === 0,
+      "a dark selfie is refused (try again in better light)");
+    await dark.context().close();
+
     await sendCheck(c, "1234 5678 9012");
     check(await c.locator("[data-testid=identity-pending]").count() === 1, "sent → waiting for review");
     const first = sql(`select id from identity_checks where user_id = '${uid}' and status = 'pending'`);

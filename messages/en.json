@@ -1099,6 +1099,10 @@
     "privacy": "Only Abiye's verification team sees these photos. You will not be able to open them again.",
     "sendFailed": "Could not send. Please try again.",
     "checkDetails": "Check the ID number and the photos.",
-    "backToCheckout": "Back to checkout"
+    "backToCheckout": "Back to checkout",
+    "faceHint": "Fit your whole face inside the green circle and hold still.",
+    "tooDark": "The photo is too dark. Move to better light and try again.",
+    "tooBright": "The photo is too bright. Move away from strong light and try again.",
+    "blurry": "The photo is blurred. Hold the phone still and try again."
   }
 }

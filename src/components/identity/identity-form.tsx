@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { submitIdentityCheck } from "@/lib/identity/actions";
 
 export type IdentityFormText = {
-  step1: string; selfieHelp: string; openCamera: string; takePhoto: string; retake: string; cameraDenied: string; cameraMissing: string;
+  step1: string; selfieHelp: string; faceHint: string; tooDark: string; tooBright: string; blurry: string; openCamera: string; takePhoto: string; retake: string; cameraDenied: string; cameraMissing: string;
   step2: string; docType: string; fayda: string; passport: string; docNumber: string; docExpiry: string; front: string; back: string;
   fileHelp: string; send: string; sending: string; needSelfie: string; needFront: string; needNumber: string; fileTooLarge: string;
   privacy: string; errors: Record<string, string>;
@@ -30,6 +30,44 @@ async function shrink(file: File): Promise<Blob | null> {
   } catch {
     return file.size <= MAX_PDF ? file : null;
   }
+}
+
+/**
+ * A quick check of the face area (inside the green circle) before the selfie is accepted: not too dark, not washed out,
+ * not blurred (variance of a Laplacian filter on a small grey copy). Reviewers still decide; this only avoids useless photos.
+ */
+function quality(src: HTMLCanvasElement): "tooDark" | "tooBright" | "blurry" | null {
+  const n = 160;
+  const c = document.createElement("canvas");
+  c.width = n;
+  c.height = n;
+  const ctx = c.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return null;
+  // Middle 60% of the square: where the circle is.
+  const m = src.width * 0.2;
+  ctx.drawImage(src, m, m, src.width - 2 * m, src.height - 2 * m, 0, 0, n, n);
+  const d = ctx.getImageData(0, 0, n, n).data;
+  const g = new Float32Array(n * n);
+  let sum = 0;
+  for (let i = 0; i < n * n; i++) {
+    g[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
+    sum += g[i];
+  }
+  const mean = sum / (n * n);
+  if (mean < 45) return "tooDark";
+  if (mean > 225) return "tooBright";
+  let s1 = 0, s2 = 0, k = 0;
+  for (let y = 1; y < n - 1; y++) {
+    for (let x = 1; x < n - 1; x++) {
+      const i = y * n + x;
+      const l = 4 * g[i] - g[i - 1] - g[i + 1] - g[i - n] - g[i + n];
+      s1 += l;
+      s2 += l * l;
+      k++;
+    }
+  }
+  const variance = s2 / k - (s1 / k) ** 2;
+  return variance < 12 ? "blurry" : null;
 }
 
 /**
@@ -77,11 +115,18 @@ export function IdentityForm({ text }: { text: IdentityFormText }) {
   const take = () => {
     const v = video.current;
     if (!v || !v.videoWidth) return;
-    const k = Math.min(1, 1080 / Math.max(v.videoWidth, v.videoHeight));
+    setError(null);
+    // The square the person sees (centre of the frame, like object-cover), so the face in the green circle is the photo.
+    const side = Math.min(v.videoWidth, v.videoHeight);
+    const sx = (v.videoWidth - side) / 2;
+    const sy = (v.videoHeight - side) / 2;
+    const out = Math.min(1080, side);
     const c = document.createElement("canvas");
-    c.width = Math.round(v.videoWidth * k);
-    c.height = Math.round(v.videoHeight * k);
-    c.getContext("2d")!.drawImage(v, 0, 0, c.width, c.height);
+    c.width = out;
+    c.height = out;
+    c.getContext("2d")!.drawImage(v, sx, sy, side, side, 0, 0, out, out);
+    const problem = quality(c);
+    if (problem) return setError(text[problem]);
     c.toBlob((b) => {
       if (!b) return;
       setSelfie(b);
@@ -126,7 +171,14 @@ export function IdentityForm({ text }: { text: IdentityFormText }) {
         <div className="overflow-hidden rounded-xl border bg-muted/40">
           {camera === "on" ? (
             // Shown mirrored like a mirror; the photo itself is saved the right way round.
-            <video ref={video} playsInline muted className="aspect-square w-full -scale-x-100 object-cover" data-testid="identity-video" />
+            <div className="relative">
+              <video ref={video} playsInline muted className="aspect-square w-full -scale-x-100 object-cover" data-testid="identity-video" />
+              {/* Green face guide: the whole face inside the circle; the rest is dimmed. */}
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center" aria-hidden>
+                <div className="aspect-square w-[64%] -translate-y-[7%] rounded-full border-4 border-green-500 shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]" data-testid="identity-face-guide" />
+              </div>
+              <p className="pointer-events-none absolute inset-x-0 bottom-0 bg-black/55 px-3 py-2 text-center text-sm font-medium text-white" data-testid="identity-face-hint">{text.faceHint}</p>
+            </div>
           ) : selfieUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={selfieUrl} alt="" className="aspect-square w-full object-cover" data-testid="identity-selfie-preview" />

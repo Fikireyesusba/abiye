@@ -18,6 +18,8 @@ export function identityAppText(t: T, app: "courier" | "shop"): IdentityPanelTex
     form: {
       step1: t("1. Selfie"),
       selfieHelp: t("Look straight at the camera in good light, without sunglasses or a hat."),
+      faceHint: t("Fit your whole face inside the green circle and hold still."), tooDark: t("The photo is too dark. Move to better light and try again."),
+      tooBright: t("The photo is too bright. Move away from strong light and try again."), blurry: t("The photo is blurred. Hold the phone still and try again."),
       openCamera: t("Open camera"), takePhoto: t("Take photo"), retake: t("Take again"),
       cameraDenied: t("The camera was blocked. Allow the camera for this site in your browser settings, then try again."),
       cameraMissing: t("No camera found. Please use your phone."),
