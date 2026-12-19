@@ -283,7 +283,7 @@ Errors are raised as stable codes (e.g. `out_of_stock`) that the app maps to tra
 
 ### Knowledge base & Fiki
 
-`kb_articles` (per app: customer / courier / shop; RLS: published customer articles are public, courier and shop articles only for `deliveries.own` / `partner.own`, writes need `kb.manage`). Fiki (shown name since 0134; it comes from `fikir_settings.name`; the code, tables and permission keys keep the `fikir` names) (`src/lib/fikir/`) is an in-process search engine, with no external AI:
+`kb_categories` (0147; per app, English + Amharic name, order; public read, writes need `kb.manage`; articles reference it by `(app, name_en)`, renaming cascades, a used category cannot be deleted, "General" is the default) and `kb_articles` (per app: customer / courier / shop; RLS: published customer articles are public, courier and shop articles only for `deliveries.own` / `partner.own`, writes need `kb.manage`). Fiki (shown name since 0134; it comes from `fikir_settings.name`; the code, tables and permission keys keep the `fikir` names) (`src/lib/fikir/`) is an in-process search engine, with no external AI:
 - `text.ts`: normalising, stemming and typos.
 - `engine.ts`: section index, `Retriever` interface (lexical now, semantic later), and `respond()`.
 - `load.ts`: settings and the index, cached per instance and rebuilt when articles' `updated_at` change.
@@ -328,3 +328,9 @@ The first run of 0132 gives everyone who had `kb.manage` the settings and rules 
 
 ## Courier vehicles (0140)
 The vehicle register (`vehicles`) is the single source of truth for what a courier rides. `private.sync_courier_vehicle` copies the courier's active vehicle (one per courier) into `courier_profiles` (vehicle, plate, make, model, insurance), so older screens keep working. Trigger `courier_profiles_duty_vehicle` refuses going on duty without an active vehicle (`no_vehicle`); `vehicles_sync_courier` re-syncs on every vehicle change and ends the shift (with a courier message) when the vehicle is taken back, put in repair or retired. Staff with `vehicles.manage` use `admin_assign_vehicle` (new bicycle with no details / register vehicle / take back) and `admin_vehicle_choices`; `admin_update_courier` now only sets phone and driving licence.
+
+## Order feedback (0147)
+
+`order_feedback` (one row per order: rating 1–5, comment ≤ 1000, `user_id`). Customers read only their own (RLS) and write only through `submit_order_feedback` (order must be theirs and `completed`; changeable for 7 days, then `feedback_closed`). Staff read all through `admin_order_feedback` (`reviews.manage`, Admin → Reviews → Order feedback). A shop reads feedback on orders that have an `order_shop_parts` row for it through `merchant_order_feedback` (no customer name; Business app → Sales & pay → Customer feedback). UI: `src/components/shop/order-feedback.tsx` on the order page, action `src/lib/orders/feedback-actions.ts` (rate limited).
+
+In-store sales (0147): recording is switched off (`admin_create_instore_sale` revoked); past `channel = 'in_store'` orders remain and can be voided from the admin order page (`admin_void_instore_sale`).

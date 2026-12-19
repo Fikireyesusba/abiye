@@ -4,9 +4,10 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { ActionForm } from "@/components/admin/action-form";
 import { ReceiptPreview } from "@/components/admin/receipt-preview";
-import { PageHeader, Panel, SubTabs, pickTab } from "@/components/admin/ui";
+import { PageHeader, Panel, SubTabs, fieldClass, pickTab } from "@/components/admin/ui";
 import { StatusBadge } from "@/components/status/status-badge";
 import { Textarea } from "@/components/ui/textarea";
+import { voidInStoreSale } from "@/lib/admin/instore-actions";
 import { acceptPartForShop, addOrderNote, reviewPayment, ringCouriersAgain } from "@/lib/admin/order-actions";
 import { ONLINE_TX_SELECT, OnlinePaymentsList, type OnlineTx } from "@/components/admin/online-payments-list";
 import { OrderProgress } from "./order-progress";
@@ -248,6 +249,16 @@ export default async function OrderDetailPage({ params, searchParams }: PageProp
               refunds={[...(order.refunds ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at))}
               shopParts={parts.filter((p) => p.status === "collected" && Number(p.payout_etb) - Number(p.refunded_etb ?? 0) > 0)
                 .map((p) => ({ id: p.id, shop: p.shop, available: Math.round((Number(p.payout_etb) - Number(p.refunded_etb ?? 0)) * 100) / 100 }))} />
+          )}
+
+          {order.channel === "in_store" && order.status !== "cancelled" && can("orders.manage") && (
+            <Panel title="In-store sale">
+              <p className="mb-3 text-sm text-muted-foreground">Sold at the shop counter before in-store sales were removed. Void it if it was a mistake or the customer returned it — its stock comes back.</p>
+              <ActionForm action={voidInStoreSale} hidden={{ orderId: order.id }} submitLabel="Void sale" size="sm" variant="outline" className="space-y-2"
+                confirm={`Void ${order.order_number}? Its stock comes back and it leaves the sales figures.`}>
+                <input name="reason" required minLength={2} maxLength={500} placeholder="Reason" aria-label="Reason for voiding" className={fieldClass} data-testid="instore-void-reason" />
+              </ActionForm>
+            </Panel>
           )}
 
           <Panel title="Customer">

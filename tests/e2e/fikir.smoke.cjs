@@ -208,7 +208,7 @@ const step = (page) => page.locator("[data-testid=support-chat]").getAttribute("
     await o.goto(`${B}/admin/knowledge-base?tab=articles&app=customer&edit=new`);
     const f = o.locator("[data-testid=kb-article-form]");
     await f.locator("input[name=slug]").fill(`gift-${RUN}`);
-    await f.locator("input[name=category]").fill("Offers");
+    await f.locator("select[name=category]").selectOption("Offers");
     await f.locator("input[name=title_en]").fill(`Gift wrapping ${RUN}`);
     await f.locator("[data-testid=kb-body-en]").fill("## Gift wrapping\nWe wrap presents in zebrapaper for a small fee.");
     await f.locator("button[type=submit]").click();

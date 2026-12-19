@@ -192,7 +192,9 @@
     "application_exists": "You already applied with this phone number. We will contact you soon.",
     "online_payment_off": "Online payment is not available right now. Please pay by bank transfer.",
     "sms_off": "Code by SMS is not available right now. Please try again later.",
-    "sms_daily_limit": "We cannot send more SMS codes today. Please try again tomorrow or contact us."
+    "sms_daily_limit": "We cannot send more SMS codes today. Please try again tomorrow or contact us.",
+    "feedback_not_allowed": "You can send feedback once your order is completed.",
+    "feedback_closed": "Feedback can be changed only within 7 days."
   },
   "header": {
     "menu": "Menu",
@@ -1030,5 +1032,22 @@
     "visitorReportError_rate": "You already sent several reports. Please wait — our team will contact you.",
     "visitorReportError_blocked": "This email can't be used here.",
     "visitorReportError_ticket": "The report could not be sent. Please try again in a moment."
+  },
+  "feedback": {
+    "title": "How was your order?",
+    "hint": "Tell us about the whole order: products, packing and delivery. Only Abiye and the shop see it.",
+    "yourRating": "Your rating",
+    "stars": "{count, plural, one {# star} other {# stars}}",
+    "placeholder": "Your comment (optional)",
+    "comment": "Your comment",
+    "send": "Send",
+    "sent": "Thank you! Your feedback was sent.",
+    "yours": "Your feedback",
+    "edit": "Change",
+    "cancel": "Cancel",
+    "chooseStars": "Choose 1 to 5 stars.",
+    "editUntil": "You can change it for 7 days.",
+    "failed": "Could not send your feedback. Please try again.",
+    "rateLimited": "Too many tries. Please wait a while."
   }
 }

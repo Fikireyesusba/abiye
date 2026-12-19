@@ -5,7 +5,10 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { FikirApp } from "./engine";
 import { kbVisible } from "./links";
 
-const LIST = "id, slug, category, title_en, title_am, summary_en, summary_am, sort_order";
+const LIST = "id, slug, category, title_en, title_am, summary_en, summary_am, sort_order, cat:kb_categories(name_am, sort_order)";
+type Row = Omit<KbListItem, "category_am" | "category_order"> & { cat: { name_am: string; sort_order: number } | null };
+/** The category's Amharic name and place in the list (Admin → Knowledge base → Categories) go with each article. */
+const withCategory = <T extends Row>({ cat, ...a }: T) => ({ ...a, category_am: cat?.name_am ?? "", category_order: cat?.sort_order ?? 10000 });
 const SLUG = /^[a-z0-9][a-z0-9-]{0,79}$/;
 
 /**
@@ -17,7 +20,7 @@ export async function listKbArticles(app: FikirApp): Promise<KbListItem[]> {
     (await createSupabaseServerClient()).from("kb_articles").select(LIST).eq("app", app).eq("status", "published").order("sort_order").limit(500),
     getSiteSettings(),
   ]);
-  return ((data ?? []) as KbListItem[]).filter((a) => kbVisible(app, a.slug, s.services));
+  return ((data ?? []) as unknown as Row[]).map(withCategory).filter((a) => kbVisible(app, a.slug, s.services));
 }
 
 /** One published article + up to 4 others of the same category. */
@@ -29,5 +32,5 @@ export async function getKbArticle(app: FikirApp, slug: string): Promise<{ artic
   const { data } = await db.from("kb_articles").select(`${LIST}, body_en, body_am, updated_at`).eq("app", app).eq("slug", slug).eq("status", "published").maybeSingle();
   if (!data) return null;
   const { data: rel } = await db.from("kb_articles").select(LIST).eq("app", app).eq("status", "published").eq("category", data.category).neq("id", data.id).order("sort_order").limit(4);
-  return { article: data as KbFullArticle, related: ((rel ?? []) as KbListItem[]).filter((a) => kbVisible(app, a.slug, s.services)) };
+  return { article: withCategory(data as unknown as Row & Omit<KbFullArticle, "category_am" | "category_order">), related: ((rel ?? []) as unknown as Row[]).map(withCategory).filter((a) => kbVisible(app, a.slug, s.services)) };
 }

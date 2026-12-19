@@ -21,6 +21,8 @@ export function dbError(error: { code?: string; message?: string; details?: stri
 
 const ADMIN_MESSAGES: Record<string, string> = {
   forbidden: "You do not have permission to do that.",
+  feedback_not_allowed: "Feedback can be sent once the order is completed.",
+  feedback_closed: "Feedback can be changed for 7 days only.",
   rate_limited: "Too many tries. Please wait 15 minutes.",
   online_payment_off: "Online payment is switched off.",
   sms_off: "SMS verification is switched off.",

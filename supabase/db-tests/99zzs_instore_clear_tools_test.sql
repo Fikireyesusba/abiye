@@ -2,29 +2,23 @@
 \ir _helpers.sql
 select (select stock_quantity from public.products where id = :charger) as stock0 \gset
 
--- in-store sale (manager has orders.manage)
-select pg_temp.login(:staff);
-select pg_temp.throws(format($$select public.admin_create_instore_sale(%L, 'cash')$$, jsonb_build_array(jsonb_build_object('product_id', :charger, 'quantity', 1))), 'forbidden', 'staff without orders.manage cannot');
-reset role;
--- the online shop being paused does not stop the counter
-update public.website_settings set value = value || '{"shop": false}' where key = 'services';
+-- in-store sales: no new ones (0147); a past one (made here as the database owner) can still be voided
 select pg_temp.login(:manager);
+select pg_temp.throws(format($$select public.admin_create_instore_sale(%L, 'cash')$$, jsonb_build_array(jsonb_build_object('product_id', :charger, 'quantity', 1))), '%permission denied%', 'recording an in-store sale is switched off');
+reset role;
+-- a past sale (claims of the manager, run as the owner)
 create temp table t_sale as select public.admin_create_instore_sale(jsonb_build_array(jsonb_build_object('product_id', :charger, 'quantity', 2)), 'cash',
   null, null, 50, 'Paid at the counter', 'ee000000-0000-0000-0000-000000000001') as r;
-reset role;
-select pg_temp.ok((select o.channel = 'in_store' and o.status = 'completed' and o.payment_status = 'verified' and o.payment_method = 'cash'
-                     and o.customer_name = 'Walk-in customer' and o.user_id is null and o.total_etb = o.subtotal_etb - 50
-                   from public.orders o where o.id = (select (r ->> 'order_id')::uuid from t_sale)), 'recorded as a paid, completed in-store order (discount applied)');
+select r ->> 'order_id' as sale_id from t_sale \gset
+select pg_temp.ok((select o.channel = 'in_store' and o.status = 'completed' and o.payment_status = 'verified'
+                   from public.orders o where o.id = (select (r ->> 'order_id')::uuid from t_sale)), 'a past in-store sale stays a paid, completed order');
 select pg_temp.ok((select stock_quantity from public.products where id = :charger) = :stock0 - 2, 'stock taken');
-select pg_temp.login(:manager);
-select pg_temp.ok((public.admin_create_instore_sale(jsonb_build_array(jsonb_build_object('product_id', :charger, 'quantity', 2)), 'cash',
-  null, null, 50, null, 'ee000000-0000-0000-0000-000000000001') ->> 'replayed')::boolean, 'same sale sent twice is recorded once');
-select pg_temp.throws(format($$select public.admin_create_instore_sale(%L, 'cash')$$, jsonb_build_array(jsonb_build_object('product_id', :charger, 'quantity', 100000))), 'invalid_quantity', 'quantity checked');
-select pg_temp.throws(format($$select public.admin_create_instore_sale(%L, 'card')$$, jsonb_build_array(jsonb_build_object('product_id', :charger, 'quantity', 1))), 'invalid_request', 'payment method checked');
-select pg_temp.throws(format($$select public.admin_create_instore_sale(%L, 'cash', 'Abebe', '0911')$$, jsonb_build_array(jsonb_build_object('product_id', :charger, 'quantity', 1))), 'invalid_phone', 'phone checked');
-select public.admin_void_instore_sale((select (r ->> 'order_id')::uuid from t_sale), 'Customer returned it');
+select pg_temp.login(:staff);
+select pg_temp.throws(format($$select public.admin_void_instore_sale(%L, 'x reason')$$, :'sale_id'), 'forbidden', 'staff without orders.manage cannot void');
 reset role;
-update public.website_settings set value = value || '{"shop": true}' where key = 'services';
+select pg_temp.login(:manager);
+select public.admin_void_instore_sale(:'sale_id'::uuid, 'Customer returned it');
+reset role;
 select pg_temp.ok((select stock_quantity from public.products where id = :charger) = :stock0, 'voided: stock back');
 select pg_temp.ok((select status = 'cancelled' and payment_status = 'refunded' from public.orders where id = (select (r ->> 'order_id')::uuid from t_sale)), 'voided: cancelled and refunded');
 

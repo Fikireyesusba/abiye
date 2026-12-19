@@ -3,6 +3,7 @@ import { PageHeader, SubTabs, pickTab, type SubTab } from "@/components/admin/ui
 import { requirePermission } from "@/lib/auth/guards";
 import { FIKIR_APPS, type FikirApp } from "@/lib/fikir/engine";
 import { ArticlesTab } from "./articles";
+import { CategoriesTab } from "./categories";
 import { ChatsTab, InsightsTab, UnansweredTab } from "./chats";
 import { IntentsTab, SynonymsTab } from "./rules";
 import { FikirSettingsTab } from "./settings";
@@ -21,7 +22,7 @@ export default async function KnowledgeBasePage({ searchParams }: PageProps<"/ad
   const chats = has("fikir.conversations");
   const insights = chats || has("fikir.insights");
   const tabs: SubTab[] = [
-    ...(has("kb.manage") ? [{ key: "articles", label: "Articles" }] : []),
+    ...(has("kb.manage") ? [{ key: "articles", label: "Articles" }, { key: "categories", label: "Categories" }] : []),
     ...(has("fikir.settings") ? [{ key: "fikir", label: "Fiki settings" }] : []),
     ...(has("fikir.rules") ? [{ key: "synonyms", label: "Synonyms" }, { key: "intents", label: "Intents" }] : []),
     ...(chats ? [{ key: "chats", label: "Conversations" }] : []),
@@ -30,7 +31,7 @@ export default async function KnowledgeBasePage({ searchParams }: PageProps<"/ad
   const tab = pickTab(tabs, sp.tab);
   const appTabs = FIKIR_APPS.map((a) => ({ key: a, label: KB_APP_LABEL[a] }));
   const app = pickTab(appTabs, sp.app) as FikirApp;
-  const withApp = ["articles", "intents", "chats", "unanswered", "insights"].includes(tab);
+  const withApp = ["articles", "categories", "intents", "chats", "unanswered", "insights"].includes(tab);
   return (
     <>
       <PageHeader title="Knowledge base & Fiki"
@@ -38,6 +39,7 @@ export default async function KnowledgeBasePage({ searchParams }: PageProps<"/ad
       <SubTabs base="/admin/knowledge-base" tabs={tabs} active={tab} />
       {withApp && <SubTabs base="/admin/knowledge-base" tabs={appTabs} active={app} param="app" keep={{ tab }} level={2} />}
       {tab === "articles" && <ArticlesTab app={app} edit={first(sp.edit)} status={first(sp.status)} />}
+      {tab === "categories" && <CategoriesTab app={app} edit={first(sp.edit)} />}
       {tab === "fikir" && <FikirSettingsTab />}
       {tab === "synonyms" && <SynonymsTab edit={first(sp.edit)} />}
       {tab === "intents" && <IntentsTab app={app} edit={first(sp.edit)} />}

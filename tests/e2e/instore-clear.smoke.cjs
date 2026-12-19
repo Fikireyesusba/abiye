@@ -1,5 +1,5 @@
 /**
- * In-store sales (recorded in the dashboard), clearing the activity log / notifications only after an
+ * Past in-store sales in Orders, clearing the activity log / notifications only after an
  * Excel export, and clearing the "Recently reviewed" list.
  *   NODE_PATH=$(npm root -g):$(pwd)/node_modules node --env-file=.env.local tests/e2e/instore-clear.smoke.cjs
  */
@@ -28,26 +28,13 @@ const toast = (p, t) => p.waitForSelector(`[data-sonner-toast]:has-text("${t}")`
     o.on("dialog", (d) => d.accept());
     await adminLogin(o, B, OWNER.email, OWNER.password);
 
-    // ---- in-store sale
-    await o.goto(`${B}/admin/in-store`);
-    check(await o.locator("aside a[href='/admin/in-store']").count() === 1, "In-store sales in the menu");
-    const charger = "20000000-0000-0000-0000-000000000007";
-    await o.selectOption("[data-testid=instore-form] select[aria-label='Product 1']", charger);
-    await o.fill("[data-testid=instore-form] input[aria-label='Quantity 1']", "3");
-    await o.selectOption("[data-testid=instore-form] select[name=paymentMethod]", "mobile_money");
-    await o.click("button:has-text('Record sale')");
-    await toast(o, "recorded");
-    const sale = sql("select order_number || '|' || status || '|' || payment_status || '|' || payment_method from orders where channel = 'in_store' order by created_at desc limit 1");
-    check(sale.endsWith("|completed|verified|mobile_money"), `sale saved as paid and completed (${sale})`);
-    check(sql("select stock_quantity from products where sku = 'SMP-CH-001'") === "77", "stock went down by 3");
-    const num = sale.split("|")[0];
-    await o.goto(`${B}/admin/orders?q=${num}`);
+    // ---- in-store sales were removed (0147): a past one is still in Orders, marked In store (voiding: feedback-kb)
+    const sale = JSON.parse(sql(`select set_config('request.jwt.claims', json_build_object('sub', (select id from auth.users where email = '${OWNER.email}'), 'role', 'authenticated', 'aal', 'aal2')::text, false);
+      select public.admin_create_instore_sale(jsonb_build_array(jsonb_build_object('product_id', '20000000-0000-0000-0000-000000000007', 'quantity', 3)), 'mobile_money')::text`));
+    check(sql("select stock_quantity from products where sku = 'SMP-CH-001'") === "77", "past in-store sale: stock went down by 3");
+    await o.goto(`${B}/admin/orders?q=${sale.order_number}`);
     check((await o.locator("main").innerText()).includes("In store"), "listed under Orders, marked In store");
-    await o.goto(`${B}/admin/in-store?tab=sales`);
-    await o.locator(`tr:has-text("${num}") input[name=reason]`).fill("Entered twice");
-    await o.locator(`tr:has-text("${num}") button:has-text('Void')`).click();
-    await toast(o, "voided");
-    check(sql("select stock_quantity from products where sku = 'SMP-CH-001'") === "80", "voided: stock back");
+    check(await o.locator("aside a[href='/admin/in-store']").count() === 0, "no In-store sales page in the menu");
 
     // ---- activity log: clearing needs the export first
     await o.goto(`${B}/admin/activity`);

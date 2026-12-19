@@ -633,4 +633,9 @@ export const AM: Record<string, string> = {
   "Enter the customer's 4-digit PIN.": "የደንበኛውን ባለ 4 አሃዝ ፒን ያስገቡ።",
   "This order is not waiting for the customer now. Refresh the page.": "ይህ ትዕዛዝ አሁን ደንበኛውን እየጠበቀ አይደለም። ገጹን ያድሱ።",
   "Handed over to the customer. Your payout is added to your earnings.": "ለደንበኛው ተረክቧል። ክፍያዎ ወደ ገቢዎ ተጨምሯል።",
+  "Customer feedback": "የደንበኞች አስተያየት",
+  "What customers said about orders with your products (last 12 months).": "ደንበኞች ምርቶችዎ ስላሉባቸው ትዕዛዞች የተናገሩት (ያለፉት 12 ወራት)።",
+  "Average: {avg} ★ from {n} orders": "አማካይ፦ {avg} ★ ከ{n} ትዕዛዞች",
+  "No feedback yet.": "እስካሁን አስተያየት የለም።",
+  "{n} of 5 stars": "{n} ከ5 ኮከቦች",
 };

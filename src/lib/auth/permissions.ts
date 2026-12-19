@@ -136,7 +136,6 @@ export const ADMIN_ROUTES: ReadonlyArray<{ href: string; label: string; group: A
 
   { href: "/admin/orders", label: "Orders", group: "Sales & orders", anyOf: ["orders.view_all", "orders.view_assigned"] },
   { href: "/admin/payments", label: "Payments", group: "Sales & orders", anyOf: ["payments.view"] },
-  { href: "/admin/in-store", label: "In-store sales", group: "Sales & orders", anyOf: ["orders.manage"] },
   { href: "/admin/follow-up", label: "Stalled checkouts", group: "Sales & orders", anyOf: ["customers.view"] },
 
   { href: "/admin/products", label: "Products", group: "Products", anyOf: ["products.view"] },

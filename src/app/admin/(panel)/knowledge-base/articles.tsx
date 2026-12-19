@@ -19,12 +19,13 @@ export async function ArticlesTab({ app, edit, status }: { app: FikirApp; edit: 
   const db = await createSupabaseServerClient();
   let q = db.from("kb_articles").select("id, slug, category, title_en, title_am, status, sort_order, updated_at").eq("app", app).order("sort_order").order("title_en");
   if (["draft", "published", "archived"].includes(status)) q = q.eq("status", status as "draft");
-  const [{ data: rows }, { data: one }] = await Promise.all([
+  const [{ data: rows }, { data: one }, { data: cats }] = await Promise.all([
     q,
     /^[0-9a-f-]{36}$/.test(edit) ? db.from("kb_articles").select("*").eq("id", edit).eq("app", app).maybeSingle() : Promise.resolve({ data: null }),
+    db.from("kb_categories").select("name_en").eq("app", app).order("sort_order").order("name_en"),
   ]);
   const editing = edit === "new" || !!one;
-  const categories = [...new Set((rows ?? []).map((r) => r.category))].sort();
+  const categories = (cats ?? []).map((c) => c.name_en);
   return (
     <div className="space-y-4">
       {editing && (
@@ -35,8 +36,11 @@ export async function ArticlesTab({ app, edit, status }: { app: FikirApp; edit: 
               <label className="space-y-1"><span className="text-xs text-muted-foreground">Address (in the link)</span>
                 <input name="slug" required defaultValue={one?.slug ?? ""} pattern="[a-z0-9][a-z0-9\-]{1,79}" placeholder="how-to-pay" className={fieldClass} /></label>
               <label className="space-y-1"><span className="text-xs text-muted-foreground">Category</span>
-                <input name="category" required defaultValue={one?.category ?? ""} maxLength={60} list="kb-categories" className={fieldClass} />
-                <datalist id="kb-categories">{categories.map((c) => <option key={c} value={c} />)}</datalist></label>
+                <select name="category" required defaultValue={one?.category ?? ""} className={fieldClass} data-testid="kb-category">
+                  <option value="" disabled>Choose…</option>
+                  {categories.map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+                <Link href={`/admin/knowledge-base?tab=categories&app=${app}`} className="text-xs text-primary hover:underline">Manage categories</Link></label>
               <label className="space-y-1"><span className="text-xs text-muted-foreground">Order in the list</span>
                 <input name="sort_order" type="number" min={0} max={10000} defaultValue={one?.sort_order ?? 100} className={fieldClass} /></label>
             </div>

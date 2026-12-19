@@ -29,7 +29,7 @@ const ARTICLE = z.object({
   id: z.string().uuid().optional().or(z.literal("")),
   app: appField,
   slug: z.string().trim().toLowerCase().regex(/^[a-z0-9][a-z0-9-]{1,79}$/, "Address: 2–80 small letters, digits and dashes (e.g. how-to-pay)."),
-  category: z.string().trim().min(2, "Write a category.").max(60),
+  category: z.string().trim().min(2, "Choose a category.").max(60),
   title_en: z.string().trim().min(3, "Title (English): at least 3 characters.").max(160),
   title_am: z.string().trim().max(160),
   summary_en: z.string().trim().max(400),
@@ -49,7 +49,7 @@ export async function saveKbArticle(_p: ActionResult | null, fd: FormData): Prom
   const row = { ...rest, tags: list(tags, 30).map((t) => t.slice(0, 40)), updated_by: ctx.userId };
   const db = await createSupabaseServerClient();
   const { error } = id ? await db.from("kb_articles").update(row).eq("id", id) : await db.from("kb_articles").insert(row);
-  if (error) return fail(error.code === "23505" ? "This app already has an article with that address." : "Could not save the article.");
+  if (error) return fail(error.code === "23505" ? "This app already has an article with that address." : error.code === "23503" ? "Choose a category from the list." : "Could not save the article.");
   refresh();
   return ok(rest.status === "published" ? "Article saved — live in the knowledge base and Fiki now." : rest.status === "draft" ? "Draft saved — not visible to anyone yet." : "Archived — hidden from the knowledge base and Fiki.");
 }
@@ -62,6 +62,46 @@ export async function deleteKbArticle(_p: ActionResult | null, fd: FormData): Pr
   if (error) return fail("Could not delete the article.");
   refresh();
   return ok("Article deleted.");
+}
+
+const CATEGORY = z.object({
+  id: z.string().uuid().optional().or(z.literal("")),
+  app: appField,
+  name_en: z.string().trim().transform((s) => s.replace(/\s+/g, " ")).pipe(z.string().min(2, "Name (English): 2–60 characters.").max(60, "Name (English): 2–60 characters.")),
+  name_am: z.string().trim().max(60, "Name (Amharic): at most 60 characters."),
+  sort_order: z.coerce.number().int().min(0).max(10000),
+});
+
+/** Add or rename a knowledge base category (renaming moves its articles with it). */
+export async function saveKbCategory(_p: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  await requireEdit("kb.manage");
+  const v = CATEGORY.safeParse(raw(fd));
+  if (!v.success) return fail(firstIssue(v.error, "Check the category."));
+  const { id, ...row } = v.data;
+  const db = await createSupabaseServerClient();
+  if (id) {
+    const { data: old } = await db.from("kb_categories").select("name_en").eq("id", id).maybeSingle();
+    if (old?.name_en === "General" && row.name_en !== "General") return fail("General keeps its English name (you can change the Amharic name and the order).");
+  }
+  const { error } = id ? await db.from("kb_categories").update(row).eq("id", id) : await db.from("kb_categories").insert(row);
+  if (error) return fail(error.code === "23505" ? "This app already has a category with that name." : "Could not save the category.");
+  refresh();
+  return ok(id ? "Category saved — its articles moved with it." : "Category added — choose it when you write an article.");
+}
+
+/** Delete an empty category (one that still has articles is refused by the database). */
+export async function deleteKbCategory(_p: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  await requireEdit("kb.manage");
+  const id = z.string().uuid().safeParse(fd.get("id"));
+  if (!id.success) return fail("Unknown category.");
+  const db = await createSupabaseServerClient();
+  const { data: cat } = await db.from("kb_categories").select("name_en").eq("id", id.data).maybeSingle();
+  if (!cat) return fail("Unknown category.");
+  if (cat.name_en === "General") return fail("General is kept: articles without a category go there.");
+  const { error } = await db.from("kb_categories").delete().eq("id", id.data);
+  if (error) return fail(error.code === "23503" ? "Move its articles to another category first." : "Could not delete the category.");
+  refresh();
+  return ok("Category deleted.");
 }
 
 const L = z.string().trim().max(400);

@@ -46,6 +46,7 @@ export default async function BusinessEarningsPage() {
           </div>
         ))}
       </div>
+      {sells && <Link href="/business/feedback" className="flex items-center justify-between rounded-xl border bg-card p-3 text-sm font-medium text-primary hover:bg-muted/50" data-testid="business-feedback-link">{t("Customer feedback")} <span aria-hidden>→</span></Link>}
       <p className="text-xs text-muted-foreground" data-testid="payout-schedule">{t("Next payment: earnings up to")} <strong>{schedule}</strong>. <Link href="/business/terms" className="text-primary">{t("Terms & Agreement")}</Link></p>
       <section className="space-y-2">
         <h2 className="text-sm font-medium">{t("Sales")}</h2>

@@ -700,12 +700,32 @@ isOneToOne: false
                   }
                   Relationships: [
                     {
+      foreignKeyName: "kb_articles_category_fk"
+      columns: ["app","category"]
+isOneToOne: false
+      referencedRelation: "kb_categories"
+      referencedColumns: ["app","name_en"]
+    },{
       foreignKeyName: "kb_articles_updated_by_fkey"
       columns: ["updated_by"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
+                  ]
+                },"kb_categories": {
+                  Row: {
+                    "app": string,"created_at": string,"id": string,"name_am": string,"name_en": string,"sort_order": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "app": string,"created_at"?: string,"id"?: string,"name_am"?: string,"name_en": string,"sort_order"?: number,"updated_at"?: string
+                  }
+                  Update: {
+                    "app"?: string,"created_at"?: string,"id"?: string,"name_am"?: string,"name_en"?: string,"sort_order"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
                   ]
                 },"kpi_targets": {
                   Row: {
@@ -774,6 +794,26 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"order_feedback": {
+                  Row: {
+                    "comment": string,"created_at": string,"order_id": string,"rating": number,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "comment"?: string,"created_at"?: string,"order_id": string,"rating": number,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "comment"?: string,"created_at"?: string,"order_id"?: string,"rating"?: number,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "order_feedback_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: true
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"order_items": {
                   Row: {
@@ -922,6 +962,12 @@ isOneToOne: false
       columns: ["bank_account_id"]
 isOneToOne: false
       referencedRelation: "bank_accounts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "orders_collect_shop_id_fkey"
+      columns: ["collect_shop_id"]
+isOneToOne: false
+      referencedRelation: "partner_shops"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "orders_courier_id_fkey"
@@ -1863,6 +1909,9 @@ isOneToOne: false
 "admin_create_instore_sale":
 { Args: { "p_customer_name"?: string,"p_customer_phone"?: string,"p_discount_etb"?: number,"p_idempotency_key"?: string,"p_items": Json,"p_note"?: string,"p_payment_method": string }; Returns: Json
                            },
+"admin_create_metrics_token":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
 "admin_create_personal_code":
 { Args: { "p_days"?: number,"p_discount_type": string,"p_min_order"?: number,"p_note"?: string,"p_notify"?: boolean,"p_user_id": string,"p_value": number }; Returns: Json
                            },
@@ -1990,12 +2039,6 @@ isOneToOne: false
 "admin_monitoring_start":
 { Args: { "p_url": string }; Returns: undefined
                            },
-"admin_create_metrics_token":
-{ Args: Record<PropertyKey, never>; Returns: string
-                           },
-"admin_remove_metrics_token":
-{ Args: Record<PropertyKey, never>; Returns: undefined
-                           },
 "admin_monitoring_status":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -2019,6 +2062,11 @@ isOneToOne: false
                            },
 "admin_operations_test":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"admin_order_feedback":
+{ Args: { "p_limit"?: number,"p_rating"?: number }; Returns: {
+              "comment": string,"created_at": string,"customer_email": string,"customer_name": string,"order_id": string,"order_number": string,"order_total_etb": number,"rating": number,"shops": string,"updated_at": string
+            }[]
                            },
 "admin_order_offers":
 { Args: { "p_order": string }; Returns: Json
@@ -2124,6 +2172,9 @@ isOneToOne: false
                            },
 "admin_reject_customer":
 { Args: { "p_reason": string,"p_user_id": string }; Returns: Json
+                           },
+"admin_remove_metrics_token":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "admin_remove_staff":
 { Args: { "p_user_id": string }; Returns: string
@@ -2528,6 +2579,11 @@ isOneToOne: false
 "close_stale_tickets":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"collect_shop":
+{ Args: { "p_shop": string }; Returns: {
+              "address_line": string,"city": string,"city_am": string,"id": string,"landmark": string,"map_url": string,"name": string,"opening_hours": string,"phone": string,"zone_id": string
+            }[]
+                           },
 "complete_notification":
 { Args: { "p_error"?: string,"p_id": number,"p_success": boolean }; Returns: undefined
                            },
@@ -2612,11 +2668,6 @@ isOneToOne: false
                            },
 "create_order_for_user":
 { Args: { "p_input": Json,"p_user_id": string }; Returns: Json
-                           },
-"collect_shop":
-{ Args: { "p_shop": string }; Returns: {
-              "address_line": string,"city": string,"city_am": string,"id": string,"landmark": string | null,"map_url": string | null,"name": string,"opening_hours": string | null,"phone": string,"zone_id": string
-            }[]
                            },
 "customer_cancel_order":
 { Args: { "p_order_id": string,"p_reason"?: string }; Returns: undefined
@@ -2708,6 +2759,9 @@ isOneToOne: false
 { Args: { "p": Json,"p_stock": number }; Returns: string
                            },
 "merchant_licence_price":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"merchant_order_feedback":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "merchant_part_accept":
@@ -2996,6 +3050,9 @@ isOneToOne: false
 { Args: { "p_limit"?: number,"p_min_age"?: string }; Returns: {
               "bucket": string,"name": string
             }[]
+                           },
+"submit_order_feedback":
+{ Args: { "p_comment"?: string,"p_order": string,"p_rating": number }; Returns: Json
                            },
 "submit_partner_application":
 { Args: { "p": Json }; Returns: Json

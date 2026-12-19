@@ -7,6 +7,8 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { AlertTriangle, Bell, CheckCircle2, Clock, Landmark, XCircle } from "lucide-react";
 import { CopyButton } from "@/components/shop/copy-button";
 import { CancelOrder } from "@/components/shop/cancel-order";
+import { OrderFeedback, type MyOrderFeedback } from "@/components/shop/order-feedback";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { PaymentForm } from "@/components/shop/payment-form";
 import { OnlinePay } from "@/components/shop/online-pay";
 import { onlinePaymentForCustomer } from "@/lib/payments/online/service";
@@ -89,6 +91,13 @@ export default async function OrderSuccessPage({ params, searchParams }: PagePro
   const appUrl = process.env.APP_URL ?? "";
   const privateLink = accessToken ? `${appUrl}/order-success/${order.id}?t=${accessToken}` : null;
 
+  // Feedback on the whole order (to Abiye and the selling shops): the customer who placed it, once it is completed.
+  let feedback: MyOrderFeedback | null = null;
+  if (viewerOwns && order.status === "completed") {
+    const { data: fb } = await (await createSupabaseServerClient()).from("order_feedback").select("rating, comment, created_at").eq("order_id", order.id).maybeSingle();
+    // eslint-disable-next-line react-hooks/purity -- request-time check of the 7-day window
+    if (fb) feedback = { rating: fb.rating, comment: fb.comment, editable: new Date(fb.created_at).getTime() > Date.now() - 7 * 86400000 };
+  }
   // Reviews switched off (Admin → Manage services): no "Write a review" links.
   const reviewsOn = (await getSiteSettings()).services.reviews;
   return (
@@ -146,6 +155,8 @@ export default async function OrderSuccessPage({ params, searchParams }: PagePro
           {["confirmed", "processing", "ready_for_pickup", "out_for_delivery", "completed"].includes(order.status) && (
             <Banner tone="success" icon={<CheckCircle2 className="size-5" />} title={order.payment_method === "wallet" ? t("wallet.paidWithBalance") : order.payment_method === "online" ? t("order.paidOnlineTitle") : t("order.confirmedTitle")} />
           )}
+
+          {viewerOwns && order.status === "completed" && <OrderFeedback orderId={order.id} initial={feedback} />}
 
           {viewer && vapid && (
             <div className="flex items-start gap-3 rounded-xl border bg-card p-4">

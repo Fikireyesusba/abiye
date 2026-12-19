@@ -5,6 +5,15 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Owner document 19.12, Part 1: In-store sales removed, KB categories, order feedback — migration 0147 (waiting to be applied)
+
+- **In-store sales removed** (plan: `docs/PLAN-USERS-RESTRUCTURE.md`): the admin page, its menu entry and the "New sale" form are gone; `admin_create_instore_sale` is no longer callable. Past in-store sales stay in Orders (marked "In store"), Analytics, Sales reports and Excel. A past sale can still be voided from its order page ("In-store sale" box → Void sale). The old `/admin/in-store` link opens Orders.
+- **Knowledge base categories:** Admin → Knowledge base → **Categories** (per app): English + Amharic name and order; add, rename (its articles move with it), delete (only when empty; General is kept). Articles choose their category from the list (no free text). The knowledge base pages group by the list's order and show the Amharic name in Amharic. Database: `kb_categories`, and `kb_articles(app, category)` → `kb_categories(app, name_en)` (on update cascade, on delete restrict).
+- **Order feedback:** a completed order's page shows "How was your order?" to the customer who placed it: 1–5 stars + comment → **Send**; changeable for 7 days. Staff: Reviews → **Order feedback** (filter by stars, with customer and the shops). Shop: Business app → Sales & pay → **Customer feedback** (its orders, items, stars, comment; no customer name). Product reviews are unchanged. Database: `order_feedback`, `submit_order_feedback`, `admin_order_feedback` (Reviews permission), `merchant_order_feedback`. New error codes `feedback_not_allowed`, `feedback_closed`.
+- Tests: db `99zzzzzzzzzzzzzzzzzz_kb_categories_feedback_test.sql` (29 checks), `99zzs_instore_clear_tools_test.sql` updated; e2e `feedback-kb.smoke.cjs` 21/21 (new), instore-clear 10/10, fikir 59/59, reviews 17/17, marketplace 62/62, collect-shop 25/25, partner 57/57, admin, languages 21/21, checkout, staff-portal 9/9, exports-tickets 21/21, storefront pass. `npm run check`, `test:db`, `test:db:bundle` pass. 0147 .txt run twice on a fresh DB: `t`, `t`.
+- **Owner:** paste `supabase/migrations/20261231000147_kb_categories_order_feedback.sql` into the Supabase SQL Editor (CHECK returns true).
+- Next: Part 2 (Users section), Part 3 (shop promotions), Part 4 (Excel everywhere).
+
 ## Old "My account" page retired (no migration)
 
 - `/account` no longer shows the old hub (wallet card + list): signed in → the main page; signed out → sign in. The side menu (☰) is the account menu.

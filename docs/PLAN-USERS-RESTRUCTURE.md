@@ -3,7 +3,7 @@
 Owner answers (19 Dec): keep in-store history · one "Payouts due" list under Users · shop discounts need Abiye approval ·
 order feedback goes to Abiye (and the shop sees feedback on its sales).
 
-## Part 1 — Smaller items
+## Part 1 — Smaller items (done: migration 0147)
 1. **Remove In-store sales**: the admin page, menu entry, recording action and `orders.manage` link go. Past in-store
    sales stay in Orders, Analytics and Sales reports (marked "In store"). The database function is revoked (no new ones).
 2. **Knowledge base categories**: a managed list (English / Amharic name, order, on/off) under Knowledge base →
