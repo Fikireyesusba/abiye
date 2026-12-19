@@ -334,3 +334,12 @@ The vehicle register (`vehicles`) is the single source of truth for what a couri
 `order_feedback` (one row per order: rating 1–5, comment ≤ 1000, `user_id`). Customers read only their own (RLS) and write only through `submit_order_feedback` (order must be theirs and `completed`; changeable for 7 days, then `feedback_closed`). Staff read all through `admin_order_feedback` (`reviews.manage`, Admin → Reviews → Order feedback). A shop reads feedback on orders that have an `order_shop_parts` row for it through `merchant_order_feedback` (no customer name; Business app → Sales & pay → Customer feedback). UI: `src/components/shop/order-feedback.tsx` on the order page, action `src/lib/orders/feedback-actions.ts` (rate limited).
 
 In-store sales (0147): recording is switched off (`admin_create_instore_sale` revoked); past `channel = 'in_store'` orders remain and can be voided from the admin order page (`admin_void_instore_sale`).
+
+## Excel exports for every feature (0149)
+
+All Excel downloads live on **Reports → Excel exports** (`/admin/exports`), Super Admin only, grouped like the admin menu. Three routes build them:
+- `/admin/exports/download?kind=…` — the original hand-built exports (orders, customers, products, wallet, KPIs, payouts, …).
+- `/admin/exports/feature?kind=…` — one per feature (`src/lib/admin/feature-exports.ts` lists them: kind, menu group, permissions any-of, dated). Rows come from `public.admin_feature_export(kind, from, to)`, which returns `row_to_json` rows whose keys are the column names in order (people as User IDs; no ID-card numbers, IP hashes, receipt files or access codes).
+- `/admin/exports/account?member=<User ID>` or `?shop=<id>` — everything about one account or shop, one sheet each, from `public.admin_account_export` (`{title, sheets: {name: rows}}`; the sheets a role may see depend on the account kind and the caller's permissions, e.g. HR only with `hr.manage`).
+
+Both SQL functions refuse anyone but the Super Admin with two-step login (aal2), then check the feature's permission (`private.require_any_view(text[])`). `src/lib/admin/xlsx.ts` turns rows into sheets (times in Warsaw wall clock, booleans yes/no, sheet names ≤ 31 chars) with the standard header style. Every download is recorded by `admin_log_export` (`export_<kind>`, `export_account` with the User ID or shop) and a copy goes to the receipts Telegram group (`sendExportCopy`). Rate limit: 20 per kind per hour (30 account files per hour).

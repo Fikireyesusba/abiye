@@ -73,7 +73,8 @@
     "test:smoke:shop-promotions": "NODE_PATH=$(npm root -g):$(pwd)/node_modules node --env-file=.env.local tests/e2e/shop-promotions.smoke.cjs",
     "test:smoke:users-section": "NODE_PATH=$(npm root -g):$(pwd)/node_modules node --env-file=.env.local tests/e2e/users-section.smoke.cjs",
     "db:bundle": "node scripts/build-production-sql.mjs",
-    "test:db:bundle": "BUNDLE=1 bash scripts/db-test.sh"
+    "test:db:bundle": "BUNDLE=1 bash scripts/db-test.sh",
+    "test:smoke:feature-exports": "NODE_PATH=$(npm root -g):$(pwd)/node_modules node --env-file=.env.local tests/e2e/feature-exports.smoke.cjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

@@ -33,9 +33,11 @@ order feedback goes to Abiye (and the shop sees feedback on its sales).
 - Abiye staff approve under Promotions → "Shop promotions". The discount comes off the **shop's share** (Abiye's
   commission is on the discounted price). Prices are checked in `create_order` as now (never the browser).
 
-## Part 4 — Excel everywhere
-- Every list and every account tab gets **Download Excel** (same filters as on screen, permission-checked).
-- Each account: **Download everything** → one workbook, one sheet per section (e.g. a customer: profile, orders,
-  items, payments, wallet, discounts, feedback, reviews, tickets, sign-ins, activity).
+## Part 4 — Excel everywhere ✅ (0149)
+- Owner's choice: all Excel files are made on **Reports → Excel exports** (not a button on every page): one export per
+  feature/service, grouped like the admin menu.
+- **One account / one shop — everything**: enter a User ID (or choose a shop) → one workbook, one sheet per section
+  (a customer: profile, orders, items, payments, refunds, wallet, discounts, feedback, reviews, tickets, sign-ins,
+  devices, activity; couriers, shop users and staff get their deliveries/earnings, shop, HR, documents, permissions).
 
 Each part: migration (if any) + db tests + e2e, then the owner pastes the SQL.

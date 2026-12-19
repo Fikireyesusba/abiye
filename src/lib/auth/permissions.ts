@@ -131,6 +131,15 @@ export type AdminGroup = (typeof ADMIN_GROUPS)[number];
 /** Menu entries only the Super Admin sees (Excel downloads, Terms & agreements, Online payment, SMS verification). */
 export const SUPER_ADMIN_ONLY: readonly string[] = ["/admin/exports", "/admin/terms", "/admin/online-payment", "/admin/sms-verification"];
 
+/** Reports → Excel exports: shown to a Super Admin with any of these (every export's permission, owner document 19.12). */
+export const EXPORTS_ANY_OF: readonly Permission[] = ["orders.view_all", "payments.view", "customers.view", "products.view", "wallet.manage", "support.view",
+  "audit.view", "settings.manage", "security.manage", "data.manage", "kpi.view", "promotions.manage", "couriers.manage", "finance.payouts", "partners.manage",
+  "analytics.view", "refunds.manage", "reviews.manage", "staff.manage", "hr.manage", "app_users.manage", "customers.approve", "documents.manage",
+  "categories.manage", "inventory.manage", "ads.manage", "products.approve", "vehicles.manage", "internal_tickets.engineering", "kb.manage",
+  "fikir.conversations", "bank_accounts.manage"];
+/** Who may download "everything about one account / shop" (the database checks the permission for that kind of account). */
+export const ACCOUNT_EXPORT_PERMS: readonly Permission[] = ["customers.view", "app_users.manage", "couriers.manage", "partners.manage", "staff.manage", "hr.manage"];
+
 export const ADMIN_ROUTES: ReadonlyArray<{ href: string; label: string; group: AdminGroup; anyOf: readonly Permission[] }> = [
   { href: "/admin", label: "Dashboard", group: "", anyOf: ["dashboard.view"] },
 
@@ -178,7 +187,7 @@ export const ADMIN_ROUTES: ReadonlyArray<{ href: string; label: string; group: A
   // Reports
   { href: "/admin/analytics", label: "Analytics", group: "Reports", anyOf: ["analytics.view", "reports.operational"] },
   { href: "/admin/reports", label: "Sales reports", group: "Reports", anyOf: ["analytics.view"] },
-  { href: "/admin/exports", label: "Excel exports", group: "Reports", anyOf: ["orders.view_all", "payments.view", "customers.view", "products.view", "wallet.manage", "support.view", "audit.view", "settings.manage", "security.manage", "data.manage", "kpi.view", "promotions.manage", "couriers.manage", "finance.payouts", "partners.manage", "analytics.view", "refunds.manage"] },
+  { href: "/admin/exports", label: "Excel exports", group: "Reports", anyOf: EXPORTS_ANY_OF },
   // Security
   { href: "/admin/security", label: "Security", group: "Security", anyOf: ["audit.view"] },
   { href: "/admin/activity", label: "Activity log", group: "Security", anyOf: ["audit.view"] },

@@ -1,4 +1,3 @@
-import ExcelJS from "exceljs";
 import { NextResponse } from "next/server";
 import type { Permission } from "@/lib/auth/permissions";
 import { getAdminContext } from "@/lib/auth/guards";
@@ -10,6 +9,7 @@ import { rateLimit } from "@/lib/security/rate-limit";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { sendExportCopy } from "@/lib/telegram/export-copy";
 import { inBatches } from "@/lib/supabase/in-batches";
+import { buildWorkbook, XLSX_HEADERS, type Sheet } from "@/lib/admin/xlsx";
 
 export const maxDuration = 60;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -27,7 +27,6 @@ const KINDS: Record<string, { perm: Permission; title: string; dated: boolean }>
   refunds: { perm: "refunds.manage", title: "Refunds", dated: true },
   finance_payouts: { perm: "finance.payouts", title: "Payouts (shops & couriers)", dated: true },
 };
-type Sheet = { name: string; columns: { header: string; width: number }[]; rows: unknown[][] };
 
 /** Excel exports of important data (one per area). Each is recorded and copied to the receipts Telegram group. */
 export async function GET(request: Request) {
@@ -240,29 +239,9 @@ export async function GET(request: Request) {
     });
   }
 
-  const wb = new ExcelJS.Workbook();
-  wb.creator = ctx.fullName;
-  let total = 0;
-  for (const sh of sheets) {
-    const ws = wb.addWorksheet(sh.name);
-    ws.columns = sh.columns;
-    for (const r of sh.rows) ws.addRow(r);
-    total += sh.rows.length;
-    const head = ws.getRow(1);
-    head.font = { bold: true, color: { argb: "FFFFFFFF" } };
-    head.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF14523F" } };
-    ws.views = [{ state: "frozen", ySplit: 1 }];
-    ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: sh.columns.length } };
-  }
+  const { file, rows: total } = await buildWorkbook(sheets, ctx.fullName);
   await supabase.rpc("admin_log_export", { p_kind: kind, p_metadata: def.dated ? { from, to, rows: total } : { rows: total } });
-  const file = await wb.xlsx.writeBuffer();
   const name = `${kind}-${def.dated ? `${from}_to_${to}` : new Date().toISOString().slice(0, 10)}.xlsx`;
-  sendExportCopy(file as ArrayBuffer | Uint8Array, name, def.title, ctx.userId, total);
-  return new NextResponse(new Uint8Array(file as ArrayBuffer), {
-    headers: {
-      "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "Content-Disposition": `attachment; filename="${name}"`,
-      "Cache-Control": "private, no-store",
-    },
-  });
+  sendExportCopy(file, name, def.title, ctx.userId, total);
+  return new NextResponse(file, { headers: XLSX_HEADERS(name) });
 }

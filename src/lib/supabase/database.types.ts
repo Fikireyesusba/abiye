@@ -1777,6 +1777,9 @@ isOneToOne: false
 "account_unlock_after_reset":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"admin_account_export":
+{ Args: { "p_member"?: string,"p_shop"?: string }; Returns: Json
+                           },
 "admin_activity_by_category":
 { Args: { "p_before_id"?: number,"p_category"?: string,"p_from"?: string,"p_limit"?: number,"p_search"?: string,"p_to"?: string }; Returns: {
               "action": string,"actor_id": string,"actor_member_id": string,"actor_name": string,"actor_role": string,"after_data": Json,"before_data": Json,"category": string,"created_at": string,"entity_id": string,"entity_label": string,"entity_type": string,"id": number,"metadata": Json,"subject_member_id": string
@@ -1984,6 +1987,9 @@ isOneToOne: false
 { Args: { "p_days"?: number }; Returns: {
               "expires_on": string,"item": string,"kind": string,"label": string,"ref_id": string,"who": string
             }[]
+                           },
+"admin_feature_export":
+{ Args: { "p_from"?: string,"p_kind": string,"p_to"?: string }; Returns: Json[]
                            },
 "admin_fikir_activity":
 { Args: { "p_app": string,"p_days"?: number }; Returns: Json
