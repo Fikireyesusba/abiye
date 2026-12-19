@@ -124,7 +124,7 @@ export function parseAdminContext(raw: unknown): AdminContext | null {
 }
 
 /** Menu groups, in order. Related sections sit together under one heading. */
-export const ADMIN_GROUPS = ["", "Sales & orders", "Products", "Shops & marketplace", "Delivery", "Finance", "Customers & app users", "Staff & HR", "Support", "Reports", "Security", "System"] as const;
+export const ADMIN_GROUPS = ["", "Sales & orders", "Users", "Products", "Shops & marketplace", "Delivery", "Finance", "Staff tools", "Support", "Reports", "Security", "System"] as const;
 export type AdminGroup = (typeof ADMIN_GROUPS)[number];
 
 /** Admin navigation and the permission each entry needs (used by sidebar + guards), grouped as shown in the menu. */
@@ -138,6 +138,16 @@ export const ADMIN_ROUTES: ReadonlyArray<{ href: string; label: string; group: A
   { href: "/admin/payments", label: "Payments", group: "Sales & orders", anyOf: ["payments.view"] },
   { href: "/admin/follow-up", label: "Stalled checkouts", group: "Sales & orders", anyOf: ["customers.view"] },
 
+  // Users (owner document 19.12): every account type, and everything about a person on their own page.
+  { href: "/admin/app-users/customers", label: "Customers", group: "Users", anyOf: ["app_users.manage", "customers.view"] },
+  { href: "/admin/staff", label: "Staff", group: "Users", anyOf: ["staff.manage", "hr.manage"] },
+  { href: "/admin/app-users/couriers", label: "Couriers", group: "Users", anyOf: ["app_users.manage"] },
+  { href: "/admin/partners", label: "Shops", group: "Users", anyOf: ["partners.manage"] },
+  { href: "/admin/app-users/shop-users", label: "Shop users", group: "Users", anyOf: ["app_users.manage"] },
+  { href: "/admin/approvals", label: "Account approvals", group: "Users", anyOf: ["customers.approve"] },
+  { href: "/admin/finance", label: "Payouts due", group: "Users", anyOf: ["finance.payouts"] },
+  { href: "/admin/documents", label: "Expiring documents", group: "Users", anyOf: ["documents.manage", "hr.manage"] },
+
   { href: "/admin/products", label: "Products", group: "Products", anyOf: ["products.view"] },
   { href: "/admin/categories", label: "Categories", group: "Products", anyOf: ["categories.manage"] },
   { href: "/admin/inventory", label: "Inventory", group: "Products", anyOf: ["inventory.manage"] },
@@ -145,28 +155,21 @@ export const ADMIN_ROUTES: ReadonlyArray<{ href: string; label: string; group: A
   { href: "/admin/ads", label: "Advertisements", group: "Products", anyOf: ["ads.manage"] },
   { href: "/admin/reviews", label: "Reviews", group: "Products", anyOf: ["reviews.manage"] },
 
-  { href: "/admin/partners", label: "Partner shops", group: "Shops & marketplace", anyOf: ["partners.manage"] },
   { href: "/admin/product-approvals", label: "Product approvals", group: "Shops & marketplace", anyOf: ["products.approve"] },
-  { href: "/admin/billing", label: "Billing (commission & licences)", group: "Shops & marketplace", anyOf: ["billing.manage"] },
+  { href: "/admin/marketplace", label: "Marketplace (commission)", group: "Shops & marketplace", anyOf: ["partners.manage"] },
   { href: "/admin/applications", label: "Applications (shops & couriers)", group: "Shops & marketplace", anyOf: ["partners.manage", "couriers.manage"] },
 
   { href: "/admin/couriers", label: "Couriers & delivery", group: "Delivery", anyOf: ["couriers.manage", "orders.manage"] },
   { href: "/admin/delivery-monitor", label: "Delivery monitor", group: "Delivery", anyOf: ["couriers.manage", "orders.manage", "partners.manage"] },
-  { href: "/admin/documents", label: "Documents & vehicles", group: "Delivery", anyOf: ["documents.manage", "hr.manage", "vehicles.manage"] },
+  { href: "/admin/vehicles", label: "Vehicles", group: "Delivery", anyOf: ["vehicles.manage", "documents.manage"] },
 
-  { href: "/admin/finance", label: "Shop & courier payments", group: "Finance", anyOf: ["finance.payouts"] },
   { href: "/admin/wallet", label: "Wallet", group: "Finance", anyOf: ["wallet.manage"] },
   { href: "/admin/online-payment", label: "Online payment", group: "Finance", anyOf: ["settings.manage"] },
 
-  { href: "/admin/app-users", label: "App users", group: "Customers & app users", anyOf: ["app_users.manage", "customers.view"] },
-  { href: "/admin/approvals", label: "Account approvals", group: "Customers & app users", anyOf: ["customers.approve"] },
-  { href: "/admin/users", label: "Signed-in users", group: "Customers & app users", anyOf: ["security.manage", "customers.view"] },
 
-  { href: "/admin/staff", label: "Staff", group: "Staff & HR", anyOf: ["staff.manage"] },
-  { href: "/admin/hr", label: "HR (people & documents)", group: "Staff & HR", anyOf: ["hr.manage"] },
-  { href: "/admin/permissions", label: "Permissions", group: "Staff & HR", anyOf: ["staff.manage"] },
-  { href: "/admin/duty", label: "Duty board", group: "Staff & HR", anyOf: ["staff.duty_manage"] },
-  { href: "/admin/performance", label: "Staff performance", group: "Staff & HR", anyOf: ["kpi.view"] },
+  { href: "/admin/permissions", label: "Permissions", group: "Staff tools", anyOf: ["staff.manage"] },
+  { href: "/admin/duty", label: "Duty board", group: "Staff tools", anyOf: ["staff.duty_manage"] },
+  { href: "/admin/performance", label: "Staff performance", group: "Staff tools", anyOf: ["kpi.view"] },
 
   { href: "/admin/queues", label: "Ticket queues (L1 / L2 / L3 / HR / Finance)", group: "Support", anyOf: ["support.view", "queue.level_one", "queue.level_two", "queue.level_three", "queue.hr", "queue.finance", "queue.manage"] },
   { href: "/admin/support", label: "Support tickets", group: "Support", anyOf: ["support.view"] },
@@ -179,6 +182,7 @@ export const ADMIN_ROUTES: ReadonlyArray<{ href: string; label: string; group: A
   // Security
   { href: "/admin/security", label: "Security", group: "Security", anyOf: ["audit.view"] },
   { href: "/admin/activity", label: "Activity log", group: "Security", anyOf: ["audit.view"] },
+  { href: "/admin/users", label: "Signed-in users", group: "Security", anyOf: ["security.manage", "customers.view"] },
   { href: "/admin/sms-verification", label: "SMS verification", group: "Security", anyOf: ["settings.manage"] },
   // System
   { href: "/admin/settings", label: "Settings", group: "System", anyOf: ["settings.manage", "bank_accounts.manage"] },
@@ -198,7 +202,10 @@ const ROUTE_EDIT: Record<string, readonly Permission[]> = {
   "/admin/payments": ["payments.verify"],
   "/admin/follow-up": ["customers.manage"],
   "/admin/products": ["products.manage"],
-  "/admin/app-users": ["app_users.manage", "customers.manage"],
+  "/admin/staff": ["staff.manage", "hr.manage"],
+  "/admin/app-users/customers": ["app_users.manage", "customers.manage"],
+  "/admin/app-users/couriers": ["app_users.manage"],
+  "/admin/app-users/shop-users": ["app_users.manage"],
   "/admin/performance": ["kpi.manage"],
   "/admin/queues": ["support.manage", "queue.level_one", "queue.level_two", "queue.level_three", "queue.hr", "queue.finance", "queue.manage"],
   "/admin/support": ["support.manage"],
@@ -212,8 +219,10 @@ const ROUTE_EDIT: Record<string, readonly Permission[]> = {
 /** Admin pages that are not in the menu but are a section of their own (e.g. a customer's page, opened from App users). */
 const EXTRA_SECTIONS: { href: string; anyOf: readonly Permission[] }[] = [
   { href: "/admin/customers", anyOf: ["customers.view"] },
+  // one person's page (/admin/app-users/<id>), opened from Users → Customers / Couriers / Shop users
+  { href: "/admin/app-users", anyOf: ["app_users.manage"] },
 ];
-const EXTRA_EDIT: Record<string, readonly Permission[]> = { "/admin/customers": ["customers.manage", "customers.approve"] };
+const EXTRA_EDIT: Record<string, readonly Permission[]> = { "/admin/customers": ["customers.manage", "customers.approve"], "/admin/app-users": ["app_users.manage", "customers.manage"] };
 
 export function routeEditPermissions(href: string): readonly Permission[] {
   if (EXTRA_EDIT[href]) return EXTRA_EDIT[href];

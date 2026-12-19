@@ -107,7 +107,7 @@ export default async function CouriersPage({ searchParams }: PageProps<"/admin/c
               })}
             </ul>
           )}
-          {active.length === 0 && <p className="mt-2 text-xs text-muted-foreground">No couriers yet: App users → Add app user → Courier app.</p>}
+          {active.length === 0 && <p className="mt-2 text-xs text-muted-foreground">No couriers yet: Users → Couriers → Add new.</p>}
         </Panel>
       )}
       {tab === "dispatch" && canDispatch && (

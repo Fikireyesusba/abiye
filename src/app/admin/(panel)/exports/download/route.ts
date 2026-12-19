@@ -25,7 +25,7 @@ const KINDS: Record<string, { perm: Permission; title: string; dated: boolean }>
   courier_orders: { perm: "couriers.manage", title: "Courier orders", dated: true },
   partner_orders: { perm: "partners.manage", title: "Partner shop orders", dated: true },
   refunds: { perm: "refunds.manage", title: "Refunds", dated: true },
-  finance_payouts: { perm: "finance.payouts", title: "Shop & courier payments", dated: true },
+  finance_payouts: { perm: "finance.payouts", title: "Payouts (shops & couriers)", dated: true },
 };
 type Sheet = { name: string; columns: { header: string; width: number }[]; rows: unknown[][] };
 

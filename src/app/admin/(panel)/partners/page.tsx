@@ -1,50 +1,46 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Field, PageHeader, Panel, SubTabs, Table, Td, fieldClass, pickTab } from "@/components/admin/ui";
+import { PageHeader, Panel, SubTabs, Table, Td, pickTab } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/badge";
 import { requirePermission } from "@/lib/auth/guards";
 import { formatDateTime } from "@/lib/datetime";
 import { formatETB, toSantim } from "@/lib/money";
 import { surfaceUrl } from "@/lib/security/hosts";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { ActionForm } from "@/components/admin/action-form";
-import { setDefaultCommission, setMarketplaceOptions } from "@/lib/admin/partner-admin-actions";
+import { redirect } from "next/navigation";
 import { ShopForm } from "./shop-form";
 
-export const metadata: Metadata = { title: "Partner shops" };
+export const metadata: Metadata = { title: "Shops" };
 const etb = (n: number | string | null | undefined) => formatETB(toSantim(Number(n ?? 0)));
 
 /** Partner shops (Super Admin): shops where customers collect orders in other cities, their staff and payouts (Excel: Excel exports). */
 export default async function PartnersPage({ searchParams }: PageProps<"/admin/partners">) {
   await requirePermission("partners.manage");
   const supabase = await createSupabaseServerClient();
-  const [{ data: shops }, { data: staff }, { data: zones }, { data: flags }, { data: market }] = await Promise.all([
+  const [{ data: shops }, { data: staff }, { data: zones }, { data: flags }] = await Promise.all([
     supabase.rpc("admin_partner_shops"),
     supabase.rpc("admin_partner_staff"),
     supabase.from("delivery_zones").select("id, name_en, is_active, fee_etb").order("is_active", { ascending: false }).order("name_en"),
     supabase.from("partner_shops").select("id, sells, is_pickup"),
-    supabase.from("website_settings").select("value").eq("key", "marketplace").maybeSingle(),
   ]);
   const flag = new Map((flags ?? []).map((f) => [f.id, f]));
-  const mv = (market?.value ?? {}) as { commission_pct?: number; selling?: boolean; extra_stop_pct?: number };
-  const defaultPct = Number(mv.commission_pct ?? 0);
   const list = shops ?? [];
   const people = staff ?? [];
   const TABS = [
     { key: "shops", label: "Shops", count: list.length },
-    { key: "add", label: "Add shop" },
-    { key: "marketplace", label: "Marketplace" },
+    { key: "add", label: "Add new" },
   ];
+  if ((await searchParams).tab === "marketplace") redirect("/admin/marketplace");
   const tab = pickTab(TABS, (await searchParams).tab);
   const appUrl = surfaceUrl("business") ?? surfaceUrl("courier");
 
   return (
     <>
-      <PageHeader title="Partner shops" description="Shops in other cities where customers collect their orders. The courier and the shop check each other's PIN at hand-over; the customer collects with their own PIN and the shop earns its handling fee." />
+      <PageHeader title="Shops" description="Partner and marketplace shops. Open a shop to manage everything about it: details, marketplace, team, payments, billing (commission & licences) and documents." />
       <SubTabs base="/admin/partners" tabs={TABS} active={tab} />
       <p className="mb-4 text-sm text-muted-foreground" data-testid="shop-users-moved">
         Shop users (who sign in to the Abiye Business app{appUrl ? <> at <span className="font-mono">{appUrl}</span></> : null}) are added, linked to their shop and managed under{" "}
-        <Link href="/admin/app-users?tab=shops" className="text-primary underline">App users → Shop users</Link>{people.some((p) => !p.shop_id && p.is_active) ? <span className="text-destructive"> — {people.filter((p) => !p.shop_id && p.is_active).length} not linked to a shop yet</span> : null}.
+        <Link href="/admin/app-users/shop-users" className="text-primary underline">Users → Shop users</Link>{people.some((p) => !p.shop_id && p.is_active) ? <span className="text-destructive"> — {people.filter((p) => !p.shop_id && p.is_active).length} not linked to a shop yet</span> : null}.
       </p>
 
       {tab === "shops" && (
@@ -74,28 +70,6 @@ export default async function PartnersPage({ searchParams }: PageProps<"/admin/p
       {tab === "add" && (
         <Panel title="Add a partner shop" className="max-w-3xl">
           <ShopForm zones={(zones ?? []).map((z) => ({ ...z, fee_etb: Number(z.fee_etb) }))} />
-        </Panel>
-      )}
-
-      {tab === "marketplace" && (
-        <Panel title="Marketplace" className="max-w-xl">
-          <div className="space-y-3 text-sm">
-            <p className="text-muted-foreground">Shops marked <span className="font-medium text-foreground">Sells on Abiye</span> (open a shop → Marketplace) add their own products in the Business app. Every new product, change and photo waits for staff under <Link href="/admin/product-approvals" className="text-primary underline">Product approvals</Link>.</p>
-            <ActionForm action={setDefaultCommission} submitLabel="Save default commission" className="space-y-2">
-              <Field label="Default commission %" htmlFor="default-commission" hint="Abiye's share of each sale for shops without their own commission.">
-                <input id="default-commission" name="commission_pct" type="number" min={0} max={100} step="0.01" required defaultValue={defaultPct} className={fieldClass} />
-              </Field>
-            </ActionForm>
-            <ActionForm action={setMarketplaceOptions} submitLabel="Save marketplace settings" className="space-y-2 border-t pt-3">
-              <label className="flex items-center gap-2">
-                <input type="checkbox" name="selling" defaultChecked={mv.selling === true} className="size-4" />
-                <span>Shop products are on sale in the store</span>
-              </label>
-              <Field label="Each extra shop stop, % of the delivery price" htmlFor="extra-stop" hint="A cart with items from 2 places (our office + 1 shop, or 2 shops) pays the delivery price + this % once; 3 places twice, and so on. The courier earns it too.">
-                <input id="extra-stop" name="extra_stop_pct" type="number" min={0} max={100} step="0.01" required defaultValue={Number(mv.extra_stop_pct ?? 100)} className={fieldClass} />
-              </Field>
-            </ActionForm>
-          </div>
         </Panel>
       )}
 

@@ -61,6 +61,8 @@ export async function uploadDocument(_prev: ActionResult | null, fd: FormData): 
     return dbError(error);
   }
   revalidatePath("/admin/documents", "layout");
+  revalidatePath("/admin/vehicles", "layout");
+  revalidatePath("/admin/partners", "layout");
   if (d.profileId) {
     revalidatePath(`/admin/staff/${d.profileId}`);
     revalidatePath(`/admin/app-users/${d.profileId}`);
@@ -76,6 +78,8 @@ export async function deleteDocument(_prev: ActionResult | null, fd: FormData): 
   if (error) return dbError(error);
   if (path) await getSupabaseAdmin().storage.from("staff-documents").remove([String(path)]);
   revalidatePath("/admin/documents", "layout");
+  revalidatePath("/admin/vehicles", "layout");
+  revalidatePath("/admin/partners", "layout");
   revalidatePath("/admin/staff", "layout");
   revalidatePath("/admin/app-users", "layout");
   return ok("Document deleted.");
@@ -108,6 +112,8 @@ export async function saveVehicle(_prev: ActionResult | null, fd: FormData): Pro
   });
   if (error) return error.message === "invalid_request" ? fail("Check the details (the plate number may already be registered).") : dbError(error);
   revalidatePath("/admin/documents", "layout");
-  if (!vehicleId) redirect(`/admin/documents/vehicles/${data}?created=1`);
+  revalidatePath("/admin/vehicles", "layout");
+  revalidatePath("/admin/partners", "layout");
+  if (!vehicleId) redirect(`/admin/vehicles/${data}?created=1`);
   return ok("Vehicle saved.");
 }

@@ -1,112 +1,74 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PageHeader, Panel, SubTabs, Table, Td, pickTab } from "@/components/admin/ui";
-import { Badge } from "@/components/ui/badge";
+import { redirect } from "next/navigation";
+import { PageHeader, Panel, SubTabs, pickTab } from "@/components/admin/ui";
 import { requirePermission } from "@/lib/auth/guards";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { daysLeft, ExpiryBadge, VEHICLE_TYPE, VehicleForm } from "./doc-parts";
+import { daysLeft, ExpiryBadge } from "./doc-parts";
 
-export const metadata: Metadata = { title: "Documents & vehicles" };
+export const metadata: Metadata = { title: "Expiring documents" };
 const ITEM: Record<string, string> = {
   document: "Document", vehicle_insurance: "Vehicle insurance", vehicle_inspection: "Annual inspection (Bolo)",
   courier_licence: "Courier's driving licence", courier_insurance: "Courier's own vehicle insurance",
   fayda: "Fayda (national ID)", passport: "Passport", shop_licence: "Shop business licence", shop_owner_id: "Shop owner's ID",
 };
+const PERSON = new Set(["fayda", "passport", "courier_licence", "courier_insurance"]);
+const VEHICLE = new Set(["vehicle_insurance", "vehicle_inspection"]);
+const SHOP = new Set(["shop_licence", "shop_owner_id"]);
 
-/** Employee documents, the vehicle register (cars, motorcycles…) with their documents, and what expires soon. */
-export default async function DocumentsPage({ searchParams }: PageProps<"/admin/documents">) {
-  const ctx = await requirePermission("documents.manage", "hr.manage", "vehicles.manage");
-  const canDocs = ctx.permissions.has("documents.manage");
-  const canVehicles = canDocs || ctx.permissions.has("vehicles.manage");
+/**
+ * Users → Expiring documents: everything with an expiry date (people's IDs and documents, vehicles, shop licences),
+ * expired first. Each row opens the account it belongs to, where its documents are (Documents tab).
+ */
+export default async function ExpiringDocumentsPage({ searchParams }: PageProps<"/admin/documents">) {
+  await requirePermission("documents.manage", "hr.manage");
+  const sp = await searchParams;
+  // Old tabs: vehicles moved to Delivery → Vehicles, shop documents to each shop's page.
+  if (sp.tab === "vehicles" || sp.tab === "add") redirect(`/admin/vehicles${sp.tab === "add" ? "?tab=add" : ""}`);
+  if (sp.tab === "shops") redirect("/admin/partners");
+  const TABS = [{ key: "30", label: "Next 30 days" }, { key: "60", label: "Next 60 days" }, { key: "90", label: "Next 90 days" }];
+  const days = Number(pickTab(TABS, typeof sp.days === "string" ? sp.days : "60"));
   const supabase = await createSupabaseServerClient();
-  const [{ data: staff }, { data: docs }, { data: vehicles }, { data: expiring }, { data: shops }, { data: legal }] = await Promise.all([
-    supabase.from("profiles").select("id, full_name, is_active, role:admin_roles(key, name)").is("removed_at", null).order("full_name"),
-    supabase.from("documents").select("profile_id, vehicle_id, shop_id, expires_on"),
-    supabase.from("vehicles").select("*, rider:profiles(full_name)").order("status").order("plate_number"),
-    supabase.rpc("admin_expiring", { p_days: 60 }),
-    supabase.from("partner_shops").select("id, name, is_active").eq("is_house", false).order("name"),
-    supabase.from("shop_legal").select("shop_id, business_licence_number, licence_expiry, owner_id_expiry"),
-  ]);
-  const legalOf = new Map((legal ?? []).map((l) => [l.shop_id, l]));
-  const count = new Map<string, { n: number; soon: number }>();
-  for (const d of docs ?? []) {
-    const k = d.profile_id ?? d.vehicle_id ?? d.shop_id ?? "";
-    const c = count.get(k) ?? { n: 0, soon: 0 };
-    c.n++;
-    if ((daysLeft(d.expires_on) ?? 999) <= 30) c.soon++;
-    count.set(k, c);
-  }
-  const soon = (expiring ?? []).filter((e) => (daysLeft(e.expires_on) ?? 999) <= 30).length;
-  const TABS = [
-    ...(canDocs ? [{ key: "shops", label: "Partner shops", count: (shops ?? []).length }] : []),
-    ...(canVehicles ? [{ key: "vehicles", label: "Vehicles", count: (vehicles ?? []).length }] : []),
-    ...(canDocs || ctx.permissions.has("hr.manage") ? [{ key: "expiring", label: "Expiring", count: soon, alert: true }] : []),
-    ...(canVehicles ? [{ key: "add", label: "Add vehicle" }] : []),
-  ];
-  const tab = pickTab(TABS, (await searchParams).tab);
-  const people = (staff ?? []).filter((s) => s.is_active).map((s) => ({ id: s.id, full_name: s.full_name, role: (s.role as { key?: string } | null)?.key ?? "" }));
-
+  const { data: expiring } = await supabase.rpc("admin_expiring", { p_days: days });
+  const rows = (expiring ?? []).slice().sort((a, b) => a.expires_on.localeCompare(b.expires_on));
+  // Uploaded documents: whose are they (a person, a vehicle or a shop)?
+  const docIds = rows.filter((e) => e.item === "document").map((e) => e.ref_id);
+  const { data: docs } = docIds.length
+    ? await supabase.from("documents").select("id, profile_id, vehicle_id, shop_id").in("id", docIds)
+    : { data: [] as { id: string; profile_id: string | null; vehicle_id: string | null; shop_id: string | null }[] };
+  const docOf = new Map((docs ?? []).map((d) => [d.id, d]));
+  const href = (item: string, ref: string): string | null => {
+    if (PERSON.has(item)) return `/admin/staff/${ref}`; // couriers and shop users open their account (HR / Documents)
+    if (VEHICLE.has(item)) return `/admin/vehicles/${ref}`;
+    if (SHOP.has(item)) return `/admin/partners/${ref}?tab=documents`;
+    const d = docOf.get(ref);
+    if (d?.profile_id) return `/admin/staff/${d.profile_id}`;
+    if (d?.vehicle_id) return `/admin/vehicles/${d.vehicle_id}`;
+    if (d?.shop_id) return `/admin/partners/${d.shop_id}?tab=documents`;
+    return null;
+  };
+  const expired = rows.filter((e) => (daysLeft(e.expires_on) ?? 0) < 0).length;
   return (
     <>
-      <PageHeader title="Documents & vehicles" description="Vehicle and partner shop documents (links last 5 minutes). People's documents (staff, couriers, shop users) are under HR → the person (HR permission only). 30 days before something expires, HR gets an automatic ticket (Ticket queues → HR) and the security Telegram group an alert." />
-      <SubTabs base="/admin/documents" tabs={TABS} active={tab} />
-
-      {tab === "shops" && (
-        <Table scroll head={["Shop", "Business licence", "Licence expires", "Owner's ID expires", "Documents"]} empty="No partner shops yet.">
-          {(shops ?? []).map((s) => {
-            const l = legalOf.get(s.id);
-            return (
-              <tr key={s.id} data-testid="doc-shop-row">
-                <Td><Link href={`/admin/documents/shops/${s.id}`} className="font-medium text-primary hover:underline">{s.name}</Link>{!s.is_active && <Badge variant="secondary" className="ml-2">closed</Badge>}</Td>
-                <Td className="font-mono text-xs">{l?.business_licence_number ?? "—"}</Td>
-                <Td className="text-xs"><ExpiryBadge date={l?.licence_expiry ?? null} /></Td>
-                <Td className="text-xs"><ExpiryBadge date={l?.owner_id_expiry ?? null} /></Td>
-                <Td className="tabular-nums">{count.get(s.id)?.n ?? 0}</Td>
-              </tr>
-            );
-          })}
-        </Table>
-      )}
-
-      {tab === "vehicles" && (
-        <Table scroll head={["Vehicle", "Plate", "Owner", "Rider", "Status", "Insurance", "Bolo", "Documents"]} empty="No vehicles yet — Add vehicle.">
-          {(vehicles ?? []).map((v) => (
-            <tr key={v.id} data-testid="vehicle-row">
-              <Td><Link href={`/admin/documents/vehicles/${v.id}`} className="font-medium text-primary hover:underline">{VEHICLE_TYPE[v.kind] ?? v.kind}{v.make ? ` · ${v.make} ${v.model ?? ""}` : ""}</Link></Td>
-              <Td className="font-mono">{v.plate_number ?? "—"}</Td>
-              <Td>{v.owner === "company" ? "Shop" : "Courier"}</Td>
-              <Td>{(v.rider as { full_name?: string } | null)?.full_name ?? "—"}</Td>
-              <Td>{v.status === "active" ? <Badge variant="success">in use</Badge> : v.status === "in_repair" ? <Badge variant="warning">in repair</Badge> : <Badge variant="secondary">retired</Badge>}</Td>
-              <Td className="text-xs"><ExpiryBadge date={v.insurance_expiry} /></Td>
-              <Td className="text-xs"><ExpiryBadge date={v.inspection_expiry} /></Td>
-              <Td className="tabular-nums">{count.get(v.id)?.n ?? 0}</Td>
-            </tr>
-          ))}
-        </Table>
-      )}
-
-      {tab === "expiring" && (
-        <Panel title="Expired or expiring in the next 60 days">
-          {(expiring ?? []).length === 0 ? <p className="text-sm text-muted-foreground">Nothing expires in the next 60 days.</p> : (
-            <ul className="divide-y text-sm" data-testid="expiring-list">
-              {(expiring ?? []).map((e) => (
-                <li key={`${e.item}-${e.ref_id}`} className="flex flex-wrap items-center gap-2 py-2">
+      <PageHeader title="Expiring documents" description="IDs, licences, insurance and inspections that are expired or expire soon — for every account. Open one to update it on that account's Documents tab. 30 days before something expires, HR gets an automatic ticket (Ticket queues → HR) and the security Telegram group an alert." />
+      <SubTabs base="/admin/documents" tabs={TABS} active={String(days)} param="days" />
+      <Panel title={`${rows.length} expired or expiring${expired ? ` · ${expired} already expired` : ""}`}>
+        {rows.length === 0 ? <p className="text-sm text-muted-foreground">Nothing expires in the next {days} days.</p> : (
+          <ul className="divide-y text-sm" data-testid="expiring-list">
+            {rows.map((e) => {
+              const to = href(e.item, e.ref_id);
+              return (
+                <li key={`${e.item}-${e.ref_id}`} className="flex flex-wrap items-center gap-2 py-2" data-testid="expiring-row">
                   <ExpiryBadge date={e.expires_on} />
-                  <span className="font-medium">{e.label}</span>
+                  {to ? <Link href={to} className="font-medium text-primary hover:underline">{e.label}</Link> : <span className="font-medium">{e.label}</span>}
                   <span className="text-muted-foreground">{ITEM[e.item] ?? e.item} · {e.who}</span>
                 </li>
-              ))}
-            </ul>
-          )}
-          <p className="mt-3 text-xs text-muted-foreground">Includes documents with an expiry date, Fayda and passport expiry dates (HR details), vehicle insurance and annual inspection (Bolo), couriers&apos; driving licences and own-vehicle insurance (Couriers & delivery), and partner shops&apos; business licences and owners&apos; IDs.</p>
-        </Panel>
-      )}
-
-      {tab === "add" && (
-        <Panel title="Add a vehicle">
-          <VehicleForm people={people} />
-        </Panel>
-      )}
+              );
+            })}
+          </ul>
+        )}
+        <p className="mt-3 text-xs text-muted-foreground">Includes uploaded documents with an expiry date, Fayda and passport expiry dates (HR details), couriers&apos; driving licences and own-vehicle insurance, vehicle insurance and Bolo, and shops&apos; business licences and owners&apos; IDs. People&apos;s documents show only with the HR permission.</p>
+      </Panel>
     </>
   );
 }

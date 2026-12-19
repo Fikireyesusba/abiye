@@ -43,7 +43,7 @@ type AdminTicket = {
   staff: { id: string; name: string }[] | null;
 };
 const SOURCE: Record<string, string> = { customer: "Customer", courier: "Courier", shop: "Shop user", system: "About", visitor: "Visitor (not signed in)" };
-const NEEDS: Record<string, string> = { "finance.payouts": "the finance team (Shop & courier payments)", "partners.manage": "partner shops staff" };
+const NEEDS: Record<string, string> = { "finance.payouts": "the finance team (Users → Payouts due)", "partners.manage": "partner shops staff" };
 const bankLine = (b: Bank) => (b ? `${b.bank_name ?? ""} · ${b.account_holder ?? ""} · ${b.account_number ?? `ending ${b.account_ending ?? ""}`}` : "none");
 
 export default async function SupportTicketAdminPage({ params }: PageProps<"/admin/support/[id]">) {
@@ -59,7 +59,7 @@ export default async function SupportTicketAdminPage({ params }: PageProps<"/adm
   const aboutLine = about ? (
     <span data-testid="ticket-about">
       {about.profile_id ? <Link href={`/admin/staff/${about.profile_id}`} className="font-medium text-primary hover:underline">{about.name}</Link> : null}
-      {about.shop_id ? <>{about.profile_id ? " · " : ""}<Link href={`/admin/documents/shops/${about.shop_id}`} className="font-medium text-primary hover:underline">{about.shop}</Link></> : null}
+      {about.shop_id ? <>{about.profile_id ? " · " : ""}<Link href={`/admin/partners/${about.shop_id}?tab=documents`} className="font-medium text-primary hover:underline">{about.shop}</Link></> : null}
       {about.member_id && <span className="ml-1"><UserIdLink id={about.member_id} /></span>}
     </span>
   ) : <span className="text-muted-foreground">—</span>;

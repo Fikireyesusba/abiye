@@ -25,7 +25,11 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   "/admin/inventory": Boxes,
   "/admin/customers": Users,
   "/admin/staff": UserCog,
-  "/admin/app-users": Smartphone,
+  "/admin/app-users/customers": Users,
+  "/admin/app-users/couriers": Truck,
+  "/admin/app-users/shop-users": Smartphone,
+  "/admin/marketplace": Receipt,
+  "/admin/vehicles": Truck,
   "/admin/permissions": KeyRound,
   "/admin/notifications": Bell,
   "/admin/settings": Settings,
@@ -49,14 +53,12 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   "/admin/couriers": Truck,
   "/admin/partners": Building2,
   "/admin/finance": Landmark,
-  "/admin/billing": Receipt,
   "/admin/queues": Inbox,
   "/admin/delivery-monitor": Activity,
   "/admin/documents": FileText,
   "/admin/reviews": Star,
   "/admin/reports": LineChart,
   "/admin/data": DatabaseBackup,
-  "/admin/hr": UserCheck,
 };
 
 const COLLAPSED_KEY = "abiye-admin-menu-collapsed";
@@ -82,7 +84,7 @@ const BADGE_LABEL: Record<string, string> = {
   "/admin/couriers": "paid orders without a courier",
   "/admin/delivery-monitor": "late or locked deliveries",
   "/admin/documents": "documents / licences / insurance expiring",
-  "/admin/app-users": "shop users not linked to a shop",
+  "/admin/app-users/shop-users": "shop users not linked to a shop",
   "/admin/internal-tickets": "internal requests needing you (new answers, engineering queue, approvals)",
   "/admin/product-approvals": "shop products, changes or photos waiting for approval",
 };

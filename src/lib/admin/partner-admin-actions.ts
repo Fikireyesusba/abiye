@@ -77,6 +77,7 @@ export async function setDefaultCommission(_prev: ActionResult | null, fd: FormD
   const { error } = await (await createSupabaseServerClient()).rpc("admin_set_default_commission", { p_pct: v.data });
   if (error) return dbError(error);
   revalidatePath("/admin/partners", "layout");
+  revalidatePath("/admin/marketplace");
   return ok("Default commission saved.");
 }
 
@@ -89,6 +90,7 @@ export async function setMarketplaceOptions(_prev: ActionResult | null, fd: Form
   const { error } = await (await createSupabaseServerClient()).rpc("admin_set_marketplace_options", { p_selling: f.selling === "on", p_extra_stop_pct: pct.data });
   if (error) return dbError(error);
   revalidatePath("/admin/partners", "layout");
+  revalidatePath("/admin/marketplace");
   revalidatePath("/", "layout");
   return ok("Marketplace settings saved.");
 }

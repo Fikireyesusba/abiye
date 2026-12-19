@@ -5,7 +5,7 @@ import { isCustomerAlert, isEmailAlert } from "./security-alerts";
 
 /** Things waiting for an admin's action, per menu entry (only what this role may see; RLS applies). */
 export type AdminBadges = Partial<Record<"/admin/payments" | "/admin/wallet" | "/admin/orders" | "/admin/notifications" | "/admin/security" | "/admin/inventory" | "/admin/reviews" | "/admin/support"
-  | "/admin/approvals" | "/admin/couriers" | "/admin/delivery-monitor" | "/admin/documents" | "/admin/app-users" | "/admin/internal-tickets" | "/admin/product-approvals" | "/admin/queues" | "/admin/applications", number>>;
+  | "/admin/approvals" | "/admin/couriers" | "/admin/delivery-monitor" | "/admin/documents" | "/admin/app-users/shop-users" | "/admin/internal-tickets" | "/admin/product-approvals" | "/admin/queues" | "/admin/applications", number>>;
 
 export async function getAdminBadges(ctx: AdminContext): Promise<AdminBadges> {
   const supabase = await createSupabaseServerClient();
@@ -76,5 +76,5 @@ export async function getAdminBadges(ctx: AdminContext): Promise<AdminBadges> {
       ? count(supabase.from("partner_applications").select("id", { count: "exact", head: true }).eq("status", "new")) : 0,
   ]);
   return { "/admin/payments": payments, "/admin/wallet": wallet, "/admin/orders": orders, "/admin/notifications": notifications, "/admin/security": security, "/admin/inventory": lowStock, "/admin/reviews": reviews, "/admin/support": support,
-    "/admin/approvals": approvals, "/admin/couriers": dispatch, "/admin/delivery-monitor": late, "/admin/documents": expiring, "/admin/app-users": unlinked, "/admin/internal-tickets": internal, "/admin/product-approvals": productApprovals, "/admin/queues": queues, "/admin/applications": applications };
+    "/admin/approvals": approvals, "/admin/couriers": dispatch, "/admin/delivery-monitor": late, "/admin/documents": expiring, "/admin/app-users/shop-users": unlinked, "/admin/internal-tickets": internal, "/admin/product-approvals": productApprovals, "/admin/queues": queues, "/admin/applications": applications };
 }

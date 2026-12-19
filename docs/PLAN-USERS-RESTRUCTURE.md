@@ -12,7 +12,7 @@ order feedback goes to Abiye (and the shop sees feedback on its sales).
    editable for 7 days. Admin: Reviews → "Order feedback" tab (filter by stars / shop / date). Shop: Business app →
    "Customer feedback" (feedback on orders with its items; customer name hidden). Product reviews stay as they are.
 
-## Part 2 — Users section (admin portal re-organised)
+## Part 2 — Users section (admin portal re-organised) (done, no migration)
 - New menu group **Users**: Customers · Staff · Couriers · Shops · Shop users — each a list with account status
   (active / pending / deactivated) and an **Add new** tab. Plus **Payouts due** (who is owed; open → pay in their account)
   and **Expiring documents** (every document type, every account).

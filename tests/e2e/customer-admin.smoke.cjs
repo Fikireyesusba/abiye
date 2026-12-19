@@ -159,7 +159,7 @@ async function waitFor(fn, tries = 30) {
     check(await waitMail(invitee, "", 2), "invitation can be sent again before confirming");
     op.once("dialog", (d) => d.accept());
     await op.click("button:has-text('Delete account')");
-    await op.waitForURL(/\/admin\/app-users\?tab=customers&deleted=1/);
+    await op.waitForURL(/\/admin\/app-users\/customers\?deleted=1/);
     check(sql(`select count(*) from auth.users where id = '${invId}'`) === "0", "account deleted");
     await op.goto(`${B}/admin/activity?q=customer_deleted`);
     check((await op.locator("table").innerText()).includes(invitee), "deletion is kept in the activity log with the email");
@@ -171,7 +171,7 @@ async function waitFor(fn, tries = 30) {
     await op.goto(`${B}/admin/customers/${M}`);
     check(new URL(op.url()).pathname === "/admin/staff", "a staff account's customer link opens Staff instead");
     await op.goto(`${B}/admin/customers`);
-    check(new URL(op.url()).pathname === "/admin/app-users" && new URL(op.url()).searchParams.get("tab") === "customers", "Customers opens App users → Customers");
+    check(new URL(op.url()).pathname === "/admin/app-users/customers", "Customers opens Users → Customers");
     check(await op.locator(`a[href='/admin/app-users/${M}']`).count() === 0, "staff are not listed under Customers");
 
     // manager: view only

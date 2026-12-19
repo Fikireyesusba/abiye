@@ -32,7 +32,7 @@ export const ALERTS: Record<string, AlertDef> = {
   low_stock: { title: "Products low on stock", severity: "info", page: ALERT_PAGES.low_stock,
     summary: (n, ids) => `${n} product(s) at or below their low-stock level${withIds(ids, "SKU: ")}`, action: "Admin → Inventory." },
   documents_expiring: { title: "Documents expiring", severity: "info", page: ALERT_PAGES.documents_expiring,
-    summary: (n, ids) => `${n} document(s) / insurance / licence(s) expire within 30 days${withIds(ids, "User ID / plate: ")}`, action: "Admin → Documents & vehicles → Expiring." },
+    summary: (n, ids) => `${n} document(s) / insurance / licence(s) expire within 30 days${withIds(ids, "User ID / plate: ")}`, action: "Admin → Users → Expiring documents." },
   documents_expired: { title: "Documents expired", severity: "warning", page: ALERT_PAGES.documents_expired,
     summary: (n, ids) => `${n} document(s) / insurance / licence(s) have expired${withIds(ids, "User ID / plate: ")}`, action: "Renew and upload the new copy." },
   notifications_backlog: { title: "Notifications stuck", severity: "warning", page: "/admin/notifications",

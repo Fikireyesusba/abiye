@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { ActionForm } from "@/components/admin/action-form";
 import type { HrDetails } from "@/components/admin/hr-form";
+import { PayeeCard, type FinanceOverview } from "@/components/admin/payee-card";
 import { PersonHr } from "@/components/admin/person-hr";
 import { DatabaseUpdateNeeded, Field, Frame, PageHeader, Panel, SubTabs, Table, Td, fieldClass, isMissingDbFunction, pickTab } from "@/components/admin/ui";
 import { StatusBadge } from "@/components/status/status-badge";
@@ -32,7 +33,7 @@ const etb = (n: number | string | null | undefined) => formatETB(toSantim(Number
 const when = (d: string | null | undefined) => (d ? formatDateTime(d, "en") : "—");
 const VEHICLE: Record<string, string> = { on_foot: "On foot", bicycle: "Bicycle", motorcycle: "Motorcycle", car: "Car", three_wheeler: "Three-wheeler" };
 const KIND_LABEL = { customer: "Customer", courier: "Courier", shop: "Shop user" } as const;
-const BACK = { customer: "customers", courier: "couriers", shop: "shops" } as const;
+const BACK = { customer: "customers", courier: "couriers", shop: "shop-users" } as const;
 
 type Row = Record<string, string | number | boolean | null>;
 interface AppUser {
@@ -71,36 +72,45 @@ export default async function AppUserPage({ params, searchParams }: PageProps<"/
   const choices = u.kind === "courier" && ctx.permissions.has("vehicles.manage")
     ? ((await supabase.rpc("admin_vehicle_choices", { p_courier: u.id })).data ?? []) : [];
 
+  const canIdentity = isCustomer && ctx.permissions.has("customers.view");
   const TABS = [
     { key: "profile", label: "Profile" },
     ...(isCustomer ? [
       { key: "orders", label: "Orders", count: u.order_count ?? 0 },
       { key: "wallet", label: "Wallet" },
       { key: "offers", label: "Offers", count: (u.promos ?? []).length },
+      ...(canIdentity ? [{ key: "documents", label: "Documents" }] : []),
     ] : []),
     ...(u.kind === "courier" ? [
       { key: "duty", label: "Duty & cities" },
       { key: "deliveries", label: "Deliveries", count: u.delivery_count ?? 0 },
-      { key: "earnings", label: "Earnings" },
+      { key: "earnings", label: "Earnings & payments" },
       { key: "notifications", label: "Notifications", count: u.unread ?? 0, ...(u.unread ? { alert: true } : {}) },
       { key: "vehicle", label: "Vehicle & documents" },
     ] : []),
     ...(u.kind === "shop" ? [
       { key: "shop", label: "Shop", ...(u.shop ? {} : { count: 1, alert: true }) },
       { key: "shop-orders", label: "Shop orders", count: (u.shop_orders ?? []).length },
-      { key: "earnings", label: "Earnings" },
+      { key: "earnings", label: "Shop earnings" },
     ] : []),
-    ...(!isCustomer && ctx.permissions.has("hr.manage") ? [{ key: "hr", label: "HR details & documents" }] : []),
+    ...(!isCustomer && ctx.permissions.has("hr.manage") ? [{ key: "hr", label: "Documents & HR" }] : []),
     { key: "support", label: "Support", count: (u.tickets ?? []).length },
     { key: "devices", label: "Sign-in & devices" },
     { key: "activity", label: "Activity", count: (u.activity ?? []).length },
     { key: "manage", label: "Manage account" },
   ];
   const tab = pickTab(TABS, (await searchParams).tab);
+  // Earnings & payments (couriers): this courier's line from Users → Payouts due (finance.payouts).
+  const finance = tab === "earnings" && u.kind === "courier" && ctx.permissions.has("finance.payouts")
+    ? (await supabase.rpc("admin_finance_overview", {})).data as unknown as FinanceOverview | null : null;
+  const payee = finance?.couriers.find((x) => x.id === u.id) ?? null;
+  // Documents (customers): the optional ID they gave (Manage services → Customer ID).
+  const idDoc = tab === "documents" && canIdentity
+    ? (await supabase.rpc("admin_customer_identity", { p_user_id: u.id })).data as { id_type: string; id_number: string; id_expiry: string | null; updated_at?: string } | null : null;
 
   return (
     <>
-      <Link href={`/admin/app-users?tab=${BACK[u.kind]}`} className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" aria-hidden /> App users</Link>
+      <Link href={`/admin/app-users/${BACK[u.kind]}`} className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" aria-hidden /> {KIND_LABEL[u.kind]}s</Link>
       <PageHeader title={`${a.full_name || "No name"} · User ID ${u.member_id ?? "—"}`} description={`${KIND_LABEL[u.kind]} · ${loginLabel(u.email)} · joined ${when(u.created_at)}`}
         actions={
           <div className="flex flex-wrap gap-2" data-testid="app-user-badges">
@@ -309,7 +319,7 @@ export default async function AppUserPage({ params, searchParams }: PageProps<"/
               </select>
             </ActionForm>
           </Panel>
-          {ctx.permissions.has("partners.manage") && u.shop && <p className="text-sm"><Link href={`/admin/partners/${u.shop.id}`} className="text-primary underline">Open the shop under Partner shops</Link> (payouts, shop details).</p>}
+          {ctx.permissions.has("partners.manage") && u.shop && <p className="text-sm"><Link href={`/admin/partners/${u.shop.id}`} className="text-primary underline">Open the shop under Users → Shops</Link> (details, payments, billing, documents).</p>}
         </div>
       )}
 
@@ -329,6 +339,14 @@ export default async function AppUserPage({ params, searchParams }: PageProps<"/
       {tab === "earnings" && !isCustomer && (
         <div className="grid items-start gap-6 xl:grid-cols-[1fr_22rem]">
           <div className="min-w-0 space-y-6">
+            {payee && finance && (
+              <Panel title="Pay this courier (last pay period)">
+                <PayeeCard p={payee} party="courier" periodEnd={finance.period_end} />
+              </Panel>
+            )}
+            {u.kind === "shop" && u.shop && ctx.permissions.has("partners.manage") && (
+              <p className="text-sm text-muted-foreground">These are the shop&apos;s earnings. Pay the shop on its page: <Link href={`/admin/partners/${String(u.shop.id)}?tab=payments`} className="text-primary underline">Users → Shops → {String(u.shop.name ?? "the shop")} → Payments</Link>.</p>
+            )}
             <Panel title={`To be paid: ${etb(u.unpaid_etb)}`}>
               <Table scroll head={["Order / reason", "Amount", "Earned", "Paid"]} empty="No earnings yet." search={false}>
                 {(u.earnings ?? []).map((e) => (
@@ -347,7 +365,7 @@ export default async function AppUserPage({ params, searchParams }: PageProps<"/
                   <tr key={i}><Td className="text-xs">{when(String(p.paid_at))}</Td><Td className="tabular-nums">{etb(p.amount_etb as number)}</Td><Td>{String(p.deliveries ?? p.orders ?? "")}</Td><Td className="font-mono text-xs">{String(p.reference ?? "—")}</Td></tr>
                 ))}
               </Table>
-              {u.kind === "courier" && ctx.permissions.has("couriers.manage") && <p className="mt-2 text-xs text-muted-foreground">Pay out: <Link href={`/admin/couriers/${u.id}`} className="text-primary underline">Couriers & delivery</Link>.</p>}
+              {u.kind === "courier" && !payee && ctx.permissions.has("finance.payouts") && <p className="mt-2 text-xs text-muted-foreground">Nothing to pay for the last pay period (<Link href="/admin/finance?tab=couriers" className="text-primary underline">Users → Payouts due</Link>).</p>}
             </Panel>
           </div>
           <Panel title="Bonus or deduction">
@@ -388,7 +406,7 @@ export default async function AppUserPage({ params, searchParams }: PageProps<"/
                 : <p className="text-sm text-destructive" data-testid="courier-no-vehicle">No vehicle — this courier cannot start work until they are given one (a bicycle is enough).</p>}
               {ctx.permissions.has("vehicles.manage") ? (
                 <ActionForm action={giveVehicle} hidden={{ courierId: u.id }} submitLabel="Give vehicle" className="mt-3 space-y-3">
-                  <Field label="Give a vehicle" hint="Motorcycles, cars and three-wheelers are added under Documents & vehicles → Vehicles. A bicycle needs no details.">
+                  <Field label="Give a vehicle" hint="Motorcycles, cars and three-wheelers are added under Delivery → Vehicles. A bicycle needs no details.">
                     <select name="vehicle" required defaultValue={choices.find((c) => c.assigned_to === u.id)?.id ?? ""} className={fieldClass} data-testid="vehicle-select">
                       <option value="" disabled>Choose…</option>
                       <option value="new_bicycle">Give a new bicycle</option>
@@ -423,6 +441,21 @@ export default async function AppUserPage({ params, searchParams }: PageProps<"/
       )}
 
       {tab === "hr" && !isCustomer && ctx.permissions.has("hr.manage") && <PersonHr profileId={u.id} hr={u.hr ?? null} />}
+
+      {tab === "documents" && canIdentity && (
+        <Panel title="Documents" className="max-w-3xl">
+          <div data-testid="customer-documents">
+            {idDoc ? (
+              <dl className="grid gap-2 text-sm sm:grid-cols-2">
+                <div><dt className="text-muted-foreground">ID type</dt><dd>{idDoc.id_type === "fayda" ? "Fayda (national ID)" : "Passport"}</dd></div>
+                <div><dt className="text-muted-foreground">ID number</dt><dd className="font-mono">{idDoc.id_number}</dd></div>
+                <div><dt className="text-muted-foreground">Expires</dt><dd>{idDoc.id_expiry ?? "—"}</dd></div>
+                {idDoc.updated_at && <div><dt className="text-muted-foreground">Given</dt><dd>{when(idDoc.updated_at)}</dd></div>}
+              </dl>
+            ) : <p className="text-sm text-muted-foreground">No ID given. Customers add one under Personal details → ID document when Manage services → Customer ID is on.</p>}
+          </div>
+        </Panel>
+      )}
 
       {tab === "support" && (
         <Table scroll head={["Ticket", "Subject", "Status", "Opened", "Last message"]} empty="No support tickets.">

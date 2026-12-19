@@ -29,7 +29,7 @@ const ADMIN_MESSAGES: Record<string, string> = {
   sms_daily_limit: "The daily SMS limit is reached.",
   weak_pin: "Use 4–6 digits that are not all the same or in a row (like 1234).",
   pin_not_set: "Set a screen-lock PIN in My account first.",
-  no_vehicle: "This courier has no vehicle. Give them one (a bicycle is enough) under App users → the courier → Vehicle.",
+  no_vehicle: "This courier has no vehicle. Give them one (a bicycle is enough) under Users → Couriers → the courier → Vehicle.",
   screen_locked: "Your screen is locked. Unlock it with your PIN first.",
   not_found: "Not found (or not visible to your role).",
   invalid_transition: "That status change is not allowed from the current status.",

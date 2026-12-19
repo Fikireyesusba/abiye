@@ -72,7 +72,7 @@ const NEW_LABEL: Record<string, string> = {
   "/admin/notifications": "failed notification(s)", "/admin/security": "security alert(s)",
   "/admin/inventory": "product(s) low on stock", "/admin/reviews": "review(s) to approve", "/admin/support": "support ticket(s)",
   "/admin/approvals": "account(s) to approve", "/admin/couriers": "paid order(s) without a courier", "/admin/delivery-monitor": "late / locked deliveries",
-  "/admin/documents": "document(s) expiring", "/admin/app-users": "shop users to link",
+  "/admin/documents": "document(s) expiring", "/admin/app-users/shop-users": "shop users to link",
   "/admin/internal-tickets": "internal request(s) needing you",
 };
 function announce(href: string, added: number) {

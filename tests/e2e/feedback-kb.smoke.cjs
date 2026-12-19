@@ -80,12 +80,13 @@ const ADDIS = "40000000-0000-0000-0000-000000000001";
     const firstGroup = (await v.locator("[data-testid=kb-home] section h2").first().innerText()).toLowerCase();
     check(firstGroup === cat.toLowerCase(), `the knowledge base shows categories in the list's order (first: ${firstGroup})`);
     // Amharic on for customers (Admin → Manage services) just for this check
-    const hadLanguages = sql("select count(*) from website_settings where key = 'languages'") === "1";
-    if (!hadLanguages) sql(`insert into website_settings (key, value) values ('languages', '{"customer": true, "courier": false, "shop": false}')`);
+    const oldLanguages = sql("select coalesce((select value::text from website_settings where key = 'languages'), '')");
+    sql(`insert into website_settings (key, value) values ('languages', '{"customer": true, "courier": false, "shop": false}') on conflict (key) do update set value = jsonb_set(website_settings.value, '{customer}', 'true')`);
     await v.context().addCookies([{ name: "NEXT_LOCALE", value: "am", url: B }]);
     await v.goto(`${B}/kb`);
     const amText = await v.locator("[data-testid=kb-home]").innerText();
-    if (!hadLanguages) sql("delete from website_settings where key = 'languages'");
+    if (oldLanguages) sql(`update website_settings set value = '${oldLanguages.replace(/'/g, "''")}'::jsonb where key = 'languages'`);
+    else sql("delete from website_settings where key = 'languages'");
     check(amText.includes("መመለስ"), "in Amharic the category's Amharic name is shown");
 
     await o.goto(`${B}/admin/knowledge-base?tab=categories&app=customer`);

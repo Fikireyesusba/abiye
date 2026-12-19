@@ -204,7 +204,7 @@ export async function deleteCustomer(_prev: ActionResult | null, fd: FormData): 
   await supabase.rpc("admin_log_customer_action", { p_user_id: parsed.data.userId, p_action: "customer_deleted", p_metadata: meta });
   revalidatePath("/admin/customers");
   revalidatePath("/admin/app-users", "layout");
-  redirect("/admin/app-users?tab=customers&deleted=1");
+  redirect("/admin/app-users/customers?deleted=1");
 }
 
 /**

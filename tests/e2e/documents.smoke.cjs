@@ -38,13 +38,13 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     const o = await (await b.newContext({ viewport: { width: 1280, height: 1000 } })).newPage();
     await adminLogin(o, B, OWNER.email, OWNER.password);
     // vehicle
-    await o.goto(`${B}/admin/documents?tab=add`);
+    await o.goto(`${B}/admin/vehicles?tab=add`);
     await o.selectOption("select[name=kind]", "motorcycle");
     await o.fill("input[name=plate_number]", plate);
     await o.fill("input[name=make]", "Bajaj");
     await o.fill("input[name=insurance_expiry]", soon);
     await o.click("button:has-text('Add vehicle')");
-    await o.waitForURL(/\/admin\/documents\/vehicles\/[0-9a-f-]{36}\?created=1/, { timeout: 15000 });
+    await o.waitForURL(/\/admin\/vehicles\/[0-9a-f-]{36}\?created=1/, { timeout: 15000 });
     const vid = new URL(o.url()).pathname.split("/").pop();
     check(sql(`select plate_number || ' ' || insurance_expiry from vehicles where id = '${vid}'`) === `${plate} ${soon}`, "Super Admin adds a motorcycle (plate, insurance expiry)");
     // vehicle document
@@ -76,7 +76,7 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     const pub = await anon.request.get(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/staff-documents/${file}`);
     check(pub.status() >= 400, `no public access to the file (${pub.status()})`);
     // expiring
-    await o.goto(`${B}/admin/documents?tab=expiring`);
+    await o.goto(`${B}/admin/documents`);
     const exp = await o.locator("[data-testid=expiring-list]").innerText();
     check(exp.includes("Licence") && exp.includes(plate), "Expiring: the licence and the motorcycle insurance");
     // yellow "action needed" markers: menu + dashboard

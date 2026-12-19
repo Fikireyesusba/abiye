@@ -35,7 +35,8 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     const o = await (await b.newContext({ viewport: { width: 1280, height: 1000 } })).newPage();
     o.on("dialog", (d) => d.accept());
     await adminLogin(o, B, OWNER.email, OWNER.password);
-    check(await o.locator("aside a[href='/admin/app-users']").count() === 1 && await o.locator("aside a[href='/admin/permissions']").count() === 1, "menu: App users and Permissions");
+    check(await o.locator("aside a[href='/admin/app-users/customers']").count() === 1 && await o.locator("aside a[href='/admin/app-users/couriers']").count() === 1
+      && await o.locator("aside a[href='/admin/app-users/shop-users']").count() === 1 && await o.locator("aside a[href='/admin/permissions']").count() === 1, "menu: Users → Customers, Couriers, Shop users; Permissions");
     await o.goto(`${B}/admin/app-users?tab=couriers&q=${encodeURIComponent(courierMail)}`);
     check(await o.locator("[data-testid=app-user-row]").count() === 1, "Couriers tab: search by email");
     await o.goto(`${B}/admin/app-users/${courierId}`);

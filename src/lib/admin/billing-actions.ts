@@ -15,7 +15,7 @@ export async function setLicencePrice(_prev: ActionResult | null, fd: FormData):
   const price = v.data.price === "" ? null : Math.round(v.data.price * 100) / 100;
   const { error } = await (await createSupabaseServerClient()).rpc("admin_set_licence_price", { p_shop: v.data.shopId, p_price: price as number });
   if (error) return dbError(error);
-  revalidatePath("/admin/billing", "layout");
+  revalidatePath("/admin/partners", "layout");
   return ok(price === null ? "Licence price cleared — extra users are not charged." : `Licence price saved: ${price} ETB per extra user per month.`);
 }
 
@@ -27,6 +27,6 @@ export async function billShopMonth(_prev: ActionResult | null, fd: FormData): P
   if (!(await rateLimitAll([[`billing:${ctx.userId}`, 60, 3600]]))) return fail("Too many actions. Please wait a while.");
   const { data, error } = await (await createSupabaseServerClient()).rpc("admin_bill_shop_month", { p_shop: v.data.shopId, p_month: `${v.data.month}-01` });
   if (error) return error.details === "month not finished" ? fail("This month is not finished yet.") : dbError(error);
-  revalidatePath("/admin/billing", "layout");
+  revalidatePath("/admin/partners", "layout");
   return ok(Number(data) > 0 ? `Billed ${Number(data)} ETB — taken from the shop's next payment.` : "Nothing to bill (already billed, or no extra users / no price).");
 }

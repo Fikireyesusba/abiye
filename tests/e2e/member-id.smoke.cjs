@@ -40,7 +40,7 @@ const RUN = Date.now().toString(36);
     const o = await (await b.newContext({ viewport: { width: 1280, height: 1000 } })).newPage();
     await adminLogin(o, B, OWNER.email, OWNER.password);
     await o.goto(`${B}/admin/customers?q=${mid}`);
-    check(new URL(o.url()).pathname === "/admin/app-users", "the old customer list opens App users → Customers");
+    check(new URL(o.url()).pathname === "/admin/app-users/customers", "the old customer list opens Users → Customers");
     const rows = o.locator("[data-testid=app-user-row]");
     check(await rows.count() === 1 && (await rows.first().innerText()).includes(mid),
       "customers: search by User ID finds exactly that customer");

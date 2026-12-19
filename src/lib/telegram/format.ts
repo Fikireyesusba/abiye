@@ -134,7 +134,7 @@ export function suggestedAction(row: OutboxRow): string | null {
     case "monitoring_alert":
       return p.state === "resolved" ? "Nothing to do — it is fixed." : (ALERTS[String(p.alert)]?.action ?? null);
     case "document_expiry":
-      return "Renew it and upload the new copy under Documents & vehicles (set the new expiry date).";
+      return "Renew it and upload the new copy on the account's Documents tab (Users → Expiring documents opens it; set the new expiry date).";
     case "partner_application":
       return `Open Admin → Applications, call the applicant and set the status (contacted / approved / rejected).`;
     case "partner_request":
@@ -239,7 +239,7 @@ export function describe(row: OutboxRow): [string, string] {
     case "delivery_update": return ["Deliveries", DELIVERY_STEP[String(p.step)] ?? titleCase(String(p.step ?? ""))];
     case "order_refunded": return ["Payments", "Refund (money back)"];
     case "monitoring_alert": return ["Monitoring", `${ALERTS[String(p.alert)]?.title ?? titleCase(String(p.alert ?? "alert"))}: ${MON_STATE[String(p.state)] ?? "Alert"}`];
-    case "document_expiry": return ["Documents & vehicles", p.expired ? "Expired" : "Expires soon"];
+    case "document_expiry": return ["Expiring documents", p.expired ? "Expired" : "Expires soon"];
     case "partner_application": return ["Applications", p.kind === "courier" ? "New courier application" : "New shop application"];
     case "partner_request": return ["Courier & shop requests", `${String(p.kind ?? "Request")}: ${({ new: "New", approved: "Approved", rejected: "Rejected", closed: "Answered" } as Record<string, string>)[String(p.step)] ?? titleCase(String(p.step ?? ""))}`];
     case "internal_ticket": return ["Internal requests", `${ITICKET_KIND[String(p.kind)] ?? "Request"}: ${ITICKET_STEP[String(p.step)] ?? titleCase(String(p.step ?? ""))}`];

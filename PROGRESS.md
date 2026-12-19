@@ -5,6 +5,19 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Owner document 19.12, Part 2: Users section (no migration)
+
+- **Admin menu → Users** (in this order): Customers · Staff · Couriers · Shops · Shop users · Account approvals · **Payouts due** · **Expiring documents**. Customers, Couriers and Shop users each have their own list with **All / Active / Deactivated / Add new** tabs (`/admin/app-users/customers|couriers|shop-users`).
+- **Shops** (`/admin/partners/[id]`): one page with tabs Overview · **Payments** (what is due for the last pay period with the bank account and Pay, unpaid orders, adjustments, past payments) · **Billing** (commission & licences; Billing permission) · **Documents** (licence summary + files; Documents permission). The separate Billing page is gone.
+- **Couriers**: account tabs **Earnings & payments** (with Pay when the person has Payouts) and **Documents & HR**. Shop users: **Shop earnings** (links to the shop's Payments tab). Customers: new **Documents** tab (ID document).
+- **Payouts due** (`/admin/finance`): only shops and couriers with something due, held, a refund warning or a bank account they changed; "Show everyone" lists all. Open → that account's payments tab.
+- **Expiring documents** (`/admin/documents`): next 30/60/90 days, every type, expired first; each row opens its account (person, vehicle, shop Documents tab).
+- **Shops & marketplace**: Product approvals · **Marketplace (commission)** (`/admin/marketplace`: default commission, selling on/off, extra stop %) · Applications. **Delivery → Vehicles** (`/admin/vehicles`). Signed-in users is under Security.
+- Removed from the menu (old links open the new place): App users, Partner shops, Billing, Shop & courier payments, HR (page kept, unlisted), Documents & vehicles. Export "Shop & courier payments" is now "Payouts (shops & couriers)".
+- Tests: e2e `users-section.smoke.cjs` 25/25 (new); partner 57/57, app-users 17/17, documents 11/11, hr-identity 23/23, admin-search 13/13, search-permissions 16/16, marketplace 62/62, customer-admin 33/33, member-id 8/8, courier 99/99, feedback-kb 21/21 (Amharic check now switches customer Amharic on and restores it), wallet 49/49, services 37/37, security 27/27, support-sessions 36/36, internal-tickets 25/25, approval, staff-portal, exports-tickets, instore-clear, mfa, phase7, phone-accounts, profile-activity, promo-send, personal-promo, staff-teams, account, admin pass. `npm run check`, `test:db`, `test:db:bundle` pass.
+- **Owner:** nothing to paste (no migration). Vercel deploys it from GitHub.
+- Next: Part 3 (shop discounts, Abiye approves), Part 4 (Excel everywhere).
+
 ## Owner document 19.12, Part 1: In-store sales removed, KB categories, order feedback — ✅ 0147 applied (check returned true)
 
 - **In-store sales removed** (plan: `docs/PLAN-USERS-RESTRUCTURE.md`): the admin page, its menu entry and the "New sale" form are gone; `admin_create_instore_sale` is no longer callable. Past in-store sales stay in Orders (marked "In store"), Analytics, Sales reports and Excel. A past sale can still be voided from its order page ("In-store sale" box → Void sale). The old `/admin/in-store` link opens Orders.

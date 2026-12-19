@@ -39,6 +39,5 @@ export async function saveShopLegal(_prev: ActionResult | null, fd: FormData): P
   });
   if (error) return dbError(error);
   revalidatePath(`/admin/partners/${shopId}`);
-  revalidatePath(`/admin/documents/shops/${shopId}`);
   return ok("Business licence and owner details saved.");
 }

@@ -17,8 +17,8 @@ export default async function CustomersPage({ searchParams }: PageProps<"/admin/
   const q = (first(sp.q) ?? "").trim().slice(0, 60);
   // The customer list now lives under App users; only read-only customer viewers stay here.
   if (ctx.permissions.has("app_users.manage")) {
-    const qs = new URLSearchParams({ tab: "customers", ...(q ? { q } : {}), ...(first(sp.deleted) ? { deleted: "1" } : {}) });
-    redirect(`/admin/app-users?${qs}`);
+    const qs = new URLSearchParams({ ...(q ? { q } : {}), ...(first(sp.deleted) ? { deleted: "1" } : {}) });
+    redirect(`/admin/app-users/customers${qs.size ? `?${qs}` : ""}`);
   }
   const supabase = await createSupabaseServerClient();
   const { data: accounts, error } = await supabase.rpc("admin_customer_accounts", { p_search: q || undefined, p_limit: 200 });

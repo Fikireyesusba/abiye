@@ -47,6 +47,7 @@ export async function giveVehicle(_prev: ActionResult | null, fd: FormData): Pro
   revalidatePath("/admin/app-users", "layout");
   revalidatePath("/admin/couriers", "layout");
   revalidatePath("/admin/documents", "layout");
+  revalidatePath("/admin/vehicles", "layout");
   return ok(vehicle === "none" ? "Vehicle taken back. If the courier was working, their shift has ended." : vehicle === "new_bicycle" ? "Bicycle added and given to the courier." : "Vehicle given to the courier.");
 }
 

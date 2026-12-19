@@ -13,7 +13,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 export const metadata: Metadata = { title: "Courier" };
 const etb = (n: number | string | null | undefined) => formatETB(toSantim(Number(n ?? 0)));
 
-/** One courier (Super Admin): details, own fee, unpaid deliveries (paid twice a month from Admin → Finance), payments, recent deliveries. */
+/** One courier (Super Admin): details, own fee, unpaid deliveries (paid twice a month: Users → Payouts due), payments, recent deliveries. */
 export default async function CourierPage({ params }: PageProps<"/admin/couriers/[id]">) {
   const ctx = await requirePermission("couriers.manage");
   const { id } = await params;
@@ -75,8 +75,8 @@ export default async function CourierPage({ params }: PageProps<"/admin/couriers
             {[["Insurance", c.insurance_expiry], ["Driving licence", c.licence_expiry]].map(([label, d]) => d && new Date(String(d)) < new Date()
               ? <p key={String(label)} className="mt-2 text-sm text-destructive">{label} expired on {String(d)}.</p> : null)}
             {ctx.permissions.has("app_users.manage")
-              ? <p className="mt-3 text-sm"><Link href={`/admin/app-users/${id}`} className="text-primary underline" data-testid="courier-app-user-link">Open in App users</Link> <span className="text-muted-foreground">— profile, vehicle, cities, HR details, password, devices, bonuses / deductions.</span></p>
-              : <p className="mt-3 text-xs text-muted-foreground">Profile, vehicle, HR details and the account are managed under App users.</p>}
+              ? <p className="mt-3 text-sm"><Link href={`/admin/app-users/${id}`} className="text-primary underline" data-testid="courier-app-user-link">Open the courier account (Users → Couriers)</Link> <span className="text-muted-foreground">— profile, vehicle, cities, HR details, password, devices, bonuses / deductions.</span></p>
+              : <p className="mt-3 text-xs text-muted-foreground">Profile, vehicle, payments, documents and the account are managed under Users → Couriers.</p>}
           </Panel>
         </div>
       </div>

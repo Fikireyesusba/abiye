@@ -204,7 +204,7 @@ const ZONE = "40000000-0000-0000-0000-000000000001";
     check((await biz.locator("[data-testid=business-earnings-list]").innerText()).includes(orderNo), "Business app: Earnings lists the order (handling fee, unpaid)");
 
     // ---- Super Admin: pay the shop from Finance (after the pay period), Excel
-    await o.goto(`${U("ops")}/admin/partners/${shopId}`);
+    await o.goto(`${U("ops")}/admin/partners/${shopId}?tab=payments`);
     check((await o.locator("[data-testid=partner-unpaid]").innerText()).includes(orderNo), "Super Admin: the shop's unpaid order");
     check((await biz.locator("[data-testid=payout-schedule]").innerText()).includes("Next payment"), "Business app: next pay day shown");
     sql(`update partner_earnings set earned_at = earned_at - interval '40 days' where shop_id = '${shopId}'`);
@@ -254,7 +254,7 @@ const ZONE = "40000000-0000-0000-0000-000000000001";
     check(xl.startsWith("200 application/vnd.openxmlformats"), "Super Admin downloads the partner shop orders Excel");
     await o.goto(`${U("ops")}/admin/exports`);
     check(await o.locator(`form:has([data-testid='export-Partner shop orders']) select[name=shop] option[value='${shopId}']`).count() === 1
-      && await o.locator("[data-testid='export-Shop & courier payments']").count() === 1, "Excel exports: partner shop orders (per shop) and shop & courier payments");
+      && await o.locator("[data-testid='export-Payouts (shops & couriers)']").count() === 1, "Excel exports: partner shop orders (per shop) and payouts");
     await o.goto(`${U("ops")}/admin/orders/${orderId}`);
     check((await o.locator("[data-testid=order-progress]").innerText()).includes("PINs checked both ways"), "admin order page: hand-over status in the progress panel");
     await o.goto(`${U("ops")}/admin/delivery-monitor?tab=log&app=business`);

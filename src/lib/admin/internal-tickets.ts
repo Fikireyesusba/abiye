@@ -51,7 +51,7 @@ export const PERMISSION_LABEL: Record<string, string> = {
   "promotions.manage": "Promotions", "staff.manage": "Manage staff", "settings.manage": "Website settings", "bank_accounts.manage": "Bank accounts",
   "audit.view": "Activity log & security", "audit.manage": "Manage the activity log", "reviews.manage": "Product reviews", "data.manage": "Export & reset data",
   "support.view": "See support tickets", "support.manage": "Answer support tickets", "kpi.view": "Staff performance", "kpi.manage": "Set staff targets",
-  "couriers.manage": "Couriers & delivery", "partners.manage": "Partner shops", "documents.manage": "Documents & vehicles (vehicles, shops)", "vehicles.manage": "Vehicles: add vehicles and give them to couriers", "hr.manage": "HR: personal details, ID numbers and documents of staff, couriers and shop users", "refunds.manage": "Refunds & earning adjustments",
+  "couriers.manage": "Couriers & delivery", "partners.manage": "Shops (Users → Shops), Marketplace", "documents.manage": "Documents (accounts, vehicles), Expiring documents", "vehicles.manage": "Vehicles: add vehicles and give them to couriers", "hr.manage": "HR: personal details, ID numbers and documents of staff, couriers and shop users", "refunds.manage": "Refunds & earning adjustments",
   "internal_tickets.engineering": "Engineering queue",
   "queue.level_one": "L1 ticket queue (customers, couriers, shops)", "queue.level_two": "L2 ticket queue (Engineering)", "queue.level_three": "L3 ticket queue (Super Admin)", "queue.hr": "HR ticket queue (expiring documents, staff matters)", "queue.finance": "Finance ticket queue", "queue.manage": "Ticket queues: add / remove queue members",
   "billing.manage": "Billing: shop licence prices and statements",
@@ -62,7 +62,7 @@ export const PERMISSION_LABEL: Record<string, string> = {
   "fikir.conversations": "Fiki: read users' chats",
   "ads.manage": "Advertisements on the home page (pictures, GIFs, videos)",
   "staff.duty_manage": "See and change staff / courier duty",
-  "app_users.manage": "App users (customers, couriers, shop users)",
+  "app_users.manage": "Users: customers, couriers, shop users",
 };
 /** Permissions nobody asks for through a request (couriers' / partner shops' own apps, or opening tickets itself). */
 export const NOT_REQUESTABLE = new Set(["deliveries.own", "partner.own", "internal_tickets.create"]);

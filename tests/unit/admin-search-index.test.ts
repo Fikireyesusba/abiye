@@ -13,7 +13,7 @@ describe("admin search index", () => {
   it("finds features inside sections by other words", () => {
     const places = searchPlaces(all, true);
     expect(matchPlaces(places, "bank account").some((p) => p.href === "/admin/settings?tab=banks")).toBe(true);
-    expect(matchPlaces(places, "rider").some((p) => p.href.startsWith("/admin/app-users?tab=couriers"))).toBe(true);
+    expect(matchPlaces(places, "rider").some((p) => p.href.startsWith("/admin/app-users/couriers"))).toBe(true);
     expect(matchPlaces(places, "queue members").some((p) => p.href === "/admin/queues/members")).toBe(true);
   });
   it("only lists what the person may open", () => {

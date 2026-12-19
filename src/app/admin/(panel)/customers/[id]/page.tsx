@@ -105,7 +105,7 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
               <div><dt className="text-muted-foreground">Last sign-in</dt><dd>{c.last_sign_in_at ? formatDateTime(c.last_sign_in_at, "en") : "never"}</dd></div>
             </dl>
             {canManage && !c.is_staff && (
-              <p className="text-sm"><Link href={`/admin/app-users/${c.id}`} className="text-primary underline" data-testid="manage-in-app-users">Manage this account in App users</Link> <span className="text-muted-foreground">(details, password, access, wallet corrections, delete).</span></p>
+              <p className="text-sm"><Link href={`/admin/app-users/${c.id}`} className="text-primary underline" data-testid="manage-in-app-users">Manage this account in Users → Customers</Link> <span className="text-muted-foreground">(details, password, access, wallet corrections, delete).</span></p>
             )}
           </Panel>
           <div className="space-y-6">
@@ -184,7 +184,7 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
                   ))}
                 </ul>
               )}
-              {canManage && <p className="mt-3 text-xs"><Link href={`/admin/app-users/${c.id}?tab=wallet`} className="text-primary underline">Correct the balance in App users</Link></p>}
+              {canManage && <p className="mt-3 text-xs"><Link href={`/admin/app-users/${c.id}?tab=wallet`} className="text-primary underline">Correct the balance (Users → Customers → the customer → Wallet)</Link></p>}
         </Panel>
       )}
 

@@ -11,13 +11,16 @@ describe("admin menu groups", () => {
     expect(new Set(ADMIN_ROUTES.map((r) => r.href)).size).toBe(ADMIN_ROUTES.length);
     for (const g of ADMIN_GROUPS) expect(ADMIN_ROUTES.some((r) => r.group === g), g).toBe(true);
   });
-  it("people-related sections are next to each other", () => {
-    const hrefs = ADMIN_ROUTES.map((r) => r.href);
-    const people = ["/admin/app-users", "/admin/approvals", "/admin/users", "/admin/staff", "/admin/hr", "/admin/permissions", "/admin/duty", "/admin/performance"].map((h) => hrefs.indexOf(h));
-    expect(Math.max(...people) - Math.min(...people)).toBe(people.length - 1);
+  it("Users: every account type, payouts and expiring documents in one group (owner document 19.12)", () => {
+    const users = ADMIN_ROUTES.filter((r) => r.group === "Users").map((r) => r.href);
+    expect(users).toEqual(["/admin/app-users/customers", "/admin/staff", "/admin/app-users/couriers", "/admin/partners", "/admin/app-users/shop-users",
+      "/admin/approvals", "/admin/finance", "/admin/documents"]);
+    expect(ADMIN_ROUTES.find((r) => r.href === "/admin/partners")?.label).toBe("Shops");
   });
-  it("shop-related sections share one group", () => {
-    const shops = ADMIN_ROUTES.filter((r) => ["/admin/partners", "/admin/product-approvals", "/admin/billing"].includes(r.href));
-    expect(new Set(shops.map((r) => r.group))).toEqual(new Set(["Shops & marketplace"]));
+  it("no separate Billing, HR, App users or In-store sections; marketplace commission under Shops & marketplace", () => {
+    const hrefs = ADMIN_ROUTES.map((r) => r.href);
+    for (const gone of ["/admin/billing", "/admin/hr", "/admin/app-users", "/admin/in-store"]) expect(hrefs).not.toContain(gone);
+    expect(ADMIN_ROUTES.find((r) => r.href === "/admin/marketplace")?.group).toBe("Shops & marketplace");
+    expect(ADMIN_ROUTES.find((r) => r.href === "/admin/vehicles")?.group).toBe("Delivery");
   });
 });

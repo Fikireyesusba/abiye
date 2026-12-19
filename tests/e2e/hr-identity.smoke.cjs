@@ -74,8 +74,7 @@ const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10
     await o.click("[data-testid=shop-documents-link]");
     await o.waitForSelector("[data-testid=shop-legal-summary]");
     check((await o.locator("[data-testid=shop-legal-summary]").innerText()).includes("AA/14/999"), "shop documents page shows the licence");
-    await o.goto(`${B}/admin/documents?tab=shops`);
-    check(await o.locator(`[data-testid=doc-shop-row]:has-text("HR Shop ${RUN}")`).count() === 1, "Documents → Partner shops lists the shop");
+    check(new URL(o.url()).searchParams.get("tab") === "documents" && await o.locator("[data-testid=shop-documents]").count() === 1, "the shop's documents are a tab on its own page");
 
     // ---- automatic HR tickets
     sql("select private.expiry_ticket_scan()");

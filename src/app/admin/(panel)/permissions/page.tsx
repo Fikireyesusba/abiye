@@ -179,7 +179,7 @@ export default async function PermissionsPage({ searchParams }: PageProps<"/admi
       {tab === "external" && (
         <Frame search="Search by name or User ID…" className="space-y-3 bg-transparent p-0">
           <p className="text-sm text-muted-foreground" data-testid="external-intro">Couriers and shop users are external: they only use the Courier app or the Business app and can only get the permissions below — never staff permissions. Their set is fixed by their type (Courier / Partner shop).</p>
-          {external.length === 0 && <p className="text-sm text-muted-foreground">No couriers or shop users yet (App users).</p>}
+          {external.length === 0 && <p className="text-sm text-muted-foreground">No couriers or shop users yet (Users → Couriers / Shop users).</p>}
           {external.map((p) => {
             const aud = audienceOf(p);
             const set = ROLES.find((r) => r.key === roleOf(p));

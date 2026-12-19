@@ -25,8 +25,10 @@ const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }
 
     // ---- menu groups: shop sections together, headings fold
     const shopGroup = o.locator("aside [data-nav-group='Shops & marketplace']");
-    check(await shopGroup.locator("a[href='/admin/partners']").count() === 1 && await shopGroup.locator("a[href='/admin/product-approvals']").count() === 1
-      && await shopGroup.locator("a[href='/admin/billing']").count() === 1, "menu: Partner shops, Product approvals and Billing together");
+    const usersGroup = o.locator("aside [data-nav-group='Users']");
+    check(await usersGroup.locator("a[href='/admin/partners']").count() === 1 && await usersGroup.locator("a[href='/admin/finance']").count() === 1
+      && await shopGroup.locator("a[href='/admin/product-approvals']").count() === 1 && await shopGroup.locator("a[href='/admin/marketplace']").count() === 1
+      && await o.locator("aside a[href='/admin/billing']").count() === 0, "menu: Shops and Payouts due under Users; Product approvals and Marketplace together; no Billing");
     await o.click("aside [data-nav-heading='System']");
     check(await o.locator("aside [data-nav-group='System'] a").count() === 0, "menu: a group folds away");
     await o.click("aside [data-nav-heading='System']");

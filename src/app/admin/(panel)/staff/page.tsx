@@ -8,6 +8,7 @@ import { memberIds } from "@/lib/admin/member-ids";
 import { Input } from "@/components/ui/input";
 import { deleteTeam, inviteStaff, removeStaff, resetStaffMfa, resetStaffPassword, saveTeam, setStaffManager, setStaffTeam, updateStaff, updateStaffDetails } from "@/lib/admin/staff-actions";
 import { maxBirthDate, personSummary } from "@/lib/age";
+import { redirect } from "next/navigation";
 import { requirePermission } from "@/lib/auth/guards";
 import { formatDateTime } from "@/lib/datetime";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
@@ -20,7 +21,9 @@ const APP_ROLES = new Set(["courier", "partner"]);
 const APP_TEAMS = new Set(["courier", "shops"]);
 
 export default async function StaffPage({ searchParams }: PageProps<"/admin/staff">) {
-  const ctx = await requirePermission("staff.manage");
+  const ctx = await requirePermission("staff.manage", "hr.manage");
+  // HR-only people (no Staff permission) get the HR list of every account type.
+  if (!ctx.permissions.has("staff.manage")) redirect("/admin/hr");
   const supabase = await createSupabaseServerClient();
   const { data: roleRows } = await supabase.from("admin_roles").select("id, key, name").order("id");
   // Permission sets are chosen under Permissions; here only for new staff (internal sets only).
@@ -232,7 +235,7 @@ export default async function StaffPage({ searchParams }: PageProps<"/admin/staf
             <ActionForm action={inviteStaff} submitLabel="Create account" keepSuccess resetOnSuccess>
               <Field label="Full name"><Input name="fullName" required maxLength={120} /></Field>
               <Field label="Email"><Input name="email" type="email" required maxLength={254} /></Field>
-              <Field label="Permission set" hint="Couriers and shop users: App users → Add app user.">
+              <Field label="Permission set" hint="Couriers and shop users: Users → Couriers / Shop users → Add new.">
                 <select name="role" defaultValue="staff" className={fieldClass}>{ROLES.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}</select>
               </Field>
               <Field label="Manager" hint="Someone with the Manager or Super Admin permission set. Managers ask for access for their team.">
