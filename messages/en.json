@@ -73,7 +73,8 @@
     "fromAccount": "Your name and phone come from your account and cannot be changed here. To change them, contact us (Help & support).",
     "setOnce": "The details you enter here are saved to your account and cannot be changed later.",
     "partnerPickup": "Pick up at a partner shop (other cities)",
-    "shopItemsDelivery": "Items sold by partner shops come to you with our courier, so collecting at our office is not available for this cart."
+    "shopItemsDelivery": "Items sold by partner shops come to you with our courier, so collecting at our office is not available for this cart.",
+    "collectAtShop": "Collect at {shop} myself — free, no delivery"
   },
   "fulfillment": {
     "delivery": "Delivery",
@@ -362,7 +363,8 @@
     "landmark": "Landmark",
     "openingHours": "Opening hours",
     "openMap": "Open map",
-    "partnerInfo": "Our courier brings your order to this shop. We tell you when it is there; you collect it with the PIN shown on your order page. You pay the delivery price of that city."
+    "partnerInfo": "Our courier brings your order to this shop. We tell you when it is there; you collect it with the PIN shown on your order page. You pay the delivery price of that city.",
+    "collectInfo": "Everything in your basket comes from this shop in your city. Collect it there yourself: no delivery fee and no courier. We tell you when it is packed; show the PIN from your order page."
   },
   "order": {
     "title": "Order {number}",
@@ -431,7 +433,8 @@
     "payOnlineLogin": "Please sign in to pay online.",
     "payOnlineRate": "Too many tries. Please wait a few minutes.",
     "orBank": "Or pay by bank transfer below.",
-    "paidOnlineTitle": "Paid online — your order is confirmed"
+    "paidOnlineTitle": "Paid online — your order is confirmed",
+    "collectAt": "Collect at {shop}"
   },
   "track": {
     "title": "Track your order",
@@ -451,7 +454,7 @@
     "changeDetails": "Change delivery details",
     "cancel": "Cancel",
     "email": "Email",
-    "deliveryCity": "Delivery city",
+    "deliveryCity": "Your city",
     "deliveryAddress": "Delivery address",
     "addressHint": "Sub-city, woreda, street, house number or landmark",
     "detailsLocked": "Your name, phone number and email can only be changed by us, to protect your account.",
@@ -562,7 +565,7 @@
     "waitingTitle": "Waiting for payment",
     "waitingText": "Not an order yet: it becomes an order once we accept your payment. Unpaid checkouts are released after 30 minutes.",
     "checkoutLabel": "Checkout",
-    "profileHint": "Theme, notifications, privacy and terms",
+    "profileHint": "Theme, notifications, app version and privacy",
     "track": "Track",
     "pendingTitle": "Your account is under verification.",
     "pendingText": "For security, our team checks every new account. You can browse and contact Help & support; ordering and top-ups open once it is approved (we will email you).",
@@ -576,7 +579,8 @@
     "smsResend": "Send a new code",
     "smsResendIn": "Send a new code in {seconds} s",
     "smsResent": "A new code is on its way.",
-    "smsBack": "Back to sign in"
+    "smsBack": "Back to sign in",
+    "cityHint": "Used at checkout. When a shop is in your city, you can collect your order there for free."
   },
   "payInfo": {
     "title": "How to pay",
@@ -834,7 +838,13 @@
     "about": "About us",
     "contact": "Contact",
     "close": "Close menu",
-    "guest": "Welcome"
+    "guest": "Welcome",
+    "personalDetails": "Personal details",
+    "myAccount": "My account",
+    "settings": "Settings",
+    "contactSection": "Contact",
+    "terms": "Terms & Agreement",
+    "userId": "User ID {id}"
   },
   "profile": {
     "title": "Profile",
@@ -865,7 +875,8 @@
     "removeHint": "Leave the number empty and save to remove it.",
     "invalidId": "Check the number: Fayda 12–16 digits, passport 6–12 letters or digits.",
     "off": "This is not available right now.",
-    "tooMany": "Too many tries. Please wait a while."
+    "tooMany": "Too many tries. Please wait a while.",
+    "settingsTitle": "Settings"
   },
   "upload": {
     "sizeHint": "Largest file: {max} MB. Photos are made smaller automatically.",

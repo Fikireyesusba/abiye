@@ -281,6 +281,7 @@ export function ProfileForm({ details, zones }: { details: ProfileDetails; zones
             <option value="">—</option>
             {zones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
           </select>
+          <p className="text-xs text-muted-foreground">{t("cityHint")}</p>
         </div>
         <div className="space-y-2">
           <Label htmlFor="address">{t("deliveryAddress")}</Label>

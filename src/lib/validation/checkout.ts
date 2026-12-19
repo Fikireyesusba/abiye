@@ -40,6 +40,8 @@ export const checkoutSchema = z
     deliveryZoneId: z.guid().optional(),
     /** Pickup at a partner shop (fulfillment "pickup"). */
     partnerShopId: z.guid().optional(),
+    /** Collect at the marketplace shop that sells every item (fulfillment "pickup"; free, no courier). */
+    collectShopId: z.guid().optional(),
     addressLine: cleanText(3, 300).optional(),
     instructions: cleanText(0, 500).optional(),
     items: z.array(cartItemSchema).min(1).max(MAX_CART_LINES),

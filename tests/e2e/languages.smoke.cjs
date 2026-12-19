@@ -34,8 +34,8 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     await loginCustomer(c, B, custEmail, "LangE2E2026xx", "/");
     await openMenu(c);
     check(await c.locator("[data-testid=site-lang]").count() === 0, "Amharic off: no language choice in the customer menu");
-    await c.goto(`${B}/account/profile`);
-    check(await c.locator("[data-testid=site-lang]").count() === 0, "Amharic off: no language choice on the Profile page");
+    await c.goto(`${B}/account/settings`);
+    check(await c.locator("[data-testid=site-lang]").count() === 0, "Amharic off: no language choice on the Settings page");
     const k = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
     await adminLogin(k, B, courierEmail, "LangE2E2026xx", "/courier");
     await k.goto(`${B}/courier`);
@@ -61,8 +61,8 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     await c.click("[data-testid=site-lang-am]");
     await c.waitForSelector("[data-testid=site-lang][data-lang=am]");
     check((await c.locator("html").getAttribute("lang")) === "am" || (await c.locator("#account-menu").innerText()).includes("ትዕዛዞቼ"), "customer menu in Amharic");
-    await c.goto(`${B}/account/profile`);
-    check((await c.locator("h1").innerText()) === "መገለጫ" && await c.locator("[data-testid=site-lang][data-lang=am]").count() === 1, "Profile page in Amharic, with the language choice");
+    await c.goto(`${B}/account/settings`);
+    check((await c.locator("h1").innerText()) === "ቅንብሮች", "Settings page in Amharic (the language choice stays in the side menu)");
     await c.goto(`${B}/cart`);
     check((await c.locator("[data-testid=cart-button]").innerText()).includes("ቅርጫት"), "the choice stays on other pages (header in Amharic)");
 
@@ -116,8 +116,9 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     await box.locator("button:has-text('Save')").click();
     await toast(o, "Amharic version saved");
     check(sql("select concat_ws(',', value->>'customer', value->>'courier', value->>'shop') from website_settings where key = 'languages'") === "false,false,false", "saved: Amharic off everywhere");
-    await c.goto(`${B}/account/profile`);
-    check((await c.locator("h1").innerText()) === "Profile" && await c.locator("[data-testid=site-lang]").count() === 0, "customers: Amharic off → English again, no choice");
+    await c.goto(`${B}/account/settings`);
+    await openMenu(c);
+    check((await c.locator("h1").innerText()) === "Settings" && await c.locator("[data-testid=site-lang]").count() === 0, "customers: Amharic off → English again, no choice");
     await k.reload();
     check((await k.locator("nav[aria-label=Courier]").innerText()).includes("Jobs") && await k.locator("[data-testid=app-lang]").count() === 0, "courier: Amharic off → English again, no switch");
   } catch (e) {

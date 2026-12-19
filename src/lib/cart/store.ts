@@ -16,7 +16,8 @@ export type CartItem = CartProductItem;
 export const itemKey = (i: CartItem) => i.productId;
 
 export interface FulfillmentPrefs {
-  method: "delivery" | "pickup" | "partner";
+  /** "collect": at the marketplace shop that sells every item (free, no courier). */
+  method: "delivery" | "pickup" | "partner" | "collect";
   deliveryZoneId: string | null;
   /** Pick up at a partner shop (method "partner"). */
   partnerShopId?: string | null;
@@ -113,7 +114,7 @@ export const cart = {
 export function readFulfillmentPrefs(): FulfillmentPrefs {
   try {
     const v = JSON.parse(window.localStorage.getItem(PREFS_KEY) ?? "null");
-    if (v && (v.method === "delivery" || v.method === "pickup" || v.method === "partner")) {
+    if (v && (v.method === "delivery" || v.method === "pickup" || v.method === "partner" || v.method === "collect")) {
       return { method: v.method, deliveryZoneId: typeof v.deliveryZoneId === "string" ? v.deliveryZoneId : null,
         partnerShopId: typeof v.partnerShopId === "string" && GUID.test(v.partnerShopId) ? v.partnerShopId : null };
     }

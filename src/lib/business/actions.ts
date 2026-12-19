@@ -112,3 +112,20 @@ export async function handPartToCourier(_prev: ActionResult | null, fd: FormData
   revalidatePath("/business", "layout");
   return data === true ? ok("Handed to the courier. Your payout is added when the customer receives the order.") : fail("That code is not right. Ask the courier to check their app.");
 }
+
+/** Collect at the shop: the customer came; the shop enters the customer's PIN → order completed. */
+export async function handPartToCustomer(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  const ctx = await requireEdit("partner.own");
+  const v = z.object({ partId: z.guid(), code: z.string().trim().regex(/^\d{4}$/, "Enter the customer's 4-digit PIN.") }).safeParse(formObject(fd));
+  if (!v.success) return fail(v.error.issues[0]?.message ?? "Invalid request.");
+  if (!(await rateLimitAll([[`partner-pin:${ctx.userId}`, 40, 3600]]))) return fail("Too many tries. Please wait a while.");
+  const { data, error } = await (await createSupabaseServerClient()).rpc("merchant_part_collect", { p_part: v.data.partId, p_pin: v.data.code });
+  if (error) {
+    if (error.message === "delivery_locked") return fail("Too many wrong PINs — this order is locked. Call the Abiye office.");
+    if (error.message === "invalid_transition") return fail("This order is not waiting for the customer now. Refresh the page.");
+    return dbError(error);
+  }
+  dispatchSoon();
+  revalidatePath("/business", "layout");
+  return data === true ? ok("Handed over to the customer. Your payout is added to your earnings.") : fail("That PIN is not right. Ask the customer to check their order page or email.");
+}

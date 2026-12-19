@@ -4,7 +4,7 @@ import Link from "next/link";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Bell, House, Menu, Headset, History, Info, Mail, Megaphone, ShoppingBag, UserRound, Wallet, X } from "lucide-react";
+import { FileText, House, Menu, Headset, History, Info, Mail, Megaphone, Settings, ShoppingBag, UserRound, Wallet, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useCartCount } from "@/lib/cart/store";
 import { cn } from "@/lib/utils";
@@ -31,8 +31,9 @@ export function CartButton() {
 export interface DrawerViewer { name: string; email: string; memberId: string | null; ticketsUnread?: number }
 
 /**
- * Menu icon (☰, top left) → full-height side menu: a header with the customer's name and "View profile",
- * one row per section. Signed-out visitors get Sign in / Create account.
+ * Menu icon (☰, top left) → full-height side menu: a header with the customer's name and User ID, then
+ * Home · Personal details · My account (Wallet, Discounts, Orders) · Settings · Contact (Help & support, Contact,
+ * About us) · Terms & Agreement · Language. Signed-out visitors get Sign in / Create account.
  */
 /** Which customer services are switched on (Admin → Manage services); a switched-off one is not shown. */
 export type DrawerServices = { wallet: boolean; signup: boolean; amharic?: boolean };
@@ -84,20 +85,25 @@ export function AccountMenu({ viewer, services }: { viewer: DrawerViewer | null;
     panel.current?.querySelector<HTMLElement>("a, button")?.focus();
     return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = ""; };
   }, [open]);
-  // Home (the main page with the categories) sits at the top, above My orders.
+  // Home (the main page with the categories) sits at the top.
   const home = { href: "/", label: t("home"), icon: House };
-  const rows = viewer
+  const groups: { title?: string; id: string; rows: { href: string; label: string; icon: typeof House }[] }[] = viewer
     ? [
-        home,
-        ...(services.wallet ? [{ href: "/account/wallet", label: t("balance"), icon: Wallet }] : []),
-        { href: "/account/orders", label: t("orders"), icon: History },
-        { href: "/account/offers", label: t("offers"), icon: Megaphone },
-        { href: "/account/notifications", label: t("notifications"), icon: Bell },
-        { href: "/support", label: t("support"), icon: Headset },
-        { href: "/about", label: t("about"), icon: Info },
-        { href: "/contact", label: t("contact"), icon: Mail },
+        { id: "top", rows: [home, { href: "/account/details", label: t("personalDetails"), icon: UserRound }] },
+        { id: "account", title: t("myAccount"), rows: [
+          ...(services.wallet ? [{ href: "/account/wallet", label: t("balance"), icon: Wallet }] : []),
+          { href: "/account/offers", label: t("offers"), icon: Megaphone },
+          { href: "/account/orders", label: t("orders"), icon: History },
+        ] },
+        { id: "settings", rows: [{ href: "/account/settings", label: t("settings"), icon: Settings }] },
+        { id: "contact", title: t("contactSection"), rows: [
+          { href: "/support", label: t("support"), icon: Headset },
+          { href: "/contact", label: t("contact"), icon: Mail },
+          { href: "/about", label: t("about"), icon: Info },
+        ] },
+        { id: "terms", rows: [{ href: "/terms", label: t("terms"), icon: FileText }] },
       ]
-    : [home, { href: "/about", label: t("about"), icon: Info }, { href: "/contact", label: t("contact"), icon: Mail }];
+    : [{ id: "top", rows: [home, { href: "/about", label: t("about"), icon: Info }, { href: "/contact", label: t("contact"), icon: Mail }] }];
   const initials = (viewer?.name || viewer?.email || "?").split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   return (
     <>
@@ -121,7 +127,7 @@ export function AccountMenu({ viewer, services }: { viewer: DrawerViewer | null;
                 {viewer ? (
                   <div className="min-w-0">
                     <p className="truncate font-semibold">{viewer.name || viewer.email}</p>
-                    <Link href="/account/profile" onClick={() => setOpen(false)} className="text-sm opacity-90 hover:underline" data-testid="view-profile">{t("viewProfile")}</Link>
+                    {viewer.memberId && <p className="font-mono text-sm opacity-90" data-testid="drawer-user-id">{t("userId", { id: viewer.memberId })}</p>}
                   </div>
                 ) : (
                   <div className="min-w-0 space-y-2">
@@ -134,15 +140,20 @@ export function AccountMenu({ viewer, services }: { viewer: DrawerViewer | null;
                 )}
               </div>
             </div>
-            <nav aria-label={ta("accountLink")} className="flex flex-col py-2">
-              {rows.map((r) => (
-                <Link key={r.href} href={r.href} onClick={() => setOpen(false)}
-                  className={cn("flex items-center gap-4 px-5 py-3.5 text-[15px] hover:bg-secondary", pathname === r.href && "bg-secondary font-medium")}>
-                  <r.icon className="size-5 text-muted-foreground" aria-hidden /> {r.label}
-                  {r.href === "/support" && !!viewer?.ticketsUnread && (
-                    <span className="ml-auto rounded-full bg-destructive px-2 py-0.5 text-xs font-semibold text-white" data-testid="support-unread">{viewer.ticketsUnread}</span>
-                  )}
-                </Link>
+            <nav aria-label={ta("accountLink")} className="flex flex-col divide-y py-1">
+              {groups.map((g) => (
+                <div key={g.id} className="py-1" data-testid={`drawer-group-${g.id}`}>
+                  {g.title && <p className="px-5 pt-2 pb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">{g.title}</p>}
+                  {g.rows.map((r) => (
+                    <Link key={r.href} href={r.href} onClick={() => setOpen(false)}
+                      className={cn("flex items-center gap-4 px-5 py-3 text-[15px] hover:bg-secondary", pathname === r.href && "bg-secondary font-medium")}>
+                      <r.icon className="size-5 text-muted-foreground" aria-hidden /> {r.label}
+                      {r.href === "/support" && !!viewer?.ticketsUnread && (
+                        <span className="ml-auto rounded-full bg-destructive px-2 py-0.5 text-xs font-semibold text-white" data-testid="support-unread">{viewer.ticketsUnread}</span>
+                      )}
+                    </Link>
+                  ))}
+                </div>
               ))}
             </nav>
             {services.amharic && <CustomerLanguageSwitch className="border-t px-5 py-3.5 text-[15px]" />}

@@ -87,26 +87,31 @@ export function CheckoutForm({
     const stops = pickupStops(okLines.map((l) => l.product!.shopId));
     const shopItems = okLines.some((l) => l.product!.shopId);
     const pickupOk = details.pickupEnabled && !shopItems;
-    const method: "delivery" | "pickup" | "partner" =
-      prefs.method === "partner" && partnerOk ? "partner"
+    // Every item from one marketplace shop in the customer's city (Personal details, else the delivery city
+    // picked here): they can collect it there themselves — free, no courier.
+    const myCity = defaults.zoneId ?? prefs.deliveryZoneId;
+    const collect = details.collectShop && (!myCity || myCity === details.collectShop.zone_id) ? details.collectShop : null;
+    const method: "delivery" | "pickup" | "partner" | "collect" =
+      prefs.method === "collect" && collect ? "collect"
+        : prefs.method === "partner" && partnerOk ? "partner"
         : prefs.method === "pickup" && pickupOk ? "pickup" : details.deliveryEnabled ? "delivery" : pickupOk || !partnerOk ? "pickup" : "partner";
     const shop = method === "partner" ? (details.partnerShops.find((s) => s.id === prefs.partnerShopId) ?? null) : null;
     // A partner shop costs the delivery price of its city (same bigger-purchase discount).
-    const zone = method === "partner" ? (shop ? { id: shop.zone_id, fee_etb: shop.fee_etb } : null) : (details.zones.find((z) => z.id === prefs.deliveryZoneId) ?? null);
+    const zone = method === "collect" ? null : method === "partner" ? (shop ? { id: shop.zone_id, fee_etb: shop.fee_etb } : null) : (details.zones.find((z) => z.id === prefs.deliveryZoneId) ?? null);
     const totals = computeCartTotals(
       [
         ...lines.filter((l) => l.product).map((l) => ({ unitPrice: toSantim(l.product!.unit_price_etb), quantity: l.item.quantity })),
       ],
       {
-        fulfillment: method === "partner" ? "delivery" : method,
+        fulfillment: method === "partner" ? "delivery" : method === "collect" ? "pickup" : method,
         zoneFee: zone ? toSantim(zone.fee_etb) : null,
         freeDeliveryThreshold: details.freeDeliveryThresholdEtb !== null ? toSantim(details.freeDeliveryThresholdEtb) : null,
         deliveryDiscounts: details.deliveryDiscounts,
         stops, extraStopPct: details.extraStopPct,
       },
     );
-    return { lines, problem, method, zone, shop, totals, stops, shopItems, pickupOk };
-  }, [details, productItems, prefs]);
+    return { lines, problem, method, zone, shop, totals, stops, shopItems, pickupOk, collect };
+  }, [details, productItems, prefs, defaults.zoneId]);
 
   // The previewed discount depends on the basket: it is dropped after any change.
   const basketKey = JSON.stringify(items);
@@ -181,9 +186,10 @@ export function CheckoutForm({
         locale,
         fullName: form.fullName,
         phone: form.phone,
-        fulfillment: view.method === "partner" ? "pickup" : view.method,
+        fulfillment: view.method === "partner" || view.method === "collect" ? "pickup" : view.method,
         deliveryZoneId: view.method === "delivery" ? (view.zone?.id ?? undefined) : undefined,
         partnerShopId: view.method === "partner" ? (view.shop?.id ?? undefined) : undefined,
+        collectShopId: view.method === "collect" ? (view.collect?.id ?? undefined) : undefined,
         addressLine: view.method === "delivery" ? form.addressLine || undefined : undefined,
         instructions: form.instructions || undefined,
         acceptTerms,
@@ -276,6 +282,13 @@ export function CheckoutForm({
                   {t("checkout.delivery")}
                 </label>
               )}
+              {view.collect && (
+                <label className="flex cursor-pointer items-center gap-2 rounded-md border p-3 text-sm has-[:checked]:border-primary has-[:checked]:bg-primary/5 sm:col-span-2" data-testid="collect-option">
+                  <input type="radio" name="method" className="accent-[var(--primary)]" checked={view.method === "collect"}
+                    onChange={() => updatePrefs({ ...prefs, method: "collect" })} />
+                  {t("checkout.collectAtShop", { shop: view.collect.name })}
+                </label>
+              )}
               {view.pickupOk && (
                 <label className="flex cursor-pointer items-center gap-2 rounded-md border p-3 text-sm has-[:checked]:border-primary has-[:checked]:bg-primary/5">
                   <input type="radio" name="method" className="accent-[var(--primary)]" checked={view.method === "pickup"}
@@ -319,6 +332,16 @@ export function CheckoutForm({
                   {fieldError("addressLine")}
                 </div>
               </>
+            ) : view.method === "collect" && view.collect ? (
+              <div className="space-y-1 rounded-md bg-muted p-3 text-sm" data-testid="collect-shop-details">
+                <p className="font-medium">{view.collect.name} · {locale === "am" && view.collect.city_am ? view.collect.city_am : view.collect.city}</p>
+                <p>{view.collect.address_line}</p>
+                {view.collect.landmark && <p className="text-muted-foreground">{t("checkoutPage.landmark")}: {view.collect.landmark}</p>}
+                {view.collect.opening_hours && <p className="text-muted-foreground">{t("checkoutPage.openingHours")}: {view.collect.opening_hours}</p>}
+                <p><a href={`tel:${view.collect.phone}`} className="text-primary hover:underline">{view.collect.phone}</a>
+                  {view.collect.map_url && <> · <a href={view.collect.map_url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">{t("checkoutPage.openMap")}</a></>}</p>
+                <p className="pt-1 text-xs text-muted-foreground">{t("checkoutPage.collectInfo")}</p>
+              </div>
             ) : view.method === "partner" ? (
               <div className="space-y-2">
                 <Label htmlFor="partnerShop">{t("checkoutPage.partnerShop")}</Label>
@@ -378,11 +401,11 @@ export function CheckoutForm({
             <div className="flex justify-between">
               <dt className="text-muted-foreground">{t("cart.delivery")}</dt>
               <dd className="tabular-nums">
-                {view.method === "pickup" || view.totals.freeDeliveryApplied ? t("cart.freeDelivery") : view.zone ? formatETB(view.totals.deliveryFee, locale) : "—"}
-                {view.method !== "pickup" && view.zone && view.stops > 1 && !view.totals.freeDeliveryApplied && (
+                {view.method === "pickup" || view.method === "collect" || view.totals.freeDeliveryApplied ? t("cart.freeDelivery") : view.zone ? formatETB(view.totals.deliveryFee, locale) : "—"}
+                {view.method !== "pickup" && view.method !== "collect" && view.zone && view.stops > 1 && !view.totals.freeDeliveryApplied && (
                   <span className="block text-xs text-muted-foreground" data-testid="extra-stops">{t("cart.extraStops", { places: view.stops })}</span>
                 )}
-                {view.method !== "pickup" && view.zone && view.totals.deliveryDiscountPercent > 0 && (
+                {view.method !== "pickup" && view.method !== "collect" && view.zone && view.totals.deliveryDiscountPercent > 0 && (
                   <span className="block text-xs text-success" data-testid="delivery-discount">{t("cart.deliveryDiscount", { percent: view.totals.deliveryDiscountPercent })}</span>
                 )}
               </dd>

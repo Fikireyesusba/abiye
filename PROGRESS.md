@@ -5,6 +5,16 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Customer menu + "Collect at the seller shop" — ⏳ 0146 to apply
+
+- **Side menu (signed in):** the header shows the name and User ID (no "View profile"). Rows: Home · Personal details · **My account** (Wallet, My discounts, My orders) · Settings · **Contact** (Help & support, Contact, About us) · Terms & Agreement · Language.
+- **Personal details** (`/account/details`): name, phone, email, city (drop-down, with a hint that it is used at checkout), address, User ID, ID document link.
+- **Settings** (`/account/settings`, new): theme, notifications, app version, privacy policy, sign out. The old `/account/profile` opens Settings.
+- **Collect at the seller shop (migration 0146):** when every item comes from one marketplace shop in the customer's city, checkout offers "Collect at {shop} myself — free, no delivery". No delivery fee and no courier. The customer gets a 4-digit PIN; the shop accepts and packs it in the Business app (the card shows "Customer collects here" with the customer's name and phone), then enters the PIN → completed; the shop earns its share (sale − commission).
+- Fix: the order page now shows the pickup shop and PIN to the signed-in customer in the browser that placed the order.
+- Tests: db `99zzzzzzzzzzzzzzzzz_collect_shop_test.sql` (17 checks); e2e `collect-shop.smoke.cjs` 23/23; checkout, marketplace 62/62, partner 57/57, courier 99/99, languages 21/21, hr-identity 23/23, exports-tickets 21/21, support-sessions 36/36, wallet 49/49 and others pass. `npm run check`, `test:db`, `test:db:bundle` pass. 0146 .txt run twice on a fresh DB: `t`, `t`.
+- **Owner:** paste `supabase/migrations/20261231000146_collect_at_seller_shop.sql` into the Supabase SQL Editor (CHECK returns true).
+
 ## Website: logo only, Knowledge base only in the footer, Fiki only as the corner button (no migration)
 
 - The header shows only the logo when one is uploaded; the business name ("Abiye") is no longer repeated next to it. Without a logo, the name still shows.

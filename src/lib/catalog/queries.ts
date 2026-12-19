@@ -294,6 +294,14 @@ export const getPartnerShops = cache(async (): Promise<PartnerShop[]> => {
   return (data ?? []).map((s) => ({ ...s, fee_etb: Number(s.fee_etb) }));
 });
 
+/** A selling marketplace shop's address and city, for "Collect at the shop" at checkout (null when it cannot be used). */
+export type CollectShop = Omit<PartnerShop, "fee_etb">;
+export async function getCollectShop(shopId: string): Promise<CollectShop | null> {
+  const { data, error } = await getSupabasePublic().rpc("collect_shop", { p_shop: shopId });
+  if (error || !data?.[0]) return null;
+  return data[0];
+}
+
 export const getDeliveryZones = cache(async (): Promise<DeliveryZone[]> => {
   const { data, error } = await getSupabasePublic()
     .from("delivery_zones")

@@ -626,4 +626,11 @@ export const AM: Record<string, string> = {
   "This order can no longer be cancelled. Refresh the page.": "ይህ ትዕዛዝ ከእንግዲህ መሰረዝ አይቻልም። ገጹን ያድሱ።",
   "Write the reason (at least 5 characters).": "ምክንያቱን ይጻፉ (ቢያንስ 5 ፊደላት)።",
   "collect from {n} shop(s)": "ከ{n} ሱቅ(ኦች) ይውሰዱ",
+  "Packed — waiting for the customer": "ታሽጓል — ደንበኛውን እየጠበቀ",
+  "Customer collects here": "ደንበኛው ከዚህ ይወስዳል",
+  "Handed to customer": "ለደንበኛው ተሰጥቷል",
+  "The customer collects this order at your shop. No courier. Give it only after their 4-digit PIN is accepted.": "ደንበኛው ይህን ትዕዛዝ ከሱቅዎ ይወስዳል። መልእክተኛ የለም። ባለ 4 አሃዝ ፒናቸው ከተቀበለ በኋላ ብቻ ይስጡ።",
+  "Enter the customer's 4-digit PIN.": "የደንበኛውን ባለ 4 አሃዝ ፒን ያስገቡ።",
+  "This order is not waiting for the customer now. Refresh the page.": "ይህ ትዕዛዝ አሁን ደንበኛውን እየጠበቀ አይደለም። ገጹን ያድሱ።",
+  "Handed over to the customer. Your payout is added to your earnings.": "ለደንበኛው ተረክቧል። ክፍያዎ ወደ ገቢዎ ተጨምሯል።",
 };

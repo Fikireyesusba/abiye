@@ -77,7 +77,10 @@ export default async function OrderSuccessPage({ params, searchParams }: PagePro
   const canPay = ["awaiting_payment", "payment_rejected"].includes(order.status) && !expired;
   const me = await getCustomerUser();
   // Only the account that placed the order can cancel it (checked again by the database).
-  const viewerOwns = !!me && !!(await authorizeCustomerOrder(order.id, { userId: me.id }));
+  const owned = me ? await authorizeCustomerOrder(order.id, { userId: me.id }) : null;
+  const viewerOwns = !!owned;
+  // The signed-in customer who placed it sees everything (pickup shop, PIN), even when opened with this browser's link.
+  if (owned) order = owned.order;
   // Online payment (Chapa etc.): only when switched on by the Super Admin AND the provider is connected.
   const online = canPay && viewerOwns ? await onlinePaymentForCustomer() : null;
   // A rejected payment cancels the order: show why.
@@ -254,7 +257,7 @@ export default async function OrderSuccessPage({ params, searchParams }: PagePro
             <Separator />
             <dl className="space-y-1">
               <dt className="text-muted-foreground">{t("order.fulfillment")}</dt>
-              <dd className="font-medium">{order.partner_snapshot ? t("checkout.partnerPickup") : t(`fulfillment.${order.fulfillment_method}`)}</dd>
+              <dd className="font-medium">{order.partner_snapshot?.collect ? t("order.collectAt", { shop: order.partner_snapshot.name }) : order.partner_snapshot ? t("checkout.partnerPickup") : t(`fulfillment.${order.fulfillment_method}`)}</dd>
               {order.partner_snapshot && (
                 <>
                   <dt className="pt-2 text-muted-foreground">{t("checkoutPage.partnerShop")}</dt>

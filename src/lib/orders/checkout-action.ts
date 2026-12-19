@@ -119,6 +119,7 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
         address_line: v.fulfillment === "delivery" ? v.addressLine : null,
         instructions: v.instructions || null,
         ...(v.fulfillment === "pickup" && v.partnerShopId ? { partner_shop_id: v.partnerShopId } : {}),
+        ...(v.fulfillment === "pickup" && v.collectShopId && !v.partnerShopId ? { collect_shop_id: v.collectShopId } : {}),
       },
       items,
       ...(v.promotionCode ? { promotion_code: v.promotionCode } : {}),

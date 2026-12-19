@@ -1,6 +1,6 @@
 "use server";
 import { z } from "zod";
-import { getDeliveryZones, getHouseShopId, getMarketplaceExtraStopPct, getPartnerShops, getProductsByIds, type DeliveryZone, type PartnerShop } from "@/lib/catalog/queries";
+import { getCollectShop, getDeliveryZones, getHouseShopId, getMarketplaceExtraStopPct, getPartnerShops, getProductsByIds, type CollectShop, type DeliveryZone, type PartnerShop } from "@/lib/catalog/queries";
 import { getSiteSettings } from "@/lib/catalog/settings";
 import { publicImageUrl } from "@/lib/storage";
 
@@ -31,6 +31,8 @@ export interface CartDetails {
   deliveryDiscounts: { min_amount_etb: number; percent: number }[];
   /** Each extra pickup stop (our office / each shop) adds this % of the delivery price. */
   extraStopPct: number;
+  /** Every item comes from this one marketplace shop: the customer may collect there (free, no courier). */
+  collectShop: CollectShop | null;
 }
 
 const inputSchema = z.object({
@@ -48,7 +50,12 @@ export async function getCartDetails(input: unknown): Promise<CartDetails> {
     getMarketplaceExtraStopPct(),
     getHouseShopId(),
   ]);
+  // "Collect at the shop": only when every item is sold by the same marketplace shop (no Abiye items).
+  const shopIds = new Set(products.map((p) => (p.shop_id && p.shop_id !== houseShop ? p.shop_id : "")));
+  const only = shopIds.size === 1 ? [...shopIds][0] : "";
+  const collectShop = only ? await getCollectShop(only) : null;
   return {
+    collectShop,
     products: products.map((p) => ({
       id: p.id,
       slug: p.slug,

@@ -8,7 +8,8 @@ export interface StageInput {
   payment_status?: string | null;
   fulfillment_method: string;
   courier_id?: string | null;
-  partner_snapshot?: { name?: string } | null;
+  /** collect: the customer collects at the marketplace shop that sold it (no courier). */
+  partner_snapshot?: { name?: string; collect?: boolean } | null;
   ready_at?: string | null;
   /** Set when every shop in the order accepted it (Business app). */
   shops_accepted_at?: string | null;
@@ -16,7 +17,8 @@ export interface StageInput {
 
 export function deliveryStage(o: StageInput): { en: string; am: string } | null {
   const shop = o.partner_snapshot?.name;
-  const delivery = o.fulfillment_method === "delivery" || !!shop;
+  const collect = !!o.partner_snapshot?.collect;
+  const delivery = o.fulfillment_method === "delivery" || (!!shop && !collect);
   switch (o.status) {
     case "confirmed":
     case "processing":
@@ -27,10 +29,12 @@ export function deliveryStage(o: StageInput): { en: string; am: string } | null 
       }
       return delivery
         ? { en: "Packed — waiting for the courier to pick it up", am: "ታሽጓል — መልእክተኛው እስኪወስደው በመጠበቅ ላይ" }
+        : collect ? { en: `Packed — ready at ${shop}`, am: `ታሽጓል — ${shop} ውስጥ ዝግጁ ነው` }
         : { en: "Ready", am: "ዝግጁ ነው" };
     case "out_for_delivery":
       return shop ? { en: `On the way to ${shop}`, am: `ወደ ${shop} በመንገድ ላይ` } : { en: "On the way to the customer", am: "ወደ እርስዎ በመንገድ ላይ" };
     case "ready_for_pickup":
+      if (collect) return { en: `Ready at ${shop} — collect it with your PIN`, am: `${shop} ውስጥ ዝግጁ ነው — በፒንዎ ይውሰዱት` };
       return shop ? { en: `At ${shop} — waiting for the customer`, am: `${shop} ውስጥ — እርስዎን በመጠበቅ ላይ` } : { en: "Ready for pickup at our shop", am: "ከሱቃችን ለመውሰድ ዝግጁ" };
     case "completed":
       return shop ? { en: `Collected at ${shop}`, am: `ከ${shop} ተወስዷል` } : delivery ? { en: "Delivered", am: "ደርሷል" } : { en: "Collected", am: "ተወስዷል" };

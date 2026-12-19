@@ -73,7 +73,7 @@ export interface CustomerOrder {
   ready_at: string | null;
   refunded_etb: number;
   refunds: { amount_etb: number; method: string; created_at: string }[];
-  partner_snapshot: { name: string; city: string; city_am?: string; address_line: string; landmark?: string; phone: string; opening_hours?: string; map_url?: string } | null;
+  partner_snapshot: { collect?: boolean; name: string; city: string; city_am?: string; address_line: string; landmark?: string; phone: string; opening_hours?: string; map_url?: string } | null;
   items: { id: string; name_en: string; name_am: string; quantity: number; unit_price_etb: number; line_total_etb: number;
     /** Marketplace: the shop that sold it (shown to the customer once the payment is approved). */
     product: { slug: string; shop: { name: string; slug: string } | null } | null }[];

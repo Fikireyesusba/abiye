@@ -128,15 +128,15 @@ const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10
     // ---- customer ID: off → no page; on → saved and shown to staff
     const c = await (await b.newContext({ viewport: { width: 420, height: 900 } })).newPage();
     await loginCustomer(c, B, buyerMail, "HrBuyer2026xx");
-    await c.goto(`${B}/account/profile`);
-    check(await c.locator("a[href='/account/identity']").count() === 0, "switch off: no ID section on the profile");
+    await c.goto(`${B}/account/details`);
+    check(await c.locator("a[href='/account/identity']").count() === 0, "switch off: no ID section on Personal details");
     await o.goto(`${B}/admin/services`);
     await o.click("[data-testid=edit-unlock]");
     await o.check("#svc-customer_id");
     await o.click("button:has-text('Save')");
     await o.waitForTimeout(1500);
     check(sql("select value ->> 'customer_id' from website_settings where key = 'services'") === "true", "Manage services: Customer ID switched on");
-    await c.goto(`${B}/account/profile`);
+    await c.goto(`${B}/account/details`);
     await c.click("a[href='/account/identity']");
     await c.waitForSelector("[data-testid=identity-form]");
     await c.selectOption("select[name=id_type]", "passport");

@@ -21,7 +21,7 @@ export default async function IdentityPage() {
   if (!d.enabled) notFound();
   return (
     <div className="mx-auto w-full max-w-xl px-4 py-6 sm:py-10">
-      <Link href="/account/profile" className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" aria-hidden /> {t("title")}</Link>
+      <Link href="/account/details" className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" aria-hidden /> {t("title")}</Link>
       <h1 className="mb-2 text-2xl font-semibold">{t("identityTitle")}</h1>
       <p className="mb-6 text-sm text-muted-foreground">{t("identityIntro")}</p>
       <IdentityForm identity={d.identity ?? null} />
