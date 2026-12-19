@@ -5,7 +5,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
-## Owner document 19.12, Part 1: In-store sales removed, KB categories, order feedback — migration 0147 (waiting to be applied)
+## Owner document 19.12, Part 1: In-store sales removed, KB categories, order feedback — ✅ 0147 applied (check returned true)
 
 - **In-store sales removed** (plan: `docs/PLAN-USERS-RESTRUCTURE.md`): the admin page, its menu entry and the "New sale" form are gone; `admin_create_instore_sale` is no longer callable. Past in-store sales stay in Orders (marked "In store"), Analytics, Sales reports and Excel. A past sale can still be voided from its order page ("In-store sale" box → Void sale). The old `/admin/in-store` link opens Orders.
 - **Knowledge base categories:** Admin → Knowledge base → **Categories** (per app): English + Amharic name and order; add, rename (its articles move with it), delete (only when empty; General is kept). Articles choose their category from the list (no free text). The knowledge base pages group by the list's order and show the Amharic name in Amharic. Database: `kb_categories`, and `kb_articles(app, category)` → `kb_categories(app, name_en)` (on update cascade, on delete restrict).
