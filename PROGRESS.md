@@ -5,7 +5,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
-## Telegram rebuild + Grafana alongside New Relic — 0145 (owner to run)
+## Telegram rebuild + Grafana alongside New Relic — ✅ 0145 applied (check returned true)
 
 - **Grafana is back, and is the only source of monitoring alerts in Telegram.** `/api/metrics` returns the same numbers the
   heartbeat sends to New Relic. The Super Admin makes the token in Admin → Notifications → Monitoring (only the fingerprint is
@@ -20,7 +20,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
   both, Prometheus text, rules file); e2e monitoring 21/21, telegram-feed 24/24, telegram, stock-alerts, documents, marketplace,
   partner, admin.
 - Owner:
-  1. Run `20261231000145_grafana_alerts_delivery_group.sql` (check returns true).
+  1. Ran `20261231000145_grafana_alerts_delivery_group.sql` (check returned true).
   2. Vercel: `TELEGRAM_EXPORTS_BOT_TOKEN` (stock bot) + `TELEGRAM_EXPORTS_CHAT_ID` → Redeploy.
   3. Create Grafana token → put it in Grafana's scrape job → import the dashboard + alert rules (docs/GRAFANA.md) → expire the silence.
   4. Re-import the New Relic dashboard (optional).
