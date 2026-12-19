@@ -14,9 +14,12 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 export const metadata: Metadata = { title: "Identity checks" };
 
 type Row = { id?: string; user_id: string; member_id: string | null; full_name: string | null; phone: string | null; kind: "customer" | "courier" | "shop_user";
-  doc_type?: string; submitted_at?: string; reviewed_at?: string | null; reviewed_by?: string | null; review_note?: string | null; due_at?: string; overdue?: boolean; last_status?: string | null };
+  doc_type?: string; submitted_at?: string; reviewed_at?: string | null; reviewed_by?: string | null; review_note?: string | null; due_at?: string; overdue?: boolean; last_status?: string | null;
+  part?: "selfie" | "document"; selfie_status?: PartState; document_status?: PartState };
 const KIND = { customer: "Customer", courier: "Courier", shop_user: "Shop user" } as const;
 const DOC = { fayda: "Fayda", passport: "Passport" } as Record<string, string>;
+type PartState = "none" | "pending" | "rejected" | "approved";
+const STATE: Record<PartState, string> = { none: "not sent", pending: "waiting", rejected: "rejected", approved: "approved" };
 
 /** App users' selfies + ID documents: waiting for review, not verified yet, approved, rejected. */
 export default async function IdentityChecksPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -50,7 +53,7 @@ export default async function IdentityChecksPage({ searchParams }: { searchParam
         <Button type="submit" variant="outline">Search</Button>
       </form>
       {tab === "missing" ? (
-        <Table head={["User ID", "Name", "Account", "Phone", "Verify by", "Last check"]} empty="Everyone is verified or waiting for review." search={false}>
+        <Table head={["User ID", "Name", "Account", "Phone", "Verify by", "Selfie", "ID document"]} empty="Everyone is verified or waiting for review." search={false}>
           {rows.map((r) => (
             <tr key={r.user_id} data-testid="identity-missing-row">
               <Td><Link href={`/admin/app-users/${r.user_id}`} className="font-mono font-medium text-primary hover:underline">{r.member_id ?? "—"}</Link></Td>
@@ -58,18 +61,19 @@ export default async function IdentityChecksPage({ searchParams }: { searchParam
               <Td>{KIND[r.kind]}</Td>
               <Td className="text-xs">{r.phone ?? "—"}</Td>
               <Td className="text-xs">{r.due_at ? formatDateTime(r.due_at, "en") : "—"} {r.overdue && <Badge variant="destructive">blocked</Badge>}</Td>
-              <Td className="text-xs">{r.last_status === "rejected" ? "Rejected — must send again" : "Nothing sent yet"}</Td>
+              <Td className="text-xs">{r.selfie_status ? STATE[r.selfie_status] : r.last_status === "rejected" ? "rejected" : "not sent"}</Td>
+              <Td className="text-xs">{r.document_status ? STATE[r.document_status] : r.last_status === "rejected" ? "rejected" : "not sent"}</Td>
             </tr>
           ))}
         </Table>
       ) : (
-        <Table head={["User ID", "Name", "Account", "Document", "Sent", tab === "pending" ? "" : "Decided", tab === "rejected" ? "Reason" : ""]} empty="Nothing here." search={false}>
+        <Table head={["User ID", "Name", "Account", "What", "Sent", tab === "pending" ? "" : "Decided", tab === "rejected" ? "Reason" : ""]} empty="Nothing here." search={false}>
           {rows.map((r) => (
             <tr key={r.id} data-testid="identity-row" className="hover:bg-muted/40">
               <Td><Link href={`/admin/identity/${r.id}`} className="font-mono font-medium text-primary hover:underline" data-testid="identity-open">{r.member_id ?? "—"}</Link></Td>
               <Td><Link href={`/admin/identity/${r.id}`} className="hover:underline">{r.full_name || "—"}</Link></Td>
               <Td>{KIND[r.kind]}</Td>
-              <Td>{DOC[r.doc_type ?? ""] ?? r.doc_type}</Td>
+              <Td><span data-testid="identity-row-part">{r.part === "selfie" ? "Selfie" : `ID document${r.doc_type ? ` · ${DOC[r.doc_type] ?? r.doc_type}` : ""}`}</span></Td>
               <Td className="text-xs">{r.submitted_at ? formatDateTime(r.submitted_at, "en") : ""}</Td>
               <Td className="text-xs">{tab === "pending" ? <Link href={`/admin/identity/${r.id}`} className="text-primary underline">Review →</Link> : r.reviewed_at ? `${formatDateTime(r.reviewed_at, "en")}${r.reviewed_by ? ` · ${r.reviewed_by}` : ""}` : ""}</Td>
               <Td className="max-w-xs text-xs">{tab === "rejected" ? r.review_note : ""}</Td>

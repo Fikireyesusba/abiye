@@ -3,12 +3,12 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Camera, FileUp, RotateCcw, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { submitIdentityCheck } from "@/lib/identity/actions";
+import { submitIdentityDocument, submitIdentitySelfie } from "@/lib/identity/actions";
 
 export type IdentityFormText = {
   step1: string; selfieHelp: string; faceHint: string; tooDark: string; tooBright: string; blurry: string; openCamera: string; takePhoto: string; retake: string; cameraDenied: string; cameraMissing: string;
   step2: string; docType: string; fayda: string; passport: string; docNumber: string; docExpiry: string; front: string; back: string;
-  fileHelp: string; send: string; sending: string; needSelfie: string; needFront: string; needNumber: string; fileTooLarge: string;
+  fileHelp: string; sendSelfie: string; sendDocument: string; sending: string; needSelfie: string; needFront: string; needNumber: string; fileTooLarge: string;
   privacy: string; errors: Record<string, string>;
 };
 
@@ -70,17 +70,14 @@ function quality(src: HTMLCanvasElement): "tooDark" | "tooBright" | "blurry" | n
   return variance < 12 ? "blurry" : null;
 }
 
-/**
- * Live selfie (front camera only — no gallery) and the ID document. Sent once; the person cannot open the files again.
- */
-export function IdentityForm({ text }: { text: IdentityFormText }) {
+/** Step 1: the live selfie (front camera only — no gallery), sent and reviewed on its own. The person cannot open it again. */
+export function SelfieForm({ text }: { text: IdentityFormText }) {
   const router = useRouter();
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const [camera, setCamera] = useState<"off" | "on">("off");
   const [selfie, setSelfie] = useState<Blob | null>(null);
   const [selfieUrl, setSelfieUrl] = useState<string | null>(null);
-  const [docType, setDocType] = useState<"fayda" | "passport">("fayda");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
@@ -135,38 +132,21 @@ export function IdentityForm({ text }: { text: IdentityFormText }) {
     }, "image/jpeg", 0.9);
   };
 
-  const submit = (form: HTMLFormElement) => {
+  const send = () => {
     setError(null);
-    const fd = new FormData(form);
     if (!selfie) return setError(text.needSelfie);
-    if (!String(fd.get("docNumber") ?? "").trim()) return setError(text.needNumber);
-    const front = fd.get("front");
-    const back = fd.get("back");
-    if (!(front instanceof File) || front.size === 0) return setError(text.needFront);
     start(async () => {
       const out = new FormData();
-      out.set("docType", String(fd.get("docType")));
-      out.set("docNumber", String(fd.get("docNumber")));
-      out.set("docExpiry", String(fd.get("docExpiry") ?? ""));
       out.set("selfie", new File([selfie], "selfie.jpg", { type: "image/jpeg" }));
-      const f = await shrink(front);
-      if (!f) return setError(text.fileTooLarge);
-      out.set("front", new File([f], f.type === "application/pdf" ? "front.pdf" : "front.jpg", { type: f.type }));
-      if (back instanceof File && back.size > 0) {
-        const b = await shrink(back);
-        if (!b) return setError(text.fileTooLarge);
-        out.set("back", new File([b], b.type === "application/pdf" ? "back.pdf" : "back.jpg", { type: b.type }));
-      }
-      const res = await submitIdentityCheck(out).catch(() => ({ ok: false as const, error: "unexpected" as const }));
+      const res = await submitIdentitySelfie(out).catch(() => ({ ok: false as const, error: "unexpected" as const }));
       if (!res.ok) return setError(text.errors[res.error] ?? text.errors.unexpected);
       router.refresh();
     });
   };
 
   return (
-    <form onSubmit={(e) => { e.preventDefault(); submit(e.currentTarget); }} className="space-y-6" data-testid="identity-form">
-      <section className="space-y-3">
-        <h2 className="font-semibold">{text.step1}</h2>
+    <form onSubmit={(e) => { e.preventDefault(); send(); }} className="space-y-4" data-testid="identity-selfie-form">
+      <div className="space-y-3">
         <p className="text-sm text-muted-foreground">{text.selfieHelp}</p>
         <div className="overflow-hidden rounded-xl border bg-muted/40">
           {camera === "on" ? (
@@ -195,10 +175,50 @@ export function IdentityForm({ text }: { text: IdentityFormText }) {
             </Button>
           )}
         </div>
-      </section>
+      </div>
+      <p className="flex items-start gap-2 rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground"><ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden /> {text.privacy}</p>
+      {error && <p role="alert" className="text-sm text-destructive" data-testid="identity-error">{error}</p>}
+      {selfie && <Button type="submit" className="w-full" disabled={pending} data-testid="identity-selfie-send"><FileUp /> {pending ? text.sending : text.sendSelfie}</Button>}
+    </form>
+  );
+}
 
-      <section className="space-y-3">
-        <h2 className="font-semibold">{text.step2}</h2>
+/** Step 2: the ID document (Fayda or passport), sent and reviewed on its own. */
+export function DocumentForm({ text }: { text: IdentityFormText }) {
+  const router = useRouter();
+  const [docType, setDocType] = useState<"fayda" | "passport">("fayda");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+
+  const submit = (form: HTMLFormElement) => {
+    setError(null);
+    const fd = new FormData(form);
+    if (!String(fd.get("docNumber") ?? "").trim()) return setError(text.needNumber);
+    const front = fd.get("front");
+    const back = fd.get("back");
+    if (!(front instanceof File) || front.size === 0) return setError(text.needFront);
+    start(async () => {
+      const out = new FormData();
+      out.set("docType", String(fd.get("docType")));
+      out.set("docNumber", String(fd.get("docNumber")));
+      out.set("docExpiry", String(fd.get("docExpiry") ?? ""));
+      const f = await shrink(front);
+      if (!f) return setError(text.fileTooLarge);
+      out.set("front", new File([f], f.type === "application/pdf" ? "front.pdf" : "front.jpg", { type: f.type }));
+      if (back instanceof File && back.size > 0) {
+        const b = await shrink(back);
+        if (!b) return setError(text.fileTooLarge);
+        out.set("back", new File([b], b.type === "application/pdf" ? "back.pdf" : "back.jpg", { type: b.type }));
+      }
+      const res = await submitIdentityDocument(out).catch(() => ({ ok: false as const, error: "unexpected" as const }));
+      if (!res.ok) return setError(text.errors[res.error] ?? text.errors.unexpected);
+      router.refresh();
+    });
+  };
+
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); submit(e.currentTarget); }} className="space-y-4" data-testid="identity-doc-form">
+      <div className="space-y-3">
         <label className="block text-sm">{text.docType}
           <select name="docType" value={docType} onChange={(e) => setDocType(e.target.value as "fayda" | "passport")} className={FIELD} data-testid="identity-doc-type">
             <option value="fayda">{text.fayda}</option>
@@ -220,11 +240,10 @@ export function IdentityForm({ text }: { text: IdentityFormText }) {
             <input name="back" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" capture="environment" className="mt-1 block w-full text-sm" data-testid="identity-back" />
           </label>
         )}
-      </section>
-
+      </div>
       <p className="flex items-start gap-2 rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground"><ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden /> {text.privacy}</p>
-      {error && <p role="alert" className="text-sm text-destructive" data-testid="identity-error">{error}</p>}
-      <Button type="submit" className="w-full" disabled={pending} data-testid="identity-send"><FileUp /> {pending ? text.sending : text.send}</Button>
+      {error && <p role="alert" className="text-sm text-destructive" data-testid="identity-doc-error">{error}</p>}
+      <Button type="submit" className="w-full" disabled={pending} data-testid="identity-doc-send"><FileUp /> {pending ? text.sending : text.sendDocument}</Button>
     </form>
   );
 }

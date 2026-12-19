@@ -2,8 +2,11 @@ import "server-only";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export type IdentityStatus = "none" | "pending" | "rejected" | "verified";
+export type PartStatus = "none" | "pending" | "rejected" | "approved";
 export type MyIdentity = {
   enabled: boolean; app_user: boolean; status: IdentityStatus; required: boolean; blocked: boolean;
+  /** 0151: the selfie and the ID document are reviewed separately (missing before 0151 is applied). */
+  selfie_status?: PartStatus; document_status?: PartStatus; selfie_note?: string | null; document_note?: string | null;
   due_at: string | null; verified_at: string | null; submitted_at: string | null; review_note: string | null; photo_path: string | null;
 };
 

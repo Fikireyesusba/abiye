@@ -313,14 +313,14 @@ isOneToOne: true
                   ]
                 },"customer_accounts": {
                   Row: {
-                    "accepted_terms_at": string | null,"approval_status": string,"approved_at": string | null,"approved_by": string | null,"created_at": string,"date_of_birth": string | null,"deactivated_at": string | null,"deactivated_by": string | null,"deactivation_reason": string | null,"default_address": string | null,"default_zone_id": string | null,"full_name": string | null,"id": string,"identity_due_at": string,"identity_verified_at": string | null,"member_id": string,"phone": string | null,"phone_verified_at": string | null,"photo_path": string | null,"sex": string | null,"updated_at": string,"wallet_balance_etb": number
+                    "accepted_terms_at": string | null,"approval_status": string,"approved_at": string | null,"approved_by": string | null,"created_at": string,"date_of_birth": string | null,"deactivated_at": string | null,"deactivated_by": string | null,"deactivation_reason": string | null,"default_address": string | null,"default_zone_id": string | null,"document_verified_at": string | null,"full_name": string | null,"id": string,"identity_due_at": string,"identity_verified_at": string | null,"member_id": string,"phone": string | null,"phone_verified_at": string | null,"photo_path": string | null,"selfie_verified_at": string | null,"sex": string | null,"updated_at": string,"wallet_balance_etb": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "accepted_terms_at"?: string | null,"approval_status"?: string,"approved_at"?: string | null,"approved_by"?: string | null,"created_at"?: string,"date_of_birth"?: string | null,"deactivated_at"?: string | null,"deactivated_by"?: string | null,"deactivation_reason"?: string | null,"default_address"?: string | null,"default_zone_id"?: string | null,"full_name"?: string | null,"id": string,"identity_due_at"?: string,"identity_verified_at"?: string | null,"member_id": string,"phone"?: string | null,"phone_verified_at"?: string | null,"photo_path"?: string | null,"sex"?: string | null,"updated_at"?: string,"wallet_balance_etb"?: number
+                    "accepted_terms_at"?: string | null,"approval_status"?: string,"approved_at"?: string | null,"approved_by"?: string | null,"created_at"?: string,"date_of_birth"?: string | null,"deactivated_at"?: string | null,"deactivated_by"?: string | null,"deactivation_reason"?: string | null,"default_address"?: string | null,"default_zone_id"?: string | null,"document_verified_at"?: string | null,"full_name"?: string | null,"id": string,"identity_due_at"?: string,"identity_verified_at"?: string | null,"member_id": string,"phone"?: string | null,"phone_verified_at"?: string | null,"photo_path"?: string | null,"selfie_verified_at"?: string | null,"sex"?: string | null,"updated_at"?: string,"wallet_balance_etb"?: number
                   }
                   Update: {
-                    "accepted_terms_at"?: string | null,"approval_status"?: string,"approved_at"?: string | null,"approved_by"?: string | null,"created_at"?: string,"date_of_birth"?: string | null,"deactivated_at"?: string | null,"deactivated_by"?: string | null,"deactivation_reason"?: string | null,"default_address"?: string | null,"default_zone_id"?: string | null,"full_name"?: string | null,"id"?: string,"identity_due_at"?: string,"identity_verified_at"?: string | null,"member_id"?: string,"phone"?: string | null,"phone_verified_at"?: string | null,"photo_path"?: string | null,"sex"?: string | null,"updated_at"?: string,"wallet_balance_etb"?: number
+                    "accepted_terms_at"?: string | null,"approval_status"?: string,"approved_at"?: string | null,"approved_by"?: string | null,"created_at"?: string,"date_of_birth"?: string | null,"deactivated_at"?: string | null,"deactivated_by"?: string | null,"deactivation_reason"?: string | null,"default_address"?: string | null,"default_zone_id"?: string | null,"document_verified_at"?: string | null,"full_name"?: string | null,"id"?: string,"identity_due_at"?: string,"identity_verified_at"?: string | null,"member_id"?: string,"phone"?: string | null,"phone_verified_at"?: string | null,"photo_path"?: string | null,"selfie_verified_at"?: string | null,"sex"?: string | null,"updated_at"?: string,"wallet_balance_etb"?: number
                   }
                   Relationships: [
                     {
@@ -543,14 +543,14 @@ isOneToOne: false
                   ]
                 },"identity_checks": {
                   Row: {
-                    "doc_back_path": string | null,"doc_expiry": string | null,"doc_front_path": string,"doc_number": string,"doc_type": string,"id": string,"review_note": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"selfie_path": string,"status": string,"submitted_at": string,"user_id": string
+                    "doc_back_path": string | null,"doc_expiry": string | null,"doc_front_path": string | null,"doc_number": string | null,"doc_type": string | null,"id": string,"part": string,"review_note": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"selfie_path": string | null,"status": string,"submitted_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "doc_back_path"?: string | null,"doc_expiry"?: string | null,"doc_front_path": string,"doc_number": string,"doc_type": string,"id"?: string,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"selfie_path": string,"status"?: string,"submitted_at"?: string,"user_id": string
+                    "doc_back_path"?: string | null,"doc_expiry"?: string | null,"doc_front_path"?: string | null,"doc_number"?: string | null,"doc_type"?: string | null,"id"?: string,"part": string,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"selfie_path"?: string | null,"status"?: string,"submitted_at"?: string,"user_id": string
                   }
                   Update: {
-                    "doc_back_path"?: string | null,"doc_expiry"?: string | null,"doc_front_path"?: string,"doc_number"?: string,"doc_type"?: string,"id"?: string,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"selfie_path"?: string,"status"?: string,"submitted_at"?: string,"user_id"?: string
+                    "doc_back_path"?: string | null,"doc_expiry"?: string | null,"doc_front_path"?: string | null,"doc_number"?: string | null,"doc_type"?: string | null,"id"?: string,"part"?: string,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"selfie_path"?: string | null,"status"?: string,"submitted_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -2215,7 +2215,7 @@ isOneToOne: false
 { Args: { "p_user_id": string }; Returns: string
                            },
 "admin_require_identity_again":
-{ Args: { "p_days"?: number,"p_reason"?: string,"p_user": string }; Returns: undefined
+{ Args: { "p_days"?: number,"p_part"?: string,"p_reason"?: string,"p_user": string }; Returns: undefined
                            },
 "admin_reset_phrase":
 { Args: Record<PropertyKey, never>; Returns: string
@@ -3115,6 +3115,12 @@ isOneToOne: false
                            },
 "submit_identity_check":
 { Args: { "p_back_path"?: string,"p_doc_expiry"?: string,"p_doc_number": string,"p_doc_type": string,"p_front_path": string,"p_selfie_path": string }; Returns: string
+                           },
+"submit_identity_document":
+{ Args: { "p_back_path"?: string,"p_doc_expiry"?: string,"p_doc_number": string,"p_doc_type": string,"p_front_path": string }; Returns: string
+                           },
+"submit_identity_selfie":
+{ Args: { "p_selfie_path": string }; Returns: string
                            },
 "submit_order_feedback":
 { Args: { "p_comment"?: string,"p_order": string,"p_rating": number }; Returns: Json

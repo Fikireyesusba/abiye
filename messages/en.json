@@ -1090,7 +1090,6 @@
     "front": "Photo of the front",
     "back": "Photo of the back",
     "fileHelp": "Take a photo or choose a file (JPG, PNG or PDF).",
-    "send": "Send for verification",
     "sending": "Sending…",
     "needSelfie": "Take a selfie first.",
     "needFront": "Add a photo of your document.",
@@ -1103,6 +1102,14 @@
     "faceHint": "Fit your whole face inside the green circle and hold still.",
     "tooDark": "The photo is too dark. Move to better light and try again.",
     "tooBright": "The photo is too bright. Move away from strong light and try again.",
-    "blurry": "The photo is blurred. Hold the phone still and try again."
+    "blurry": "The photo is blurred. Hold the phone still and try again.",
+    "sendSelfie": "Send selfie",
+    "sendDocument": "Send ID document",
+    "selfieSent": "Selfie sent — waiting for review.",
+    "docSent": "ID document sent — waiting for review.",
+    "selfieOk": "Selfie approved.",
+    "docOk": "ID document approved.",
+    "selfieRejected": "Your selfie was not accepted. Please take a new one.",
+    "docRejected": "Your ID document was not accepted. Please send it again."
   }
 }
