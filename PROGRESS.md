@@ -5,7 +5,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
-## Customer menu + "Collect at the seller shop" — ⏳ 0146 to apply
+## Customer menu + "Collect at the seller shop" — ✅ 0146 applied (check returned true)
 
 - **Side menu (signed in):** the header shows the name and User ID (no "View profile"). Rows: Home · Personal details · **My account** (Wallet, My discounts, My orders) · Settings · **Contact** (Help & support, Contact, About us) · Terms & Agreement · Language.
 - **Personal details** (`/account/details`): name, phone, email, city (drop-down, with a hint that it is used at checkout), address, User ID, ID document link.
