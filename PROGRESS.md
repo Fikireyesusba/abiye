@@ -5,7 +5,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
-## Owner document 19.12, Part 3: Shop promotions — migration 0148 (waiting for the owner)
+## Owner document 19.12, Part 3: Shop promotions — ✅ 0148 applied (check returned true)
 
 - **Business app → My products → Promotions** (shop owner; agents can only look): create a promo code for the shop's own products — % or ETB off, all products or one, optional start date, end date (required, at most one year), optional minimum order and maximum uses. Status: Waiting for approval → Live (or Starts later) / Rejected (with Abiye's reason; change and send again) / Ended / Stopped by Abiye. The owner can withdraw a waiting code or end a live one. Each code shows how often it was used and how much discount was given. Amharic included.
 - **Admin → Promotions → Shop promotions** (promotions.manage): every shop's codes, waiting ones first, with the shop, discount, dates, uses and commission example. Approve (works at once) or Reject with a reason; a live code can be revoked. The menu shows a badge for codes waiting. The Promotions tab now lists only Abiye's own codes.
