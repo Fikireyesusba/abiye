@@ -220,6 +220,15 @@ const step = (page) => page.locator("[data-testid=support-chat]").getAttribute("
     await f.locator("button[type=submit]").click();
     await toast(o, "live in the knowledge base");
     check((await v.goto(`${B}/kb/gift-${RUN}`)).status() === 200, "published: visible on /kb right away");
+    // search the article list (by a word in the text, then something that matches nothing)
+    await o.goto(`${B}/admin/knowledge-base?tab=articles&app=customer`);
+    await o.fill("[data-testid=kb-search-input]", "zebrapaper");
+    await o.press("[data-testid=kb-search-input]", "Enter");
+    await o.waitForURL(/q=zebrapaper/);
+    const found = await o.locator("[data-testid=kb-row]").allInnerTexts();
+    check(found.length >= 1 && found.every((t) => t.includes("Gift wrapping")), "admin KB: search finds articles by a word in the text");
+    await o.goto(`${B}/admin/knowledge-base?tab=articles&app=customer&q=${encodeURIComponent("nothing,matches(this)")}`);
+    check(await o.locator("[data-testid=kb-row]").count() === 0 && await o.locator("[data-testid=kb-search-clear]").count() === 1, "admin KB: no match → empty list, odd characters are harmless");
     await c.goto(`${B}/support`);
     m = await askS(c, "do you have zebrapaper gift wrapping");
     check(((await m.locator("[data-testid=support-chat-answer] a").first().getAttribute("href")) ?? "") === `/kb/gift-${RUN}`, "Fikir answers from the new article without a rebuild");

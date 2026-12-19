@@ -173,12 +173,7 @@ export default async function OrderSuccessPage({ params, searchParams }: PagePro
                 <Link href="/kb/paying" className="text-sm text-primary underline">{t("kb.howToPay")}</Link>
               </CardHeader>
               <CardContent className="space-y-5">
-                <ol className="list-inside list-decimal space-y-1 text-sm text-muted-foreground">
-                  <li>{t("order.stepTransfer", { amount })}</li>
-                  <li>{t("order.stepRemark", { number: order.order_number })}</li>
-                  <li>{t("order.stepUpload")}</li>
-                  <li>{t("order.stepVerify")}</li>
-                </ol>
+                {/* No numbered steps here (owner's request); "How do I pay?" explains them. */}
                 <dl className="divide-y rounded-lg border bg-muted/40">
                   <Row label={t("checkout.amountToPay")} value={<span className="text-lg font-semibold">{amount}</span>} copy={String(order.total_etb)} />
                   <Row label={t("checkout.bankName")} value={bank.bank_name} />

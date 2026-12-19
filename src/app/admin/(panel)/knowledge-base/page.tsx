@@ -38,7 +38,7 @@ export default async function KnowledgeBasePage({ searchParams }: PageProps<"/ad
         description="Help articles for customers, couriers and shops — and Fiki, the assistant that answers only from the published articles of each app. No outside AI service is used." />
       <SubTabs base="/admin/knowledge-base" tabs={tabs} active={tab} />
       {withApp && <SubTabs base="/admin/knowledge-base" tabs={appTabs} active={app} param="app" keep={{ tab }} level={2} />}
-      {tab === "articles" && <ArticlesTab app={app} edit={first(sp.edit)} status={first(sp.status)} />}
+      {tab === "articles" && <ArticlesTab app={app} edit={first(sp.edit)} status={first(sp.status)} search={first(sp.q)} />}
       {tab === "categories" && <CategoriesTab app={app} edit={first(sp.edit)} />}
       {tab === "fikir" && <FikirSettingsTab />}
       {tab === "synonyms" && <SynonymsTab edit={first(sp.edit)} />}

@@ -6,6 +6,7 @@ import { deleteKbArticle, saveKbArticle } from "@/lib/fikir/admin-actions";
 import type { FikirApp } from "@/lib/fikir/engine";
 import { kbHref } from "@/lib/fikir/links";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { sanitizeSearchTerm } from "@/lib/catalog/search";
 
 const STATUS: Record<string, { label: string; cls: string }> = {
   published: { label: "Published", cls: "bg-success/15 text-success" },
@@ -15,10 +16,14 @@ const STATUS: Record<string, { label: string; cls: string }> = {
 const WHO: Record<FikirApp, string> = { customer: "everyone (also signed-out visitors)", courier: "couriers only", shop: "shop owners and agents only" };
 const base = (app: FikirApp) => `/admin/knowledge-base?tab=articles&app=${app}`;
 
-export async function ArticlesTab({ app, edit, status }: { app: FikirApp; edit: string; status: string }) {
+export async function ArticlesTab({ app, edit, status, search }: { app: FikirApp; edit: string; status: string; search?: string }) {
   const db = await createSupabaseServerClient();
   let q = db.from("kb_articles").select("id, slug, category, title_en, title_am, status, sort_order, updated_at").eq("app", app).order("sort_order").order("title_en");
   if (["draft", "published", "archived"].includes(status)) q = q.eq("status", status as "draft");
+  // Search: title, address, category, short description and text, in English and Amharic (the term is cleaned
+  // so it cannot change the filter).
+  const term = sanitizeSearchTerm(search);
+  if (term) q = q.or(["title_en", "title_am", "slug", "category", "summary_en", "summary_am", "body_en", "body_am"].map((c) => `${c}.ilike.*${term}*`).join(","));
   const [{ data: rows }, { data: one }, { data: cats }] = await Promise.all([
     q,
     /^[0-9a-f-]{36}$/.test(edit) ? db.from("kb_articles").select("*").eq("id", edit).eq("app", app).maybeSingle() : Promise.resolve({ data: null }),
@@ -83,12 +88,21 @@ export async function ArticlesTab({ app, edit, status }: { app: FikirApp; edit: 
         </Panel>
       )}
       <Panel title={`Articles (${rows?.length ?? 0})`} actions={<Link href={`${base(app)}&edit=new`} className="text-sm font-medium text-primary hover:underline" data-testid="kb-new">+ New article</Link>}>
+        <form method="get" action="/admin/knowledge-base" role="search" className="mb-3 flex flex-wrap gap-2" data-testid="kb-search">
+          <input type="hidden" name="tab" value="articles" />
+          <input type="hidden" name="app" value={app} />
+          {status && <input type="hidden" name="status" value={status} />}
+          <input name="q" type="search" defaultValue={term} maxLength={60} placeholder="Search articles: title, text, category…" aria-label="Search articles"
+            className={`${fieldClass} min-w-0 flex-1`} data-testid="kb-search-input" />
+          <button type="submit" className="rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90">Search</button>
+          {term && <Link href={`${base(app)}${status ? `&status=${status}` : ""}`} className="self-center text-sm text-primary hover:underline" data-testid="kb-search-clear">Clear</Link>}
+        </form>
         <p className="mb-3 flex flex-wrap gap-3 text-xs">
           {[["", "All"], ["published", "Published"], ["draft", "Drafts"], ["archived", "Archived"]].map(([k, l]) => (
-            <Link key={k} href={`${base(app)}${k ? `&status=${k}` : ""}`} className={status === k ? "font-semibold text-foreground" : "text-primary hover:underline"}>{l}</Link>
+            <Link key={k} href={`${base(app)}${k ? `&status=${k}` : ""}${term ? `&q=${encodeURIComponent(term)}` : ""}`} className={status === k ? "font-semibold text-foreground" : "text-primary hover:underline"}>{l}</Link>
           ))}
         </p>
-        <Table head={["Title", "Category", "Status", "Updated", ""]} empty="No articles here yet.">
+        <Table head={["Title", "Category", "Status", "Updated", ""]} empty={term ? `No articles match “${term}”.` : "No articles here yet."}>
           {(rows ?? []).map((r) => (
             <tr key={r.id} data-testid="kb-row">
               <Td><span className="font-medium">{r.title_en}</span><span className="block font-mono text-xs text-muted-foreground">/{r.slug}</span></Td>

@@ -5,6 +5,12 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Order page without the numbered payment steps; search in Admin → Knowledge base → Articles (no migration)
+
+- Order page (`/order-success/[id]`), "Pay by bank transfer": the 4 numbered steps are removed (the "How do I pay?" link, amount, bank details and receipt upload stay). Texts `order.stepTransfer/stepRemark/stepUpload/stepVerify` removed.
+- Admin → Knowledge base → Articles: a search box (`kb-search`, `?q=`) over title, address, category, short description and text in English and Amharic; works together with the status filter; "Clear" resets it. The term is cleaned with `sanitizeSearchTerm` before it goes into the filter.
+- Tests: fikir e2e 61/61, checkout.
+
 ## Home page: smaller category labels in "Shop by Category" (no migration)
 
 - Category names are 12px on phones (14px on larger screens, was 14 / 18px); the icon boxes and card padding are a little smaller to match. `src/app/(shop)/page.tsx` (testid `home-category-name`).
