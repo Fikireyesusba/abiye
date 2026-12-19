@@ -126,6 +126,8 @@ async function sendDocument(page, number) {
     await a.click("button:has-text('Reject')");
     await a.waitForSelector("[data-testid=identity-done]", { timeout: 15000 });
     check(sql(`select status from identity_checks where id = '${first}'`) === "rejected", "document rejected");
+    check(sql(`select count(*) from notifications_outbox where channel = 'email' and event_type = 'customer_identity_rejected' and payload ->> 'check_id' = '${first}' and payload ->> 'note' = 'The ID photo is blurred'`) === "1",
+      "document rejected: email / phone notice with the reason queued");
     await a.goto(`${B}/admin/identity/${selfieId}`);
     await a.waitForSelector("[data-testid=identity-selfie]");
     check((await a.locator("[data-testid=identity-part]").innerText()) === "Selfie" && await a.locator("[data-testid=identity-doc-number-shown]").count() === 0,

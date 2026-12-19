@@ -100,7 +100,10 @@ select pg_temp.ok(exists (select 1 from public.notifications_outbox where channe
                      and recipient_user_id = :customer and payload ->> 'part' = 'selfie' and payload ->> 'verified' = 'false' and payload ->> 'app' = 'customer'
                      and payload ->> 'other_status' = 'rejected'), '0152: the person is told the selfie is approved (and the document is still to send)');
 select pg_temp.ok(not exists (select 1 from public.notifications_outbox where event_type = 'customer_identity_approved' and payload ->> 'check_id' = :'doc'),
-  '0152: nothing is sent for a rejection');
+  '0152: no "approved" notice for a rejection');
+select pg_temp.ok(exists (select 1 from public.notifications_outbox where channel = 'email' and event_type = 'customer_identity_rejected' and recipient_user_id = :customer
+                     and payload ->> 'check_id' = :'doc' and payload ->> 'part' = 'document' and payload ->> 'note' = 'The photo of the ID is blurred'),
+  '0153: the person is told the document was not accepted, with the reason');
 select pg_temp.login(:super);
 reset role;
 select pg_temp.login(:customer, 'aal1');
@@ -154,6 +157,17 @@ select pg_temp.ok(exists (select 1 from public.courier_notifications where couri
                      and body like 'Now send your ID document%'), 'courier: "Selfie approved" in the app notifications');
 select pg_temp.ok(exists (select 1 from public.notifications_outbox where event_type = 'customer_identity_approved' and recipient_user_id = :staff2
                      and payload ->> 'app' = 'courier'), 'courier: email / phone notice points to the courier app');
+
+-- 0153: a courier's rejection also shows in the courier app
+select pg_temp.login(:staff2);
+create temp table t_k2 as select public.submit_identity_document('fayda', '1234 5678 9012', (:staff2)::text || '/16161616-1616-1616-1616-161616161616.jpg', null, null) as id;
+reset role;
+select id as kdoc from t_k2 \gset
+select pg_temp.login(:super);
+select public.admin_review_identity(:'kdoc'::uuid, false, 'Expired ID');
+reset role;
+select pg_temp.ok(exists (select 1 from public.courier_notifications where courier_id = :staff2 and kind = 'identity' and title = 'ID document not accepted'
+                     and body = 'Reason: Expired ID. Send a new ID document: tap Verify at the top of the app.'), 'courier: "ID document not accepted" with the reason');
 
 -- ---- ask again (one part); switch off
 select pg_temp.login(:super);

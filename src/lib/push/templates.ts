@@ -92,6 +92,19 @@ export function buildPush(event: string, p: Record<string, unknown>, locale: Loc
       return { title: am ? (selfie ? "ሰልፊዎ ጸድቋል ✓" : "መታወቂያ ሰነድዎ ጸድቋል ✓") : (selfie ? "Selfie approved ✓" : "ID document approved ✓"), body,
         url: `${base || "/account"}/verification`, tag: `${event}:${String(p.check_id ?? "")}` };
     }
+    case "customer_identity_rejected": {
+      // Selfie / ID document not accepted (0153): the reason (shortened) and "send a new one".
+      const base = p.app === "courier" ? "/courier" : p.app === "shop" ? "/business" : "/account";
+      const selfie = p.part === "selfie";
+      const note = String(p.note ?? "").trim();
+      const why = note ? (note.length > 90 ? `${note.slice(0, 89)}…` : note) : "";
+      return {
+        title: am ? (selfie ? "ሰልፊዎ አልተቀበለም" : "መታወቂያ ሰነድዎ አልተቀበለም") : (selfie ? "Selfie not accepted" : "ID document not accepted"),
+        body: am ? `${why ? `ምክንያት፦ ${why}። ` : ""}እባክዎ አዲስ ${selfie ? "ሰልፊ" : "መታወቂያ ሰነድ"} ይላኩ።`
+          : `${why ? `Reason: ${why}. ` : ""}Please send a new ${selfie ? "selfie" : "ID document"}.`,
+        url: `${base}/verification`, tag: `${event}:${String(p.check_id ?? "")}`,
+      };
+    }
     case "customer_back_in_stock":
       return typeof p.slug === "string"
         ? { title: am ? "እንደገና ተገኝቷል" : "Back in stock", body: am ? `${String(p.name_am || p.name)} አሁን ይገኛል።` : `${String(p.name)} is available again.`, url: `/products/${encodeURIComponent(p.slug)}`, tag: `${event}:${p.slug}` }

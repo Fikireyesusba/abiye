@@ -243,6 +243,24 @@ function spec(row: EmailRow, ctx: EmailContext): Spec | null {
           : {}),
       };
     }
+    case "customer_identity_rejected": {
+      // Selfie / ID document not accepted (0153), with the reason staff wrote. Couriers and shop users are told which app to open.
+      const what = p.part === "selfie" ? "selfie" : "ID document";
+      const first = p.name ? `${esc(String(p.name).split(" ")[0])}, ` : "";
+      const appLine = p.app === "courier" ? "Open the Abiye courier app and tap Verify." : p.app === "shop" ? "Open the Abiye Business app and tap Verify." : "";
+      const tip = p.part === "selfie" ? "Use good light, look straight at the camera and keep your whole face inside the circle."
+        : "Make sure the whole ID is in the photo, sharp and easy to read, with no glare.";
+      return {
+        subject: `Your ${what} was not accepted / ${p.part === "selfie" ? "ሰልፊዎ" : "መታወቂያ ሰነድዎ"} አልተቀበለም`,
+        en: {
+          title: `${first}we could not accept your ${what}.`,
+          lines: [p.note ? `Reason: ${esc(p.note)}` : "", `Please send a new ${what}. ${tip}`, appLine].filter(Boolean),
+        },
+        ...(p.app === "customer" || !p.app
+          ? { button: { href: `${ctx.appUrl}/account/verification`, en: `Send a new ${what}`, am: "ይክፈቱ" } }
+          : {}),
+      };
+    }
     case "customer_topup_verified":
       return {
         subject: `Balance topped up: +${totalEn || esc(money(p.amount_etb, "en"))} / ቀሪ ሂሳብ ተሞልቷል`,

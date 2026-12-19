@@ -32,4 +32,23 @@ describe("selfie / ID document approved (0152)", () => {
     expect(k.text).toContain("Open the Abiye courier app.");
     expect(k.text).not.toContain("https://shop.example/account");
   });
+  it("rejected (0153): the reason, send a new one, the right app", () => {
+    const r = "customer_identity_rejected";
+    const s = buildPush(r, { part: "selfie", note: "Too dark", app: "courier", check_id: "c4" }, "en", "Abiye")!;
+    expect(s.title).toBe("Selfie not accepted");
+    expect(s.body).toBe("Reason: Too dark. Please send a new selfie.");
+    expect(s.url).toBe("/courier/verification");
+    const long = buildPush(r, { part: "document", note: "x".repeat(300), app: "customer" }, "en", "Abiye")!;
+    expect(long.body.length).toBeLessThanOrEqual(160);
+    expect(long.url).toBe("/account/verification");
+    expect(buildPush(r, { part: "document", app: "shop" }, "am", "Abiye")!.title).toContain("አልተቀበለም");
+    const e = buildCustomerEmail({ event_type: r, payload: { part: "document", note: "Blurred <i>photo</i>", app: "customer", name: "Abebe K" } }, ctx)!;
+    expect(e.subject).toBe("Your ID document was not accepted");
+    expect(e.html).toContain("Abebe, we could not accept your ID document.");
+    expect(e.html).toContain("Reason: Blurred &lt;i&gt;");
+    expect(e.text).toContain("https://shop.example/account/verification");
+    const k = buildCustomerEmail({ event_type: r, payload: { part: "selfie", app: "shop" } }, ctx)!;
+    expect(k.text).toContain("Open the Abiye Business app and tap Verify.");
+    expect(k.text).not.toContain("Reason:");
+  });
 });

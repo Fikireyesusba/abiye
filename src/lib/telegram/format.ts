@@ -197,7 +197,7 @@ const CUSTOMER_EVENT: Record<string, string> = {
   customer_order_placed: "Order placed (how to pay)", customer_order_confirmed: "Payment confirmed", customer_order_payment_rejected: "Payment rejected",
   customer_order_ready_for_pickup: "Ready for pickup", customer_order_out_for_delivery: "Out for delivery", customer_order_completed: "Order completed",
   customer_order_cancelled: "Order cancelled", customer_order_expired: "Order expired",
-  customer_topup_verified: "Top-up verified", customer_topup_rejected: "Top-up rejected", customer_identity_approved: "Selfie / ID document approved",
+  customer_topup_verified: "Top-up verified", customer_topup_rejected: "Top-up rejected", customer_identity_approved: "Selfie / ID document approved", customer_identity_rejected: "Selfie / ID document not accepted",
   customer_back_in_stock: "Back in stock", customer_promo_gift: "Personal discount code sent", staff_low_stock: "Low stock (staff email)", staff_out_of_stock: "Sold out (staff email)",
   receipt_archive: "Receipt archived",
 };
