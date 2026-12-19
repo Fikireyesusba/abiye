@@ -5,7 +5,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
-## Identity verification: live selfie + Fayda/passport — migration 0150 (waiting for the owner)
+## Identity verification: live selfie + Fayda/passport — ✅ 0150 applied (check returned true)
 
 - **Who:** every app user (customers, couriers, shop users). Staff are never asked. New sign-ups must verify before they can order or work; **existing users have 14 days** from when 0150 is applied.
 - **What they send** (Account → Verify identity; courier app and Business app → Verification): a **selfie from the live front camera** (no gallery), and a **Fayda or passport** (number, optional expiry, front photo/PDF, back for Fayda). Files are virus-scanned and stored in the private `identity-checks` bucket; the person can **never open them again**, only reviewers with `identity.verify` can.
@@ -14,7 +14,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Permission `identity.verify` goes to roles that have customers.approve or app_users.manage (plus Super Admin). Every step is in the activity log.
 - `next.config.ts`: Permissions-Policy is now `camera=(self)` (it was `camera=()`, which blocked the camera everywhere).
 - Local dev/tests: the seed and `db-tests/_helpers.sql` switch checks off; `identity_verification_test.sql` and `tests/e2e/identity.smoke.cjs` switch them on.
-- **Owner:** paste `supabase/migrations/20261231000150_identity_verification.sql` into the Supabase SQL Editor.
+- Applied by the owner in the Supabase SQL Editor; existing users have 14 days from that day.
 
 ## Excel exports: "everything" per customer, courier, staff member, shop user and shop (no migration)
 
