@@ -5,6 +5,12 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Order page: the order-number remark line is back; smaller category boxes (no migration)
+
+- "Pay by bank transfer" shows one highlighted line again: "Write your order number **ET-…** as the reason / remark." (`order.stepRemark` with `<b>`, testid `pay-remark`); the numbered list stays removed.
+- Home "Shop by Category": compact tiles on phones (icon left, label right, about 50px tall instead of about 95px; smaller icon box, less padding and gap). Larger screens unchanged in layout.
+- Tests: checkout (remark line, no numbered list), storefront.
+
 ## Order page without the numbered payment steps; search in Admin → Knowledge base → Articles (no migration)
 
 - Order page (`/order-success/[id]`), "Pay by bank transfer": the 4 numbered steps are removed (the "How do I pay?" link, amount, bank details and receipt upload stay). Texts `order.stepTransfer/stepRemark/stepUpload/stepVerify` removed.

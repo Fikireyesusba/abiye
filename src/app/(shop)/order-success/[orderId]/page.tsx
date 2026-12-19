@@ -173,7 +173,10 @@ export default async function OrderSuccessPage({ params, searchParams }: PagePro
                 <Link href="/kb/paying" className="text-sm text-primary underline">{t("kb.howToPay")}</Link>
               </CardHeader>
               <CardContent className="space-y-5">
-                {/* No numbered steps here (owner's request); "How do I pay?" explains them. */}
+                {/* No numbered steps (owner's request), only the remark line: it is how we match the transfer to the order. */}
+                <p className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm font-medium" data-testid="pay-remark">
+                  {t.rich("order.stepRemark", { number: order.order_number, b: (c) => <strong>{c}</strong> })}
+                </p>
                 <dl className="divide-y rounded-lg border bg-muted/40">
                   <Row label={t("checkout.amountToPay")} value={<span className="text-lg font-semibold">{amount}</span>} copy={String(order.total_etb)} />
                   <Row label={t("checkout.bankName")} value={bank.bank_name} />

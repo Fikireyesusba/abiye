@@ -379,6 +379,7 @@
     "status": "Order status",
     "payTitle": "Pay by bank transfer",
     "payBefore": "Please pay before {date}.",
+    "stepRemark": "Write your order number <b>{number}</b> as the reason / remark.",
     "amount": "Amount to pay",
     "copy": "Copy",
     "copied": "Copied!",

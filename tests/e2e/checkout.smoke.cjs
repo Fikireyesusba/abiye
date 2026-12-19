@@ -84,6 +84,9 @@ function resetSampleStock() {
   check(!p.url().includes("t="), "order page URL contains no access token");
   check((await p.locator("h1").textContent()).startsWith("Order ET-"), "redirected to order confirmation");
   const orderNumber = (await p.locator("h1").textContent()).replace("Order ", "");
+  check((await p.locator("[data-testid=pay-remark]").innerText()).includes(orderNumber) && await p.locator("main ol.list-decimal").count() === 0,
+    "only the order-number remark line is shown (no numbered steps)");
+  await p.screenshot({ path: "/tmp/claude-0/s/299448019065/scratchpad/pay-remark.png" });
   check((await p.locator("text=1000000000000").count()) > 0, "bank account number shown");
   check((await p.locator("text=6,700 ETB").count()) > 0, "exact amount shown");
   check(!(await p.locator("main").innerText()).includes("Tracking code"), "no tracking code: tracking is by sign-in now");

@@ -379,6 +379,7 @@
     "status": "የትዕዛዝ ሁኔታ",
     "payTitle": "በባንክ ዝውውር ይክፈሉ",
     "payBefore": "እባክዎ ከ{date} በፊት ይክፈሉ።",
+    "stepRemark": "የትዕዛዝ ቁጥርዎን <b>{number}</b> እንደ ምክንያት ይጻፉ።",
     "amount": "የሚከፈል መጠን",
     "copy": "ቅዳ",
     "copied": "ተቀድቷል!",

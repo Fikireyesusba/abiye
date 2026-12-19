@@ -112,16 +112,16 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
         {shopOn && departments.length > 0 && (
         <section aria-labelledby="home-categories" className="-mt-4 sm:mt-0">
           <h2 id="home-categories" className="mb-4 text-xl font-semibold tracking-tight sm:text-2xl">{t("home.departments")}</h2>
-          <div className={`grid ${departments.length === 3 ? "grid-cols-3" : departments.length > 4 ? "grid-cols-2 lg:grid-cols-3" : "grid-cols-2"} gap-3 sm:gap-4`}>
+          <div className={`grid ${departments.length === 3 ? "grid-cols-2 sm:grid-cols-3" : departments.length > 4 ? "grid-cols-2 lg:grid-cols-3" : "grid-cols-2"} gap-2 sm:gap-4`}>
             {departments.map((d) => (
               <Link key={d.key} href={d.href}
-                className="group flex flex-col items-center gap-1.5 rounded-2xl border bg-card p-2.5 text-center shadow-xs transition-shadow hover:shadow-md sm:flex-row sm:items-start sm:gap-3 sm:p-4 sm:text-left">
-                <span className={`inline-flex size-10 shrink-0 items-center justify-center rounded-xl ${d.tone}`}>
-                  <d.icon className="size-5" aria-hidden />
+                className="group flex items-center gap-2 rounded-xl border bg-card p-2 shadow-xs transition-shadow hover:shadow-md sm:items-start sm:gap-3 sm:p-4" data-testid="home-category">
+                <span className={`inline-flex size-8 shrink-0 items-center justify-center rounded-lg sm:size-10 sm:rounded-xl ${d.tone}`}>
+                  <d.icon className="size-4 sm:size-5" aria-hidden />
                 </span>
                 {/* small category labels (owner's request) */}
                 <span className="min-w-0">
-                  <span className="block text-xs font-medium sm:text-sm sm:font-semibold" data-testid="home-category-name">{d.name}</span>
+                  <span className="block text-xs leading-tight font-medium sm:text-sm sm:font-semibold" data-testid="home-category-name">{d.name}</span>
                   <span className="mt-1 hidden text-sm text-muted-foreground sm:block">{d.text}</span>
                 </span>
               </Link>
