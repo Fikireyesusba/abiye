@@ -4,7 +4,7 @@ import Link from "next/link";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Bell, BookOpen, House, Menu, Headset, History, Info, Mail, Megaphone, ShoppingBag, UserRound, Wallet, X } from "lucide-react";
+import { Bell, House, Menu, Headset, History, Info, Mail, Megaphone, ShoppingBag, UserRound, Wallet, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useCartCount } from "@/lib/cart/store";
 import { cn } from "@/lib/utils";
@@ -38,7 +38,7 @@ export interface DrawerViewer { name: string; email: string; memberId: string | 
 export type DrawerServices = { wallet: boolean; signup: boolean; amharic?: boolean };
 
 /**
- * Signed-out visitors: no side menu — Home, Knowledge base, About us and Contact sit in the top bar
+ * Signed-out visitors: no side menu — Home, About us and Contact sit in the top bar (Knowledge base is in the footer only)
  * (a scrolling row under it on phones). Highlights the current page.
  */
 export function VisitorNav({ className }: { className?: string }) {
@@ -46,7 +46,6 @@ export function VisitorNav({ className }: { className?: string }) {
   const pathname = usePathname();
   const links = [
     { href: "/", label: t("home") },
-    { href: "/kb", label: t("kb") },
     { href: "/about", label: t("about") },
     { href: "/contact", label: t("contact") },
   ];
@@ -95,11 +94,10 @@ export function AccountMenu({ viewer, services }: { viewer: DrawerViewer | null;
         { href: "/account/offers", label: t("offers"), icon: Megaphone },
         { href: "/account/notifications", label: t("notifications"), icon: Bell },
         { href: "/support", label: t("support"), icon: Headset },
-        { href: "/kb", label: t("kb"), icon: BookOpen },
         { href: "/about", label: t("about"), icon: Info },
         { href: "/contact", label: t("contact"), icon: Mail },
       ]
-    : [home, { href: "/kb", label: t("kb"), icon: BookOpen }, { href: "/about", label: t("about"), icon: Info }, { href: "/contact", label: t("contact"), icon: Mail }];
+    : [home, { href: "/about", label: t("about"), icon: Info }, { href: "/contact", label: t("contact"), icon: Mail }];
   const initials = (viewer?.name || viewer?.email || "?").split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   return (
     <>

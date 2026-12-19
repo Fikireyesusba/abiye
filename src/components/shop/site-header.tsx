@@ -65,7 +65,8 @@ export async function SiteHeader() {
               {(name.match(/[\p{L}\p{N}]/u)?.[0] ?? "S").toUpperCase()}
             </span>
           )}
-          <span className={cn("hidden max-w-[12rem] truncate text-lg", viewer ? "xl:inline" : "2xl:inline")}>{name}</span>
+          {/* The logo already carries the name: the text is shown only when there is no logo. */}
+          {!logo && <span className={cn("hidden max-w-[12rem] truncate text-lg", viewer ? "xl:inline" : "2xl:inline")}>{name}</span>}
         </Link>
         {!viewer && <VisitorNav className="hidden lg:block" />}
         {shopOn && <SearchForm className="ml-auto hidden w-full max-w-xs md:block" />}

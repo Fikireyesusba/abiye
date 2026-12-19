@@ -147,7 +147,8 @@ const stage = (page) => page.locator("[data-testid=support-chat]").getAttribute(
 
     // ---- visitor Fiki
     await v.goto(`${B}/kb`);
-    check(await v.locator("[data-testid=visitor-fiki]").count() === 1, "visitors can ask Fiki on the help centre");
+    check(await v.locator("[data-testid=visitor-fiki]").count() === 1 && await v.locator("[data-testid=support-chat-open][data-floating=true]").count() === 1,
+      "help centre: only the Fiki button in the corner");
     await openChat(v);
     await ask(v, "How do I pay for my order?");
     check(await v.locator("[data-testid=support-chat-answer]").count() >= 1, "Fiki answers a visitor from the public articles");
@@ -201,9 +202,10 @@ const stage = (page) => page.locator("[data-testid=support-chat]").getAttribute(
     check(panel && panel.x + panel.width <= 1280 && panel.y + panel.height <= 900 && panel.y > 0, "main page: the chat opens as a panel in the corner, fully on screen");
     await v.click("[data-testid=support-chat-close]");
     check(await fab.count() === 1, "closing the panel brings the button back");
-    for (const path of ["/contact", "/about"]) {
+    for (const path of ["/contact", "/about", "/kb/paying", "/products/sample-oud-perfume-100ml"]) {
       await v.goto(`${B}${path}`);
-      check(await v.locator("[data-testid=visitor-fiki] [data-testid=support-chat-open]").count() === 1, `visitors can ask Fiki on ${path}`);
+      check(await v.locator("[data-testid=visitor-fiki]").count() === 1 && await v.locator("[data-testid=visitor-fiki] [data-testid=support-chat-open]").getAttribute("data-floating") === "true"
+        && await v.locator("[data-testid=support-chat-closed]").count() === 0, `${path}: only the Fiki button in the corner, no Fiki box on the page`);
     }
     // Signed-in customers use Help & support instead.
     const c = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage();

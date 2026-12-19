@@ -28,7 +28,10 @@ const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }
     check(deptLinks === 0, "laptop header: no Cosmetics / Electronics links (same as phones)");
     const logo = await v.locator("header a[href='/']").first().boundingBox();
     check(logo && logo.x < 48 && await v.locator("header button[aria-controls=account-menu]").count() === 0, `laptop, signed out: logo at the top left, no side menu (x=${logo && Math.round(logo.x)})`);
-    check(await v.locator("header [data-testid=visitor-nav]:visible a").count() === 4, "laptop, signed out: Home, Knowledge base, About us, Contact in the top bar");
+    check(await v.locator("header [data-testid=visitor-nav]:visible a").count() === 3 && await v.locator("header a[href='/kb']").count() === 0, "laptop, signed out: Home, About us, Contact in the top bar (Knowledge base only in the footer)");
+    // With a logo (as on the live site) the name is not repeated next to it; without one, the initial + name stay.
+    const home = v.locator("header a[href='/']").first();
+    check(await home.locator("img").count() === 0 || !(await home.innerText()).trim(), "laptop: a logo is not followed by the business name");
     const header = await v.locator("header > div").nth(0).boundingBox().catch(() => null);
     const main = await v.locator("main > div").last().boundingBox();
     check(main && main.width > 1300, `laptop: page uses the full width (${main && Math.round(main.width)}px)`);
@@ -113,7 +116,7 @@ const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }
       const sw = await pn.locator("header [data-testid=site-lang]:visible").boundingBox();
       const links = await pn.locator("header [data-testid=visitor-nav]:visible a").evaluateAll((as) => as.map((a) => { const r = a.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }));
       const hit = (r) => sw && r.x < sw.x + sw.width && sw.x < r.x + r.w && r.y < sw.y + sw.height && sw.y < r.y + r.h;
-      check(!!sw && links.length === 4 && !links.some(hit) && await pn.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      check(!!sw && links.length === 3 && !links.some(hit) && await pn.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
         `phone (${lang}): language switch next to the basket, page links in their own row, nothing overlaps`);
     }
     await pn.context().close();

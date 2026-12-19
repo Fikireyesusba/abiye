@@ -5,6 +5,13 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Website: logo only, Knowledge base only in the footer, Fiki only as the corner button (no migration)
+
+- The header shows only the logo when one is uploaded; the business name ("Abiye") is no longer repeated next to it. Without a logo, the name still shows.
+- Knowledge base links were removed from the top menu and the account menu. It stays in the footer under Information. The "How to pay" help links on checkout and the order page are kept.
+- Fiki is now only the floating button at the bottom right, on every shop page (added once in `src/app/(shop)/layout.tsx`). The in-page Fiki cards on Home, About, Contact and the Knowledge base pages were removed.
+- e2e updated: landing 31/31, storefront ok, ads 56/56, fikir 59/59. `npm run check` passes.
+
 ## Telegram rebuild + Grafana alongside New Relic — ✅ 0145 applied (check returned true)
 
 - **Grafana is back, and is the only source of monitoring alerts in Telegram.** `/api/metrics` returns the same numbers the

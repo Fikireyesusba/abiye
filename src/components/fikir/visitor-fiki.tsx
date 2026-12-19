@@ -5,9 +5,9 @@ import { getFikirSettings } from "@/lib/fikir/load";
 import { supportLabels } from "@/lib/fikir/support-labels";
 
 /**
- * "Ask Fiki" for visitors who are not signed in (Help centre, Contact, About us): general questions answered from
- * the public help articles only — no tickets, nothing stored. Signed-in customers use Help & support instead.
- * `floating` (main page): only a small "Ask Fiki" button that stays in the bottom-right corner while scrolling.
+ * "Ask Fiki" for visitors who are not signed in: general questions answered from the public help articles only — no
+ * tickets, nothing stored. Signed-in customers use Help & support instead. On the website it is shown only `floating`
+ * (a small button in the bottom-right corner of every page, from the shop layout).
  */
 export async function VisitorFiki({ next = "/support", className, floating }: { next?: string; className?: string; floating?: boolean }) {
   const [fikir, viewer, locale] = await Promise.all([getFikirSettings(), getCustomerUser(), getLocale()]);

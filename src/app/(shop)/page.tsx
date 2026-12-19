@@ -15,7 +15,6 @@ import { publicImageUrl } from "@/lib/storage";
 import { formatEthiopianPhone, normalizeEthiopianPhone } from "@/lib/validation/phone";
 import { localized, type Locale } from "@/i18n/config";
 import { HeroAds, type HeroAd } from "@/components/shop/hero-ads";
-import { VisitorFiki } from "@/components/fikir/visitor-fiki";
 import { LandingPartners, LandingReviews, LandingStats, LandingSteps } from "@/components/shop/landing";
 
 function SectionHeader({ title, href, linkLabel }: { title: string; href?: string; linkLabel?: string }) {
@@ -107,9 +106,6 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
       </section>
       )}
       {landing && <LandingStats s={s} locale={locale} name={name} />}
-      {/* Visitors: a small "Ask Fiki" button that stays in the corner while scrolling (public help articles only, no tickets).
-          Hidden when signed in or Fiki is off. */}
-      <VisitorFiki next="/support" floating />
 
       <div className={`mx-auto w-full space-y-14 px-4 sm:px-6 lg:px-8 ${viewer ? "py-8" : "py-12"}`}>
         {/* Shop by category: departments, then their sub-categories */}

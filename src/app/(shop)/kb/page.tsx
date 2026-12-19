@@ -8,7 +8,6 @@ import { getCustomerUser } from "@/lib/account/session";
 import { listKbArticles } from "@/lib/fikir/kb-pages";
 import { searchKb } from "@/lib/fikir/kb-search";
 import { customerKbLabels } from "./labels";
-import { VisitorFiki } from "@/components/fikir/visitor-fiki";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("kb");
@@ -25,8 +24,6 @@ export default async function KnowledgeBasePage({ searchParams }: PageProps<"/kb
   return (
     <div className="mx-auto w-full max-w-4xl space-y-8 px-4 py-8 sm:py-12">
       <KbHome app="customer" lang={lang} items={items} q={q} hits={hits} labels={labels} />
-      {/* Visitors: Fiki answers general questions from these public articles (no tickets). */}
-      <VisitorFiki next="/kb" />
       <section aria-labelledby="install-title" className="flex flex-col gap-4 rounded-xl border border-primary/20 bg-primary/5 p-4 sm:flex-row sm:items-center">
         {/* eslint-disable-next-line @next/next/no-img-element -- tiny static icon */}
         <img src="/app-icon/192" alt="" width={56} height={56} className="rounded-2xl" />

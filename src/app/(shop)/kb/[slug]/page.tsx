@@ -6,7 +6,6 @@ import { getCustomerUser } from "@/lib/account/session";
 import { getKbArticle } from "@/lib/fikir/kb-pages";
 import { kbPlaceholders } from "@/lib/fikir/load";
 import { customerKbLabels } from "../labels";
-import { VisitorFiki } from "@/components/fikir/visitor-fiki";
 
 export async function generateMetadata({ params }: PageProps<"/kb/[slug]">): Promise<Metadata> {
   const [{ slug }, locale] = await Promise.all([params, getLocale()]);
@@ -25,7 +24,6 @@ export default async function KnowledgeBaseArticlePage({ params }: PageProps<"/k
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:py-12">
       <KbArticleView app="customer" lang={lang} article={found.article} related={found.related} placeholders={ph} labels={labels} />
-      <VisitorFiki next="/support" className="mt-8" />
     </div>
   );
 }

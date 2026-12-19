@@ -10,6 +10,7 @@ import { RatePrompt } from "@/components/shop/rate-ticket";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { CartSync } from "@/components/shop/cart-sync";
 import { SiteFooter } from "@/components/shop/site-footer";
+import { VisitorFiki } from "@/components/fikir/visitor-fiki";
 import { SiteHeader } from "@/components/shop/site-header";
 import { AnnouncementBar } from "@/components/shop/landing";
 import { Toaster } from "@/components/ui/sonner";
@@ -70,6 +71,9 @@ export default async function ShopLayout({ children }: LayoutProps<"/">) {
         {children}
       </main>
       <SiteFooter />
+      {/* Visitors: the "Ask Fiki" button in the bottom-right corner on every page (the only place Fiki is shown on the
+          website; public help articles only, no tickets). Hidden when signed in or Fiki is off. */}
+      <VisitorFiki next="/support" floating />
       <Toaster />
       <CartSync />
       <InstallBanner />

@@ -169,11 +169,11 @@ function resetSampleStock() {
 
   // Language switch
   await p.goto(B + '/');
-  // Signed-out visitors: no side menu; Home, Knowledge base, About us, Contact in the top bar (no My orders).
+  // Signed-out visitors: no side menu; Home, About us, Contact in the top bar (no My orders); Knowledge base only in the footer.
   check(await p.locator('header button[aria-controls=account-menu]').count() === 0, 'signed out: no side menu');
   const vnav = p.locator('header [data-testid=visitor-nav]:visible');
-  check(await vnav.locator('a[href="/"]').count() === 1 && await vnav.locator('a[href="/kb"]').count() === 1 && await vnav.locator('a[href="/about"]').count() === 1
-    && await vnav.locator('a[href="/contact"]').count() === 1 && await p.locator('header a[href="/account/orders"]').count() === 0, 'signed out: Home, Knowledge base, About us, Contact in the top bar; no My orders');
+  check(await vnav.locator('a[href="/"]').count() === 1 && await p.locator('header a[href="/kb"]').count() === 0 && await vnav.locator('a[href="/about"]').count() === 1
+    && await vnav.locator('a[href="/contact"]').count() === 1 && await p.locator('header a[href="/account/orders"]').count() === 0, 'signed out: Home, About us, Contact in the top bar (no Knowledge base); no My orders');
   check(await p.locator('header [data-testid=header-sign-in]').count() === 0, 'signed out: no Sign in button in the top bar (it is on the main page)');
   check(await p.locator('header nav a[href="/shop"]').count() === 0, 'no separate Shop link in the header (everything is on Home)');
   check(await p.locator('header button:has-text("አማ")').count() === 0, 'no language switch (English only)');
@@ -185,8 +185,8 @@ function resetSampleStock() {
   const m = await b.newPage({ viewport: { width: 390, height: 844 } });
   await m.goto(B + '/', { waitUntil: 'networkidle' });
   check(await m.locator('button[aria-label="Open menu"]').count() === 0, 'no side menu on phones');
-  await m.click('header [data-testid=visitor-nav]:visible a[href="/kb"]');
-  await m.waitForURL(/\/kb/);
+  await m.click('header [data-testid=visitor-nav]:visible a[href="/contact"]');
+  await m.waitForURL(/\/contact/);
   check(await m.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'phone: the visitor links scroll inside the bar (no sideways page scroll)');
   await m.goto(B + '/', { waitUntil: 'networkidle' });
   await m.click('section:has(#home-categories) a[href="/electronics"]');
