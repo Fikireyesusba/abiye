@@ -5,6 +5,11 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Courier and Business apps: Verify in the profile circle (no migration)
+
+- The header icon (truck / shop) is now a profile circle: **Verify** (shield) until the person is verified, opening the selfie + ID page; then their approved selfie; otherwise the app icon. Component `src/components/identity/app-profile-circle.tsx`.
+- Tests: `identity.smoke.cjs` covers both apps (it creates and removes its own partner shop; linking a user to the in-house "Abiye" shop breaks other tests' orders). `courier.smoke.cjs`: a count compared as text fixed.
+
 ## Customer side menu tidied (no migration)
 
 - Side menu is now: Home, Personal details · My account (Wallet, My discounts, My orders) · **Help & support**, **Settings** · Language · Sign out.

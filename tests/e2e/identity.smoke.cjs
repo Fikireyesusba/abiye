@@ -38,6 +38,7 @@ async function sendCheck(page, number) {
   sql(`update customer_accounts set identity_due_at = now() - interval '1 day' where id = '${uid}'`);
   const mid = sql(`select member_id from customer_accounts where id = '${uid}'`);
 
+  let shopId = null;
   const b = await chromium.launch({ args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] });
   try {
     const cctx = await b.newContext({ permissions: ["camera"] });
@@ -123,6 +124,38 @@ async function sendCheck(page, number) {
     check(await a.locator("[data-testid=app-user-identity]").count() === 1 && await a.locator("[data-testid=app-user-photo]").count() === 1,
       "account page shows the identity card with the photo");
 
+    // ---- courier app and Business app: the header circle says Verify until verified, then nothing about it
+    const appUser = async (role, name) => {
+      const em = `${role}-id-${RUN}@example.com`;
+      const id = await ensureCustomer(em, "IdentityE2E2026x");
+      sql(`insert into profiles (id, full_name, role_id) select '${id}', '${name}', id from admin_roles where key = '${role}' on conflict (id) do nothing`);
+      sql(`update customer_accounts set identity_due_at = now() + interval '5 days' where id = '${id}'`);
+      return { em, id };
+    };
+    sql(`update website_settings set value = '{"enabled": true}' where key = 'identity_verification'`);
+    const kr = await appUser("courier", "Identity Courier");
+    const k = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+    await adminLogin(k, B, kr.em, "IdentityE2E2026x", "/courier");
+    await k.goto(`${B}/courier`);
+    check((await k.locator("header [data-testid=app-verify]").innerText()).includes("Verify"), "courier app: header circle says Verify");
+    await k.click("header [data-testid=app-verify]");
+    await k.waitForURL(/\/courier\/verification/);
+    sql(`update customer_accounts set identity_verified_at = now() where id = '${kr.id}'`);
+    await k.goto(`${B}/courier`);
+    check(await k.locator("[data-testid=app-verify]").count() === 0 && await k.locator("[data-testid=identity-banner]").count() === 0, "courier app: nothing about verifying once verified");
+
+    // Its own shop (linking a user to an existing shop, e.g. the in-house one, would change other tests' orders); removed at the end.
+    shopId = sql(`insert into partner_shops (name, slug, address_line, phone, zone_id) select 'Identity Test Shop ${RUN}', 'identity-test-${RUN}', 'Bole', '+251911000000', id from delivery_zones order by created_at limit 1 returning id`);
+    const pr = await appUser("partner", "Identity Shop User");
+    sql(`insert into partner_staff (profile_id, shop_id) values ('${pr.id}', '${shopId}')`);
+    const z = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+    await adminLogin(z, B, pr.em, "IdentityE2E2026x", "/business");
+    await z.goto(`${B}/business`);
+    check((await z.locator("header [data-testid=app-verify]").innerText()).includes("Verify"), "Business app: header circle says Verify");
+    sql(`update customer_accounts set identity_verified_at = now() where id = '${pr.id}'`);
+    await z.goto(`${B}/business`);
+    check(await z.locator("[data-testid=app-verify]").count() === 0, "Business app: no Verify once verified");
+
     // Switch off → nobody is blocked.
     sql(`update customer_accounts set identity_verified_at = null where id = '${uid}'`);
     sql(`update website_settings set value = '{"enabled": false}' where key = 'identity_verification'`);
@@ -134,6 +167,7 @@ async function sendCheck(page, number) {
     check(false, `crashed: ${e.message.split("\n")[0]}`);
   } finally {
     sql(`update website_settings set value = '{"enabled": false}' where key = 'identity_verification'`);
+    if (shopId) sql(`delete from partner_staff where shop_id = '${shopId}'; delete from partner_shops where id = '${shopId}'`);
     await b.close();
   }
   console.log(results.join("\n"));

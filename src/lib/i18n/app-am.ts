@@ -721,6 +721,7 @@ export const AM: Record<string, string> = {
   "This file was blocked by the virus scan.": "ይህ ፋይል በቫይረስ ፍተሻው ታግዷል።",
   "Usually within one working day. You can continue as soon as it is approved.": "ብዙውን ጊዜ በአንድ የሥራ ቀን ውስጥ። እንደጸደቀ መቀጠል ይችላሉ።",
   "Verify now": "አሁን ያረጋግጡ",
+  "Verify": "ያረጋግጡ",
   "Verify your identity": "ማንነትዎን ያረጋግጡ",
   "Verify your identity (selfie and ID) by {date} to keep using Abiye Business.": "አቢዬ ቢዝነስን መጠቀም ለመቀጠል እስከ {date} ድረስ ማንነትዎን (ሰልፊ እና መታወቂያ) ያረጋግጡ።",
   "Verify your identity (selfie and ID) by {date} to keep working.": "ሥራ ለመቀጠል እስከ {date} ድረስ ማንነትዎን (ሰልፊ እና መታወቂያ) ያረጋግጡ።",

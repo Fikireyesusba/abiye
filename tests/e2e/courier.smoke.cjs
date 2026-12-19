@@ -72,7 +72,7 @@ async function tryLogin(page, base, email, password) {
     check(await tryLogin(st, U("ocs"), courierEmail, "CourierE2E2026x"), "ocs: a courier cannot sign in here");
     const ops = await fresh();
     check(await tryLogin(ops, U("ops"), mgrEmail, "ManagerE2E2026x"), "operations: a manager cannot sign in here");
-    check(sql(`select count(*) from security_events where kind = 'admin_login_not_staff' and metadata->>'where' = 'wrong_address' and created_at > now() - interval '5 minutes'`) >= "3",
+    check(Number(sql(`select count(*) from security_events where kind = 'admin_login_not_staff' and metadata->>'where' = 'wrong_address' and created_at > now() - interval '5 minutes'`)) >= 3,
       "wrong-address sign-ins are recorded as security events");
 
     const m = await fresh();

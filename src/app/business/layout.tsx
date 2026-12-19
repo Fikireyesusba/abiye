@@ -18,6 +18,7 @@ import { getAppLang } from "@/lib/i18n/app-lang";
 import { getSiteSettings } from "@/lib/catalog/settings";
 import { makeT } from "@/lib/i18n/app-text";
 import { IdentityBanner } from "@/components/identity/identity-banner";
+import { AppProfileCircle } from "@/components/identity/app-profile-circle";
 import { IdentityPanel } from "@/components/identity/identity-panel";
 import { identityAppText } from "@/lib/identity/app-text";
 import { getMyIdentity, myPhotoUrl } from "@/lib/identity/state";
@@ -71,7 +72,8 @@ export default async function BusinessLayout({ children }: { children: React.Rea
     <div className="min-h-screen bg-muted/30 pb-20">
       <AppOpenPing account={ctx.userId} />
       <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur">
-        <Store className="size-5 text-primary" aria-hidden />
+        <AppProfileCircle me={identity} photoUrl={await myPhotoUrl(identity?.photo_path)} href="/business/verification"
+          verifyLabel={t("Verify")} verifyAria={t("Verify your identity")} fallback={<Store className="size-5 text-primary" aria-hidden />} />
         <span className="min-w-0 flex-1 leading-tight">
           <span className="block truncate font-semibold" data-testid="business-shop">{me.shop ?? "Abiye Business"}</span>
           <span className="block truncate text-xs text-muted-foreground">{ctx.fullName}{me.city ? ` · ${me.city}` : ""}</span>
