@@ -5,6 +5,27 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Telegram rebuild + Grafana alongside New Relic — 0145 (owner to run)
+
+- **Grafana is back, and is the only source of monitoring alerts in Telegram.** `/api/metrics` returns the same numbers the
+  heartbeat sends to New Relic. The Super Admin makes the token in Admin → Notifications → Monitoring (only the fingerprint is
+  stored). `abiye_alert` carries title / summary / IDs / details / action / link, so the existing Grafana message template works.
+  The website no longer queues `monitoring_alert` (`monitoring_report` keeps only the admin panel's list).
+- **New Relic: viewing only.** One dashboard definition builds both files (`dashboard.ts`), and the Grafana alert rules file is
+  made from `ALERTS`. Three downloads in the Monitoring panel.
+- **Telegram groups:** F. Deliveries (`delivery`: `TELEGRAM_DELIVERY_…`, else `TELEGRAM_OPERATIONS_…`, else Orders) gets the
+  operations alerts (shop late, shop cancelled, no courier). E is shown as "Security". Excel files use `TELEGRAM_EXPORTS_…` when set.
+  Finance stays on the receipts bot (owner renames the group to "Abiye Finance").
+- Tests: `99zzzzzzzzzzzzzzz_grafana_delivery_test.sql`; 0143 / routing tests updated; unit `monitoring.test.ts` (same panels in
+  both, Prometheus text, rules file); e2e monitoring 21/21, telegram-feed 24/24, telegram, stock-alerts, documents, marketplace,
+  partner, admin.
+- Owner:
+  1. Run `20261231000145_grafana_alerts_delivery_group.sql` (check returns true).
+  2. Vercel: `TELEGRAM_EXPORTS_BOT_TOKEN` (stock bot) + `TELEGRAM_EXPORTS_CHAT_ID` → Redeploy.
+  3. Create Grafana token → put it in Grafana's scrape job → import the dashboard + alert rules (docs/GRAFANA.md) → expire the silence.
+  4. Re-import the New Relic dashboard (optional).
+- Open: Security group — keep all admin changes or only critical ones (owner to decide).
+
 ## Fix: "ADMIN ACTION: CHANGED order_flow" every minute in Security Alerts — ✅ 0144 applied (check returned true)
 
 - Cause: the order-flow timer (0139) saves its "last run" clock (`last_tick_at`) in website_settings. The audit trigger

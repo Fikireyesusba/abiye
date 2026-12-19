@@ -1990,6 +1990,12 @@ isOneToOne: false
 "admin_monitoring_start":
 { Args: { "p_url": string }; Returns: undefined
                            },
+"admin_create_metrics_token":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"admin_remove_metrics_token":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "admin_monitoring_status":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -2764,6 +2770,9 @@ isOneToOne: false
                            },
 "metrics_snapshot":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"metrics_snapshot_for":
+{ Args: { "p_token": string }; Returns: Json
                            },
 "monitoring_heartbeat":
 { Args: { "p_token": string }; Returns: Json

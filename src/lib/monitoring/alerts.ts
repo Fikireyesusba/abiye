@@ -1,8 +1,9 @@
 /**
- * Monitoring alerts (0143, replaces the Grafana alert rules): which numbers count as a problem, and how each one is
- * worded in the Monitoring Telegram group (E). The website works them out from the database snapshot every minute
- * (Supabase heartbeat); the database decides what is new ("firing"), still active after 4 h ("repeat") or fixed ("resolved").
- * Sign-in alerts are not sent to Telegram (0141: no sign-in messages; locked accounts are) — they stay in New Relic.
+ * Monitoring alerts (0143, 0145): which numbers count as a problem, and how each one is worded. The website works them out
+ * from the database snapshot every minute. Grafana sends them to Telegram from the abiye_alert series of /api/metrics
+ * (prometheus.ts: title, summary, IDs, details, action, link as labels; one rule per alert in grafanaAlertRules()).
+ * New Relic gets abiye.alert for its dashboard; the admin panel lists them (private.monitoring_alerts).
+ * Sign-in alerts are never sent (0141: no sign-in messages).
  */
 import { ALERT_PAGES, idList, itemList, map, num, type AlertItem } from "./metrics";
 

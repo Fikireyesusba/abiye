@@ -22,12 +22,13 @@ export function telegramConfig(): TelegramConfig | null {
 }
 
 /**
- * Staff Telegram groups (0141): A support, B orders (new paid orders + operations alerts), C payments (Finance),
- * D exports (Excel files), E monitoring (security, locked accounts, critical changes). Which message goes where:
+ * Staff Telegram groups (0141, 0145): A support, B orders (paid orders), C payments (Finance), D exports (Excel files),
+ * E monitoring (security, locked accounts, critical changes), F delivery (operations alerts: shop late / cancelled, no
+ * courier). Monitoring problem alerts come from Grafana, not from here (0145). Which message goes where:
  * private.telegram_group in the database.
  */
-export type TelegramGroup = "support" | "orders" | "payments" | "exports" | "monitoring";
-export const TELEGRAM_GROUPS = ["support", "orders", "payments", "exports", "monitoring"] as const;
+export type TelegramGroup = "support" | "orders" | "payments" | "exports" | "monitoring" | "delivery";
+export const TELEGRAM_GROUPS = ["support", "orders", "payments", "exports", "monitoring", "delivery"] as const;
 
 /** Where each group's bot and chat come from in Vercel (older names still work, so nothing has to be renamed). */
 export const GROUP_ENV: Record<TelegramGroup, { token: string; chat: string; fallback?: string }> = {
@@ -36,6 +37,7 @@ export const GROUP_ENV: Record<TelegramGroup, { token: string; chat: string; fal
   payments: { token: "TELEGRAM_PAYMENTS_BOT_TOKEN", chat: "TELEGRAM_PAYMENTS_CHAT_ID", fallback: "the receipts bot (TELEGRAM_RECEIPTS_…), else the orders group" },
   exports: { token: "TELEGRAM_EXPORTS_BOT_TOKEN", chat: "TELEGRAM_EXPORTS_CHAT_ID", fallback: "the receipts bot (TELEGRAM_RECEIPTS_…)" },
   monitoring: { token: "TELEGRAM_MONITORING_BOT_TOKEN", chat: "TELEGRAM_MONITORING_CHAT_ID", fallback: "the security bot (TELEGRAM_SECURITY_…)" },
+  delivery: { token: "TELEGRAM_DELIVERY_BOT_TOKEN", chat: "TELEGRAM_DELIVERY_CHAT_ID", fallback: "TELEGRAM_OPERATIONS_…, else the orders group" },
 };
 
 function configFrom(token: string | undefined, chatId: string | undefined): TelegramConfig | null {
@@ -52,6 +54,8 @@ export function ownGroupConfig(group: TelegramGroup): TelegramConfig | null {
     case "payments": return configFrom(env.TELEGRAM_PAYMENTS_BOT_TOKEN, env.TELEGRAM_PAYMENTS_CHAT_ID);
     case "exports": return configFrom(env.TELEGRAM_EXPORTS_BOT_TOKEN, env.TELEGRAM_EXPORTS_CHAT_ID);
     case "monitoring": return configFrom(env.TELEGRAM_MONITORING_BOT_TOKEN, env.TELEGRAM_MONITORING_CHAT_ID);
+    case "delivery": return configFrom(env.TELEGRAM_DELIVERY_BOT_TOKEN, env.TELEGRAM_DELIVERY_CHAT_ID)
+      ?? configFrom(env.TELEGRAM_OPERATIONS_BOT_TOKEN, env.TELEGRAM_OPERATIONS_CHAT_ID);
   }
 }
 
@@ -67,6 +71,7 @@ export function groupConfig(group: TelegramGroup): TelegramConfig | null {
     case "payments": return ownGroupConfig("payments") ?? receipts ?? ownGroupConfig("orders");
     case "exports": return ownGroupConfig("exports") ?? receipts;
     case "monitoring": return ownGroupConfig("monitoring") ?? configFrom(env.TELEGRAM_SECURITY_BOT_TOKEN, env.TELEGRAM_SECURITY_CHAT_ID);
+    case "delivery": return ownGroupConfig("delivery") ?? ownGroupConfig("orders"); // operations alerts are never lost
     default: return ownGroupConfig(group);
   }
 }

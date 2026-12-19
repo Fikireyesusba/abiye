@@ -75,7 +75,27 @@ export async function stopMonitoring(): Promise<ActionResult> {
   return ok("Monitoring stopped.");
 }
 
-/** Test message for the receipts, support or delivery group. */
+/**
+ * Grafana metrics link token (Super Admin, 0145): made by the database, shown once (only its fingerprint is stored).
+ * Grafana's Metrics Endpoint scrape job uses it as the Basic-auth password.
+ */
+export async function createMetricsToken(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  const ctx = await requireEdit("settings.manage");
+  if (ctx.role !== "super_admin") return fail("Only the Super Admin can do this.");
+  const supabase = await createSupabaseServerClient();
+  if (fd.get("remove") === "1") {
+    const { error } = await supabase.rpc("admin_remove_metrics_token");
+    if (error) return dbError(error);
+    revalidatePath("/admin/notifications");
+    return ok("Grafana token removed — the metrics link no longer answers.");
+  }
+  const { data, error } = await supabase.rpc("admin_create_metrics_token");
+  if (error || !data) return error ? dbError(error) : fail("Could not create the token.");
+  revalidatePath("/admin/notifications");
+  return ok(`Your Grafana token (copy it now — it is shown only once):\n${data}\n\nIn Grafana → Connections → your "abiye" Metrics Endpoint scrape job: Basic authentication, user name grafana, password = this token → Test connection → Save.`);
+}
+
+/** Test message for any staff group. */
 export async function sendGroupTest(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
   await requireEdit("settings.manage");
   const raw = String(fd.get("group") ?? "");

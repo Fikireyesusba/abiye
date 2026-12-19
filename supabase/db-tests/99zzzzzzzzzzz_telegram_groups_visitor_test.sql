@@ -6,13 +6,13 @@ delete from public.notifications_outbox;
 
 -- ---- routing
 select pg_temp.ok(private.telegram_group('support_ticket') = 'support' and private.telegram_group('internal_ticket') = 'support'
-                  and private.telegram_group('payment_verified') = 'orders' and private.telegram_group('ops_shop_overdue') = 'orders'
+                  and private.telegram_group('payment_verified') = 'orders' and private.telegram_group('ops_shop_overdue') = 'delivery'
                   and private.telegram_group('new_order') = 'payments' and private.telegram_group('payment_resubmitted') = 'payments'
                   and private.telegram_group('wallet_topup') = 'payments' and private.telegram_group('receipt_record') = 'payments'
                   and private.telegram_group('excel_export') = 'exports'
                   and private.telegram_group('account_locked') = 'monitoring' and private.telegram_group('security_event') = 'monitoring'
                   and private.telegram_group('admin_action') = 'monitoring' and private.telegram_group('shop_order_paid') = 'shops',
-  'A support, B orders, C payments, D exports, E monitoring (+ the shop bot)');
+  'A support, B orders, C payments, D exports, E monitoring, F deliveries (0145) (+ the shop bot)');
 
 -- ---- what is sent
 delete from public.website_settings where key = 'telegram_feed';
@@ -46,7 +46,7 @@ select pg_temp.throws($$select public.admin_queue_group_test('payments')$$, 'for
 reset role;
 select pg_temp.login(:super);
 select public.admin_queue_group_test(g) from unnest(array['support', 'orders', 'payments', 'exports', 'monitoring']) g;
-select pg_temp.throws($$select public.admin_queue_group_test('delivery')$$, 'invalid_request%', 'old groups are gone');
+select pg_temp.throws($$select public.admin_queue_group_test('stock')$$, 'invalid_request%', 'old groups are gone');
 reset role;
 select pg_temp.ok((select count(distinct event_type) from public.notifications_outbox
                     where event_type in ('support_test', 'test_message', 'payments_test', 'exports_test', 'security_test')) = 5,

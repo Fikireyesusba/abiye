@@ -5,8 +5,7 @@ alter table public.notifications_outbox enable trigger notifications_outbox_tele
 
 select pg_temp.ok(not has_table_privilege('authenticated', 'private.monitoring', 'select')
                   and not has_table_privilege('anon', 'private.monitoring_alerts', 'select'), 'monitoring state is private');
-select pg_temp.ok(to_regprocedure('public.metrics_snapshot_for(text)') is null and to_regprocedure('public.admin_set_metrics_token(text)') is null,
-  'the Grafana link and its token are gone');
+select pg_temp.ok(to_regprocedure('public.admin_set_metrics_token(text)') is null, 'the old Grafana token function is gone (0145 has its own)');
 
 -- start / stop: Super Admin only
 select pg_temp.login(:manager);
@@ -31,25 +30,19 @@ select pg_temp.throws(format($$select public.monitoring_report('x%s', '[]')$$, r
 reset role;
 select pg_temp.ok((select last_heartbeat_at > now() - interval '1 minute' from private.monitoring), 'last check recorded');
 
--- alerts: new → firing; same → nothing; new item → firing; > 4 h → repeat; gone → resolved
+-- alerts (0145): the list for the admin panel only — Grafana sends them to Telegram, nothing is queued here
 delete from public.notifications_outbox;
 set role anon;
-select pg_temp.ok(public.monitoring_report(:'tok', '[{"key":"sold_out","count":1,"ids":["SKU-1"],"items":[{"what":"sold out","ref":"SKU-1"}]},{"key":"late","count":2,"ids":["ET-1","ET-2"]}]', true, null) = 2,
-  'two new alerts');
-select pg_temp.ok(public.monitoring_report(:'tok', '[{"key":"sold_out","count":1,"ids":["SKU-1"]},{"key":"late","count":2,"ids":["ET-2","ET-1"]}]') = 0, 'nothing new: no message');
-select pg_temp.ok(public.monitoring_report(:'tok', '[{"key":"sold_out","count":2,"ids":["SKU-1","SKU-2"]},{"key":"late","count":1,"ids":["ET-1"]}]') = 1, 'a new item: message again');
+select pg_temp.ok(public.monitoring_report(:'tok', '[{"key":"sold_out","count":1,"ids":["SKU-1"],"items":[{"what":"sold out","ref":"SKU-1"}]},{"key":"late","count":2,"ids":["ET-1","ET-2"]}]', true, null) = 0,
+  'two alerts: nothing queued');
+select pg_temp.ok(public.monitoring_report(:'tok', '[{"key":"sold_out","count":2,"ids":["SKU-1","SKU-2"]},{"key":"late","count":1,"ids":["ET-1"]}]') = 0, 'a new item: nothing queued');
 reset role;
-update private.monitoring_alerts set last_sent_at = now() - interval '5 hours' where key = 'late';
+select pg_temp.ok((select ids from private.monitoring_alerts where key = 'sold_out') = array['SKU-1', 'SKU-2'], 'the list keeps the latest IDs');
 set role anon;
-select pg_temp.ok(public.monitoring_report(:'tok', '[{"key":"sold_out","count":2,"ids":["SKU-1","SKU-2"]},{"key":"late","count":1,"ids":["ET-1"]}]') = 1, 'still active after 4 h: repeated');
-select pg_temp.ok(public.monitoring_report(:'tok', '[{"key":"late","count":1,"ids":["ET-1"]}]') = 1, 'sold out fixed: resolved');
+select public.monitoring_report(:'tok', '[{"key":"late","count":1,"ids":["ET-1"]}]');
 reset role;
-select pg_temp.ok((select array_agg(payload ->> 'alert' || ':' || (payload ->> 'state') order by id) from public.notifications_outbox where event_type = 'monitoring_alert')
-                  = array['sold_out:firing', 'late:firing', 'sold_out:firing', 'late:repeat', 'sold_out:resolved'], 'firing, repeat and resolved messages in order');
-select pg_temp.ok((select bool_and(private.telegram_group(event_type) = 'monitoring') from public.notifications_outbox where event_type = 'monitoring_alert'),
-  'monitoring alerts go to group E');
-select pg_temp.ok((select payload -> 'items' -> 0 ->> 'ref' = 'SKU-1' and payload -> 'ids' = '["SKU-1"]' from public.notifications_outbox
-                    where event_type = 'monitoring_alert' order by id limit 1), 'the message has the IDs and details');
+select pg_temp.ok((select array_agg(key) from private.monitoring_alerts) = array['late'], 'a fixed alert leaves the list');
+select pg_temp.ok(not exists (select 1 from public.notifications_outbox where event_type = 'monitoring_alert'), 'no monitoring_alert message from the website');
 select pg_temp.ok((select last_push_ok and last_push_at is not null from private.monitoring), 'New Relic result recorded');
 select pg_temp.login(:super);
 select pg_temp.ok(jsonb_array_length(public.admin_monitoring_status() -> 'alerts') = 1, 'status lists the active alerts');

@@ -1,4 +1,4 @@
-# Plan: Telegram rebuild + Grafana and New Relic side by side (agreed 2026-12-18)
+# Plan: Telegram rebuild + Grafana and New Relic side by side (agreed 2026-12-18; built in 0145 on 2026-12-19, see PROGRESS)
 
 ## Goal
 

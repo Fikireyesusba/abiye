@@ -247,7 +247,7 @@ export function describe(row: OutboxRow): [string, string] {
     case "delivery_pin_alert": return [p.app === "business" ? "Abiye Business app" : "Courier app", `Wrong PINs: ${PIN_KIND[String(p.pin)] ?? String(p.pin ?? "")}`];
     case "support_test": return ["Support group", "Test message"];
     case "delivery_test": return ["Delivery group", "Test message"];
-    case "operations_test": return ["Operations group", "Test message"];
+    case "operations_test": return ["Deliveries group", "Test message"];
     case "ops_shop_overdue": return ["Operations", "Shop has not accepted the order"];
     case "ops_shop_cancelled": return ["Operations", "Shop cancelled the order"];
     case "ops_no_courier": return ["Operations", "No courier accepted the delivery"];
@@ -861,7 +861,7 @@ function buildBody(row: OutboxRow, appUrl: string): BuiltMessage {
     case "ops_no_courier":
       return { attachment: null, text: opsLines(row.event_type, p).join("\n") + orderLink };
     case "operations_test":
-      return { attachment: null, text: `✅ <b>Test message — operations group</b>\n\nShops that do not accept in time, shop cancellations and deliveries no courier accepted will arrive here (with the customer's and the shop's details).` };
+      return { attachment: null, text: `✅ <b>Test message — F. Deliveries (operations)</b>\n\nShops that do not accept in time, shop cancellations and deliveries no courier accepted will arrive here (with the customer's and the shop's details).` };
     case "delivery_test":
       return { attachment: null, text: `✅ <b>Test message — delivery group</b>\n\nDelivery steps (picked up, delivered, declined, could not deliver, at the partner shop) will arrive here.\n${line("Requested by", p.requested_by)}` };
     case "support_test":
@@ -875,9 +875,9 @@ function buildBody(row: OutboxRow, appUrl: string): BuiltMessage {
     case "receipts_test":
       return { attachment: null, text: `✅ <b>Test message — receipts group</b>\n\nEvery verified or rejected payment receipt (with the file) will arrive here.\n${line("Requested by", p.requested_by)}` };
     case "security_test":
-      return { attachment: null, text: `✅ <b>Test message — E. Monitoring</b>\n\nLocked accounts, blocked uploads, critical admin changes and promotions will arrive here (no sign-in messages).\n${line("Requested by", p.requested_by)}` };
+      return { attachment: null, text: `✅ <b>Test message — E. Security</b>\n\nLocked accounts, blocked uploads, critical admin changes and promotions will arrive here (no sign-in messages). Monitoring problems come from Grafana to its own group.\n${line("Requested by", p.requested_by)}` };
     case "test_message":
-      return { attachment: null, text: "✅ <b>Test message — B. Orders</b>\n\nNew paid orders (products, shops, prices) and problems to act on (shop late or cancelled, no courier) will arrive here." };
+      return { attachment: null, text: "✅ <b>Test message — B. Orders</b>\n\nNew paid orders (products, shops, prices) will arrive here. Shop late / cancelled and no courier go to F. Deliveries." };
     default:
       return { attachment: null, text: `ℹ️ ${esc(row.event_type)}${p.order_number ? `\n${line("Order", p.order_number)}` : ""}` };
   }

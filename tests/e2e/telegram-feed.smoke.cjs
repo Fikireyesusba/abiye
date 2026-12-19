@@ -167,9 +167,9 @@ const cron = () => fetch(`${B}/api/cron/notifications`, { headers: { authorizati
     check(!orderMsgs.some((t) => t.includes("ORDER READY FOR PICKUP") && t.includes(num)), "order steps are not sent");
     await o.goto(`${B}/admin/notifications?tab=telegram`);
     await o.locator("button:has-text('Send test message')").nth(4).click();
-    check(await waitFor(() => secMsgs.some((t) => t.includes("Test message — E. Monitoring"))), "monitoring group test message");
+    check(await waitFor(() => secMsgs.some((t) => t.includes("Test message — E. Security"))), "security group (E) test message");
     await o.goto(`${B}/admin/notifications?tab=messages`);
-    check(await o.locator("nav[aria-label=Sub-sections] a:has-text('E. Monitoring')").count() === 1 && await o.locator("nav[aria-label=Sub-sections] a:has-text('C. Payments')").count() === 1, "notifications grouped by category");
+    check(await o.locator("nav[aria-label=Sub-sections] a:has-text('E. Security')").count() === 1 && await o.locator("nav[aria-label=Sub-sections] a:has-text('C. Payments')").count() === 1, "notifications grouped by category");
     await o.goto(`${B}/admin/notifications?tab=telegram`);
 
     // ---- every Excel export: a copy (the file) in the receipts group

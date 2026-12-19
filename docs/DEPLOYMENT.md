@@ -283,12 +283,12 @@ Plan limits: the free plan has a monthly scan limit and scans files up to **3.5 
 - After upgrading Cloudmersive, set `CLOUDMERSIVE_MAX_MB` in Vercel to the new limit (e.g. `10`) and redeploy.
 - When the monthly scan count is used up, uploads are refused ("security check unavailable") until the next month or an upgrade; Site health and the security Telegram group show it.
 
-## 6d. Monitoring with New Relic (optional, migration 0143)
+## 6d. Monitoring: Grafana (alerts) + New Relic (numbers), migrations 0143 and 0145
 
 Supabase calls the website every minute (pg_cron + pg_net, started by the Super Admin under Admin → Notifications → Monitoring).
-Each call runs the order / delivery timers, sends the numbers to New Relic (`NEW_RELIC_LICENSE_KEY` in Vercel) and sends problems
-(payments waiting, late deliveries, sold out / low stock, documents expiring, …) to the Monitoring Telegram group.
-Step-by-step: **docs/NEW_RELIC.md**. This replaces Grafana and the optional cron-job.org call to `/api/cron/order-timers`.
+Each call runs the order / delivery timers and sends the numbers to New Relic (`NEW_RELIC_LICENSE_KEY` in Vercel).
+Grafana reads the same numbers from `/api/metrics` with a Super Admin token and **sends every monitoring alert to Telegram**.
+Both tools get the same dashboard from the admin panel. Step-by-step: **docs/GRAFANA.md** and **docs/NEW_RELIC.md**.
 
 ## 7. Security headers
 

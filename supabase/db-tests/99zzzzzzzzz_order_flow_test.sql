@@ -119,7 +119,7 @@ select pg_temp.ok((select status = 'expired' from public.courier_offers where or
                   and (select courier_search_failed_at is not null from public.orders where id = :'o1'::uuid),
   'not answered in time: ring ends, nobody left');
 select pg_temp.ok((select payload ->> 'customer_phone' is not null and payload -> 'shops' -> 0 ->> 'phone' is not null
-                     and private.telegram_group(event_type) = 'orders'
+                     and private.telegram_group(event_type) = 'delivery'
                      from public.notifications_outbox where event_type = 'ops_no_courier' and payload ->> 'order_id' = :'o1'),
   'operations Telegram alert with customer and shop details');
 select pg_temp.login(:c2);

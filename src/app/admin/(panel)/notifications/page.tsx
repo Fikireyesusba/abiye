@@ -4,7 +4,7 @@ import { CheckCircle2, XCircle } from "lucide-react";
 import { ActionForm } from "@/components/admin/action-form";
 import { PageHeader, Panel, SubTabs, Table, Td, fieldClass, pickTab } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/badge";
-import { clearNotifications, retryAllFailed, retryNotification, reconnectShopsBot, startMonitoring, stopMonitoring, sendGroupTest } from "@/lib/admin/notification-actions";
+import { createMetricsToken, clearNotifications, retryAllFailed, retryNotification, reconnectShopsBot, startMonitoring, stopMonitoring, sendGroupTest } from "@/lib/admin/notification-actions";
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { describe } from "@/lib/telegram/format";
@@ -27,13 +27,14 @@ export const maxDuration = 60; // "Send past receipts" keeps emailing for up to 
 
 type Row = { id: number; channel: string; event_type: string; status: "pending" | "processing" | "sent" | "failed" | "dead"; attempts: number; max_attempts: number;
   last_error: string | null; created_at: string; sent_at: string | null; reference: string | null };
-/** The five staff groups (0141), in the order they are shown. Which message goes where: private.telegram_group. */
+/** The six staff groups (0141, 0145), in the order they are shown. Which message goes where: private.telegram_group. */
 const GROUPS: { key: TelegramGroup; letter: string; title: string; gets: string }[] = [
   { key: "support", letter: "A", title: "Support tickets", gets: "Every new ticket (customers, couriers, shop users and visitors' technical issues), customer replies and ratings, new accounts to approve, courier / shop applications and requests, internal requests and tickets moved between queues." },
-  { key: "orders", letter: "B", title: "Orders", gets: "New orders only: once the payment is verified (or paid with balance / online), with every product, its shop and price. Plus problems to act on: a shop that has not accepted in time, a shop that cancelled (refund needed), no courier accepted — with the customer's and the shop's phone. No order or delivery status changes." },
+  { key: "orders", letter: "B", title: "Orders", gets: "New orders only: once the payment is verified (or paid with balance / online), with every product, its shop and price. No order or delivery status changes." },
   { key: "payments", letter: "C", title: "Payments (Finance)", gets: "Every manual payment waiting for approval: the products (each with its shop), the customer, the amount, the bank reference and the receipt. Resubmitted receipts, the receipt file of every verified / rejected payment, wallet top-ups, online payments to check and refunds." },
   { key: "exports", letter: "D", title: "Data export (Excel)", gets: "A copy of every Excel export (the file itself), with who exported it." },
-  { key: "monitoring", letter: "E", title: "Monitoring", gets: "Accounts locked after 3 wrong passwords, blocked uploads (virus scan), critical admin changes (permissions, staff, bank accounts, settings, blocked emails, data resets, wallet adjustments), and promotion changes. No sign-in messages." },
+  { key: "monitoring", letter: "E", title: "Security", gets: "Accounts locked after 3 wrong passwords, blocked uploads (virus scan), critical admin changes (permissions, staff, bank accounts, settings, blocked emails, data resets, wallet adjustments), and promotion changes. No sign-in messages. Monitoring problems come from Grafana to its own group (see below)." },
+  { key: "delivery", letter: "F", title: "Deliveries (operations)", gets: "Problems to act on: a shop that has not accepted in time, a shop that cancelled (refund needed), no courier accepted — with the customer's and the shop's phone." },
 ];
 const CATEGORIES = [
   ...GROUPS.map((g) => ({ key: g.key, label: `${g.letter}. ${g.title}`, hint: g.gets, group: g.key })),
@@ -50,6 +51,7 @@ function categoryOf(r: Pick<Row, "channel" | "event_type">): (typeof CATEGORIES)
   if (PAYMENT_EVENTS.includes(r.event_type)) return "payments";
   if (r.event_type === "excel_export" || r.event_type === "exports_test") return "exports";
   if (MONITORING_EVENTS.includes(r.event_type)) return "monitoring";
+  if (r.event_type.startsWith("ops_") || r.event_type === "operations_test") return "delivery";
   return "orders";
 }
 // Names in the list (the detailed name is in each Telegram message).
@@ -58,6 +60,7 @@ const LIST_LABEL: Record<string, string> = {
   notification_copy: "Copy of a customer message", security_test: "Test message (security group)", test_message: "Test message (orders group)",
   stock_test: "Test message (stock group)", receipts_test: "Test message (receipts group)", receipt_record: "Receipt file",
   payments_test: "Test message (payments group)", exports_test: "Test message (exports group)", account_locked: "🔒 Account locked",
+  operations_test: "Test message (deliveries group)", ops_shop_overdue: "Shop has not accepted", ops_shop_cancelled: "Shop cancelled", ops_no_courier: "No courier accepted",
 };
 const CHANNEL_LABEL: Record<string, string> = { telegram: "Telegram", email: "Email", push: "Phone", archive: "Archive email" };
 const TONE = { sent: "success", pending: "secondary", processing: "info", failed: "warning", dead: "destructive" } as const;
@@ -102,6 +105,7 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
   const monitoring = (monitoringRaw ?? null) as {
     running: boolean; late: boolean; url: string | null; started_at: string | null; last_heartbeat_at: string | null;
     last_push_at: string | null; last_push_ok: boolean | null; last_push_error: string | null; alerts: { key: string; count: number; fired_at: string }[];
+    grafana_token?: boolean; grafana_token_at?: string | null; grafana_read_at?: string | null; grafana_late?: boolean;
   } | null;
   const newRelicKey = !!getServerEnv().NEW_RELIC_LICENSE_KEY;
   // Why the key is not used (never shows the key itself): missing in this deployment, or not a licence key.
@@ -251,13 +255,16 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
         </Panel>}
       </div>
       {feed && (
-        <Panel title="Monitoring (New Relic)" className="mb-6">
-          <p className="mb-3 text-sm text-muted-foreground">Each message goes to one of the five groups above. Sign-in activity and order / delivery status changes are not sent to Telegram. Problems found by monitoring — payments or top-ups waiting too long, late deliveries, orders without a courier, locked orders, <strong>sold-out and low stock</strong>, <strong>documents expiring or expired</strong>, stuck notifications, money to give back, accounts waiting — go to <strong>E. Monitoring</strong>: 🚨 when it starts, 🔁 every 4 h while it lasts, ✅ when fixed.</p>
+        <Panel title="Monitoring (Grafana + New Relic)" className="mb-6">
+          <p className="mb-3 text-sm text-muted-foreground">Each message goes to one of the six groups above. Sign-in activity and order / delivery status changes are not sent to Telegram. Problems found by monitoring — payments or top-ups waiting too long, late deliveries, orders without a courier, locked orders, <strong>sold-out and low stock</strong>, <strong>documents expiring or expired</strong>, stuck notifications, money to give back, accounts waiting, website down — are sent by <strong>Grafana</strong> to its Telegram group: 🚨 when it starts, 🔁 every 4 h while it lasts, ✅ when fixed. <strong>New Relic</strong> shows the same numbers and the same dashboard, without alerts.</p>
           {monitoring && (
             <div className="space-y-2 text-sm" data-testid="monitoring-status">
               <p>Checks every minute: <strong data-testid="monitoring-running">{monitoring.running ? "on" : "off"}</strong>
                 {monitoring.running && <> — last check {monitoring.last_heartbeat_at ? formatDateTime(monitoring.last_heartbeat_at, "en") : "not yet"}
                   {monitoring.late && <span className="text-destructive"> (no check for 5 minutes: is the site address right and the site up?)</span>}</>}</p>
+              <p data-testid="grafana-status">Grafana: {!monitoring.grafana_token ? <span className="text-destructive">no token yet — Grafana cannot read the numbers (create one below and put it in Grafana)</span>
+                : <>token made {formatDateTime(monitoring.grafana_token_at ?? "", "en")} — {monitoring.grafana_read_at ? <>last read {formatDateTime(monitoring.grafana_read_at, "en")}</> : "not read yet"}
+                  {monitoring.grafana_late && <span className="text-destructive"> (Grafana has not read the numbers for 10 minutes: check the token in its scrape job)</span>}</>}</p>
               <p>New Relic: {!newRelicKey ? <span className="text-destructive" data-testid="newrelic-key-problem">not set up — {newRelicKeyProblem}</span>
                 : monitoring.last_push_at ? (monitoring.last_push_ok ? <>numbers sent {formatDateTime(monitoring.last_push_at, "en")}</>
                   : <span className="text-destructive">failed {formatDateTime(monitoring.last_push_at, "en")}: {monitoring.last_push_error}</span>)
@@ -270,7 +277,22 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
               {ctx.role === "super_admin" && (
                 <div className="flex flex-wrap gap-2 border-t pt-3">
                   <ActionForm action={startMonitoring} submitLabel={monitoring.running ? "Restart monitoring" : "Start monitoring"} size="sm" variant="outline" locked={false} />
-                  {monitoring.running && <ActionForm action={stopMonitoring} submitLabel="Stop monitoring" size="sm" variant="secondary" locked={false} confirm="Stop monitoring? No more New Relic numbers or Monitoring alerts until you start it again." />}
+                  {monitoring.running && <ActionForm action={stopMonitoring} submitLabel="Stop monitoring" size="sm" variant="secondary" locked={false} confirm="Stop monitoring? No more New Relic numbers and no timer runs every minute until you start it again (Grafana keeps reading)." />}
+                </div>
+              )}
+              {ctx.role === "super_admin" && (
+                <div className="space-y-2 border-t pt-3" data-testid="grafana-token">
+                  <p className="text-xs text-muted-foreground">Grafana metrics link: <span className="font-mono">{env.APP_URL.replace(/\/$/, "")}/api/metrics</span> (Basic authentication: user name <span className="font-mono">grafana</span>, password = the token).</p>
+                  <div className="flex flex-wrap gap-2">
+                    <ActionForm action={createMetricsToken} keepSuccess submitLabel={monitoring.grafana_token ? "Create a new Grafana token (the old one stops working)" : "Create Grafana token"} size="sm" variant="outline"
+                      confirm={monitoring.grafana_token ? "Create a new token? Grafana stops reading until you put the new one in its scrape job." : undefined} />
+                    {monitoring.grafana_token && <ActionForm action={createMetricsToken} hidden={{ remove: "1" }} submitLabel="Remove Grafana token" size="sm" variant="secondary" confirm="Remove the token? Grafana can no longer read the numbers." />}
+                  </div>
+                  <div className="flex flex-wrap gap-2 text-sm">
+                    {/* File downloads (route handlers), not pages. */}
+                    <form action="/admin/notifications/grafana-dashboard" method="get" data-testid="grafana-dashboard"><button type="submit" className="rounded-md border px-3 py-1.5 hover:bg-muted">Download the Grafana dashboard file</button></form>
+                    <form action="/admin/notifications/grafana-alerts" method="get" data-testid="grafana-alerts"><button type="submit" className="rounded-md border px-3 py-1.5 hover:bg-muted">Download the Grafana alert rules file</button></form>
+                  </div>
                 </div>
               )}
               {ctx.role === "super_admin" && (
@@ -278,7 +300,7 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
                   <label className="text-sm">New Relic account ID <span className="text-xs text-muted-foreground">(top right in New Relic → your name → Administration; 6–10 digits)</span>
                     <input name="account" inputMode="numeric" pattern="[0-9]{4,12}" required className="mt-1 block h-9 rounded-md border bg-background px-2 text-sm" />
                   </label>
-                  <button type="submit" className="h-9 rounded-md border px-3 text-sm hover:bg-muted">Download the dashboard file</button>
+                  <button type="submit" className="h-9 rounded-md border px-3 text-sm hover:bg-muted">Download the New Relic dashboard file</button>
                 </form>
               )}
             </div>
@@ -332,7 +354,7 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
       <SubTabs base="/admin/notifications" param="cat" level={2} keep={{ tab: "messages", q: nq || undefined, from: nFrom || undefined, to: nTo || undefined }} active={cat.key}
         tabs={cats.map((c) => ({ key: c.key, label: c.failed ? `${c.label} · ${c.failed} failed` : c.label, count: c.list.length }))} />
       <section data-category={cat.key} className="space-y-2">
-        <p className="text-xs text-muted-foreground">{cat.hint}{cat.key !== "customers" && ` · ${({ support: "Support group", orders: "Orders group", payments: "Payments group", exports: "Data export group", monitoring: "Monitoring group", shops: "Each shop's Telegram" } as Record<string, string>)[cat.group]}`}
+        <p className="text-xs text-muted-foreground">{cat.hint}{cat.key !== "customers" && ` · ${({ support: "Support group", orders: "Orders group", payments: "Payments group", exports: "Data export group", monitoring: "Security group", delivery: "Deliveries group", shops: "Each shop's Telegram" } as Record<string, string>)[cat.group]}`}
           {cat.waiting > 0 && <Badge variant="info" className="ml-2">{cat.waiting} waiting</Badge>}</p>
         <Table scroll head={["#", "Event", "Via", "About", "Status", "Attempts", "Created", "Last error", ""]} empty="Nothing yet.">
           {cat.list.map((r) => (

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { activeAlerts, ALERTS } from "@/lib/monitoring/alerts";
-import { dashboardMetrics, newRelicDashboard } from "@/lib/monitoring/dashboard";
+import { dashboardMetrics, grafanaDashboard, newRelicDashboard } from "@/lib/monitoring/dashboard";
+import { grafanaAlertRules, toPrometheus } from "@/lib/monitoring/prometheus";
 import { alertTime, collectMetrics, detailLabel } from "@/lib/monitoring/metrics";
 import { buildMessage } from "@/lib/telegram/format";
 
@@ -80,15 +81,59 @@ describe("alert details", () => {
   });
 });
 
-describe("New Relic dashboard", () => {
-  it("uses only metrics the website sends, with the account ID in every query", () => {
-    const sent = new Set([...collectMetrics(snap).map((m) => m.name.replace(/^abiye_/, "abiye.")), "abiye.alert", "abiye.up", "abiye.alerts_active"]);
+describe("the same dashboard in New Relic and Grafana", () => {
+  it("uses only metrics the website sends, with the account ID in every New Relic query", () => {
+    const sent = new Set([...collectMetrics(snap).map((m) => m.name), "abiye_alert", "abiye_up", "abiye_alerts_active"]);
     for (const m of dashboardMetrics()) expect(sent, m).toContain(m);
     const d = newRelicDashboard(1234567);
     const queries = d.pages.flatMap((p) => p.widgets.flatMap((w) => w.rawConfiguration.nrqlQueries));
     expect(queries.length).toBeGreaterThan(20);
     for (const q of queries) { expect(q.accountIds).toEqual([1234567]); expect(q.query).toContain("app = 'abiye'"); }
     for (const p of d.pages) for (const w of p.widgets) expect(w.layout.column + w.layout.width).toBeLessThanOrEqual(13);
+  });
+  it("Grafana has the same pages and panels, in the same order, on the 24-column grid", () => {
+    const nr = newRelicDashboard(1);
+    const g = grafanaDashboard();
+    const rows = g.panels.filter((p) => p.type === "row").map((p) => p.title);
+    expect(rows).toEqual(nr.pages.map((p) => p.name));
+    expect(g.panels.filter((p) => p.type !== "row").map((p) => p.title)).toEqual(nr.pages.flatMap((p) => p.widgets.map((w) => w.title)));
+    for (const p of g.panels) {
+      const pos = p.gridPos as { x: number; w: number };
+      expect(pos.x + pos.w).toBeLessThanOrEqual(24);
+    }
+    const sent = new Set(toPrometheus(snap).split("\n").filter((l) => l.startsWith("# TYPE ")).map((l) => l.split(" ")[2]));
+    for (const m of JSON.stringify(g).match(/abiye_[a-z0-9_]+/g) ?? []) expect(sent, m).toContain(m);
+  });
+});
+
+describe("Grafana metrics link (Prometheus text)", () => {
+  const text = toPrometheus(snap, "https://operations.abiye.site");
+  it("the same numbers as New Relic, one line per value", () => {
+    for (const line of ["# TYPE abiye_orders gauge", 'abiye_orders{status="confirmed"} 3', 'abiye_orders{status="expired"} 0',
+      "abiye_revenue_today_etb 1850", "abiye_payments_pending 2", 'abiye_deliveries_late{kind="not_picked_up"} 1', "abiye_up 1"]) expect(text).toContain(line);
+    for (const l of text.split("\n").filter((x) => x && !x.startsWith("#") && !x.startsWith("abiye_alert{"))) expect(l).toMatch(/^abiye_[a-z0-9_]+(\{[a-z_]+="[A-Za-z0-9_-]+"\})? -?\d+(\.\d+)?$/);
+  });
+  it("one alert series per alert type: active ones with count, IDs, summary and link; others 0", () => {
+    const lines = text.split("\n").filter((l) => l.startsWith("abiye_alert{"));
+    expect(lines).toHaveLength(Object.keys(ALERTS).length);
+    const sold = lines.find((l) => l.includes('alert="sold_out"'))!;
+    expect(sold).toContain('title="Products sold out"');
+    expect(sold).toContain('ids="SMP-HC-001"');
+    expect(sold).toContain('summary="1 product(s) sold out — SKU: SMP-HC-001"');
+    expect(sold).toContain('link="https://operations.abiye.site/admin/inventory?filter=low"');
+    expect(sold).toMatch(/ 1$/);
+    expect(lines.find((l) => l.includes('alert="payments_waiting_1h"'))).toMatch(/ids="",.* 0$/);
+    expect(lines.find((l) => l.includes('alert="no_courier_online"'))).toMatch(/ 1$/);
+    expect(text).not.toContain("signin_customer");
+    expect(text).not.toContain("@");
+  });
+  it("the alert rules file has one rule per alert type plus website down, matching the message template", () => {
+    const y = grafanaAlertRules();
+    expect(y.match(/^ {6}- alert:/gm)).toHaveLength(Object.keys(ALERTS).length + 1);
+    expect(y).toContain("expr: 'max(abiye_up) < 1 or absent(abiye_up)'");
+    expect(y).toContain(`expr: 'abiye_alert{alert="sold_out"} > 0'`);
+    expect(y).toContain("summary: '{{ $labels.summary }}'");
+    for (const m of y.match(/abiye_[a-z0-9_]+/g) ?? []) expect(text).toContain(`# TYPE ${m} `);
   });
 });
 
