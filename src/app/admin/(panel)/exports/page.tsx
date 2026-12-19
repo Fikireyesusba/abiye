@@ -12,6 +12,7 @@ import { requirePermission } from "@/lib/auth/guards";
 import { ACCOUNT_EXPORT_PERMS, EXPORTS_ANY_OF } from "@/lib/auth/permissions";
 import { zoneToday } from "@/lib/datetime";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { AccountExports } from "./account-exports";
 
 export const metadata: Metadata = { title: "Excel exports" };
 
@@ -56,34 +57,7 @@ export default async function ExportsPage() {
     <>
       <PageHeader title="Excel exports" description="Download your data as Excel (.xlsx) — Super Admin only. Every export is recorded in the activity log and a copy of the file is sent to the receipts Telegram group. Data can only be cleared after it was exported." />
       <div className="space-y-6" data-testid="exports">
-        {canAccount && (
-          <section data-testid="exports-account">
-            <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">One account or one shop — everything</h2>
-            <div className="grid gap-4 md:grid-cols-2">
-              <Panel title="One account — everything">
-                <p className="mb-3 text-sm text-muted-foreground">Everything about one customer, courier, shop user or staff member in one file, a sheet each: profile, orders, payments, refunds, wallet, discounts, feedback, reviews, tickets, deliveries and earnings, shop, HR, documents, permissions, sign-ins, devices and activity (what you are allowed to see).</p>
-                <form method="get" action="/admin/exports/account" className="flex flex-wrap items-end gap-2">
-                  <label className="text-xs">User ID<input name="member" required inputMode="numeric" pattern="[A-Za-z0-9-]{3,20}" placeholder="e.g. 553326" className={`${fieldClass} mt-1 block h-9 w-36`} data-testid="export-account-member" /></label>
-                  <Button type="submit" size="sm" data-testid="export-account"><Download /> Excel</Button>
-                </form>
-              </Panel>
-              {shops.length > 0 && (
-                <Panel title="One shop — everything">
-                  <p className="mb-3 text-sm text-muted-foreground">Everything about one shop in one file: details, team, products, orders, earnings, payments, promotions, customer feedback, documents and activity.</p>
-                  <form method="get" action="/admin/exports/account" className="flex flex-wrap items-end gap-2">
-                    <label className="text-xs">Shop
-                      <select name="shop" required defaultValue="" className={`${fieldClass} mt-1 block h-9`} data-testid="export-shop-select">
-                        <option value="" disabled>Choose a shop</option>
-                        {shops.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                      </select>
-                    </label>
-                    <Button type="submit" size="sm" data-testid="export-shop"><Download /> Excel</Button>
-                  </form>
-                </Panel>
-              )}
-            </div>
-          </section>
-        )}
+        {canAccount && <AccountExports ctx={ctx} shops={shops} />}
         {EXPORT_GROUPS.map((g) => {
           const list = items.filter((i) => i.group === g);
           if (!list.length) return null;

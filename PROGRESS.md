@@ -5,6 +5,14 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Excel exports: "everything" per customer, courier, staff member, shop user and shop (no migration)
+
+- Reports → Excel exports now has a box for each kind of account at the top: **Customer** (User ID; also phone or email when it matches one customer), **Courier**, **Staff**, **Shop user** (choose from a list) and **Shop** (choose a shop). Each box gives one Excel file with a sheet per section.
+- A User ID of another kind is refused with a clear message (e.g. "User ID 553326 is not a courier"). Files are named `customer-<User ID>-<date>.xlsx`, `courier-…`, `staff-…`, `shop-user-…`, `shop-<name>-…`; the activity log records the type.
+- Code: `src/app/admin/(panel)/exports/account-exports.tsx` (the boxes), `/admin/exports/account?type=…` checks the type. Same database function as before (`admin_account_export`, 0149).
+- Tests: e2e `feature-exports.smoke.cjs` 44/44 (adds its own order feedback row); exports-tickets 21/21, export 14/14, users-section 25/25; `npm run check`, `test:db` pass.
+- **Owner:** nothing to paste (no migration). Vercel deploys it from GitHub.
+
 ## Owner document 19.12, Part 4: Excel exports for every feature — ✅ 0149 applied (check returned true)
 
 - Everything is on **Reports → Excel exports** (Super Admin, two-step login), now grouped like the admin menu: Sales & orders · Users · Products · Shops & marketplace · Delivery · Finance · Staff tools · Support · Reports · Security · System.
