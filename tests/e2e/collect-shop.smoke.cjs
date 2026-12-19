@@ -55,12 +55,16 @@ const ADAMA = "40000000-0000-0000-0000-000000000002";
     check(JSON.stringify(await hrefs("contact")) === JSON.stringify(["/support", "/contact", "/about"]), "Contact: Help & support first, About us last");
     check(JSON.stringify(await hrefs("terms")) === JSON.stringify(["/terms"]), "Terms & Agreement has its own row");
     check(await menu.locator("a[href='/account/notifications']").count() === 0, "Notifications moved into Settings");
+    check(await menu.locator("[data-testid=drawer-sign-out]").count() === 1, "Sign out at the bottom of the menu");
     await menu.locator("a[href='/account/settings']").click();
     await p.waitForURL(/\/account\/settings$/);
     const st = await p.locator("[data-testid=settings]").innerText();
     check(st.includes("Theme") && st.includes("App version") && st.includes("Privacy policy"), "Settings: theme, app version, privacy policy");
     await p.goto(`${B}/account/profile`);
     check(new URL(p.url()).pathname === "/account/settings", "old Profile address opens Settings");
+    await p.click("[data-testid=back-link]");
+    await p.waitForURL((u) => u.pathname === "/", { timeout: 10000 }).catch(() => {});
+    check(new URL(p.url()).pathname === "/", "← Back from Settings returns to the page before (Home)");
     await p.goto(`${B}/account/details`);
     check((await p.locator("main").innerText()).includes("Addis Ababa") && await p.locator("[data-testid=profile-user-id]").count() === 1,
       "Personal details: city and User ID");

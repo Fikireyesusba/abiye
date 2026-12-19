@@ -45,13 +45,13 @@ async function resetLink(to) {
     await p.click("form button[type=submit]");
     await p.waitForSelector("form [role=alert]");
     check((await p.locator("form [role=alert]").innerText()).includes("staff account"), "staff cannot sign in to the customer portal");
-    await p.goto(`${B}/account`);
+    await p.goto(`${B}/account/settings`);
     check(new URL(p.url()).pathname === "/account/login", "and are not left signed in");
 
     // signed in to the dashboard: the shop does not treat them as a customer
     const a = await (await b.newContext()).newPage();
     await adminLogin(a, B, email, pw);
-    await a.goto(`${B}/account`);
+    await a.goto(`${B}/account/settings`);
     check(new URL(a.url()).pathname === "/account/login", "admin session is not a customer session (My account → sign-in)");
     await a.goto(`${B}/checkout`);
     check(new URL(a.url()).pathname === "/account/login", "admin session cannot check out");

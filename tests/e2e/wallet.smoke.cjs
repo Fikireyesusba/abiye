@@ -51,8 +51,10 @@ async function requestTopup(page, amount, seed) {
   try {
     const c = await (await b.newContext()).newPage();
     await loginCustomer(c, B, email, "WalletE2E2026x");
-    await c.goto(`${B}/account`);
-    check((await c.locator("main").innerText()).includes("Wallet"), "My account shows the wallet");
+    await c.goto(`${B}/account/settings`);
+    await c.click("button[aria-controls=account-menu]");
+    check(await c.locator("#account-menu a[href='/account/wallet']").count() === 1, "side menu shows the wallet");
+    await c.keyboard.press("Escape");
 
     // ---- top-up: the Top up button opens a page with our bank details and the steps
     await c.goto(`${B}/account/wallet`);

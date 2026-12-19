@@ -31,9 +31,9 @@ const addisDay = (offsetDays = 0) => new Intl.DateTimeFormat("en-CA", { timeZone
     const c = await (await b.newContext()).newPage();
     await loginCustomer(c, B, email, "ProfileE2E2026x");
     await c.goto(`${B}/account`);
-    check(await c.locator("[data-testid=account-menu] a").count() >= 2 && (await c.locator("main").innerText()).indexOf("balance") < (await c.locator("main").innerText()).indexOf("Personal details"),
-      "My account: balance on top, then a menu");
-    await c.click("[data-testid=account-menu] a[href='/account/details']");
+    check(new URL(c.url()).pathname === "/", "old My account page opens the main page");
+    await c.click("header button[aria-controls=account-menu]");
+    await c.click("#account-menu a[href='/account/details']");
     await c.waitForURL(/\/account\/details$/);
     check(await c.locator("text=/^Personal details$/").count() === 1 && await c.locator("#phone").count() === 0
       && await c.locator("button:has-text('Change delivery details')").count() === 1, "details shown read-only with a change button");
@@ -73,10 +73,10 @@ const addisDay = (offsetDays = 0) => new Intl.DateTimeFormat("en-CA", { timeZone
     check(sql(`select a.full_name || '|' || a.phone || '|' || u.email from customer_accounts a join auth.users u on u.id = a.id where a.id = '${uid}'`)
       === `Mekdes Alemu|+251${phone2.slice(1)}|new-${email}`, "staff changed name, phone and sign-in email");
     check(sql(`select count(*) from audit_logs where action = 'profile_updated' and entity_id = '${uid}' and before_data->>'email' = '${email}'`) === "1", "email change recorded (old → new)");
-    await c.goto(`${B}/account`);
+    await c.goto(`${B}/account/settings`);
     if (c.url().includes("/login")) await loginCustomer(c, B, `new-${email}`, "ProfileE2E2026x");
     await o0.close();
-    await c.goto(`${B}/account`);
+    await c.goto(`${B}/account/settings`);
     sql(`update auth.users set email = '${email}' where id = '${uid}'`);
     sql(`update customer_accounts set full_name = 'Mekdes Alemu' where id = '${uid}'`);
 

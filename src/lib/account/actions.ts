@@ -286,12 +286,12 @@ export async function setNewPassword(_prev: AccountState, fd: FormData): Promise
   // A new password from the reset link opens an account locked after 3 wrong passwords.
   await supabase.rpc("account_unlock_after_reset").then(() => undefined, () => undefined);
   // Staff (same login system) go straight back to the admin dashboard.
-  redirect((await isStaffAccount(supabase)) ? "/admin?passwordChanged=1" : "/account?passwordChanged=1");
+  redirect((await isStaffAccount(supabase)) ? "/admin?passwordChanged=1" : "/account/settings?passwordChanged=1");
 }
 
 export async function updateCustomerAccount(_prev: AccountState, fd: FormData): Promise<AccountState> {
   const user = await getCustomerUser();
-  if (!user) redirect("/account/login?next=/account");
+  if (!user) redirect("/account/login?next=/account/details");
   const supabase = await createSupabaseServerClient();
   // Name and phone are filled in once; after that only staff can change them (the database enforces it too).
   const { data: current } = await supabase.from("customer_accounts").select("full_name, phone, date_of_birth, sex").eq("id", user.id).maybeSingle();

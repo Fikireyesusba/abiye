@@ -4,8 +4,9 @@ import Link from "next/link";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { FileText, House, Menu, Headset, History, Info, Mail, Megaphone, Settings, ShoppingBag, UserRound, Wallet, X } from "lucide-react";
+import { FileText, House, LogOut, Menu, Headset, History, Info, Mail, Megaphone, Settings, ShoppingBag, UserRound, Wallet, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { signOutCustomer } from "@/lib/account/actions";
 import { useCartCount } from "@/lib/cart/store";
 import { cn } from "@/lib/utils";
 import { CustomerLanguageSwitch } from "./language-switch";
@@ -157,6 +158,13 @@ export function AccountMenu({ viewer, services }: { viewer: DrawerViewer | null;
               ))}
             </nav>
             {services.amharic && <CustomerLanguageSwitch className="border-t px-5 py-3.5 text-[15px]" />}
+            {viewer && (
+              <form action={signOutCustomer} className="border-t">
+                <button type="submit" className="flex w-full items-center gap-4 px-5 py-3.5 text-[15px] text-destructive hover:bg-destructive/5" data-testid="drawer-sign-out">
+                  <LogOut className="size-5" aria-hidden /> {ta("signOut")}
+                </button>
+              </form>
+            )}
           </div>
         </div>,
         document.body,

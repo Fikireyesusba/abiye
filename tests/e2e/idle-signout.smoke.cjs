@@ -63,10 +63,10 @@ const backdate = async (page, minutes) => {
     const cctx = await b.newContext();
     const c = await cctx.newPage();
     await loginCustomer(c, B, email, "IdleE2E2026x");
-    await c.goto(`${B}/account`);
+    await c.goto(`${B}/account/settings`);
     await backdate(c, 19);
-    await c.goto(`${B}/account`);
-    check(new URL(c.url()).pathname === "/account", "customer 19 minutes idle: still signed in");
+    await c.goto(`${B}/account/settings`);
+    check(new URL(c.url()).pathname === "/account/settings", "customer 19 minutes idle: still signed in");
     await backdate(c, 21);
     await c.goto(`${B}/account/wallet`);
     const u = new URL(c.url());
@@ -76,13 +76,13 @@ const backdate = async (page, minutes) => {
     // ---- reopening the app hours later (home page, not a protected page): signed out, not "activity"
     const h = await (await b.newContext()).newPage();
     await loginCustomer(h, B, email, "IdleE2E2026x");
-    await h.goto(`${B}/account`);
+    await h.goto(`${B}/account/settings`);
     await h.goto("about:blank"); // the app is closed while the time passes
     await h.context().addCookies([{ name: "abiye_active", value: String(Date.now() - 5 * 3600_000), url: B }]);
     await h.goto(`${B}/`);
     await h.mouse.move(10, 10);
     await h.waitForURL(/\/account\/login\?reason=idle/, { timeout: 15000 });
-    await h.goto(`${B}/account`);
+    await h.goto(`${B}/account/settings`);
     check(new URL(h.url()).pathname === "/account/login", "opened again after 5 hours: signed out (the visit does not count as activity)");
 
     // ---- warning one minute before (admin tab)

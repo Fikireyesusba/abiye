@@ -67,8 +67,7 @@ const to = (email) => mails.filter((m) => m.to?.[0] === email);
     // customer sees it
     const c = await (await b.newContext()).newPage();
     await loginCustomer(c, B, email, "GiftE2E2026x");
-    await c.goto(`${B}/account`);
-    await c.click("[data-testid=account-menu] a[href='/account/offers']");
+    await c.goto(`${B}/account/offers`);
     await c.waitForURL(/\/account\/offers$/);
     check((await c.locator("#offers").innerText()).includes(code), "customer sees it under My offers (from the My account menu)");
 

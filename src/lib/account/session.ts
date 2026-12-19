@@ -40,7 +40,7 @@ export async function requireCustomer(next: string): Promise<CustomerUser> {
 }
 
 /** Same-site, non-admin destinations only (no //host, no schemes). */
-export function safeNext(next: unknown, fallback = "/account"): string {
+export function safeNext(next: unknown, fallback = "/"): string {
   if (typeof next !== "string") return fallback;
   if (!/^\/(?!\/|\\)[A-Za-z0-9/_\-?=&.%]*$/.test(next) || next.startsWith("/admin") || next.includes("..")) return fallback;
   return next;

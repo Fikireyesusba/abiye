@@ -25,17 +25,17 @@ const sql = (q) => execSync(`psql -Atq "${DB}" -c "${q.replace(/"/g, '\\"')}"`).
     await ensureCustomer(email, "OneDevice2026x");
     const phone = await (await b.newContext()).newPage();
     await loginCustomer(phone, B, email, "OneDevice2026x");
-    check(new URL(phone.url()).pathname === "/account", "signed in on device 1");
+    check(new URL(phone.url()).pathname === "/account/settings", "signed in on device 1");
     const laptop = await (await b.newContext()).newPage();
     await loginCustomer(laptop, B, email, "OneDevice2026x");
-    check(new URL(laptop.url()).pathname === "/account", "signed in on device 2");
+    check(new URL(laptop.url()).pathname === "/account/settings", "signed in on device 2");
     const uid = sql(`select id from auth.users where email = '${email}'`);
     check(sql(`select count(*) from auth.sessions where user_id = '${uid}'`) === "1", "only one open session for the account");
-    await phone.goto(`${B}/account`);
+    await phone.goto(`${B}/account/settings`);
     check(phone.url().includes("/account/login") && phone.url().includes("reason=elsewhere"), `device 1 is signed out on its next page (${phone.url()})`);
     check((await phone.locator("[role=status]").innerText()).includes("another device"), "device 1 is told why");
-    await laptop.goto(`${B}/account`);
-    check(new URL(laptop.url()).pathname === "/account", "device 2 stays signed in");
+    await laptop.goto(`${B}/account/settings`);
+    check(new URL(laptop.url()).pathname === "/account/settings", "device 2 stays signed in");
 
     // ---- staff (after the two-step code)
     const a1 = await (await b.newContext()).newPage();

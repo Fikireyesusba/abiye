@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { BackLink } from "@/components/shop/back-link";
 import { getLocale, getTranslations } from "next-intl/server";
-import { ArrowLeft, Tag } from "lucide-react";
+import { Tag } from "lucide-react";
 import { CopyButton } from "@/components/shop/copy-button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireCustomer } from "@/lib/account/session";
@@ -21,7 +21,7 @@ export default async function MyOffersPage() {
   const { data: offers } = await (await createSupabaseServerClient()).rpc("my_offers");
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:py-12">
-      <Link href="/account" className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" aria-hidden /> {t("account.title")}</Link>
+      <BackLink />
       <h1 className="mb-6 text-2xl font-semibold tracking-tight">{t("account.offers")}</h1>
       {!offers?.length ? <p className="text-sm text-muted-foreground">{t("account.noOffers")}</p> : (
           <Card id="offers" className="scroll-mt-24 border-accent/50 bg-accent/5">

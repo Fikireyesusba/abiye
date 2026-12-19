@@ -71,7 +71,7 @@ export function buildPush(event: string, p: Record<string, unknown>, locale: Loc
       return {
         title: am ? `ለእርስዎ ብቻ፦ ${off} ቅናሽ 🎁` : `A discount just for you: ${off} off 🎁`,
         body: am ? `ኮድ ${String(p.code)} — በክፍያ ጊዜ ያስገቡ።` : `Code ${String(p.code)} — enter it at checkout.`,
-        url: "/account#offers",
+        url: "/account/offers",
         tag: `${event}:${p.code}`,
       };
     }

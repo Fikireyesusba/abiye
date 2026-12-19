@@ -5,6 +5,13 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Old "My account" page retired (no migration)
+
+- `/account` no longer shows the old hub (wallet card + list): signed in → the main page; signed out → sign in. The side menu (☰) is the account menu.
+- ← Back on Personal details, Settings, My orders, My discounts, Wallet and Phone notifications returns to the previous page (or Home) — new `BackLink`.
+- Sign out is also at the bottom of the side menu. Password changed → Settings (with the "password changed" note). The app-icon shortcut "My orders" opens `/account/orders`; the discount push opens `/account/offers`; sign-in with no page to return to lands on Home.
+- Tests: e2e updated (they used `/account` as the signed-in page; now `/account/settings`). collect-shop 25/25, account, customer-admin 33/33, idle-signout, mfa, phase7, phone-accounts, profile-activity, promo-send, security, services 37/37 (also fixed an outdated "Why shop with us" position check from 17 Dec), single-session, staff-portal, wallet, member-id, checkout, languages, exports-tickets, support-sessions, hr-identity, push, storefront, landing, reviews, terms, sms-verification pass. `npm run check` passes.
+
 ## Customer menu + "Collect at the seller shop" — ✅ 0146 applied (check returned true)
 
 - **Side menu (signed in):** the header shows the name and User ID (no "View profile"). Rows: Home · Personal details · **My account** (Wallet, My discounts, My orders) · Settings · **Contact** (Help & support, Contact, About us) · Terms & Agreement · Language.

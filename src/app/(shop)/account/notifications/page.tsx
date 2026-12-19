@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { BackLink } from "@/components/shop/back-link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { ArrowLeft } from "lucide-react";
 import { PushToggle } from "@/components/pwa/push";
 import { Card, CardContent } from "@/components/ui/card";
 import { requireCustomer } from "@/lib/account/session";
@@ -21,7 +20,7 @@ export default async function PhoneNotificationsPage() {
   const t = await getTranslations();
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:py-12">
-      <Link href="/account" className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" aria-hidden /> {t("account.title")}</Link>
+      <BackLink />
       <h1 className="mb-2 text-2xl font-semibold tracking-tight">{t("push.title")}</h1>
       <p className="mb-6 text-sm text-muted-foreground">{t("push.text")}</p>
       <Card><CardContent className="pt-6"><PushToggle vapidPublicKey={vapid} /></CardContent></Card>

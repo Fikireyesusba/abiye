@@ -21,7 +21,7 @@ async function ensureCustomer(email, password, { approved = true } = {}) {
   return id;
 }
 
-async function loginCustomer(page, base, email, password, next = "/account") {
+async function loginCustomer(page, base, email, password, next = "/account/settings") {
   await page.goto(`${base}/account/login?next=${encodeURIComponent(next)}`);
   await page.fill("#email", email);
   await page.fill("#password", password);

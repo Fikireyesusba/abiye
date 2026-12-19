@@ -31,8 +31,8 @@ const RUN = Date.now().toString(36);
     // ---- customer sees their ID on My account
     const c = await (await b.newContext()).newPage();
     await loginCustomer(c, B, email, "MemberE2E2026x");
-    await c.goto(`${B}/account`);
-    check((await c.locator("[data-testid=member-id]").innerText()).trim() === mid, "My account shows the member ID");
+    await c.goto(`${B}/account/details`);
+    check((await c.locator("[data-testid=profile-user-id]").innerText()).includes(mid), "Personal details show the member ID");
     await c.goto(`${B}/track-order`);
     check(new URL(c.url()).pathname === "/account/orders", "signed in: tracking is in My orders");
 

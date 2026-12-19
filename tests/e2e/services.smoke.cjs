@@ -106,8 +106,7 @@ const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }
     // wallet and reviews paused: gone from the menu, account page, product pages, orders and help
     sql("update website_settings set value = value || '{\"wallet\": false, \"reviews\": false}' where key = 'services'");
     sql(`update customer_accounts set wallet_balance_etb = 0 where id = (select id from auth.users where email = '${email}')`);
-    await c.goto(`${B}/account`);
-    check(await c.locator("main a[href='/account/wallet']").count() === 0, "wallet paused: no balance card on My account (balance 0)");
+    await c.goto(`${B}/account/settings`);
     await c.click("button[aria-controls=account-menu]");
     check(await c.locator("[role=dialog] a[href='/account/wallet']").count() === 0, "wallet paused: no My balance in the side menu");
     await c.goto(`${B}/products/sample-usb-c-fast-charger`);
@@ -115,8 +114,10 @@ const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }
     await c.goto(`${B}/kb`);
     check(await c.locator("a[href='/kb/wallet']").count() === 0, "wallet paused: no wallet article in the knowledge base");
     sql("update website_settings set value = value || '{\"wallet\": true, \"reviews\": true}' where key = 'services'");
-    await c.goto(`${B}/account`);
-    check(await c.locator("main a[href='/account/wallet']").count() === 1, "wallet back on: balance card is back");
+    await c.goto(`${B}/account/settings`);
+    await c.click("button[aria-controls=account-menu]");
+    check(await c.locator("[role=dialog] a[href='/account/wallet']").count() === 1, "wallet back on: Wallet is back in the side menu");
+    await c.keyboard.press("Escape");
     await c.goto(`${B}/products/sample-usb-c-fast-charger`);
     check(await c.locator("#reviews").count() === 1, "reviews back on: reviews section is back");
     await v.goto(`${B}/account/signup`);
@@ -127,9 +128,9 @@ const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }
     check(await v.locator("[data-testid=home-hero]").count() === 1, "signed out: home still shows the welcome banner");
     check(await v.locator("[data-testid=home-visit]").count() === 1, "signed out: Visit or contact us shown");
     check(await v.locator("[data-testid=home-why]").count() === 1 && await v.evaluate(() => {
-      const why = document.querySelector("[data-testid=home-why]"), cats = document.getElementById("home-categories");
-      return !cats || !!(why.compareDocumentPosition(cats) & Node.DOCUMENT_POSITION_FOLLOWING);
-    }), "signed out: Why shop with us right under the welcome banner, before the categories");
+      const why = document.querySelector("[data-testid=home-why]"), visit = document.querySelector("[data-testid=home-visit]");
+      return !visit || !!(why.compareDocumentPosition(visit) & Node.DOCUMENT_POSITION_FOLLOWING);
+    }), "signed out: Why shop with us shown, before Visit or contact us");
 
     // ---- security: one failed sign-in is an active alert; blocked emails refused without an alert
     const typo = `typo-${RUN}@example.com`;

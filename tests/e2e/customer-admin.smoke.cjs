@@ -113,7 +113,7 @@ async function waitFor(fn, tries = 30) {
     check(await op.locator("text=Reason: Repeated fake receipts").count() === 1, "deactivated banner shown");
 
     // existing session stops working; new sign-in refused
-    await cp.goto(`${B}/account`);
+    await cp.goto(`${B}/account/settings`);
     check(cp.url().includes("/account/login"), "open customer session is no longer accepted");
     await cp.context().clearCookies();
     await cp.goto(`${B}/account/login`);

@@ -104,8 +104,8 @@ async function passwordStep(page, email, password) {
     await ensureCustomer(cEmail, "MfaCustomer2026");
     const c = await (await b.newContext()).newPage();
     await loginCustomer(c, B, cEmail, "MfaCustomer2026");
-    await c.goto(`${B}/account`);
-    check(new URL(c.url()).pathname === "/account", "customers sign in without a code");
+    await c.goto(`${B}/account/settings`);
+    check(new URL(c.url()).pathname === "/account/settings", "customers sign in without a code");
   } catch (e) {
     check(false, `crashed: ${e.message}`);
   } finally {

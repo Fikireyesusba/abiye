@@ -100,7 +100,7 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     await toast(o, `Blocked ${cust}`);
     check(sql(`select coalesce(banned_until > now(), false) || ':' || (select deactivated_at is not null from customer_accounts where id = '${cid}') from auth.users where id = '${cid}'`) === "true:true",
       "existing account deactivated and banned");
-    await c.goto(`${B}/account`);
+    await c.goto(`${B}/account/settings`);
     check(new URL(c.url()).pathname === "/account/login", "the customer's open session stops working");
     await c.fill("#email", cust);
     await c.fill("#password", "SecCust2026x");
@@ -124,7 +124,7 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     await toast(o, `Unblocked ${cust}`);
     const c2 = await (await b.newContext()).newPage();
     await loginCustomer(c2, B, cust, "SecCust2026x");
-    check(new URL(c2.url()).pathname === "/account", "unblocked customer can sign in again");
+    check(new URL(c2.url()).pathname === "/account/settings", "unblocked customer can sign in again");
     check(sql(`select count(*) from audit_logs where action in ('email_blocked','email_unblocked') and entity_id in ('${attacker}','${cust}')`) === "3", "blocks and unblocks are in the Activity log");
 
     // ---- 3 wrong passwords lock the account (Telegram 🔒 alert), even the right password is refused; staff unlock

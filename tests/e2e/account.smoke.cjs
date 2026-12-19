@@ -152,9 +152,9 @@ async function emailLink(to, subjectPart) {
   check(sql(`select customer_phone from orders where id = '${orderId}'`) === `+251${phoneLocal}`, "order uses the account's +251 phone");
 
   // ---- 4. My account: orders, owner access from another device, isolation
-  await p.goto(`${B}/account`);
-  check((await p.locator('a[href="/account/orders"]').count()) === 1, "My account links to My orders");
-  await p.click('a[href="/account/orders"]');
+  await p.click("header button[aria-controls=account-menu]");
+  check((await p.locator('#account-menu a[href="/account/orders"]').count()) === 1, "side menu links to My orders");
+  await p.click('#account-menu a[href="/account/orders"]');
   await p.waitForURL(/\/account\/orders$/);
   check((await p.locator(`a[href="/order-success/${orderId}"]`).count()) === 1, "My orders lists the order (tap to open)");
   const dev2 = await (await b.newContext()).newPage();
@@ -171,7 +171,7 @@ async function emailLink(to, subjectPart) {
   await loginCustomer(stranger, B, strangerEmail, "Stranger2026x");
   await stranger.goto(`${B}/order-success/${orderId}`);
   check((await stranger.locator("text=different account").count()) === 1 && (await stranger.locator("#receipt").count()) === 0, "another customer cannot open someone else's order (told it belongs to another account)");
-  await stranger.goto(`${B}/account`);
+  await stranger.goto(`${B}/account/orders`);
   check((await stranger.locator(`a[href="/order-success/${orderId}"]`).count()) === 0, "another customer's account does not list it");
   await stranger.goto(`${B}/admin/login`);
   await stranger.fill("#email", strangerEmail);
@@ -231,7 +231,7 @@ async function emailLink(to, subjectPart) {
   await ip.fill("#password", "Invited2026pass");
   await ip.fill("#confirm", "Invited2026pass");
   await ip.click("form button[type=submit]");
-  await ip.waitForURL(/\/account\?passwordChanged=1/);
+  await ip.waitForURL(/\/account\/settings\?passwordChanged=1/);
   check(true, "invitation link lets the person choose a password and signs them in");
   check(sql(`select count(*) from public.profiles p join auth.users u on u.id = p.id where u.email = '${invitee}'`) === "0",
     "an invitation does not grant admin access");

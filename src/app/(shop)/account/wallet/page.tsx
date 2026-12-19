@@ -1,7 +1,8 @@
+import { BackLink } from "@/components/shop/back-link";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
-import { ArrowLeft, Plus, Wallet } from "lucide-react";
+import { Plus, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireCustomer } from "@/lib/account/session";
@@ -24,7 +25,7 @@ export default async function WalletPage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-8 sm:py-12">
-      <Link href="/account" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" aria-hidden /> {t("back")}</Link>
+      <BackLink className="mb-0" />
       <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight sm:text-3xl"><Wallet className="size-7 text-primary" aria-hidden /> {t("title")}</h1>
 
       <Card>

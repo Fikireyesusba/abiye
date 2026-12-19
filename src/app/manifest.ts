@@ -44,7 +44,7 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     ],
     shortcuts: [
       ...(s.services.shop ? [{ name: "Shop", url: "/shop", icons: [{ src: "/app-icon/192", sizes: "192x192" }] }] : []),
-      { name: "My orders", url: "/account", icons: [{ src: "/app-icon/192", sizes: "192x192" }] },
+      { name: "My orders", url: "/account/orders", icons: [{ src: "/app-icon/192", sizes: "192x192" }] },
     ],
   };
 }

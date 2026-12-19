@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { getTranslations } from "next-intl/server";
-import { ArrowLeft, Bell, ChevronRight, LogOut, Palette, ShieldCheck, Smartphone } from "lucide-react";
+import { Bell, ChevronRight, LogOut, Palette, ShieldCheck, Smartphone } from "lucide-react";
+import { BackLink } from "@/components/shop/back-link";
 import { ThemePicker } from "@/components/theme/theme";
 import { signOutCustomer } from "@/lib/account/actions";
 import { requireCustomer } from "@/lib/account/session";
@@ -28,18 +29,19 @@ function Row({ href, icon: Icon, label }: { href: string; icon: typeof Bell; lab
 }
 
 /** Settings (side menu → Settings): theme, notifications, app version, privacy policy and sign out. */
-export default async function SettingsPage() {
+export default async function SettingsPage({ searchParams }: PageProps<"/account/settings">) {
   await requireCustomer("/account/settings");
-  const [t, jar] = await Promise.all([getTranslations("profile"), cookies()]);
+  const [t, ta, jar, sp] = await Promise.all([getTranslations("profile"), getTranslations("account"), cookies(), searchParams]);
   const env = getServerEnv();
   const push = !!(env.VAPID_PRIVATE_KEY && env.VAPID_SUBJECT && env.VAPID_PUBLIC_KEY);
   return (
     <div className="mx-auto w-full max-w-xl px-4 py-6 sm:py-10">
       <div className="mb-6 flex items-center">
-        <Link href="/account" aria-label="Back" className="-ml-2 rounded-full p-2 hover:bg-secondary"><ArrowLeft className="size-5" aria-hidden /></Link>
+        <BackLink iconOnly />
         <h1 className="flex-1 pr-9 text-center text-2xl font-semibold">{t("settingsTitle")}</h1>
       </div>
 
+      {sp.passwordChanged && <p className="mb-4 rounded-md bg-success/10 p-3 text-sm text-success" role="status">{ta("passwordChanged")}</p>}
       <section className="mb-4 overflow-hidden rounded-2xl border bg-card" data-testid="settings">
         <ul className="divide-y">
           <li className="px-4 py-4">
