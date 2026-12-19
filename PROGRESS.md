@@ -5,6 +5,14 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Fix: "ADMIN ACTION: CHANGED order_flow" every minute in Security Alerts — 0144 (owner to run)
+
+- Cause: the order-flow timer (0139) saves its "last run" clock (`last_tick_at`) in website_settings. The audit trigger
+  ignored only the delivery monitor's clock (`last_scan_at`, 0088), so each run was logged as an admin change and sent to
+  Telegram. Since 0143 the timer runs every minute, so a message arrived every minute.
+- Fix: `private.audit_row_change` ignores both clocks. Pending messages of this kind are dropped. Test: `99zzzzzzzzzzzzzz_quiet_tick_test.sql`.
+- Owner: paste `20261231000144_quiet_order_flow_tick.sql` into the Supabase SQL Editor. Check returns true.
+
 ## Next session: Telegram rebuild + Grafana alongside New Relic (planned 2026-12-18)
 
 - Plan, open decisions and the owner's preparation are in `docs/PLAN-TELEGRAM-GRAFANA.md`.
