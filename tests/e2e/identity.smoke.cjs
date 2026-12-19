@@ -135,6 +135,8 @@ async function sendDocument(page, number) {
     check(sql(`select status from identity_checks where id = '${selfieId}'`) === "approved"
       && sql(`select (selfie_verified_at is not null) || ' ' || (identity_verified_at is null) || ' ' || (photo_path like '${uid}/%') from customer_accounts where id = '${uid}'`) === "true true true",
       "selfie approved: profile photo set, not verified yet (document missing)");
+    check(sql(`select count(*) from notifications_outbox where channel = 'email' and event_type = 'customer_identity_approved' and payload ->> 'check_id' = '${selfieId}' and payload ->> 'verified' = 'false'`) === "1",
+      "selfie approved: email / phone notice queued");
 
     await c.goto(`${B}/account/verification`);
     check(await c.locator("[data-testid=identity-selfie-approved]").count() === 1, "customer: selfie approved");
@@ -149,6 +151,8 @@ async function sendDocument(page, number) {
     await a.waitForSelector("[data-testid=identity-done]", { timeout: 15000 });
     check(sql(`select status from identity_checks where id = '${second}'`) === "approved", "document approved");
     check(sql(`select identity_verified_at is not null and photo_path like '${uid}/%' from customer_accounts where id = '${uid}'`) === "t", "both approved → verified, with the profile photo");
+    check(sql(`select count(*) from notifications_outbox where channel = 'email' and event_type = 'customer_identity_approved' and payload ->> 'check_id' = '${second}' and payload ->> 'verified' = 'true'`) === "1",
+      "document approved: \"identity verified\" notice queued");
     check(sql(`select count(*) from storage.objects where bucket_id = 'profile-photos' and name like '${uid}/%'`) === "1", "selfie copied to profile photos once");
     check(Number(sql(`select count(*) from audit_logs where action in ('identity_rejected', 'identity_approved') and entity_id in ('${first}', '${second}', '${selfieId}')`)) === 3,
       "reviews in the activity log");

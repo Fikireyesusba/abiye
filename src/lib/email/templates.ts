@@ -223,6 +223,26 @@ function spec(row: EmailRow, ctx: EmailContext): Spec | null {
         ].filter(Boolean) },
         am: { title: "በደህንነት ምክንያት ከእኛ ጋር መለያ መክፈት አይችሉም።", lines: ["ያስገቡት መረጃ ተሰርዟል፤ ይህን ኢሜይል ዳግም ለመመዝገብ መጠቀም አይቻልም።"] },
       };
+    case "customer_identity_approved": {
+      // Selfie / ID document approved (0152). Couriers and shop users are told which app to open (other address).
+      const selfie = p.part === "selfie";
+      const first = p.name ? `${esc(String(p.name).split(" ")[0])}, ` : "";
+      const appLine = p.app === "courier" ? "Open the Abiye courier app." : p.app === "shop" ? "Open the Abiye Business app." : "";
+      const other = selfie ? "ID document" : "selfie";
+      const next = p.verified
+        ? (p.app === "courier" ? "You can go on duty and take deliveries." : p.app === "shop" ? "You can use Abiye Business again." : "You can order again.")
+        : p.other_status === "pending" ? `We are still checking your ${other}; we will tell you when it is done.` : `Now send your ${other} to finish the check.`;
+      return {
+        subject: p.verified ? "Your identity is verified / ማንነትዎ ተረጋግጧል" : `Your ${selfie ? "selfie" : "ID document"} is approved / ${selfie ? "ሰልፊዎ" : "መታወቂያ ሰነድዎ"} ጸድቋል`,
+        en: {
+          title: p.verified ? `${first}your identity is verified ✓` : `${first}your ${selfie ? "selfie" : "ID document"} is approved ✓`,
+          lines: [p.verified ? "Your selfie and ID document are both approved." : "", next, appLine].filter(Boolean),
+        },
+        ...(p.app === "customer" || !p.app
+          ? { button: { href: `${ctx.appUrl}${p.verified ? "/" : "/account/verification"}`, en: p.verified ? "Start shopping" : "Verify identity", am: "ይክፈቱ" } }
+          : {}),
+      };
+    }
     case "customer_topup_verified":
       return {
         subject: `Balance topped up: +${totalEn || esc(money(p.amount_etb, "en"))} / ቀሪ ሂሳብ ተሞልቷል`,

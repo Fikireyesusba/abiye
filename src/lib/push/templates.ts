@@ -75,6 +75,23 @@ export function buildPush(event: string, p: Record<string, unknown>, locale: Loc
         tag: `${event}:${p.code}`,
       };
     }
+    case "customer_identity_approved": {
+      // Selfie / ID document approved (0152); the link opens the right app (customer site, courier app or Business app).
+      const base = p.app === "courier" ? "/courier" : p.app === "shop" ? "/business" : "";
+      const selfie = p.part === "selfie";
+      if (p.verified) {
+        const next = p.app === "courier" ? ["You can go on duty and take deliveries.", "አሁን ሥራ መጀመር እና ማድረስ ይችላሉ።"]
+          : p.app === "shop" ? ["You can use Abiye Business again.", "አቢዬ ቢዝነስን እንደገና መጠቀም ይችላሉ።"] : ["You can order again.", "አሁን ማዘዝ ይችላሉ።"];
+        return { title: am ? "ማንነትዎ ተረጋግጧል ✓" : "Identity verified ✓", body: am ? `ሰልፊዎ እና መታወቂያዎ ጸድቀዋል። ${next[1]}` : `Your selfie and ID document are approved. ${next[0]}`,
+          url: base || "/", tag: `${event}:${String(p.check_id ?? "")}` };
+      }
+      const other = selfie ? ["ID document", "መታወቂያ ሰነድዎን"] : ["selfie", "ሰልፊዎን"];
+      const body = p.other_status === "pending"
+        ? (am ? `${other[1]} አሁንም እያረጋገጥን ነው።` : `We are still checking your ${other[0]}.`)
+        : (am ? `አሁን ${other[1]} ይላኩ።` : `Now send your ${other[0]} to finish.`);
+      return { title: am ? (selfie ? "ሰልፊዎ ጸድቋል ✓" : "መታወቂያ ሰነድዎ ጸድቋል ✓") : (selfie ? "Selfie approved ✓" : "ID document approved ✓"), body,
+        url: `${base || "/account"}/verification`, tag: `${event}:${String(p.check_id ?? "")}` };
+    }
     case "customer_back_in_stock":
       return typeof p.slug === "string"
         ? { title: am ? "እንደገና ተገኝቷል" : "Back in stock", body: am ? `${String(p.name_am || p.name)} አሁን ይገኛል።` : `${String(p.name)} is available again.`, url: `/products/${encodeURIComponent(p.slug)}`, tag: `${event}:${p.slug}` }

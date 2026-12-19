@@ -90,6 +90,7 @@ function Row({ n, onDelete }: { n: CourierNotification; onDelete: () => void }) 
           <p className="text-xs text-muted-foreground">{n.when}</p>
         </div>
         {(n.kind === "assigned" || n.kind === "available" || n.kind === "cancelled") && <Link href="/courier" className="self-center text-sm text-primary underline">{t("Open")}</Link>}
+        {n.kind === "identity" && <Link href="/courier/verification" className="self-center text-sm text-primary underline">{t("Open")}</Link>}
         <button type="button" onClick={onDelete} className="self-center rounded p-1 text-muted-foreground hover:text-destructive" aria-label={t("Delete notification")} data-testid="delete-notification">
           <Trash2 className="size-4" />
         </button>

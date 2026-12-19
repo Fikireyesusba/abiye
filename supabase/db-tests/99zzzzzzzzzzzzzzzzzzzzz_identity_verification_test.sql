@@ -96,6 +96,13 @@ select public.admin_review_identity(:'sel'::uuid, true, null, 'cccccccc-0000-000
 select pg_temp.ok(exists (select 1 from public.audit_logs where action = 'identity_approved' and entity_id = :'sel' and metadata ->> 'part' = 'selfie'),
   'approval recorded in the activity log (with the part)');
 reset role;
+select pg_temp.ok(exists (select 1 from public.notifications_outbox where channel = 'email' and event_type = 'customer_identity_approved'
+                     and recipient_user_id = :customer and payload ->> 'part' = 'selfie' and payload ->> 'verified' = 'false' and payload ->> 'app' = 'customer'
+                     and payload ->> 'other_status' = 'rejected'), '0152: the person is told the selfie is approved (and the document is still to send)');
+select pg_temp.ok(not exists (select 1 from public.notifications_outbox where event_type = 'customer_identity_approved' and payload ->> 'check_id' = :'doc'),
+  '0152: nothing is sent for a rejection');
+select pg_temp.login(:super);
+reset role;
 select pg_temp.login(:customer, 'aal1');
 select pg_temp.ok((select j ->> 'status' = 'rejected' and j ->> 'selfie_status' = 'approved' and j ->> 'document_status' = 'rejected'
                      and j ->> 'document_note' = 'The photo of the ID is blurred' and j ->> 'selfie_note' is null and (j ->> 'blocked')::boolean
@@ -112,6 +119,8 @@ select public.admin_review_identity(:'doc2'::uuid, true);
 select pg_temp.ok((select j ->> 'verified_at' is not null and j ->> 'selfie_status' = 'approved' and j ->> 'document_status' = 'approved'
                      from public.admin_identity_of(:customer) j), 'both approved: the account page shows verified');
 reset role;
+select pg_temp.ok(exists (select 1 from public.notifications_outbox where event_type = 'customer_identity_approved' and payload ->> 'check_id' = :'doc2'
+                     and payload ->> 'part' = 'document' and payload ->> 'verified' = 'true'), '0152: both approved → "identity verified" notice');
 select pg_temp.login(:customer, 'aal1');
 select pg_temp.ok((select j ->> 'status' = 'verified' and not (j ->> 'blocked')::boolean and j ->> 'photo_path' like '%66666666%' from public.my_identity() j),
   'verified, the selfie is the profile photo');
@@ -132,6 +141,19 @@ select public.submit_identity_check('fayda', '9999 8888 7777', 'cccccccc-0000-00
   'cccccccc-0000-0000-0000-000000000002/13131313-1313-1313-1313-131313131313.jpg');
 select pg_temp.ok((select j ->> 'selfie_status' = 'pending' and j ->> 'document_status' = 'pending' from public.my_identity() j), 'old call: sends both parts');
 reset role;
+
+-- ---- 0152: a courier also sees it in the courier app → Notifications
+select pg_temp.login(:staff2);
+create temp table t_k as select public.submit_identity_selfie((:staff2)::text || '/14141414-1414-1414-1414-141414141414.jpg') as id;
+reset role;
+select id as ksel from t_k \gset
+select pg_temp.login(:super);
+select public.admin_review_identity(:'ksel'::uuid, true, null, (:staff2)::text || '/15151515-1515-1515-1515-151515151515.jpg');
+reset role;
+select pg_temp.ok(exists (select 1 from public.courier_notifications where courier_id = :staff2 and kind = 'identity' and title = 'Selfie approved ✓'
+                     and body like 'Now send your ID document%'), 'courier: "Selfie approved" in the app notifications');
+select pg_temp.ok(exists (select 1 from public.notifications_outbox where event_type = 'customer_identity_approved' and recipient_user_id = :staff2
+                     and payload ->> 'app' = 'courier'), 'courier: email / phone notice points to the courier app');
 
 -- ---- ask again (one part); switch off
 select pg_temp.login(:super);
