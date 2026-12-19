@@ -68,7 +68,7 @@ function BadgeFeed({ feed, onCounts }: { feed: Promise<AdminBadges>; onCounts: (
 export const useAdminBadges = () => useContext(BadgesContext);
 
 const NEW_LABEL: Record<string, string> = {
-  "/admin/payments": "payment(s) to verify", "/admin/wallet": "top-up(s) to verify", "/admin/orders": "paid order(s) to process",
+  "/admin/payments": "payment(s) to verify", "/admin/identity": "identity check(s) to review", "/admin/wallet": "top-up(s) to verify", "/admin/orders": "paid order(s) to process",
   "/admin/notifications": "failed notification(s)", "/admin/security": "security alert(s)",
   "/admin/inventory": "product(s) low on stock", "/admin/reviews": "review(s) to approve", "/admin/support": "support ticket(s)",
   "/admin/approvals": "account(s) to approve", "/admin/couriers": "paid order(s) without a courier", "/admin/delivery-monitor": "late / locked deliveries",

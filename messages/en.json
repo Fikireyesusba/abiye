@@ -196,7 +196,10 @@
     "feedback_not_allowed": "You can send feedback once your order is completed.",
     "feedback_closed": "Feedback can be changed only within 7 days.",
     "promo_code_taken": "That promo code is already used. Choose another code.",
-    "promo_locked": "An approved promotion cannot be changed. End it and create a new one."
+    "promo_locked": "An approved promotion cannot be changed. End it and create a new one.",
+    "identity_required": "Please verify your identity first (a selfie and your ID). It only takes a minute.",
+    "identity_pending": "Your identity check is already waiting for review.",
+    "identity_verified": "Your identity is already verified."
   },
   "header": {
     "menu": "Menu",
@@ -848,7 +851,8 @@
     "settings": "Settings",
     "contactSection": "Contact",
     "terms": "Terms & Agreement",
-    "userId": "User ID {id}"
+    "userId": "User ID {id}",
+    "verifyIdentity": "Verify identity"
   },
   "profile": {
     "title": "Profile",
@@ -1051,5 +1055,48 @@
     "editUntil": "You can change it for 7 days.",
     "failed": "Could not send your feedback. Please try again.",
     "rateLimited": "Too many tries. Please wait a while."
+  },
+  "identity": {
+    "title": "Verify your identity",
+    "menu": "Verify identity",
+    "intro": "For everyone's safety Abiye checks who orders: take a selfie and add your Fayda or passport.",
+    "due": "Please verify by {date}. After that you need a verified identity to place orders.",
+    "blocked": "Verify your identity to place orders. Until it is approved you cannot order.",
+    "pendingTitle": "Thank you — we are checking it",
+    "pendingText": "Usually within one working day. You can order as soon as it is approved.",
+    "rejectedTitle": "Please send it again",
+    "reason": "Reason:",
+    "verifiedTitle": "Identity verified",
+    "verifiedText": "Your selfie is your profile photo.",
+    "bannerDue": "Verify your identity (selfie and ID) by {date} to keep ordering.",
+    "bannerBlocked": "Verify your identity to place orders.",
+    "bannerPending": "Your identity check is waiting for review.",
+    "verifyNow": "Verify now",
+    "step1": "1. Selfie",
+    "selfieHelp": "Look straight at the camera in good light, without sunglasses or a hat.",
+    "openCamera": "Open camera",
+    "takePhoto": "Take photo",
+    "retake": "Take again",
+    "cameraDenied": "The camera was blocked. Allow the camera for this site in your browser settings, then try again.",
+    "cameraMissing": "No camera found. Please use your phone.",
+    "step2": "2. ID document",
+    "docType": "Document",
+    "fayda": "Fayda (national ID)",
+    "passport": "Passport",
+    "docNumber": "ID number",
+    "docExpiry": "Expiry date (if shown)",
+    "front": "Photo of the front",
+    "back": "Photo of the back",
+    "fileHelp": "Take a photo or choose a file (JPG, PNG or PDF).",
+    "send": "Send for verification",
+    "sending": "Sending…",
+    "needSelfie": "Take a selfie first.",
+    "needFront": "Add a photo of your document.",
+    "needNumber": "Enter the ID number.",
+    "fileTooLarge": "The file is too large (maximum 2 MB).",
+    "privacy": "Only Abiye's verification team sees these photos. You will not be able to open them again.",
+    "sendFailed": "Could not send. Please try again.",
+    "checkDetails": "Check the ID number and the photos.",
+    "backToCheckout": "Back to checkout"
   }
 }

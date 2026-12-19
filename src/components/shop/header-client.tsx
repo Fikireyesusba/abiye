@@ -4,7 +4,7 @@ import Link from "next/link";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { FileText, House, LogOut, Menu, Headset, History, Info, Mail, Megaphone, Settings, ShoppingBag, UserRound, Wallet, X } from "lucide-react";
+import { FileText, House, LogOut, Menu, Headset, History, Info, Mail, Megaphone, Settings, ShieldCheck, ShoppingBag, UserRound, Wallet, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { signOutCustomer } from "@/lib/account/actions";
 import { useCartCount } from "@/lib/cart/store";
@@ -29,7 +29,7 @@ export function CartButton() {
   );
 }
 
-export interface DrawerViewer { name: string; email: string; memberId: string | null; ticketsUnread?: number }
+export interface DrawerViewer { name: string; email: string; memberId: string | null; ticketsUnread?: number; verify?: boolean; photoUrl?: string | null }
 
 /**
  * Menu icon (☰, top left) → full-height side menu: a header with the customer's name and User ID, then
@@ -95,6 +95,7 @@ export function AccountMenu({ viewer, services }: { viewer: DrawerViewer | null;
           ...(services.wallet ? [{ href: "/account/wallet", label: t("balance"), icon: Wallet }] : []),
           { href: "/account/offers", label: t("offers"), icon: Megaphone },
           { href: "/account/orders", label: t("orders"), icon: History },
+          ...(viewer.verify ? [{ href: "/account/verification", label: t("verifyIdentity"), icon: ShieldCheck }] : []),
         ] },
         { id: "settings", rows: [{ href: "/account/settings", label: t("settings"), icon: Settings }] },
         { id: "contact", title: t("contactSection"), rows: [
@@ -122,8 +123,10 @@ export function AccountMenu({ viewer, services }: { viewer: DrawerViewer | null;
                 <X className="size-5" aria-hidden />
               </button>
               <div className="flex items-center gap-4">
-                <span className="flex size-16 shrink-0 items-center justify-center rounded-full border-4 border-white/80 bg-white/90 text-xl font-semibold text-primary" aria-hidden>
-                  {viewer ? initials : <UserRound className="size-8" />}
+                <span className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full border-4 border-white/80 bg-white/90 text-xl font-semibold text-primary" aria-hidden>
+                  {/* The approved selfie (identity check) is the profile photo. */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {viewer?.photoUrl ? <img src={viewer.photoUrl} alt="" className="size-full object-cover" data-testid="drawer-photo" /> : viewer ? initials : <UserRound className="size-8" />}
                 </span>
                 {viewer ? (
                   <div className="min-w-0">

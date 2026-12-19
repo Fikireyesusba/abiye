@@ -210,6 +210,10 @@ export function CheckoutForm({
         router.push("/account/login?next=/checkout");
         return;
       }
+      if (result.error === "identity_required") {
+        router.push("/account/verification?next=/checkout");
+        return;
+      }
       if (result.error === "idempotency_conflict") {
         try {
           sessionStorage.removeItem(IDEM_KEY);

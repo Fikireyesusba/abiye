@@ -11,6 +11,8 @@ import type { Locale } from "@/i18n/config";
 import { AccountMenu, CartButton, VisitorNav } from "./header-client";
 import { CustomerLanguageSwitch } from "./language-switch";
 import { loginLabel } from "@/lib/account/phone-login";
+import { IdentityBanner } from "@/components/identity/identity-banner";
+import { getMyIdentity, myPhotoUrl } from "@/lib/identity/state";
 
 export async function SearchForm({ defaultValue, className }: { defaultValue?: string; className?: string }) {
   const t = await getTranslations();
@@ -47,7 +49,10 @@ export async function SiteHeader() {
   const account = user ? await getCustomerAccount(user.id) : null;
   // Red dot on the menu / Support when staff answered a ticket and the customer has not opened it yet.
   const unread = user ? ((await (await createSupabaseServerClient()).rpc("customer_ticket_unread")).data as { total?: number } | null)?.total ?? 0 : 0;
-  const viewer = user ? { name: account?.full_name ?? "", email: loginLabel(user.email), memberId: account?.member_id ?? null, ticketsUnread: Number(unread) } : null;
+  // Identity check (0150): the reminder under the bar, "Verify identity" in the menu, the approved selfie as the photo.
+  const identity = user ? await getMyIdentity() : null;
+  const viewer = user ? { name: account?.full_name ?? "", email: loginLabel(user.email), memberId: account?.member_id ?? null, ticketsUnread: Number(unread),
+    verify: !!identity?.app_user && !!identity?.enabled, photoUrl: await myPhotoUrl(identity?.photo_path) } : null;
 
   return (
     <header className="border-b bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/75">
@@ -84,6 +89,12 @@ export async function SiteHeader() {
         <div className="px-4 pb-3 md:hidden">
           <SearchForm />
         </div>
+      )}
+      {identity?.required && (
+        <IdentityBanner me={identity} href="/account/verification" locale={locale === "am" ? "am" : "en"} text={{
+          due: t("identity.bannerDue", { date: "{date}" }), blocked: t("identity.bannerBlocked"),
+          pending: t("identity.bannerPending"), action: t("identity.verifyNow"),
+        }} />
       )}
     </header>
   );

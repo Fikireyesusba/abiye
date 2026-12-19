@@ -73,6 +73,9 @@ select u.id, u.email, r.id from (values
 join public.admin_roles r on r.key = u.role;
 -- Test customers are approved (new accounts start "Under verification"; 99zzzg tests that).
 update public.customer_accounts set approval_status = 'approved' where id::text like 'cccccccc-%';
+-- Identity checks (0150) are switched off for the other tests; 99..._identity_verification_test.sql switches them on.
+insert into public.website_settings (key, value, is_public) values ('identity_verification', '{"enabled": false}', false)
+  on conflict (key) do update set value = excluded.value;
 
 \set super   '''aaaaaaaa-0000-0000-0000-000000000001'''
 \set manager '''aaaaaaaa-0000-0000-0000-000000000002'''

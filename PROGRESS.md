@@ -5,6 +5,17 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Identity verification: live selfie + Fayda/passport — migration 0150 (waiting for the owner)
+
+- **Who:** every app user (customers, couriers, shop users). Staff are never asked. New sign-ups must verify before they can order or work; **existing users have 14 days** from when 0150 is applied.
+- **What they send** (Account → Verify identity; courier app and Business app → Verification): a **selfie from the live front camera** (no gallery), and a **Fayda or passport** (number, optional expiry, front photo/PDF, back for Fayda). Files are virus-scanned and stored in the private `identity-checks` bucket; the person can **never open them again**, only reviewers with `identity.verify` can.
+- **Blocked until verified:** ordering (`create_order_for_user`), courier going on duty / accepting offers, and the whole Business app (it shows the verification form instead). Customers can still browse; a banner asks them to verify.
+- **Admin:** Users → **Identity checks** (badge for waiting checks): Waiting / Not verified yet / Approved / Rejected. Open a check to see selfie, document and ID number, then **Approve** (the selfie is copied to the `profile-photos` bucket and becomes the profile photo — side menu, account page) or **Reject** with a reason the person sees, after which they can send again. Account pages have an Identity card with **Ask to verify again**. A Super Admin (settings.manage) can switch checks off/on on that page.
+- Permission `identity.verify` goes to roles that have customers.approve or app_users.manage (plus Super Admin). Every step is in the activity log.
+- `next.config.ts`: Permissions-Policy is now `camera=(self)` (it was `camera=()`, which blocked the camera everywhere).
+- Local dev/tests: the seed and `db-tests/_helpers.sql` switch checks off; `identity_verification_test.sql` and `tests/e2e/identity.smoke.cjs` switch them on.
+- **Owner:** paste `supabase/migrations/20261231000150_identity_verification.sql` into the Supabase SQL Editor.
+
 ## Excel exports: "everything" per customer, courier, staff member, shop user and shop (no migration)
 
 - Reports → Excel exports now has a box for each kind of account at the top: **Customer** (User ID; also phone or email when it matches one customer), **Courier**, **Staff**, **Shop user** (choose from a list) and **Shop** (choose a shop). Each box gives one Excel file with a sheet per section.

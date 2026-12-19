@@ -73,6 +73,7 @@ export interface NavItem {
 const BADGE_LABEL: Record<string, string> = {
   "/admin/applications": "new shop / courier applications",
   "/admin/promotions": "shop promotions waiting for approval",
+  "/admin/identity": "identity checks waiting for review",
   "/admin/payments": "payments waiting for verification",
   "/admin/wallet": "top-ups waiting for verification",
   "/admin/orders": "paid orders waiting to be processed",

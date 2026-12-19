@@ -313,14 +313,14 @@ isOneToOne: true
                   ]
                 },"customer_accounts": {
                   Row: {
-                    "accepted_terms_at": string | null,"approval_status": string,"approved_at": string | null,"approved_by": string | null,"created_at": string,"date_of_birth": string | null,"deactivated_at": string | null,"deactivated_by": string | null,"deactivation_reason": string | null,"default_address": string | null,"default_zone_id": string | null,"full_name": string | null,"id": string,"member_id": string,"phone": string | null,"phone_verified_at": string | null,"sex": string | null,"updated_at": string,"wallet_balance_etb": number
+                    "accepted_terms_at": string | null,"approval_status": string,"approved_at": string | null,"approved_by": string | null,"created_at": string,"date_of_birth": string | null,"deactivated_at": string | null,"deactivated_by": string | null,"deactivation_reason": string | null,"default_address": string | null,"default_zone_id": string | null,"full_name": string | null,"id": string,"identity_due_at": string,"identity_verified_at": string | null,"member_id": string,"phone": string | null,"phone_verified_at": string | null,"photo_path": string | null,"sex": string | null,"updated_at": string,"wallet_balance_etb": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "accepted_terms_at"?: string | null,"approval_status"?: string,"approved_at"?: string | null,"approved_by"?: string | null,"created_at"?: string,"date_of_birth"?: string | null,"deactivated_at"?: string | null,"deactivated_by"?: string | null,"deactivation_reason"?: string | null,"default_address"?: string | null,"default_zone_id"?: string | null,"full_name"?: string | null,"id": string,"member_id": string,"phone"?: string | null,"phone_verified_at"?: string | null,"sex"?: string | null,"updated_at"?: string,"wallet_balance_etb"?: number
+                    "accepted_terms_at"?: string | null,"approval_status"?: string,"approved_at"?: string | null,"approved_by"?: string | null,"created_at"?: string,"date_of_birth"?: string | null,"deactivated_at"?: string | null,"deactivated_by"?: string | null,"deactivation_reason"?: string | null,"default_address"?: string | null,"default_zone_id"?: string | null,"full_name"?: string | null,"id": string,"identity_due_at"?: string,"identity_verified_at"?: string | null,"member_id": string,"phone"?: string | null,"phone_verified_at"?: string | null,"photo_path"?: string | null,"sex"?: string | null,"updated_at"?: string,"wallet_balance_etb"?: number
                   }
                   Update: {
-                    "accepted_terms_at"?: string | null,"approval_status"?: string,"approved_at"?: string | null,"approved_by"?: string | null,"created_at"?: string,"date_of_birth"?: string | null,"deactivated_at"?: string | null,"deactivated_by"?: string | null,"deactivation_reason"?: string | null,"default_address"?: string | null,"default_zone_id"?: string | null,"full_name"?: string | null,"id"?: string,"member_id"?: string,"phone"?: string | null,"phone_verified_at"?: string | null,"sex"?: string | null,"updated_at"?: string,"wallet_balance_etb"?: number
+                    "accepted_terms_at"?: string | null,"approval_status"?: string,"approved_at"?: string | null,"approved_by"?: string | null,"created_at"?: string,"date_of_birth"?: string | null,"deactivated_at"?: string | null,"deactivated_by"?: string | null,"deactivation_reason"?: string | null,"default_address"?: string | null,"default_zone_id"?: string | null,"full_name"?: string | null,"id"?: string,"identity_due_at"?: string,"identity_verified_at"?: string | null,"member_id"?: string,"phone"?: string | null,"phone_verified_at"?: string | null,"photo_path"?: string | null,"sex"?: string | null,"updated_at"?: string,"wallet_balance_etb"?: number
                   }
                   Relationships: [
                     {
@@ -537,6 +537,20 @@ isOneToOne: false
                   }
                   Update: {
                     "created_at"?: string,"ends_at"?: string | null,"id"?: string,"image_path"?: string,"is_active"?: boolean,"link_href"?: string | null,"sort_order"?: number,"starts_at"?: string | null,"subtitle_am"?: string,"subtitle_en"?: string,"title_am"?: string,"title_en"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"identity_checks": {
+                  Row: {
+                    "doc_back_path": string | null,"doc_expiry": string | null,"doc_front_path": string,"doc_number": string,"doc_type": string,"id": string,"review_note": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"selfie_path": string,"status": string,"submitted_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "doc_back_path"?: string | null,"doc_expiry"?: string | null,"doc_front_path": string,"doc_number": string,"doc_type": string,"id"?: string,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"selfie_path": string,"status"?: string,"submitted_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "doc_back_path"?: string | null,"doc_expiry"?: string | null,"doc_front_path"?: string,"doc_number"?: string,"doc_type"?: string,"id"?: string,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"selfie_path"?: string,"status"?: string,"submitted_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -2011,6 +2025,15 @@ isOneToOne: false
               "is_staff": boolean,"member_id": string,"user_id": string
             }[]
                            },
+"admin_identity_check":
+{ Args: { "p_id": string }; Returns: Json
+                           },
+"admin_identity_checks":
+{ Args: { "p_limit"?: number,"p_search"?: string,"p_tab"?: string }; Returns: Json
+                           },
+"admin_identity_of":
+{ Args: { "p_user": string }; Returns: Json
+                           },
 "admin_internal_ticket_set_priority":
 { Args: { "p_priority": number,"p_ticket_id": string }; Returns: undefined
                            },
@@ -2191,6 +2214,9 @@ isOneToOne: false
 "admin_remove_staff":
 { Args: { "p_user_id": string }; Returns: string
                            },
+"admin_require_identity_again":
+{ Args: { "p_days"?: number,"p_reason"?: string,"p_user": string }; Returns: undefined
+                           },
 "admin_reset_phrase":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
@@ -2208,6 +2234,9 @@ isOneToOne: false
                            },
 "admin_review_change":
 { Args: { "p_approve": boolean,"p_id": string,"p_note"?: string }; Returns: (string)[]
+                           },
+"admin_review_identity":
+{ Args: { "p_approve": boolean,"p_id": string,"p_note"?: string,"p_photo_path"?: string }; Returns: undefined
                            },
 "admin_review_payment":
 { Args: { "p_decision": string,"p_note"?: string,"p_submission_id": string }; Returns: undefined
@@ -2286,6 +2315,9 @@ isOneToOne: false
                            },
 "admin_set_duty":
 { Args: { "p_on": boolean,"p_user_id": string }; Returns: Json
+                           },
+"admin_set_identity_required":
+{ Args: { "p_on": boolean }; Returns: undefined
                            },
 "admin_set_licence_price":
 { Args: { "p_price": number,"p_shop": string }; Returns: undefined
@@ -2872,6 +2904,9 @@ isOneToOne: false
 "my_admin_context":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"my_identity":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "my_offers":
 { Args: Record<PropertyKey, never>; Returns: {
               "code": string,"description_am": string,"description_en": string,"discount_type": string,"discount_value": number,"ends_at": string,"min_order_etb": number,"title_am": string,"title_en": string
@@ -3077,6 +3112,9 @@ isOneToOne: false
 { Args: { "p_limit"?: number,"p_min_age"?: string }; Returns: {
               "bucket": string,"name": string
             }[]
+                           },
+"submit_identity_check":
+{ Args: { "p_back_path"?: string,"p_doc_expiry"?: string,"p_doc_number": string,"p_doc_type": string,"p_front_path": string,"p_selfie_path": string }; Returns: string
                            },
 "submit_order_feedback":
 { Args: { "p_comment"?: string,"p_order": string,"p_rating": number }; Returns: Json

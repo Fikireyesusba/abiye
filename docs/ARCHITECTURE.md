@@ -343,3 +343,10 @@ All Excel downloads live on **Reports → Excel exports** (`/admin/exports`), Su
 - `/admin/exports/account?type=customer|courier|staff|shop_user&member=<User ID>` or `?shop=<id>` — everything about one account or shop (a box per type on the page; the route refuses a User ID of another type; customers can also be found by phone or email), one sheet each, from `public.admin_account_export` (`{title, sheets: {name: rows}}`; the sheets a role may see depend on the account kind and the caller's permissions, e.g. HR only with `hr.manage`).
 
 Both SQL functions refuse anyone but the Super Admin with two-step login (aal2), then check the feature's permission (`private.require_any_view(text[])`). `src/lib/admin/xlsx.ts` turns rows into sheets (times in Warsaw wall clock, booleans yes/no, sheet names ≤ 31 chars) with the standard header style. Every download is recorded by `admin_log_export` (`export_<kind>`, `export_account` with the User ID or shop) and a copy goes to the receipts Telegram group (`sendExportCopy`). Rate limit: 20 per kind per hour (30 account files per hour).
+
+## Identity verification (0150)
+
+- `identity_checks` (one pending per user) holds the selfie/document paths and the ID number; only `identity.verify` can read it (RLS) or the `identity-checks` bucket. Users call `my_identity()` (never returns paths or the number) and `submit_identity_check()`; files are uploaded by the server action `src/lib/identity/actions.ts` after type check, rate limit and virus scan.
+- `customer_accounts.identity_due_at / identity_verified_at / photo_path`. `private.identity_ok(uid)`: switched off (`website_settings.identity_verification`), not an app user (staff), verified, or still inside the grace period. `private.require_identity()` is called by `create_order_for_user`, `courier_offer_accept`, `private.partner_shop_required` and the `courier_profiles_aa_identity` trigger (going on duty).
+- Approve (`admin_review_identity`) copies the selfie into the `profile-photos` bucket (`<user>/<uuid>.jpg`, owner and staff may read) and sets `photo_path`. UI: `src/components/identity/*`, admin `/admin/identity`, `app-users/[id]/identity-card.tsx`.
+

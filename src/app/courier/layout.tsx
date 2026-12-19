@@ -22,6 +22,8 @@ import { AppLangProvider, AppLangSwitch } from "@/components/app-lang/app-lang";
 import { getAppLang } from "@/lib/i18n/app-lang";
 import { getSiteSettings } from "@/lib/catalog/settings";
 import { makeT } from "@/lib/i18n/app-text";
+import { IdentityBanner } from "@/components/identity/identity-banner";
+import { getMyIdentity } from "@/lib/identity/state";
 
 const BASE_METADATA: Metadata = {
   title: { default: "Jobs", template: "%s · Abiye Courier" },
@@ -43,7 +45,7 @@ export default async function CourierLayout({ children }: { children: React.Reac
   const terms = ctx.role !== "super_admin" ? await getPendingTerms("courier") : null;
   if (terms) return <TermsGate app="courier" terms={terms.terms} accepted={terms.accepted} locale={lang} signOut={signOut} />;
   const supabase = await createSupabaseServerClient();
-  const [{ data }, { data: ticketsUnread }] = await Promise.all([supabase.rpc("courier_me"), supabase.rpc("partner_ticket_unread")]);
+  const [{ data }, { data: ticketsUnread }, identity] = await Promise.all([supabase.rpc("courier_me"), supabase.rpc("partner_ticket_unread"), getMyIdentity()]);
   const me = (data ?? {}) as { on_duty?: boolean; unread?: number; latest_unread_assigned?: number | null; ringtone_path?: string | null; cities?: { name: string }[] };
   const onDuty = !!me.on_duty;
   return (
@@ -65,6 +67,12 @@ export default async function CourierLayout({ children }: { children: React.Reac
           <Button type="submit" variant="ghost" size="icon" aria-label={t("Sign out")}><LogOut className="size-4" /></Button>
         </form>
       </header>
+      <IdentityBanner me={identity} href="/courier/verification" locale={lang} text={{
+        due: t("Verify your identity (selfie and ID) by {date} to keep working."),
+        blocked: t("Verify your identity to go on duty and take deliveries."),
+        pending: t("Your identity check is waiting for review."),
+        action: t("Verify now"),
+      }} />
       <main className="mx-auto w-full max-w-xl p-4">{children}</main>
       <CourierNav unread={Number(me.unread ?? 0)} tickets={Number(ticketsUnread ?? 0)} />
       <CourierRinger latestAssigned={me.latest_unread_assigned ?? null} ringtoneUrl={publicImageUrl("app-sounds", me.ringtone_path)} />

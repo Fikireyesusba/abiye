@@ -41,6 +41,7 @@ export const PERMISSIONS = [
   "partners.manage",
   "documents.manage",
   "vehicles.manage",
+  "identity.verify",
   "hr.manage",
   "refunds.manage",
   "internal_tickets.create",
@@ -156,6 +157,7 @@ export const ADMIN_ROUTES: ReadonlyArray<{ href: string; label: string; group: A
   { href: "/admin/approvals", label: "Account approvals", group: "Users", anyOf: ["customers.approve"] },
   { href: "/admin/finance", label: "Payouts due", group: "Users", anyOf: ["finance.payouts"] },
   { href: "/admin/documents", label: "Expiring documents", group: "Users", anyOf: ["documents.manage", "hr.manage"] },
+  { href: "/admin/identity", label: "Identity checks", group: "Users", anyOf: ["identity.verify"] },
 
   { href: "/admin/products", label: "Products", group: "Products", anyOf: ["products.view"] },
   { href: "/admin/categories", label: "Categories", group: "Products", anyOf: ["categories.manage"] },

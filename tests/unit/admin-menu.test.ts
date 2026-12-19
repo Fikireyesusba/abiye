@@ -14,7 +14,7 @@ describe("admin menu groups", () => {
   it("Users: every account type, payouts and expiring documents in one group (owner document 19.12)", () => {
     const users = ADMIN_ROUTES.filter((r) => r.group === "Users").map((r) => r.href);
     expect(users).toEqual(["/admin/app-users/customers", "/admin/staff", "/admin/app-users/couriers", "/admin/partners", "/admin/app-users/shop-users",
-      "/admin/approvals", "/admin/finance", "/admin/documents"]);
+      "/admin/approvals", "/admin/finance", "/admin/documents", "/admin/identity"]);
     expect(ADMIN_ROUTES.find((r) => r.href === "/admin/partners")?.label).toBe("Shops");
   });
   it("no separate Billing, HR, App users or In-store sections; marketplace commission under Shops & marketplace", () => {

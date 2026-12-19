@@ -17,6 +17,10 @@ import { AppLangProvider, AppLangSwitch } from "@/components/app-lang/app-lang";
 import { getAppLang } from "@/lib/i18n/app-lang";
 import { getSiteSettings } from "@/lib/catalog/settings";
 import { makeT } from "@/lib/i18n/app-text";
+import { IdentityBanner } from "@/components/identity/identity-banner";
+import { IdentityPanel } from "@/components/identity/identity-panel";
+import { identityAppText } from "@/lib/identity/app-text";
+import { getMyIdentity, myPhotoUrl } from "@/lib/identity/state";
 
 const BASE_METADATA: Metadata = {
   title: { default: "Orders", template: "%s · Abiye Business" },
@@ -37,6 +41,28 @@ export default async function BusinessLayout({ children }: { children: React.Rea
   const t = makeT(lang);
   const terms = ctx.role !== "super_admin" ? await getPendingTerms("shop") : null;
   if (terms) return <TermsGate app="shop" terms={terms.terms} accepted={terms.accepted} locale={lang} signOut={signOut} />;
+  // Identity not verified and the days are over: only the verification screen (the shop's data stays closed).
+  const identity = await getMyIdentity();
+  if (identity?.blocked) {
+    return (
+      <AppLangProvider lang={lang}>
+      <div className="min-h-screen bg-muted/30">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur">
+          <Store className="size-5 text-primary" aria-hidden />
+          <span className="min-w-0 flex-1 truncate font-semibold">{t("Verify your identity")}</span>
+          {amharicOn && <AppLangSwitch />}
+          <form action={signOut}>
+            <Button type="submit" variant="ghost" size="icon" aria-label={t("Sign out")}><LogOut className="size-4" /></Button>
+          </form>
+        </header>
+        <main className="mx-auto w-full max-w-xl p-4" data-testid="identity-gate">
+          <IdentityPanel me={identity} photoUrl={await myPhotoUrl(identity.photo_path)} text={identityAppText(t, "shop")} locale={lang} />
+        </main>
+        <Toaster />
+      </div>
+      </AppLangProvider>
+    );
+  }
   const supabase = await createSupabaseServerClient();
   const [{ data, error }, { data: ticketsUnread }] = await Promise.all([supabase.rpc("partner_me"), supabase.rpc("partner_ticket_unread")]);
   const me = (data ?? {}) as { shop?: string; city?: string; incoming?: number; at_shop?: number; sells?: boolean; products_pending?: number; to_prepare?: number };
@@ -55,6 +81,12 @@ export default async function BusinessLayout({ children }: { children: React.Rea
           <Button type="submit" variant="ghost" size="icon" aria-label={t("Sign out")}><LogOut className="size-4" /></Button>
         </form>
       </header>
+      <IdentityBanner me={identity} href="/business/verification" locale={lang} text={{
+        due: t("Verify your identity (selfie and ID) by {date} to keep using Abiye Business."),
+        blocked: t("Verify your identity to use Abiye Business."),
+        pending: t("Your identity check is waiting for review."),
+        action: t("Verify now"),
+      }} />
       <main className="mx-auto w-full max-w-xl p-4">
         {error ? (
           <p className="rounded-xl border bg-card p-6 text-center text-muted-foreground" data-testid="no-shop">

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IdentityCard } from "./identity-card";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { ActionForm } from "@/components/admin/action-form";
@@ -130,6 +131,7 @@ export default async function AppUserPage({ params, searchParams }: PageProps<"/
 
       {tab === "profile" && (
         <div className="grid items-start gap-6 lg:grid-cols-2">
+          <IdentityCard userId={u.id} ctx={ctx} />
           <Panel title="Personal details">
             <dl className="mb-4 grid gap-2 text-sm sm:grid-cols-2" data-testid="app-user-profile">
               <div><dt className="text-muted-foreground">Name</dt><dd className="font-medium">{a.full_name || "—"}</dd></div>

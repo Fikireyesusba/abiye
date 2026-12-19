@@ -81,3 +81,9 @@ insert into public.delivery_zones (id, name_en, name_am, fee_etb, estimated_days
 insert into public.website_settings (key, value, is_public)
 values ('signup_email_domains', '{"domains": ["gmail.com", "example.com", "test.local", "abiye.local", "evil.test", "example.org"]}', false)
 on conflict (key) do update set value = excluded.value;
+
+-- LOCAL ONLY: identity checks (0150) are off for local development and the other e2e tests, which create new
+-- customers, couriers and shop users. Production has them on (migration 0150); identity.smoke.cjs switches them on.
+insert into public.website_settings (key, value, is_public)
+values ('identity_verification', '{"enabled": false}', false)
+on conflict (key) do update set value = excluded.value;

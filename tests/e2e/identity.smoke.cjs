@@ -1,0 +1,134 @@
+/**
+ * Identity checks: live selfie + Fayda/passport. The person cannot open the files again; staff review them,
+ * and once approved the selfie becomes the profile photo. Uses Chromium's fake camera.
+ *   NODE_PATH=$(npm root -g):$(pwd)/node_modules node --env-file=.env.local tests/e2e/identity.smoke.cjs
+ */
+const { chromium } = require("playwright");
+const { execSync } = require("child_process");
+const { adminLogin } = require("./_admin.cjs");
+const { ensureCustomer, loginCustomer } = require("./_customer.cjs");
+
+const B = process.env.BASE_URL ?? "http://localhost:3100";
+const DB = "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
+const OWNER = { email: "owner@abiye.local", password: process.env.ADMIN_E2E_PASSWORD ?? "LocalDevOwner2026" };
+const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }).toString().trim().split("\n").pop() ?? "";
+const results = [];
+const check = (ok, msg) => results.push(`${ok ? "ok  " : "FAIL"} - ${msg}`);
+const RUN = Date.now().toString(36);
+const IMG = "public/icons/icon-512.png";
+
+async function sendCheck(page, number) {
+  await page.click("[data-testid=identity-camera]");
+  await page.waitForFunction(() => { const v = document.querySelector("[data-testid=identity-video]"); return v && v.videoWidth > 0; }, null, { timeout: 15000 });
+  await page.click("[data-testid=identity-take]");
+  await page.waitForSelector("[data-testid=identity-selfie-preview]");
+  await page.selectOption("[data-testid=identity-doc-type]", "fayda");
+  await page.fill("[data-testid=identity-doc-number]", number);
+  await page.setInputFiles("[data-testid=identity-front]", IMG);
+  await page.setInputFiles("[data-testid=identity-back]", IMG);
+  await page.click("[data-testid=identity-send]");
+  await page.waitForSelector("[data-testid=identity-pending], [data-testid=identity-error]", { timeout: 20000 });
+}
+
+(async () => {
+  sql("delete from rate_limits where true");
+  sql(`insert into website_settings (key, value, is_public) values ('identity_verification', '{"enabled": true}', false) on conflict (key) do update set value = excluded.value`);
+  const email = `identity-${RUN}@example.com`;
+  const uid = await ensureCustomer(email, "IdentityE2E2026x");
+  sql(`update customer_accounts set identity_due_at = now() - interval '1 day' where id = '${uid}'`);
+  const mid = sql(`select member_id from customer_accounts where id = '${uid}'`);
+
+  const b = await chromium.launch({ args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] });
+  try {
+    const cctx = await b.newContext({ permissions: ["camera"] });
+    const c = await cctx.newPage();
+    await loginCustomer(c, B, email, "IdentityE2E2026x", "/");
+    await c.goto(`${B}/`);
+    check(await c.locator("[data-testid=identity-banner]").count() === 1, "overdue customer sees the verify banner");
+    await c.click("[data-testid=identity-banner-link]");
+    await c.waitForURL(/\/account\/verification/);
+    check(await c.locator("[data-testid=identity-blocked]").count() === 1, "verification page says ordering is blocked");
+    check(await c.locator("[data-testid=identity-doc-type] option").count() === 2, "documents: Fayda and passport only");
+    check(await c.locator("input[type=file][data-testid=identity-front]").count() === 1 && await c.locator("input[type=file][data-testid=identity-selfie]").count() === 0,
+      "selfie has no file picker (live camera only)");
+
+    await sendCheck(c, "1234 5678 9012");
+    check(await c.locator("[data-testid=identity-pending]").count() === 1, "sent → waiting for review");
+    const first = sql(`select id from identity_checks where user_id = '${uid}' and status = 'pending'`);
+    check(!!first && sql(`select doc_number from identity_checks where id = '${first}'`) === "1234 5678 9012", "check stored with the ID number");
+    check(sql(`select count(*) from storage.objects where bucket_id = 'identity-checks' and name like '${uid}/%'`) === "3", "selfie, front and back stored privately");
+    check(sql(`select count(*) from upload_scans where source = 'identity_check' and user_id = '${uid}'`) === "3", "all three files were virus-scanned");
+
+    // The person cannot read their own files back.
+    const path = sql(`select selfie_path from identity_checks where id = '${first}'`);
+    const blocked = await c.evaluate(async ([url, key, p]) => {
+      const r = await fetch(`${url}/storage/v1/object/identity-checks/${p}`, { headers: { apikey: key } });
+      return r.status;
+    }, [process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, path]);
+    check(blocked >= 400, `user cannot download the sent selfie (HTTP ${blocked})`);
+
+    // ---- admin: review
+    const actx = await b.newContext();
+    const a = await actx.newPage();
+    await adminLogin(a, B, OWNER.email, OWNER.password);
+    await a.goto(`${B}/admin/identity`);
+    check(await a.locator("aside a[href='/admin/identity']").count() === 1, "Users → Identity checks in the admin menu");
+    const row = a.locator("[data-testid=identity-row]", { hasText: mid });
+    check(await row.count() === 1, "waiting list shows the person by User ID");
+    await row.locator("[data-testid=identity-open]").click();
+    await a.waitForURL(/\/admin\/identity\/[0-9a-f-]{36}$/);
+    await a.waitForSelector("[data-testid=identity-selfie]");
+    const loaded = await a.evaluate(() => [...document.querySelectorAll("img[data-testid^=identity-]")].every((i) => i.complete && i.naturalWidth > 0));
+    check(loaded && await a.locator("[data-testid=identity-front-file]").count() === 1 && await a.locator("[data-testid=identity-back-file]").count() === 1,
+      "reviewer sees selfie, front and back");
+    check((await a.locator("[data-testid=identity-doc-number-shown]").innerText()).includes("1234 5678 9012"), "reviewer sees the ID number");
+    await a.fill("[data-testid=identity-reject-reason]", "The ID photo is blurred");
+    await a.click("button:has-text('Reject')");
+    await a.waitForSelector("[data-testid=identity-done]", { timeout: 15000 });
+    check(sql(`select status from identity_checks where id = '${first}'`) === "rejected", "rejected");
+
+    await c.goto(`${B}/account/verification`);
+    check((await c.locator("[data-testid=identity-rejected]").innerText()).includes("blurred"), "customer sees the reason");
+    await sendCheck(c, "1234 5678 9012");
+    check(await c.locator("[data-testid=identity-pending]").count() === 1, "sent again");
+    const second = sql(`select id from identity_checks where user_id = '${uid}' and status = 'pending'`);
+
+    await a.goto(`${B}/admin/identity/${second}`);
+    await a.click("button:has-text('Approve')");
+    await a.waitForSelector("[data-testid=identity-done]", { timeout: 15000 });
+    check(sql(`select status from identity_checks where id = '${second}'`) === "approved", "approved");
+    check(sql(`select identity_verified_at is not null and photo_path like '${uid}/%' from customer_accounts where id = '${uid}'`) === "t", "account marked verified with a profile photo");
+    check(sql(`select count(*) from storage.objects where bucket_id = 'profile-photos' and name like '${uid}/%'`) === "1", "selfie copied to profile photos");
+    check(Number(sql(`select count(*) from audit_logs where action in ('identity_submitted', 'identity_rejected', 'identity_approved') and entity_id = '${second}' or (action = 'identity_rejected' and entity_id = '${first}')`)) >= 2,
+      "reviews in the activity log");
+
+    await c.goto(`${B}/account/verification`);
+    check(await c.locator("[data-testid=identity-verified]").count() === 1, "customer sees Verified");
+    check(await c.locator("[data-testid=identity-photo]").count() === 1, "verified page shows the photo");
+    await c.goto(`${B}/`);
+    check(await c.locator("[data-testid=identity-banner]").count() === 0, "banner gone once verified");
+    await c.click("header button[aria-controls=account-menu]");
+    check(await c.locator("[data-testid=drawer-photo]").count() === 1, "side menu shows the profile photo");
+
+    await a.goto(`${B}/admin/app-users/${uid}`);
+    check(await a.locator("[data-testid=app-user-identity]").count() === 1 && await a.locator("[data-testid=app-user-photo]").count() === 1,
+      "account page shows the identity card with the photo");
+
+    // Switch off → nobody is blocked.
+    sql(`update customer_accounts set identity_verified_at = null where id = '${uid}'`);
+    sql(`update website_settings set value = '{"enabled": false}' where key = 'identity_verification'`);
+    await a.goto(`${B}/admin/identity`);
+    check(await a.locator("[data-testid=identity-off]").count() === 1, "admin page says checks are switched off");
+    await c.goto(`${B}/`);
+    check(await c.locator("[data-testid=identity-banner]").count() === 0, "no banner while switched off");
+  } catch (e) {
+    check(false, `crashed: ${e.message.split("\n")[0]}`);
+  } finally {
+    sql(`update website_settings set value = '{"enabled": false}' where key = 'identity_verification'`);
+    await b.close();
+  }
+  console.log(results.join("\n"));
+  const failed = results.filter((x) => x.startsWith("FAIL")).length;
+  console.log(`\n${results.length - failed}/${results.length} passed`);
+  process.exit(failed ? 1 : 0);
+})();

@@ -16,7 +16,7 @@ export const UI_FILES = [
   "src/components/requests/partner-requests.tsx", "src/components/payments/payment-history.tsx",
   "src/components/pwa/courier-install.tsx", "src/components/pwa/business-install.tsx",
   "src/components/billing/billing-view.tsx", "src/components/terms/terms-page.tsx",
-  "src/components/admin/action-form.tsx",
+  "src/components/admin/action-form.tsx", "src/lib/identity/app-text.ts",
 ];
 /** Server actions of the two apps: their messages are shown translated (ActionForm / chat). */
 export const ACTION_FILES = [

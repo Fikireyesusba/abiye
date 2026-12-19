@@ -5,7 +5,7 @@ import { isCustomerAlert, isEmailAlert } from "./security-alerts";
 
 /** Things waiting for an admin's action, per menu entry (only what this role may see; RLS applies). */
 export type AdminBadges = Partial<Record<"/admin/payments" | "/admin/wallet" | "/admin/orders" | "/admin/notifications" | "/admin/security" | "/admin/inventory" | "/admin/reviews" | "/admin/support"
-  | "/admin/approvals" | "/admin/couriers" | "/admin/delivery-monitor" | "/admin/documents" | "/admin/app-users/shop-users" | "/admin/internal-tickets" | "/admin/product-approvals" | "/admin/queues" | "/admin/applications" | "/admin/promotions", number>>;
+  | "/admin/approvals" | "/admin/couriers" | "/admin/delivery-monitor" | "/admin/documents" | "/admin/app-users/shop-users" | "/admin/internal-tickets" | "/admin/product-approvals" | "/admin/queues" | "/admin/applications" | "/admin/promotions" | "/admin/identity", number>>;
 
 export async function getAdminBadges(ctx: AdminContext): Promise<AdminBadges> {
   const supabase = await createSupabaseServerClient();
@@ -13,7 +13,7 @@ export async function getAdminBadges(ctx: AdminContext): Promise<AdminBadges> {
   const has = (p: Parameters<AdminContext["permissions"]["has"]>[0]) => ctx.permissions.has(p);
   const rpcLen = (q: PromiseLike<{ data: unknown }>, keep: (r: Record<string, unknown>) => boolean = () => true) =>
     Promise.resolve(q).then((r) => (Array.isArray(r.data) ? (r.data as Record<string, unknown>[]).filter(keep).length : 0), () => 0);
-  const [payments, wallet, orders, notifications, security, lowStock, reviews, support, approvals, dispatch, late, expiring, unlinked, internal, productApprovals, queues, applications, shopPromos] = await Promise.all([
+  const [payments, wallet, orders, notifications, security, lowStock, reviews, support, approvals, dispatch, late, expiring, unlinked, internal, productApprovals, queues, applications, shopPromos, identity] = await Promise.all([
     // Receipts waiting to be checked against the bank account.
     has("payments.view") ? count(supabase.from("payment_submissions").select("id", { count: "exact", head: true }).eq("status", "pending")) : 0,
     // Wallet top-ups waiting to be checked against the bank account.
@@ -77,7 +77,9 @@ export async function getAdminBadges(ctx: AdminContext): Promise<AdminBadges> {
     // Shop promotion codes waiting for Abiye's approval.
     has("promotions.manage")
       ? count(supabase.from("promotions").select("id", { count: "exact", head: true }).not("shop_id", "is", null).eq("review_status", "pending")) : 0,
+    // Identity checks (selfie + ID) waiting for review.
+    has("identity.verify") ? count(supabase.from("identity_checks").select("id", { count: "exact", head: true }).eq("status", "pending")) : 0,
   ]);
   return { "/admin/payments": payments, "/admin/wallet": wallet, "/admin/orders": orders, "/admin/notifications": notifications, "/admin/security": security, "/admin/inventory": lowStock, "/admin/reviews": reviews, "/admin/support": support,
-    "/admin/approvals": approvals, "/admin/couriers": dispatch, "/admin/delivery-monitor": late, "/admin/documents": expiring, "/admin/app-users/shop-users": unlinked, "/admin/internal-tickets": internal, "/admin/product-approvals": productApprovals, "/admin/queues": queues, "/admin/applications": applications, "/admin/promotions": shopPromos };
+    "/admin/approvals": approvals, "/admin/couriers": dispatch, "/admin/delivery-monitor": late, "/admin/documents": expiring, "/admin/app-users/shop-users": unlinked, "/admin/internal-tickets": internal, "/admin/product-approvals": productApprovals, "/admin/queues": queues, "/admin/applications": applications, "/admin/promotions": shopPromos, "/admin/identity": identity };
 }
