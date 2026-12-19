@@ -828,7 +828,8 @@
       "3": "P3 · normal",
       "4": "P4 · question"
     },
-    "subjectRequired": "Write a short title (at least 3 characters)."
+    "subjectRequired": "Write a short title (at least 3 characters).",
+    "more": "More"
   },
   "drawer": {
     "siteNav": "Site",

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, FileText, Info, Mail, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { SupportForm } from "@/components/shop/support-form";
 import { SupportChat } from "@/components/fikir/support-chat";
@@ -74,6 +74,24 @@ export default async function SupportPage() {
           ))}
         </ul>
       )}
+      {/* Contact, About us and the legal pages (they used to be separate rows in the side menu). */}
+      <h2 className="mt-10 mb-3 text-lg font-semibold">{t("support.more")}</h2>
+      <ul className="divide-y overflow-hidden rounded-xl border bg-card" data-testid="support-more">
+        {[
+          { href: "/contact", label: t("drawer.contact"), icon: Mail },
+          { href: "/about", label: t("drawer.about"), icon: Info },
+          { href: "/terms", label: t("drawer.terms"), icon: FileText },
+          { href: "/privacy", label: t("profile.privacy"), icon: ShieldCheck },
+        ].map((r) => (
+          <li key={r.href}>
+            <Link href={r.href} className="flex items-center gap-4 px-4 py-3.5 hover:bg-muted/40">
+              <r.icon className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+              <span className="min-w-0 flex-1">{r.label}</span>
+              <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+            </Link>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

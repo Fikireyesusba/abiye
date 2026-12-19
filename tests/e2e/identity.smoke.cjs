@@ -109,6 +109,9 @@ async function sendCheck(page, number) {
     check(await c.locator("[data-testid=identity-banner]").count() === 0, "banner gone once verified");
     await c.click("header button[aria-controls=account-menu]");
     check(await c.locator("[data-testid=drawer-photo]").count() === 1, "side menu shows the profile photo");
+    check(await c.locator("#account-menu a[href='/account/verification']").count() === 0, "verified: no Verify identity row in the side menu");
+    await c.goto(`${B}/account/details`);
+    check((await c.locator("[data-testid=details-identity]").innerText()).includes("Identity verified"), "Personal details shows Identity verified");
 
     await a.goto(`${B}/admin/app-users/${uid}`);
     check(await a.locator("[data-testid=app-user-identity]").count() === 1 && await a.locator("[data-testid=app-user-photo]").count() === 1,

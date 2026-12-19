@@ -4,7 +4,7 @@ import Link from "next/link";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { FileText, House, LogOut, Menu, Headset, History, Info, Mail, Megaphone, Settings, ShieldCheck, ShoppingBag, UserRound, Wallet, X } from "lucide-react";
+import { House, LogOut, Menu, Headset, History, Info, Mail, Megaphone, Settings, ShieldCheck, ShoppingBag, UserRound, Wallet, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { signOutCustomer } from "@/lib/account/actions";
 import { useCartCount } from "@/lib/cart/store";
@@ -97,13 +97,11 @@ export function AccountMenu({ viewer, services }: { viewer: DrawerViewer | null;
           { href: "/account/orders", label: t("orders"), icon: History },
           ...(viewer.verify ? [{ href: "/account/verification", label: t("verifyIdentity"), icon: ShieldCheck }] : []),
         ] },
-        { id: "settings", rows: [{ href: "/account/settings", label: t("settings"), icon: Settings }] },
-        { id: "contact", title: t("contactSection"), rows: [
+        // Contact, About us, Terms and Privacy live inside Help & support; Sign out only at the bottom.
+        { id: "more", rows: [
           { href: "/support", label: t("support"), icon: Headset },
-          { href: "/contact", label: t("contact"), icon: Mail },
-          { href: "/about", label: t("about"), icon: Info },
+          { href: "/account/settings", label: t("settings"), icon: Settings },
         ] },
-        { id: "terms", rows: [{ href: "/terms", label: t("terms"), icon: FileText }] },
       ]
     : [{ id: "top", rows: [home, { href: "/about", label: t("about"), icon: Info }, { href: "/contact", label: t("contact"), icon: Mail }] }];
   const initials = (viewer?.name || viewer?.email || "?").split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();

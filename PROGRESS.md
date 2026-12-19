@@ -5,6 +5,14 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Customer side menu tidied (no migration)
+
+- Side menu is now: Home, Personal details · My account (Wallet, My discounts, My orders, and **Verify identity only until verified**) · **Help & support**, **Settings** · Language · Sign out.
+- **Contact, About us, Terms & Agreement and Privacy policy** moved inside Help & support (a "More" list under the tickets).
+- **Sign out** is only at the bottom of the side menu (removed from Settings). Settings: theme, notifications, app version.
+- Personal details shows the identity status row (Verify identity / checking / Identity verified) so it stays reachable after verification.
+- Test: `tests/e2e/collect-shop.smoke.cjs` checks the new menu.
+
 ## Identity verification: live selfie + Fayda/passport — ✅ 0150 applied (check returned true)
 
 - **Who:** every app user (customers, couriers, shop users). Staff are never asked. New sign-ups must verify before they can order or work; **existing users have 14 days** from when 0150 is applied.

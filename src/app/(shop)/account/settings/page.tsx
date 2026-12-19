@@ -2,10 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { getTranslations } from "next-intl/server";
-import { Bell, ChevronRight, LogOut, Palette, ShieldCheck, Smartphone } from "lucide-react";
+import { Bell, ChevronRight, Palette, Smartphone } from "lucide-react";
 import { BackLink } from "@/components/shop/back-link";
 import { ThemePicker } from "@/components/theme/theme";
-import { signOutCustomer } from "@/lib/account/actions";
 import { requireCustomer } from "@/lib/account/session";
 import { getServerEnv } from "@/lib/env";
 import { THEME_COOKIE, themeFromCookie } from "@/lib/theme";
@@ -28,7 +27,7 @@ function Row({ href, icon: Icon, label }: { href: string; icon: typeof Bell; lab
   );
 }
 
-/** Settings (side menu → Settings): theme, notifications, app version, privacy policy and sign out. */
+/** Settings (side menu → Settings): theme, notifications and app version. Sign out is at the bottom of the side menu; the privacy policy is under Help & support. */
 export default async function SettingsPage({ searchParams }: PageProps<"/account/settings">) {
   await requireCustomer("/account/settings");
   const [t, ta, jar, sp] = await Promise.all([getTranslations("profile"), getTranslations("account"), cookies(), searchParams]);
@@ -54,15 +53,9 @@ export default async function SettingsPage({ searchParams }: PageProps<"/account
             <span className="flex-1">{t("appVersion")}</span>
             <span className="text-sm text-muted-foreground">v{pkg.version}</span>
           </li>
-          <Row href="/privacy" icon={ShieldCheck} label={t("privacy")} />
         </ul>
       </section>
 
-      <form action={signOutCustomer}>
-        <button type="submit" className="flex w-full items-center justify-center gap-2 rounded-2xl border bg-card px-4 py-3 text-destructive hover:bg-destructive/5">
-          <LogOut className="size-5" aria-hidden /> {t("signOut")}
-        </button>
-      </form>
     </div>
   );
 }

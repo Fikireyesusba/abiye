@@ -52,7 +52,7 @@ export async function SiteHeader() {
   // Identity check (0150): the reminder under the bar, "Verify identity" in the menu, the approved selfie as the photo.
   const identity = user ? await getMyIdentity() : null;
   const viewer = user ? { name: account?.full_name ?? "", email: loginLabel(user.email), memberId: account?.member_id ?? null, ticketsUnread: Number(unread),
-    verify: !!identity?.app_user && !!identity?.enabled, photoUrl: await myPhotoUrl(identity?.photo_path) } : null;
+    verify: !!identity?.required, photoUrl: await myPhotoUrl(identity?.photo_path) } : null;
 
   return (
     <header className="border-b bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/75">
