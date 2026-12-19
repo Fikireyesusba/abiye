@@ -5,12 +5,12 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
-## Notification when the selfie or ID document is rejected — migration 0153 (waiting for the owner)
+## Notification when the selfie or ID document is rejected — ✅ 0153 applied (check returned true)
 
 - 0153 extends the 0152 trigger (`private.identity_approved_notice`): a pending → rejected check now queues `customer_identity_rejected` (email + phone notification if turned on) with the part, the reason staff wrote and "send a new one", pointing to the right app (shop / courier / Business). The email adds a tip (light/face in the circle, or whole ID sharp, no glare).
 - Couriers also get "Selfie / ID document not accepted" with the reason in the courier app's Notifications tab (Open → verification).
 - Tests: `tests/unit/identity-notice.test.ts` (3), db identity test (51 checks), identity e2e 43/43, courier 99/99.
-- Owner: paste `supabase/migrations/20261231000153_identity_rejected_notice.sql` in the Supabase SQL Editor.
+- Applied in production by the owner (check returned true).
 
 ## Notification when the selfie or ID document is approved — ✅ 0152 applied (check returned true)
 
