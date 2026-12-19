@@ -5,6 +5,10 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Home page: smaller category labels in "Shop by Category" (no migration)
+
+- Category names are 12px on phones (14px on larger screens, was 14 / 18px); the icon boxes and card padding are a little smaller to match. `src/app/(shop)/page.tsx` (testid `home-category-name`).
+
 ## Customer side menu: User ID number next to the name, Personal details under it (no migration)
 
 - Menu header: the name with only the User ID number beside it (`drawer-user-id`, screen readers still hear "User ID …"); the line under the name is now a "Personal details ›" link (`drawer-details`) instead of "User ID …". The separate Personal details row is gone; Home stays at the top.

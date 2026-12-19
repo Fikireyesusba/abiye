@@ -115,12 +115,13 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           <div className={`grid ${departments.length === 3 ? "grid-cols-3" : departments.length > 4 ? "grid-cols-2 lg:grid-cols-3" : "grid-cols-2"} gap-3 sm:gap-4`}>
             {departments.map((d) => (
               <Link key={d.key} href={d.href}
-                className="group flex flex-col items-center gap-2 rounded-2xl border bg-card p-3 text-center shadow-xs transition-shadow hover:shadow-md sm:flex-row sm:items-start sm:gap-4 sm:p-5 sm:text-left">
-                <span className={`inline-flex size-12 shrink-0 items-center justify-center rounded-xl ${d.tone}`}>
-                  <d.icon className="size-6" aria-hidden />
+                className="group flex flex-col items-center gap-1.5 rounded-2xl border bg-card p-2.5 text-center shadow-xs transition-shadow hover:shadow-md sm:flex-row sm:items-start sm:gap-3 sm:p-4 sm:text-left">
+                <span className={`inline-flex size-10 shrink-0 items-center justify-center rounded-xl ${d.tone}`}>
+                  <d.icon className="size-5" aria-hidden />
                 </span>
+                {/* small category labels (owner's request) */}
                 <span className="min-w-0">
-                  <span className="block text-sm font-semibold sm:text-lg">{d.name}</span>
+                  <span className="block text-xs font-medium sm:text-sm sm:font-semibold" data-testid="home-category-name">{d.name}</span>
                   <span className="mt-1 hidden text-sm text-muted-foreground sm:block">{d.text}</span>
                 </span>
               </Link>
