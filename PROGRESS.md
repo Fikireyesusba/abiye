@@ -22,7 +22,8 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Owner:
   1. Ran `20261231000145_grafana_alerts_delivery_group.sql` (check returned true).
   2. Vercel: `TELEGRAM_EXPORTS_BOT_TOKEN` (stock bot) + `TELEGRAM_EXPORTS_CHAT_ID` → Redeploy.
-  3. Create Grafana token → put it in Grafana's scrape job → import the dashboard + alert rules (docs/GRAFANA.md) → expire the silence.
+  3. Done 2026-12-19: Excel bot settings added in Vercel; Grafana token in the new scrape job `Abiye_Metrics` (test connection OK);
+     Grafana dashboard and alert rules imported; silence removed.
   4. Re-import the New Relic dashboard (optional).
 - Open: Security group — keep all admin changes or only critical ones (owner to decide).
 
