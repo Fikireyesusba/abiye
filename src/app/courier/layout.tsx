@@ -48,7 +48,7 @@ export default async function CourierLayout({ children }: { children: React.Reac
   if (terms) return <TermsGate app="courier" terms={terms.terms} accepted={terms.accepted} locale={lang} signOut={signOut} />;
   const supabase = await createSupabaseServerClient();
   const [{ data }, { data: ticketsUnread }, identity] = await Promise.all([supabase.rpc("courier_me"), supabase.rpc("partner_ticket_unread"), getMyIdentity()]);
-  const me = (data ?? {}) as { on_duty?: boolean; unread?: number; latest_unread_assigned?: number | null; ringtone_path?: string | null; cities?: { name: string }[] };
+  const me = (data ?? {}) as { on_duty?: boolean; unread?: number; latest_unread_assigned?: number | null; ringtone_path?: string | null };
   const onDuty = !!me.on_duty;
   return (
     <AppLangProvider lang={lang}>
@@ -60,7 +60,7 @@ export default async function CourierLayout({ children }: { children: React.Reac
         <span className="min-w-0 flex-1 leading-tight">
           <span className="block truncate font-semibold">{ctx.fullName}</span>
           <span className={`block truncate text-xs ${onDuty ? "text-success" : "text-muted-foreground"}`} data-testid="duty-status">
-            {onDuty ? `● ${t("On duty")} · ${(me.cities ?? []).map((c) => c.name).join(", ")}` : `○ ${t("Off duty")}`}
+            {onDuty ? `● ${t("On duty")}` : `○ ${t("Off duty")}`}
           </span>
         </span>
         {onDuty ? <ActionForm action={setDuty} hidden={{ on: "false" }} submitLabel="Go off duty" size="sm" variant="outline" className="space-y-0" />
@@ -72,10 +72,11 @@ export default async function CourierLayout({ children }: { children: React.Reac
       </header>
       {onDuty && <LocationTracker text={{
         on: t("Location on — you get the deliveries closest to you."),
-        denied: t("Location is blocked. Allow location for this app so you get nearby deliveries."),
-        off: t("Your location is not available. Turn on location so you get nearby deliveries."),
+        title: t("Turn on location to keep working"),
+        denied: t("Location is blocked for this app. Allow location in your phone's settings, then press Try again. Location is required while you are on duty."),
+        off: t("Your location is not available. Turn on location (GPS) and press Try again. Location is required while you are on duty."),
         allow: t("Try again"),
-      }} />}
+      }} offDuty={<ActionForm action={setDuty} hidden={{ on: "false" }} submitLabel="Go off duty" variant="outline" className="space-y-0 [&_button]:w-full" />} />}
       <IdentityBanner me={identity} href="/courier/verification" text={{ blocked: t("Verify your identity to go on duty and take deliveries."), action: t("Verify now") }} />
       <main className="mx-auto w-full max-w-xl p-4">{children}</main>
       <CourierNav unread={Number(me.unread ?? 0)} tickets={Number(ticketsUnread ?? 0)} />

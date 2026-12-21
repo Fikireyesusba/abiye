@@ -5,7 +5,7 @@
  * only, never shown to customers).
  */
 export const APP_ERROR_CODES = [
-  "forbidden", "not_found", "invalid_request", "idempotency_conflict", "invalid_name", "invalid_phone", "phone_taken", "invalid_manager", "not_their_manager", "screen_locked", "pin_not_set", "weak_pin", "no_vehicle",
+  "forbidden", "not_found", "invalid_request", "idempotency_conflict", "invalid_name", "invalid_phone", "phone_taken", "invalid_manager", "not_their_manager", "screen_locked", "pin_not_set", "weak_pin", "no_vehicle", "location_required",
   "invalid_fulfillment", "invalid_cart", "invalid_quantity", "product_unavailable", "out_of_stock",
   "pickup_unavailable", "delivery_unavailable",
   "invalid_delivery_zone", "invalid_address", "invalid_instructions", "no_bank_account",

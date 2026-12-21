@@ -3,7 +3,7 @@
 \ir _helpers.sql
 alter table public.notifications_outbox disable trigger notifications_outbox_customer_email_filter;
 update public.website_settings set value = value || '{"delivery_discounts": [], "free_delivery_threshold_etb": null}' where key = 'delivery';
-update public.website_settings set value = value || '{"auto_assign": true}' where key = 'courier';
+update public.website_settings set value = value || '{"auto_assign": true, "radius_km": 50}' where key = 'courier';
 update public.website_settings set value = value || '{"selling": true}' where key = 'marketplace';
 \set zone '''40000000-0000-0000-0000-000000000001'''
 \set c1 '''aaaaaaaa-0000-0000-0000-000000000004'''
@@ -60,14 +60,18 @@ select pg_temp.throws($$select public.courier_set_location(9, 38, 10)$$, 'forbid
 reset role;
 select pg_temp.login(:c1);
 select pg_temp.ok(not public.courier_set_location(9.0, 38.79, 15), 'off duty: location not stored');
-select public.courier_set_duty(true, array[:zone::uuid]);
+select pg_temp.throws($$select public.courier_set_duty(true, '{}')$$, 'location_required%', 'starting work without the phone''s location is refused');
+select pg_temp.throws($$select public.courier_start_work(null, null, null, 'phone-one-0001')$$, 'location_required%', 'start work: location needed');
+select public.courier_start_work(9.0, 38.79, 10, 'phone-one-0001');
+select pg_temp.ok((select (j ->> 'on_duty')::boolean and j ->> 'device' = 'phone-one-0001' and (j ->> 'fresh')::boolean from public.courier_location_me() j),
+  'start work with this phone''s location: on duty, this phone tracked');
 select pg_temp.throws($$select public.courier_set_location(9.0, 200, 15)$$, 'invalid_request%', 'impossible coordinates refused');
-select pg_temp.ok(public.courier_set_location(9.20, 38.79, 15), 'on duty: location stored');
-select pg_temp.ok(not public.courier_set_location(9.21, 38.79, 15), 'again within 15 seconds: ignored');
+select pg_temp.ok(not public.courier_set_location(9.21, 38.79, 15, 'phone-one-0001'), 'same phone again within 15 seconds: ignored');
+select pg_temp.ok(public.courier_set_location(9.20, 38.79, 15, 'phone-two-0002'), 'on duty: location stored');
+select pg_temp.ok((select j ->> 'device' = 'phone-two-0002' from public.courier_location_me() j), 'changing phones: the new phone is tracked at once');
 reset role;
 select pg_temp.login(:c2);
-select public.courier_set_duty(true, array[:zone::uuid]);
-select public.courier_set_location(9.01, 38.79, 15);
+select public.courier_start_work(9.01, 38.79, 10, 'phone-c2-0001');
 reset role;
 select pg_temp.login(:customer2, 'aal1');
 select pg_temp.ok((select count(*) from public.courier_profiles) = 0, 'other users cannot read courier locations');

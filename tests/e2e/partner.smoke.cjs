@@ -14,6 +14,20 @@ const DB = "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
 const OWNER = { email: "owner@abiye.local", password: process.env.ADMIN_E2E_PASSWORD ?? "LocalDevOwner2026" };
 const H = { shop: "shop.fantaf.test", ocs: "ocs.fantaf.test", ops: "operations.fantaf.test", courier: "courier.fantaf.test", business: "business.fantaf.test" };
 const U = (k) => `http://${H[k]}:${PORT}`;
+
+// The test addresses are plain http, where browsers give no location (the real site is HTTPS): a stand-in phone
+// position. localStorage "__geo" = "ok" gives the position; anything else = location blocked.
+const fakeGeo = (page) => page.addInitScript(() => {
+  const g = {
+    getCurrentPosition(ok, err) {
+      if (localStorage.getItem("__geo") === "ok") ok({ coords: { latitude: 9.0301, longitude: 38.7401, accuracy: 20 } });
+      else err({ code: 1, PERMISSION_DENIED: 1, message: "denied" });
+    },
+    watchPosition(ok, err) { this.getCurrentPosition(ok, err); return 1; },
+    clearWatch() {},
+  };
+  Object.defineProperty(navigator, "geolocation", { get: () => g, configurable: true });
+});
 const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }).toString().trim().split("\n").pop() ?? "";
 const results = [];
 const check = (ok, msg) => results.push(`${ok ? "ok  " : "FAIL"} - ${msg}`);
@@ -106,7 +120,7 @@ const ZONE = "40000000-0000-0000-0000-000000000001";
     }, charger);
     await cu.goto(`${U("shop")}/checkout`);
     await cu.waitForSelector("text=Order summary");
-    await cu.check("label:has-text('partner shop') input[type=radio]");
+    await cu.check("label:has-text('pick-up shop near you') input[type=radio]");
     await fillIfEditable(cu, "#fullName", "Abebe Kebede");
     await fillIfEditable(cu, "#phone", "0911223355");
     await cu.check("label:has-text('I agree') input[type=checkbox]");
@@ -266,9 +280,10 @@ const ZONE = "40000000-0000-0000-0000-000000000001";
       === "", "delivery steps are not sent to staff Telegram (0141: status is shown in the admin only)");
 
     // ---- Courier rung when paid (accepts in the app), office cancels at the shop → courier and shop see it cancelled
+    await fakeGeo(c);
     await c.goto(`${U("courier")}/courier/duty`);
-    await c.check(`input[name=zone][value="${ZONE}"]`);
-    await c.click("main button:has-text('Start work')");
+    await c.evaluate(() => localStorage.setItem("__geo", "ok"));
+    await c.click("[data-testid=start-work]");
     await c.waitForURL(/\/courier\?duty=on$/);
     sql(`update profiles set is_active = false where id <> '${courier.id}' and role_id = (select id from admin_roles where key = 'courier')`);
     const custId = sql(`select id from auth.users where email = '${custEmail}'`);

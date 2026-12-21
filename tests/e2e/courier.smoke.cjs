@@ -13,6 +13,20 @@ const DB = "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
 const OWNER = { email: "owner@abiye.local", password: process.env.ADMIN_E2E_PASSWORD ?? "LocalDevOwner2026" };
 const H = { shop: "shop.fantaf.test", ocs: "ocs.fantaf.test", ops: "operations.fantaf.test", courier: "courier.fantaf.test" };
 const U = (k) => `http://${H[k]}:${PORT}`;
+
+// The test addresses are plain http, where browsers give no location (the real site is HTTPS): a stand-in phone
+// position. localStorage "__geo" = "ok" gives the position; anything else = location blocked.
+const fakeGeo = (page) => page.addInitScript(() => {
+  const g = {
+    getCurrentPosition(ok, err) {
+      if (localStorage.getItem("__geo") === "ok") ok({ coords: { latitude: 9.0301, longitude: 38.7401, accuracy: 20 } });
+      else err({ code: 1, PERMISSION_DENIED: 1, message: "denied" });
+    },
+    watchPosition(ok, err) { this.getCurrentPosition(ok, err); return 1; },
+    clearWatch() {},
+  };
+  Object.defineProperty(navigator, "geolocation", { get: () => g, configurable: true });
+});
 const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }).toString().trim().split("\n").pop() ?? "";
 const results = [];
 const check = (ok, msg) => results.push(`${ok ? "ok  " : "FAIL"} - ${msg}`);
@@ -101,11 +115,11 @@ async function tryLogin(page, base, email, password) {
 
     // ---- courier goes on duty for the order's city
     const fee = sql(`select fee_etb from delivery_zones where id = '${zone}'`);
-    const cityName = sql(`select name_en from delivery_zones where id = '${zone}'`);
+
     const etbText = `${Number(fee).toLocaleString("en-US")} ETB`;
     await c.click("a:has-text('Start work')");
     await c.waitForURL(/\/courier\/duty$/);
-    check(await c.locator("[data-testid=no-vehicle]").count() === 1 && await c.locator("main button:has-text('Start work')").count() === 0,
+    check(await c.locator("[data-testid=no-vehicle]").count() === 1 && await c.locator("[data-testid=start-work]").count() === 0,
       "no vehicle: the courier cannot start work (asked to get one from the office)");
     // Staff with the Vehicles permission give the courier a bicycle (no details needed).
     await o.goto(`${U("ops")}/admin/app-users/${courierId}?tab=vehicle`);
@@ -118,26 +132,32 @@ async function tryLogin(page, base, email, password) {
       "Super Admin gives a bicycle (no details): it is the courier's vehicle");
     await c.reload();
     check((await c.locator("[data-testid=my-vehicle]").innerText()).includes("Bicycle"), "courier app: “Your vehicle: Bicycle”");
-    await c.click("main button:has-text('Start work')");
-    await c.waitForSelector("main form [role=alert]");
-    check((await c.locator("main form [role=alert]").innerText()).includes("at least one city"), "going on duty needs at least one city");
-    await c.check(`input[name=zone][value="${zone}"]`);
-    await c.click("main button:has-text('Start work')");
-    await c.waitForURL(/\/courier\?duty=on$/);
-    check((await c.locator("[data-testid=on-duty-done]").innerText()).includes("You are on duty"), "after Go on duty the city screen closes and the deliveries open");
-    check((await c.locator("[data-testid=duty-status]").innerText()).includes(`On duty · ${cityName}`), `courier: on duty for ${cityName}`);
+    check(await c.locator("input[name=zone]").count() === 0, "start work: no cities to tick (the phone's location is used)");
+    await fakeGeo(c);
+    await c.reload();
+    await c.click("[data-testid=start-work]");
+    await c.waitForSelector("[data-testid=start-work-error]");
+    check((await c.locator("[data-testid=start-work-error]").innerText()).includes("Location is blocked"), "location not allowed: the courier cannot start work");
+    check(sql(`select coalesce(on_duty, false) from courier_profiles where profile_id = '${courierId}'`) !== "t", "…and stays off duty");
+    await c.evaluate(() => localStorage.setItem("__geo", "ok"));
+    await c.click("[data-testid=start-work]");
+    await c.waitForURL(/\/courier\?duty=on$/, { timeout: 15000 }).catch(async () => { throw new Error(`start work: ${await c.locator("[data-testid=start-work-error]").innerText().catch(() => "no error shown")} @ ${c.url()}`); });
+    check((await c.locator("[data-testid=on-duty-done]").innerText()).includes("You are on duty"), "location allowed: on duty, the deliveries open");
+    check((await c.locator("[data-testid=duty-status]").innerText()).includes("On duty"), "courier: on duty");
+    check(sql(`select round(last_lat::numeric, 4) || ',' || (duty_device is not null) from courier_profiles where profile_id = '${courierId}'`) === "9.0301,true",
+      "start work stores this phone's location and the phone");
     check(sql(`select count(*) from notifications_outbox where event_type = 'admin_action' and payload->>'action' = 'courier_on_duty' and created_at > now() - interval '5 minutes'`) === "0",
       "going on duty is not a Telegram alert");
     await o.goto(`${U("ops")}/admin/couriers`);
-    check((await o.locator("[data-testid=online-couriers]").innerText()).includes("Test Courier") && (await o.locator("[data-testid=online-couriers]").innerText()).includes(cityName),
-      "admin: Online now shows the courier and their city");
+    check((await o.locator("[data-testid=online-couriers]").innerText()).includes("Test Courier") && await o.locator("[data-testid=online-couriers] [data-testid=courier-location]").count() >= 1,
+      "admin: Online now shows the courier and their location");
 
     // ---- manager: Couriers & delivery → Dispatch shows the order and the on-duty courier; assign there
     await m.goto(`${U("ocs")}/admin/couriers?tab=dispatch`);
     const row = m.locator("[data-testid=dispatch-list] li", { hasText: order.order_number });
     check(await row.count() === 1 && (await row.locator(`select[name=courier] option[value="${courierId}"]`).innerText()).startsWith("● Test Courier")
-      && (await row.innerText()).includes(`available for ${cityName}`) && (await row.innerText()).includes(`Courier pay ${etbText}`),
-      "Dispatch: order waiting, courier available for its city (●), courier pay = the city price");
+      && (await row.innerText()).includes("on duty (rung by distance to the shop)") && (await row.innerText()).includes(`Courier pay ${etbText}`),
+      "Dispatch: order waiting, courier on duty (●), courier pay = the delivery price (no commission set)");
     await row.locator("select[name=courier]").selectOption(courierId);
     await row.locator("button:has-text('Assign')").click();
     await toast(m, "Courier assigned");

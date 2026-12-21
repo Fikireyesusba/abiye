@@ -87,3 +87,7 @@ on conflict (key) do update set value = excluded.value;
 insert into public.website_settings (key, value, is_public)
 values ('identity_verification', '{"enabled": false}', false)
 on conflict (key) do update set value = excluded.value;
+
+-- Local test data only (never production): keep home delivery on so the older checkout tests still run.
+-- Production has it off since 0156 (customers choose a pick-up shop).
+update public.website_settings set value = value || '{"delivery_enabled": true}'::jsonb where key = 'delivery';

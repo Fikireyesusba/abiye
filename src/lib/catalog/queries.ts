@@ -279,6 +279,11 @@ export interface PartnerShop {
   phone: string;
   opening_hours: string | null;
   map_url: string | null;
+  /** Saved location (for "near me" at checkout); null when the shop has not saved one. */
+  lat: number | null;
+  lng: number | null;
+  /** Delivery distance in km from the selling shop(s) for this cart, when the fee is priced by distance. */
+  km?: number | null;
 }
 
 /** Partner shops customers can collect from (active shop in an active city). */
@@ -291,11 +296,11 @@ export const getHouseShopId = cache(async (): Promise<string | null> => {
 export const getPartnerShops = cache(async (): Promise<PartnerShop[]> => {
   const { data, error } = await getSupabasePublic().rpc("public_partner_shops");
   if (error) throw new Error(`partner shops: ${error.message}`);
-  return (data ?? []).map((s) => ({ ...s, fee_etb: Number(s.fee_etb) }));
+  return (data ?? []).map((s) => ({ ...s, fee_etb: Number(s.fee_etb), lat: s.lat == null ? null : Number(s.lat), lng: s.lng == null ? null : Number(s.lng) }));
 });
 
 /** A selling marketplace shop's address and city, for "Collect at the shop" at checkout (null when it cannot be used). */
-export type CollectShop = Omit<PartnerShop, "fee_etb">;
+export type CollectShop = Omit<PartnerShop, "fee_etb" | "lat" | "lng" | "km">;
 export async function getCollectShop(shopId: string): Promise<CollectShop | null> {
   const { data, error } = await getSupabasePublic().rpc("collect_shop", { p_shop: shopId });
   if (error || !data?.[0]) return null;
@@ -334,4 +339,12 @@ export async function getSellers(ids: string[]): Promise<Map<string, { name: str
   if (unique.length === 0) return new Map();
   const { data } = await getSupabasePublic().rpc("public_shops", { p_ids: unique });
   return new Map((data ?? []).map((s) => [s.id, { name: s.name, slug: s.slug }]));
+}
+
+/** The full delivery fee to each pick-up shop for these products (distance price, or the city price): same rule as create_order. */
+export async function getPickupShopFees(productIds: string[]): Promise<Map<string, { fee: number; km: number | null }>> {
+  if (productIds.length === 0) return new Map();
+  const { data, error } = await getSupabasePublic().rpc("pickup_shop_fees", { p_product_ids: productIds.slice(0, 50) });
+  if (error) return new Map();
+  return new Map((data ?? []).map((r) => [r.shop_id, { fee: Number(r.fee_etb), km: r.km == null ? null : Number(r.km) }]));
 }

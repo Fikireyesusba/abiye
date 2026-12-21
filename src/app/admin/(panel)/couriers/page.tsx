@@ -36,7 +36,7 @@ export default async function CouriersPage({ searchParams }: PageProps<"/admin/c
     supabase.rpc("order_flow_settings"),
     canManage ? supabase.rpc("admin_courier_locations") : Promise.resolve({ data: [] }),
   ]);
-  const flow = (flowData ?? {}) as { ring_minutes?: number; shop_accept_hours?: number; idle_priority_minutes?: number; location_fresh_minutes?: number };
+  const flow = (flowData ?? {}) as { ring_minutes?: number; shop_accept_hours?: number; idle_priority_minutes?: number; location_fresh_minutes?: number; radius_km?: number };
   const locOf = new Map((locs ?? []).map((l) => [l.courier_id, l]));
   const list = couriers ?? [];
   const active = list.filter((c) => c.is_active);
@@ -57,7 +57,7 @@ export default async function CouriersPage({ searchParams }: PageProps<"/admin/c
 
   return (
     <>
-      <PageHeader title="Couriers & delivery" description="Who is online, give paid delivery orders to couriers available for that city, and pay them the city's delivery price per delivered order." />
+      <PageHeader title="Couriers & delivery" description="Who is online and where, give paid delivery orders to couriers near the shop, and pay them the delivery fee (after Abiye's commission) per delivered order." />
 
       <section className="mb-5 rounded-xl border bg-card p-4" data-testid="online-couriers">
         <h2 className="mb-2 text-sm font-medium">Online now <span className="text-muted-foreground">({online.length} of {active.length})</span></h2>
@@ -66,7 +66,7 @@ export default async function CouriersPage({ searchParams }: PageProps<"/admin/c
             {online.map((c) => (
               <li key={c.id} className="rounded-lg border bg-success/5 px-3 py-2 text-sm">
                 <span className="font-medium">● {c.full_name}</span> <span className="font-mono text-xs text-muted-foreground">{c.member_id}</span>
-                <span className="block text-xs text-muted-foreground">{VEHICLE[c.vehicle ?? ""] ?? "no vehicle"} · {c.active_deliveries} active · {c.cities || "no city"}</span>
+                <span className="block text-xs text-muted-foreground">{VEHICLE[c.vehicle ?? ""] ?? "no vehicle"} · {c.active_deliveries} active</span>
                 {c.on_duty_since && <span className="block text-xs text-muted-foreground">since {formatDateTime(c.on_duty_since, "en")}</span>}
                 {canManage && (() => {
                   const l = locOf.get(c.id);
@@ -96,7 +96,7 @@ export default async function CouriersPage({ searchParams }: PageProps<"/admin/c
           {(waiting ?? []).length === 0 ? <p className="text-sm text-muted-foreground">Nothing waiting — every paid delivery order has a courier.</p> : (
             <ul className="divide-y" data-testid="dispatch-list">
               {(waiting ?? []).map((o) => {
-                const forCity = active.filter((c) => c.on_duty && o.zone_id && c.zone_ids.includes(o.zone_id));
+                const forCity = active.filter((c) => c.on_duty);
                 const others = active.filter((c) => !forCity.includes(c));
                 return (
                   <li key={o.order_id} className="flex flex-wrap items-center gap-3 py-3 text-sm">
@@ -106,13 +106,13 @@ export default async function CouriersPage({ searchParams }: PageProps<"/admin/c
                       <span className="block text-xs text-muted-foreground">Courier pay {etb(o.courier_pay_etb)}{Number(o.delivery_fee_etb) < Number(o.courier_pay_etb) ? ` (customer paid ${etb(o.delivery_fee_etb)} after the bigger-purchase discount)` : ""}
                         {o.paid_at ? ` · paid ${formatDateTime(o.paid_at, "en")}` : ""}</span>
                       {o.fail_reason && <span className="block text-xs text-destructive">Last try failed ({o.delivery_attempts}×): {o.fail_reason}</span>}
-                      <span className={`block text-xs ${forCity.length ? "text-success" : "text-destructive"}`}>{forCity.length ? `${forCity.length} courier(s) available for ${o.city}` : `No courier on duty for ${o.city}`}</span>
+                      <span className={`block text-xs ${forCity.length ? "text-success" : "text-destructive"}`}>{forCity.length ? `${forCity.length} courier(s) on duty (rung by distance to the shop)` : "No courier on duty"}</span>
                     </div>
                     <ActionForm action={assignCourier} hidden={{ orderId: o.order_id }} submitLabel="Assign" size="sm" className="flex items-center gap-2 space-y-0">
                       <select name="courier" required defaultValue={o.courier_id ?? ""} className={`${fieldClass} h-8 w-64`} aria-label={`Courier for ${o.order_number}`}>
                         <option value="">Choose a courier…</option>
-                        {forCity.length > 0 && <optgroup label={`On duty for ${o.city}`}>{forCity.map((c) => <option key={c.id} value={c.id}>● {c.full_name} · {c.member_id} · {c.active_deliveries} active</option>)}</optgroup>}
-                        <optgroup label="Other couriers">{others.map((c) => <option key={c.id} value={c.id}>{c.on_duty ? "● " : "○ "}{c.full_name} · {c.member_id}{c.cities ? ` · ${c.cities}` : ""}</option>)}</optgroup>
+                        {forCity.length > 0 && <optgroup label="On duty">{forCity.map((c) => <option key={c.id} value={c.id}>● {c.full_name} · {c.member_id} · {c.active_deliveries} active</option>)}</optgroup>}
+                        <optgroup label="Other couriers">{others.map((c) => <option key={c.id} value={c.id}>{c.on_duty ? "● " : "○ "}{c.full_name} · {c.member_id}</option>)}</optgroup>
                       </select>
                     </ActionForm>
                   </li>
@@ -138,28 +138,31 @@ export default async function CouriersPage({ searchParams }: PageProps<"/admin/c
       )}
       {tab === "dispatch" && canDispatch && (
         <Panel title="Which courier is rung first" className="mt-5">
-          <ActionForm action={saveCourierDispatch} submitLabel="Save" className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+          <ActionForm action={saveCourierDispatch} submitLabel="Save" className="grid gap-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
             <label className="text-sm">Idle too long after (minutes, 0 = off)
               <input name="idleMinutes" type="number" min={0} max={600} required defaultValue={flow.idle_priority_minutes ?? 45} className={`${fieldClass} mt-1`} data-testid="idle-minutes" />
             </label>
             <label className="text-sm">A courier&apos;s location counts for (minutes)
               <input name="freshMinutes" type="number" min={1} max={120} required defaultValue={flow.location_fresh_minutes ?? 10} className={`${fieldClass} mt-1`} data-testid="fresh-minutes" />
             </label>
+            <label className="text-sm">Ring couriers within (km of the shop)
+              <input name="radiusKm" type="number" min={1} max={200} step="0.5" required defaultValue={flow.radius_km ?? 10} className={`${fieldClass} mt-1`} data-testid="radius-km" />
+            </label>
           </ActionForm>
-          <p className="mt-2 text-xs text-muted-foreground">Order: free couriers first; then couriers who have had no delivery for longer than the idle time (longest waiting first); then the nearest to the shop, in a straight line from the courier&apos;s last location (the courier app sends it while on duty). Couriers whose location is older than the second number count as &ldquo;far&rdquo;. Shops set their location in the Business app (Shop settings), or you set it under Partner shops.</p>
+          <p className="mt-2 text-xs text-muted-foreground">Couriers start work in the courier app with their phone&apos;s location (no cities to choose). Only couriers within the distance above of the shop(s) the order is collected from are rung; if a shop has no saved location, every courier on duty can be rung. Order: free couriers first; then couriers who have had no delivery for longer than the idle time (longest waiting first); then the nearest to the shop, in a straight line from the courier&apos;s last location (the courier app sends it while on duty). Couriers whose location is older than the second number count as &ldquo;far&rdquo;. Shops set their location in the Business app (Shop settings), or you set it under Partner shops.</p>
         </Panel>
       )}
 
       {tab === "map" && canManage && <MapTab locs={locs ?? []} />}
 
       {tab === "couriers" && (
-        <Table scroll head={["User ID", "Name", "Status", "Cities", "Vehicle", "Now", "This month", ...(canManage ? ["To pay"] : []), "Last delivery"]} empty="No couriers yet (App users → Add app user).">
+        <Table scroll head={["User ID", "Name", "Status", "Location", "Vehicle", "Now", "This month", ...(canManage ? ["To pay"] : []), "Last delivery"]} empty="No couriers yet (App users → Add app user).">
           {list.map((c) => (
             <tr key={c.id} data-testid="courier-row">
               <Td><UserIdLink id={c.member_id} />{ctx.permissions.has("app_users.manage") && <Link href={`/admin/app-users/${c.id}`} className="block text-xs text-primary underline">Account</Link>}</Td>
               <Td>{canManage ? <Link href={`/admin/couriers/${c.id}`} className="text-primary hover:underline">{c.full_name}</Link> : c.full_name}</Td>
               <Td>{!c.is_active ? <Badge variant="secondary">deactivated</Badge> : c.on_duty ? <Badge variant="success">online</Badge> : <Badge variant="outline">offline</Badge>}</Td>
-              <Td className="max-w-[14rem] text-xs">{c.on_duty ? c.cities || "—" : "—"}</Td>
+              <Td className="max-w-[14rem] text-xs">{!c.on_duty ? "—" : !locOf.get(c.id)?.located_at ? <span className="text-warning">no location</span> : locOf.get(c.id)?.fresh ? <span className="text-success">tracked</span> : <span className="text-warning">old location</span>}</Td>
               <Td className="text-sm">{VEHICLE[c.vehicle ?? ""] ?? <span className="text-destructive">no vehicle</span>}{c.plate_number ? ` · ${c.plate_number}` : ""}</Td>
               <Td className="tabular-nums">{c.active_deliveries}</Td>
               <Td className="text-sm tabular-nums">{c.delivered_month} delivered{c.failed_month ? ` · ${c.failed_month} failed` : ""}{c.declined_month ? ` · ${c.declined_month} declined` : ""}</Td>

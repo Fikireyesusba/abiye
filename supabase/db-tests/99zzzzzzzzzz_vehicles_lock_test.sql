@@ -10,7 +10,7 @@ update public.courier_profiles set on_duty = false where profile_id = :staff2;
 select pg_temp.ok(exists (select 1 from public.role_permissions rp join public.admin_roles r on r.id = rp.role_id
                            where r.key = 'super_admin' and rp.permission_key = 'vehicles.manage'), 'new permission: vehicles.manage');
 select pg_temp.login(:staff2);
-select pg_temp.throws(format($$select public.courier_set_duty(true, array[%L]::uuid[])$$, :zone), 'no_vehicle%', 'no vehicle: the courier cannot start work');
+select pg_temp.throws($$select public.courier_start_work(9.0, 38.79, 10, 'test-device-1')$$, 'no_vehicle%', 'no vehicle: the courier cannot start work');
 select pg_temp.throws(format($$select public.admin_assign_vehicle(%L, null, true)$$, :staff2), 'forbidden%', 'a courier cannot give themselves a vehicle');
 reset role;
 select pg_temp.login(:super);
@@ -21,7 +21,7 @@ select pg_temp.ok((select kind = 'bicycle' and plate_number is null and make is 
 select pg_temp.ok((select vehicle = 'bicycle' from public.courier_profiles where profile_id = :staff2), 'the courier now delivers by bicycle');
 reset role;
 select pg_temp.login(:staff2);
-select public.courier_set_duty(true, array[:zone]::uuid[]);
+select public.courier_start_work(9.0, 38.79, 10, 'test-device-1');
 select pg_temp.ok((public.courier_me() ->> 'on_duty')::boolean, 'with a vehicle the courier can start work');
 select pg_temp.ok((select count(*) from public.vehicles) = 1 and (select id from public.vehicles) = :'bike', 'a courier sees only their own vehicle');
 reset role;

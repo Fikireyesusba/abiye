@@ -24,13 +24,13 @@ select pg_temp.ok((select courier_id is null from public.orders where id = :'o1'
 
 -- A courier goes on duty for the city: sees it under open deliveries and takes it
 select pg_temp.login(:staff2);
-select public.courier_set_duty(true, array[:zone::uuid]);
+select public.courier_start_work(9.0, 38.79, 10, 'test-device-1');
 select pg_temp.ok((select count(*) from public.courier_available() where order_id = :'o1'::uuid) = 1, 'courier on duty for the city sees the open delivery');
 select public.courier_take(:'o1'::uuid);
 select pg_temp.ok((select count(*) from public.courier_deliveries() where order_id = :'o1'::uuid and active) = 1, 'taken: it is now the courier''s delivery');
 reset role;
 select pg_temp.login(:outsider);
-select public.courier_set_duty(true, array[:zone::uuid]);
+select public.courier_start_work(9.0, 38.79, 10, 'test-device-1');
 select pg_temp.throws(format($$select public.courier_take(%L)$$, :'o1'), 'invalid_transition', 'a taken delivery cannot be taken again');
 reset role;
 
@@ -60,7 +60,7 @@ select public.courier_decline(:'o2'::uuid, 'Too far for me');
 reset role;
 select pg_temp.ok((select courier_id is null and courier_search_failed_at is not null from public.orders where id = :'o2'::uuid), 'both declined: open again');
 select pg_temp.login(:outsider);
-select public.courier_set_duty(true, array[:zone::uuid]);
+select public.courier_start_work(9.0, 38.79, 10, 'test-device-1');
 select pg_temp.ok((select count(*) from public.courier_available() where order_id = :'o2'::uuid) = 0, 'the courier who declined does not see it as open');
 reset role;
 

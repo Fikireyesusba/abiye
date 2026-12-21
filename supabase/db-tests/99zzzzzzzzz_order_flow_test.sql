@@ -43,10 +43,10 @@ select pg_temp.ok((public.order_flow_settings() ->> 'ring_minutes')::int = 2 and
 
 -- both couriers on duty; c1 idle longer
 select pg_temp.login(:c1);
-select public.courier_set_duty(true, array[:zone::uuid]);
+select public.courier_start_work(9.0, 38.79, 10, 'test-device-1');
 reset role;
 select pg_temp.login(:c2);
-select public.courier_set_duty(true, array[:zone::uuid]);
+select public.courier_start_work(9.0, 38.79, 10, 'test-device-1');
 reset role;
 update public.courier_profiles set on_duty_since = now() - interval '2 hours' where profile_id = :c1;
 update public.courier_profiles set on_duty_since = now() - interval '1 hour' where profile_id = :c2;

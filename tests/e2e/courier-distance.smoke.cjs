@@ -82,6 +82,17 @@ const PW = "DistanceE2E2026x";
     let stored = "";
     for (let i = 0; i < 20 && !stored; i++) { stored = sql(`select round(last_lat::numeric, 4) || ',' || round(last_lng::numeric, 4) from courier_profiles where profile_id = '${courier.id}' and last_lat is not null`); if (!stored) await sleep(500); }
     check(stored === "9.0301,38.7401", "courier app on duty: location shown as on and sent to Abiye");
+    check(sql(`select duty_device is not null from courier_profiles where profile_id = '${courier.id}'`) === "t", "the phone that sends the location is the tracked phone");
+    await kp.context().clearPermissions();
+    await kp.reload();
+    await kp.waitForSelector("[data-testid=courier-location-off]", { timeout: 15000 }).catch(() => {});
+    check(await kp.locator("[data-testid=courier-location-off] [data-testid=courier-location-retry]").count() === 1
+      && (await kp.locator("[data-testid=courier-location-off]").innerText()).includes("Go off duty"),
+      "location turned off while on duty: the app is covered until it is on again (or Go off duty)");
+    await kp.context().grantPermissions(["geolocation"]);
+    await kp.click("[data-testid=courier-location-retry]");
+    await kp.waitForSelector("[data-testid=courier-location-on]", { timeout: 15000 }).catch(() => {});
+    check(await kp.locator("[data-testid=courier-location-off]").count() === 0, "location allowed again: the app opens");
 
     const cust = await ensureCustomer(`cust-dist-${RUN}@example.com`, PW);
     orderId = JSON.parse(sql(`set role service_role; select public.create_order_for_user('${cust}', jsonb_build_object('idempotency_key', gen_random_uuid(),

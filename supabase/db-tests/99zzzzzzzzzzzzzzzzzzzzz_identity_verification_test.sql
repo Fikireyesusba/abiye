@@ -19,7 +19,7 @@ select pg_temp.throws($$select public.create_order_for_user('cccccccc-0000-0000-
   '[{"type":"product","product_id":"20000000-0000-0000-0000-000000000007","quantity":1}]'::jsonb))$$, '%identity_required%', 'no orders before the identity is verified');
 reset role;
 select pg_temp.login(:staff2);
-select pg_temp.throws($$select public.courier_set_duty(true, array['40000000-0000-0000-0000-000000000001']::uuid[])$$, '%identity_required%', 'courier cannot go on duty');
+select pg_temp.throws($$select public.courier_start_work(9.0, 38.79, 10, 'test-device-1')$$, '%identity_required%', 'courier cannot go on duty');
 reset role;
 select pg_temp.login(:staff);
 select pg_temp.throws($$select public.partner_me()$$, '%identity_required%', 'shop user cannot use the Business app');
@@ -189,7 +189,7 @@ select pg_temp.login(:customer, 'aal1');
 select pg_temp.ok((select not (j ->> 'blocked')::boolean and not (j ->> 'required')::boolean from public.my_identity() j), 'switched off: nobody is blocked');
 reset role;
 select pg_temp.login(:staff2);
-do $$ begin perform public.courier_set_duty(true, array['40000000-0000-0000-0000-000000000001']::uuid[]); exception when others then
+do $$ begin perform public.courier_start_work(9.0, 38.79, 10, 'test-device-1'); exception when others then
   if sqlerrm not like '%no_vehicle%' then raise; end if; end $$;
 select pg_temp.ok(true, 'switched off: the courier is not stopped by the identity check');
 reset role;

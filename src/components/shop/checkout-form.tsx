@@ -3,7 +3,7 @@ import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { AlertTriangle, Loader2, Lock, Tag, X } from "lucide-react";
+import { AlertTriangle, Loader2, LocateFixed, Lock, Tag, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -35,6 +35,13 @@ function idempotencyKey(): string {
   } catch {
     return crypto.randomUUID();
   }
+}
+
+/** Straight-line km between two points (only in the browser: the customer's location is never sent anywhere). */
+function kmBetween(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
+  const r = Math.PI / 180;
+  const x = Math.sin(((b.lat - a.lat) * r) / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(((b.lng - a.lng) * r) / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(x));
 }
 
 type FieldErrors = Partial<Record<"fullName" | "phone" | "deliveryZoneId" | "addressLine" | "instructions", AppErrorCode>>;
@@ -75,6 +82,10 @@ export function CheckoutForm({
   const [promoError, setPromoError] = useState<{ code: AppErrorCode; detail?: string } | null>(null);
   const [promoPending, startPromo] = useTransition();
   const [payMethod, setPayMethod] = useState<"bank_transfer" | "wallet">("bank_transfer");
+  // "Use my current location": pick-up shops nearest to the customer first (the position stays in this browser).
+  const [myPos, setMyPos] = useState<{ lat: number; lng: number } | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [locError, setLocError] = useState<"denied" | "unavailable" | null>(null);
 
   const view = useMemo(() => {
     if (!details) return null;
@@ -141,6 +152,25 @@ export function CheckoutForm({
   const updatePrefs = (p: FulfillmentPrefs) => {
     setPrefs(p);
     saveFulfillmentPrefs(p);
+  };
+  const pickupShops = useMemo(() => {
+    const list = (details?.partnerShops ?? []).map((s) => ({ ...s, away: myPos && s.lat != null && s.lng != null ? kmBetween(myPos, { lat: s.lat, lng: s.lng }) : null }));
+    return myPos ? [...list].sort((a, b) => (a.away ?? Infinity) - (b.away ?? Infinity)) : list;
+  }, [details, myPos]);
+  const findNearMe = () => {
+    setLocError(null);
+    if (!("geolocation" in navigator)) { setLocError("unavailable"); return; }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition((p) => {
+      setLocating(false);
+      const pos = { lat: p.coords.latitude, lng: p.coords.longitude };
+      setMyPos(pos);
+      // Choose the nearest pick-up shop (the customer can still pick another one).
+      const nearest = (details?.partnerShops ?? []).filter((s) => s.lat != null && s.lng != null)
+        .sort((a, b) => kmBetween(pos, { lat: a.lat!, lng: a.lng! }) - kmBetween(pos, { lat: b.lat!, lng: b.lng! }))[0];
+      if (nearest) updatePrefs({ ...prefs, method: "partner", partnerShopId: nearest.id });
+    }, (e) => { setLocating(false); setLocError(e.code === e.PERMISSION_DENIED ? "denied" : "unavailable"); },
+    { enableHighAccuracy: false, maximumAge: 300_000, timeout: 20_000 });
   };
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -348,18 +378,28 @@ export function CheckoutForm({
               </div>
             ) : view.method === "partner" ? (
               <div className="space-y-2">
-                <Label htmlFor="partnerShop">{t("checkoutPage.partnerShop")}</Label>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Label htmlFor="partnerShop">{t("checkoutPage.partnerShop")}</Label>
+                  <Button type="button" variant="outline" size="sm" onClick={findNearMe} disabled={locating} data-testid="near-me">
+                    {locating ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <LocateFixed className="size-4" aria-hidden />} {t("checkoutPage.nearMe")}
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">{myPos ? t("checkoutPage.nearMeSorted") : t("checkoutPage.nearMeHint")}</p>
+                {locError && <p role="alert" className="text-xs text-destructive" data-testid="near-me-error">{t(locError === "denied" ? "checkoutPage.nearMeDenied" : "checkoutPage.nearMeUnavailable")}</p>}
                 <select id="partnerShop" value={view.shop?.id ?? ""} onChange={(e) => updatePrefs({ ...prefs, method: "partner", partnerShopId: e.target.value || null })}
-                  aria-invalid={error === "invalid_pickup_point"}
+                  aria-invalid={error === "invalid_pickup_point"} data-testid="pickup-shop-select"
                   className="h-10 w-full rounded-md border border-input bg-card px-3 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive">
                   <option value="">{t("checkoutPage.choosePartner")}</option>
-                  {details.partnerShops.map((s) => (
-                    <option key={s.id} value={s.id}>{locale === "am" && s.city_am ? s.city_am : s.city} — {s.name} ({formatETB(toSantim(s.fee_etb), locale)})</option>
+                  {pickupShops.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.away != null ? `${t("checkoutPage.kmAway", { km: s.away < 10 ? s.away.toFixed(1) : Math.round(s.away) })} · ` : ""}{s.name} — {locale === "am" && s.city_am ? s.city_am : s.city} ({formatETB(toSantim(s.fee_etb), locale)})
+                    </option>
                   ))}
                 </select>
                 {view.shop && (
                   <div className="space-y-1 rounded-md bg-muted p-3 text-sm" data-testid="partner-shop-details">
                     <p className="font-medium">{view.shop.name} · {locale === "am" && view.shop.city_am ? view.shop.city_am : view.shop.city}</p>
+                    {view.shop.km != null && <p className="text-muted-foreground" data-testid="pickup-distance">{t("checkoutPage.deliveryDistance", { km: view.shop.km })}</p>}
                     <p>{view.shop.address_line}</p>
                     {view.shop.landmark && <p className="text-muted-foreground">{t("checkoutPage.landmark")}: {view.shop.landmark}</p>}
                     {view.shop.opening_hours && <p className="text-muted-foreground">{t("checkoutPage.openingHours")}: {view.shop.opening_hours}</p>}

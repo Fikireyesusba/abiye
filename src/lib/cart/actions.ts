@@ -1,6 +1,6 @@
 "use server";
 import { z } from "zod";
-import { getCollectShop, getDeliveryZones, getHouseShopId, getMarketplaceExtraStopPct, getPartnerShops, getProductsByIds, type CollectShop, type DeliveryZone, type PartnerShop } from "@/lib/catalog/queries";
+import { getCollectShop, getDeliveryZones, getHouseShopId, getMarketplaceExtraStopPct, getPartnerShops, getPickupShopFees, getProductsByIds, type CollectShop, type DeliveryZone, type PartnerShop } from "@/lib/catalog/queries";
 import { getSiteSettings } from "@/lib/catalog/settings";
 import { publicImageUrl } from "@/lib/storage";
 
@@ -22,7 +22,7 @@ export interface CartProductView {
 export interface CartDetails {
   products: CartProductView[];
   zones: DeliveryZone[];
-  /** Partner shops in other cities where the customer can collect the order. */
+  /** Pick-up shops where the customer can collect the order (fee for this cart; location for "near me"). */
   partnerShops: PartnerShop[];
   pickupEnabled: boolean;
   deliveryEnabled: boolean;
@@ -42,14 +42,20 @@ const inputSchema = z.object({
 /** Fresh catalog data for the cart page. Read-only; anything missing is no longer for sale. */
 export async function getCartDetails(input: unknown): Promise<CartDetails> {
   const { productIds: ids } = inputSchema.parse(input);
-  const [products, zones, settings, partnerShops, extraStopPct, houseShop] = await Promise.all([
+  const [products, zones, settings, allPartnerShops, extraStopPct, houseShop, fees] = await Promise.all([
     getProductsByIds([...new Set(ids)]),
     getDeliveryZones(),
     getSiteSettings(),
     getPartnerShops().catch(() => [] as PartnerShop[]),
     getMarketplaceExtraStopPct(),
     getHouseShopId(),
+    getPickupShopFees([...new Set(ids)]),
   ]);
+  // Pick-up shops priced for this cart: by distance from the selling shop(s) when the Super Admin switched it on.
+  const partnerShops = allPartnerShops.map((s) => {
+    const f = fees.get(s.id);
+    return f ? { ...s, fee_etb: f.fee, km: f.km } : s;
+  });
   // "Collect at the shop": only when every item is sold by the same marketplace shop (no Abiye items).
   const shopIds = new Set(products.map((p) => (p.shop_id && p.shop_id !== houseShop ? p.shop_id : "")));
   const only = shopIds.size === 1 ? [...shopIds][0] : "";

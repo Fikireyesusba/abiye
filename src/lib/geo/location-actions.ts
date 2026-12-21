@@ -70,13 +70,14 @@ export async function adminSaveShopLocation(shopId: string, input: { lat: number
 }
 
 /** Courier app, while on duty: the phone's position (about once a minute; the database ignores faster updates). */
-export async function reportCourierLocation(input: { lat: number; lng: number; accuracy?: number }): Promise<{ ok: boolean }> {
+export async function reportCourierLocation(input: { lat: number; lng: number; accuracy?: number; device?: string }): Promise<{ ok: boolean }> {
   const ctx = await requireEdit("deliveries.own");
-  const v = z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180), accuracy: z.number().min(0).max(100000).optional() }).safeParse(input);
+  const v = z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180), accuracy: z.number().min(0).max(100000).optional(),
+    device: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/).optional() }).safeParse(input);
   if (!v.success) return { ok: false };
   if (!(await rateLimitAll([[`courier-loc:${ctx.userId}`, 240, 3600]]))) return { ok: false };
   const { data, error } = await (await createSupabaseServerClient()).rpc("courier_set_location", {
-    p_lat: v.data.lat, p_lng: v.data.lng, p_accuracy: v.data.accuracy === undefined ? undefined : Math.round(v.data.accuracy),
+    p_lat: v.data.lat, p_lng: v.data.lng, p_accuracy: v.data.accuracy === undefined ? undefined : Math.round(v.data.accuracy), p_device: v.data.device,
   });
   return { ok: !error && data === true };
 }

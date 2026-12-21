@@ -72,8 +72,8 @@
     "branch": "Branch",
     "fromAccount": "Your name and phone come from your account and cannot be changed here. To change them, contact us (Help & support).",
     "setOnce": "The details you enter here are saved to your account and cannot be changed later.",
-    "partnerPickup": "Pick up at a partner shop (other cities)",
-    "shopItemsDelivery": "Items sold by partner shops come to you with our courier, so collecting at our office is not available for this cart.",
+    "partnerPickup": "Pick up at a pick-up shop near you",
+    "shopItemsDelivery": "Items sold by partner shops come to a pick-up shop with our courier, so collecting at our office is not available for this cart.",
     "collectAtShop": "Collect at {shop} myself — free, no delivery"
   },
   "fulfillment": {
@@ -111,6 +111,7 @@
     "not_their_manager": "Only the person's manager can ask for access for them.",
     "screen_locked": "Your screen is locked. Unlock it with your PIN first.",
     "pin_not_set": "Set a screen-lock PIN in My account first.",
+    "location_required": "Allow this phone's location to start work. Turn on location and try again.",
     "no_vehicle": "You need a vehicle before you can start work. Ask the office to give you one (a bicycle is enough).",
     "weak_pin": "Use 4–6 digits that are not all the same or in a row (like 1234).",
     "invalid_fulfillment": "Please choose delivery or pickup.",
@@ -370,8 +371,15 @@
     "landmark": "Landmark",
     "openingHours": "Opening hours",
     "openMap": "Open map",
-    "partnerInfo": "Our courier brings your order to this shop. We tell you when it is there; you collect it with the PIN shown on your order page. You pay the delivery price of that city.",
-    "collectInfo": "Everything in your basket comes from this shop in your city. Collect it there yourself: no delivery fee and no courier. We tell you when it is packed; show the PIN from your order page."
+    "partnerInfo": "Our courier brings your order to this shop. We tell you when it is there; you collect it with the PIN shown on your order page. The delivery price depends on the distance from the selling shop to this shop.",
+    "collectInfo": "Everything in your basket comes from this shop in your city. Collect it there yourself: no delivery fee and no courier. We tell you when it is packed; show the PIN from your order page.",
+    "nearMe": "Use my current location",
+    "nearMeHint": "Tap \"Use my current location\" to see the pick-up shops closest to you first. Your location stays on your phone.",
+    "nearMeSorted": "Closest pick-up shops first (the nearest is chosen — you can change it).",
+    "nearMeDenied": "Location is blocked. Allow location for this site in your browser, or choose a shop from the list.",
+    "nearMeUnavailable": "Your location is not available right now. Choose a shop from the list.",
+    "kmAway": "{km} km",
+    "deliveryDistance": "Delivery distance from the selling shop: about {km} km"
   },
   "order": {
     "title": "Order {number}",

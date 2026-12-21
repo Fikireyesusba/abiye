@@ -35,7 +35,7 @@ export default async function CourierPage({ searchParams }: PageProps<"/courier"
   const justOnDuty = (await searchParams).duty === "on";
   return (
     <div className="space-y-4">
-      {justOnDuty && <p role="status" className="rounded-xl bg-success/10 p-3 text-sm text-success" data-testid="on-duty-done">✓ {t("You are on duty — the office can give you deliveries for your cities.")}</p>}
+      {justOnDuty && <p role="status" className="rounded-xl bg-success/10 p-3 text-sm text-success" data-testid="on-duty-done">✓ {t("You are on duty — you get deliveries from shops near you.")}</p>}
       <CourierInstallCard />
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold">{t("Jobs")} <span className="text-muted-foreground">({open.length})</span></h1>

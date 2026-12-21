@@ -21,12 +21,12 @@ select pg_temp.ok((select delivery_fee_etb = 120 and delivery_fee_full_etb = 150
   '2,550 ETB purchase: customer pays 120 ETB delivery (20 % off 150); the order keeps the full city price 150');
 update public.orders set status = 'confirmed', payment_status = 'verified', payment_verified_at = now() where id = :'oid'::uuid;
 
--- going on duty needs cities; duty changes are not Telegram alerts
+-- going on duty needs the phone's location; duty changes are not Telegram alerts
 select pg_temp.login(:staff2);
 select pg_temp.ok((select count(*) from public.courier_cities() where name_en = 'Addis Ababa') = 1 and (select count(*) from public.courier_cities() where name_en = 'Lalibela') = 0,
   'courier chooses from the active delivery cities (Ethiopian city list added switched off)');
-select pg_temp.throws($$select public.courier_set_duty(true, '{}')$$, 'invalid_request', 'going on duty needs at least one city');
-select public.courier_set_duty(true, array['40000000-0000-0000-0000-000000000001'::uuid]);
+select pg_temp.throws($$select public.courier_set_duty(true, '{}')$$, 'location_required%', 'going on duty needs the phone''s location (no more choosing cities)');
+select public.courier_start_work(9.0, 38.79, 10, 'test-device-1');
 reset role;
 select pg_temp.ok((select count(*) from public.notifications_outbox where event_type = 'admin_action' and payload ->> 'action' like 'courier_%_duty') = 0,
   'going on / off duty is not a Telegram alert');
@@ -35,8 +35,7 @@ select pg_temp.ok((select count(*) from public.notifications_outbox where event_
 select pg_temp.login(:manager);
 select pg_temp.ok((select zone_id = '40000000-0000-0000-0000-000000000001' and courier_pay_etb = 150 and delivery_fee_etb = 120 from public.admin_dispatch_orders() where order_id = :'oid'::uuid),
   'dispatch: city, courier pay (full price) and the discounted fee');
-select pg_temp.ok((select on_duty and '40000000-0000-0000-0000-000000000001'::uuid = any(zone_ids) and cities = 'Addis Ababa' from public.admin_couriers() where id = :staff2),
-  'couriers list: online for Addis Ababa');
+select pg_temp.ok((select on_duty from public.admin_couriers() where id = :staff2), 'couriers list: online (started work with the phone''s location)');
 select pg_temp.throws(format($$select public.admin_update_courier(%L, '{"vehicle":"car"}')$$, :staff2), 'forbidden', 'managers cannot edit courier documents (Super Admin)');
 select public.admin_assign_courier(:'oid'::uuid, :staff2);
 reset role;

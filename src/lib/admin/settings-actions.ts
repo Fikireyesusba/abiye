@@ -125,6 +125,25 @@ export async function saveDeliveryDiscounts(_prev: ActionResult | null, fd: Form
   return ok(steps.length ? "Delivery discounts saved — checkout uses them now." : "Delivery discounts removed.");
 }
 
+/** Super Admin: delivery fee by distance (selling shop → pick-up shop) and Abiye's commission on delivery fees. */
+export async function saveDeliveryPricing(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  const ctx = await requireEdit("settings.manage");
+  if (ctx.role !== "super_admin") return fail("Only the Super Admin sets delivery prices and the commission.");
+  const num = (min: number, max: number) => z.coerce.number().min(min).max(max);
+  const v = z.object({
+    enabled: z.string().optional(),
+    base_etb: num(0, 100000), per_km_etb: num(0, 10000), min_etb: num(0, 100000),
+    max_etb: z.string().trim().optional().transform((x) => (x ? Number(x) : null)).pipe(z.number().min(1).max(1000000).nullable()),
+    road_factor: num(1, 3), commission_pct: num(0, 100),
+  }).safeParse(formObject(fd));
+  if (!v.success) return fail("Check the numbers: base 0–100,000 ETB, per km 0–10,000 ETB, road factor 1–3, commission 0–100 %.");
+  if (v.data.max_etb !== null && v.data.max_etb < v.data.min_etb) return fail("The maximum must not be below the minimum.");
+  const { error } = await (await createSupabaseServerClient()).rpc("admin_set_delivery_pricing", { p: { ...v.data, enabled: v.data.enabled === "on" } });
+  if (error) return dbError(error);
+  revalidatePath("/", "layout");
+  return ok(v.data.enabled === "on" ? "Delivery prices saved — new orders use them now." : "Saved. Distance prices are off: each pick-up shop's city price is used.");
+}
+
 const SLOTS = {
   logo: { key: "business", field: "logo_path", done: "Logo updated." },
   appIcon: { key: "business", field: "app_icon_path", done: "App icon updated." },

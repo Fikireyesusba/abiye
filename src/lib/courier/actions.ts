@@ -1,7 +1,6 @@
 "use server";
 import { getAppT } from "@/lib/i18n/app-lang";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireEdit } from "@/lib/auth/guards";
 import { dbError, fail, formObject, ok, type ActionResult } from "@/lib/admin/result";
@@ -83,18 +82,35 @@ export async function couldNotDeliver(_prev: ActionResult | null, fd: FormData):
   return ok("Recorded — the office has been told and will arrange the next step.");
 }
 
-/** On duty for chosen cities / off duty (no Telegram alert; Dispatch shows who is available for each city). */
+/** Off duty (no Telegram alert). Going on duty is startWork (with the phone's location). */
 export async function setDuty(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
   await requireEdit("deliveries.own");
-  const on = fd.get("on") === "true";
-  const zones = fd.getAll("zone").map(String).filter((z) => z && z.length === 36);
-  if (on && zones.length === 0) return fail("Choose at least one city you can deliver to.");
-  const { error } = await (await createSupabaseServerClient()).rpc("courier_set_duty", { p_on: on, p_zone_ids: zones });
-  if (error) return error.message === "no_vehicle" ? fail("You need a vehicle before you can start work. Ask the office to give you one (a bicycle is enough).") : dbError(error);
+  if (fd.get("on") === "true") return fail("Allow this phone's location to start work. Turn on location and try again.");
+  const { error } = await (await createSupabaseServerClient()).rpc("courier_set_duty", { p_on: false });
+  if (error) return dbError(error);
   revalidatePath("/courier", "layout");
-  // Going on duty: the city screen closes and the deliveries open.
-  if (on) redirect("/courier?duty=on");
   return ok("You are off duty.");
+}
+
+/** Start work with this phone's location: the courier is rung for deliveries from shops near them. */
+export async function startWork(input: { lat: number; lng: number; accuracy?: number; device: string }): Promise<ActionResult> {
+  const ctx = await requireEdit("deliveries.own");
+  const v = z.object({
+    lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180), accuracy: z.number().min(0).max(100000).optional(),
+    device: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/),
+  }).safeParse(input);
+  if (!v.success) return fail("Allow this phone's location to start work. Turn on location and try again.");
+  if (!(await rateLimitAll([[`courier-duty:${ctx.userId}`, 30, 3600]]))) return fail("Too many tries. Wait a few minutes and try again.");
+  const { error } = await (await createSupabaseServerClient()).rpc("courier_start_work", {
+    p_lat: v.data.lat, p_lng: v.data.lng, p_accuracy: v.data.accuracy === undefined ? 0 : Math.round(v.data.accuracy), p_device: v.data.device,
+  });
+  if (error) {
+    if (error.message === "no_vehicle") return fail("You need a vehicle before you can start work. Ask the office to give you one (a bicycle is enough).");
+    if (error.message.startsWith("identity_required")) return fail("Verify your identity to go on duty and take deliveries.");
+    return dbError(error);
+  }
+  revalidatePath("/courier", "layout");
+  return ok("You are on duty.");
 }
 
 /** The courier keeps their phone up to date (vehicle and documents are set by the office). */
