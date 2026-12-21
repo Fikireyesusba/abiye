@@ -6,16 +6,19 @@ import type { Map as LeafletMap } from "leaflet";
 
 export type MapCourier = { id: string; name: string; memberId: string; lat: number; lng: number; fresh: boolean; active: number; at: string; accuracy: number | null };
 export type MapShop = { id: string; name: string; lat: number; lng: number; label: string | null };
+/** A courier's way to a shop they still collect from: the road route, or a straight line (road false). */
+export type MapRoute = { courierId: string; courier: string; memberId: string; shop: string; orders: string[]; points: [number, number][]; road: boolean; km: number | null; minutes: number | null };
 
 const ADDIS: [number, number] = [9.0108, 38.7613];
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 /**
  * Admin → Couriers → Map: couriers on duty at their last location (green = free and fresh, orange = on a delivery,
- * grey = location older than the setting) and the shops' saved locations (blue squares). OpenStreetMap tiles.
+ * grey = location older than the setting), the shops' saved locations (blue squares) and each courier's way to the
+ * shops they still collect from (purple line: road route, dashed when only a straight line). OpenStreetMap tiles.
  * The page refreshes itself every 30 seconds.
  */
-export function CourierMap({ couriers, shops, refreshSeconds = 30 }: { couriers: MapCourier[]; shops: MapShop[]; refreshSeconds?: number }) {
+export function CourierMap({ couriers, shops, routes = [], refreshSeconds = 30 }: { couriers: MapCourier[]; shops: MapShop[]; routes?: MapRoute[]; refreshSeconds?: number }) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<LeafletMap | null>(null);
   const fitted = useRef(false);
@@ -39,6 +42,15 @@ export function CourierMap({ couriers, shops, refreshSeconds = 30 }: { couriers:
       }
       layer = L.layerGroup().addTo(map.current);
       const points: [number, number][] = [];
+      for (const r of routes) {
+        const info = `${r.km != null ? `${r.km} km` : ""}${r.minutes != null ? ` · ~${r.minutes} min` : ""}${r.road ? "" : " (straight line)"}`;
+        L.polyline(r.points, { color: "#ffffff", weight: 8, opacity: 0.8 }).addTo(layer);
+        L.polyline(r.points, { color: "#7c3aed", weight: 4, opacity: 0.9, dashArray: r.road ? undefined : "8 8", className: "courier-route" })
+          .bindTooltip(`${esc(r.courier)} → ${esc(r.shop)}${info ? ` · ${esc(info)}` : ""}`, { sticky: true })
+          .bindPopup(`<strong>${esc(r.courier)}</strong> · ${esc(r.memberId)}<br>To: ${esc(r.shop)}<br>Order(s): ${esc(r.orders.join(", "))}${info ? `<br>${esc(info)}` : ""}`)
+          .addTo(layer);
+        points.push(...r.points.filter((_, i) => i === 0 || i === r.points.length - 1));
+      }
       for (const s of shops) {
         points.push([s.lat, s.lng]);
         L.marker([s.lat, s.lng], {
@@ -63,7 +75,7 @@ export function CourierMap({ couriers, shops, refreshSeconds = 30 }: { couriers:
       }
     });
     return () => { cancelled = true; layer?.remove(); };
-  }, [couriers, shops]);
+  }, [couriers, shops, routes]);
 
   useEffect(() => () => { map.current?.remove(); map.current = null; }, []);
 

@@ -33,6 +33,14 @@ const server = http.createServer((req, res) => {
       { display_name: "Bole Road, Addis Ababa, Ethiopia", lat: "9.00500", lon: "38.76900" },
     ] : []));
   }
+  // Fake road router (OSRM-compatible) for the admin courier map: start Next with ROUTER_URL=http://127.0.0.1:4610
+  if (req.method === "GET" && req.url.startsWith("/route/v1/driving/")) {
+    const [a1, b1] = decodeURIComponent(req.url.split("/")[4].split("?")[0]).split(";").map((p) => p.split(",").map(Number));
+    stats.route = (stats.route ?? 0) + 1;
+    res.writeHead(200, { "content-type": "application/json" });
+    // an L-shaped "road": along the longitude first, then the latitude
+    return res.end(JSON.stringify({ code: "Ok", routes: [{ distance: 4321, duration: 600, geometry: { type: "LineString", coordinates: [a1, [b1[0], a1[1]], b1] } }] }));
+  }
   if (req.method !== "POST" || req.url !== "/virus/scan/file/advanced") {
     res.writeHead(404);
     return res.end();

@@ -5,6 +5,15 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## 0155 Admin map: each courier's way to the shop (Couriers & delivery → Map)
+
+Owner: paste `supabase/migrations/20261231000155_courier_routes.sql` into the Supabase SQL Editor (check should return true).
+
+- `public.admin_courier_routes()` (`couriers.manage`): for couriers on duty with a location, their assigned orders not picked up yet (confirmed/processing, `picked_up_at` null) and the order's shops with a saved location whose part is not collected/cancelled, with straight-line km. DB tests in the courier distance test (route shown, shop user refused, gone after collection).
+- `src/lib/geo/route.ts`: road route via an OSRM-compatible router (default the public OpenStreetMap router `router.project-osrm.org`, `ROUTER_URL` overrides; tests use the fake on port 4610). Called on the server only (no CSP change); points rounded to ~50 m, cached 5 minutes, 4 s timeout; falls back to a dashed straight line. At most 40 courier→shop lines.
+- Map: purple line per courier→shop (popup/tooltip: courier, shop, orders, km, minutes); table "On the way to the shop" under the map (`courier-route-row`).
+- Tests: courier-distance e2e 20/20 (route drawn, 4.32 km / ~10 min from the fake router, gone after collection), courier 99/99, admin, check, test:db, test:db:bundle; fresh DB check t, t.
+
 ## Admin → Couriers & delivery → Map: couriers on duty and shops on a map (no migration)
 
 - New "Map" tab (`couriers.manage`): Leaflet (`leaflet` 1.9.4, bundled) with OpenStreetMap tiles (`src/components/admin/courier-map.tsx`). Couriers on duty at their last location from the courier app (`admin_courier_locations`): green = free, orange = on a delivery, grey = location older than the setting; name labels, popup with User ID, deliveries now, time and accuracy. Shops with a saved location are blue squares. Refreshes every 30 seconds; couriers on duty without a location are listed under the map.

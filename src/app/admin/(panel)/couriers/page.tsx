@@ -4,7 +4,8 @@ import { ActionForm } from "@/components/admin/action-form";
 import { PageHeader, Panel, SubTabs, Table, Td, fieldClass, pickTab } from "@/components/admin/ui";
 import { UserIdLink } from "@/components/admin/user-id";
 import { DeliverySettings } from "@/components/admin/delivery-settings";
-import { CourierMap } from "@/components/admin/courier-map";
+import { CourierMap, type MapRoute } from "@/components/admin/courier-map";
+import { roadRoute } from "@/lib/geo/route";
 import { Badge } from "@/components/ui/badge";
 import { saveTripPay, setAutoAssign, uploadRingtone } from "@/lib/admin/courier-admin-actions";
 import { saveCourierDispatch, saveOrderFlow } from "@/lib/admin/order-actions";
@@ -202,12 +203,33 @@ export default async function CouriersPage({ searchParams }: PageProps<"/admin/c
   );
 }
 
-/** Couriers on duty on a map (last location from the courier app) with the shops' saved locations. */
+/** Couriers on duty on a map (last location from the courier app) with the shops' saved locations and each courier's way to the shops they still collect from. */
 async function MapTab({ locs }: { locs: { courier_id: string; member_id: string; full_name: string; lat: number | null; lng: number | null; accuracy_m: number | null; located_at: string | null; fresh: boolean; active: number }[] }) {
   const supabase = await createSupabaseServerClient();
-  const { data: shops } = await supabase.from("partner_shops").select("id, name, lat, lng, location_label").eq("is_active", true).not("lat", "is", null).not("lng", "is", null);
+  const [{ data: shops }, { data: legs }] = await Promise.all([
+    supabase.from("partner_shops").select("id, name, lat, lng, location_label").eq("is_active", true).not("lat", "is", null).not("lng", "is", null),
+    supabase.rpc("admin_courier_routes"),
+  ]);
   const placed = locs.filter((l) => l.lat != null && l.lng != null && l.located_at);
   const missing = locs.filter((l) => !placed.includes(l));
+  const byId = new Map(placed.map((l) => [l.courier_id, l]));
+  // One line per courier and shop (several orders from the same shop share it); at most 40 routes.
+  const pairs = new Map<string, { courierId: string; courier: string; memberId: string; shop: string; to: { lat: number; lng: number }; from: { lat: number; lng: number }; orders: string[]; km: number | null }>();
+  for (const g of legs ?? []) {
+    const c = byId.get(g.courier_id);
+    if (!c) continue;
+    const key = `${g.courier_id}:${g.shop_id}`;
+    const have = pairs.get(key);
+    if (have) { have.orders.push(g.order_number); continue; }
+    if (pairs.size >= 40) continue;
+    pairs.set(key, { courierId: g.courier_id, courier: c.full_name, memberId: c.member_id, shop: g.shop_name, to: { lat: Number(g.shop_lat), lng: Number(g.shop_lng) },
+      from: { lat: Number(c.lat), lng: Number(c.lng) }, orders: [g.order_number], km: g.distance_km == null ? null : Number(g.distance_km) });
+  }
+  const routes: MapRoute[] = await Promise.all([...pairs.values()].map(async (p) => {
+    const road = await roadRoute(p.from, p.to);
+    return { courierId: p.courierId, courier: p.courier, memberId: p.memberId, shop: p.shop, orders: p.orders,
+      points: road?.points ?? [[p.from.lat, p.from.lng], [p.to.lat, p.to.lng]], road: !!road, km: road?.km ?? p.km, minutes: road?.minutes ?? null };
+  }));
   return (
     <div className="space-y-3">
       <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm" data-testid="courier-map-legend">
@@ -215,14 +237,32 @@ async function MapTab({ locs }: { locs: { courier_id: string; member_id: string;
         <span><span className="mr-1 inline-block size-3 rounded-full bg-[#f59e0b] align-middle" />on a delivery</span>
         <span><span className="mr-1 inline-block size-3 rounded-full bg-[#9ca3af] align-middle" />old location</span>
         <span><span className="mr-1 inline-block size-3 rounded-sm bg-[#2563eb] align-middle" />shop</span>
+        <span><span className="mr-1 inline-block h-1 w-5 rounded bg-[#7c3aed] align-middle" />way to the shop</span>
         <span className="text-xs text-muted-foreground">Updates every 30 seconds. Couriers send their location while the courier app is open and they are on duty.</span>
       </p>
       <CourierMap
         couriers={placed.map((l) => ({ id: l.courier_id, name: l.full_name, memberId: l.member_id, lat: Number(l.lat), lng: Number(l.lng), fresh: l.fresh, active: Number(l.active), at: l.located_at!, accuracy: l.accuracy_m }))}
-        shops={(shops ?? []).map((s) => ({ id: s.id, name: s.name, lat: Number(s.lat), lng: Number(s.lng), label: s.location_label }))} />
-      <p className="text-sm" data-testid="courier-map-count">{placed.length} courier(s) on the map · {(shops ?? []).length} shop(s) with a location</p>
+        shops={(shops ?? []).map((s) => ({ id: s.id, name: s.name, lat: Number(s.lat), lng: Number(s.lng), label: s.location_label }))}
+        routes={routes} />
+      <p className="text-sm" data-testid="courier-map-count">{placed.length} courier(s) on the map · {(shops ?? []).length} shop(s) with a location · {routes.length} on the way to a shop</p>
       {missing.length > 0 && (
         <p className="text-sm text-warning" data-testid="courier-map-missing">On duty without a location (app closed or location off): {missing.map((m) => `${m.full_name} (${m.member_id})`).join(", ")}</p>
+      )}
+      {routes.length > 0 && (
+        <Panel title="On the way to the shop">
+          <Table scroll head={["Courier", "Shop", "Order(s)", "Distance", "Time"]}>
+            {routes.map((r) => (
+              <tr key={`${r.courierId}:${r.shop}`} data-testid="courier-route-row">
+                <Td>{r.courier} <span className="text-xs text-muted-foreground">· {r.memberId}</span></Td>
+                <Td>{r.shop}</Td>
+                <Td className="text-sm">{r.orders.join(", ")}</Td>
+                <Td className="tabular-nums"><span data-testid="courier-route-km">{r.km != null ? `${r.km} km` : "—"}</span>{r.road ? "" : <span className="block text-xs text-muted-foreground">straight line</span>}</Td>
+                <Td className="tabular-nums">{r.minutes != null ? `~${r.minutes} min` : "—"}</Td>
+              </tr>
+            ))}
+          </Table>
+          <p className="mt-2 text-xs text-muted-foreground">Road distance and driving time from OpenStreetMap when found; otherwise a straight line. The line disappears once the courier has collected from the shop.</p>
+        </Panel>
       )}
     </div>
   );

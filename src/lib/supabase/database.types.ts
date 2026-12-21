@@ -1935,6 +1935,11 @@ isOneToOne: false
               "assigned_at": string,"city": string,"courier_earned_etb": number,"courier_name": string,"courier_user_id": string,"delivered_at": string,"delivery_attempts": number,"delivery_fee_etb": number,"delivery_fee_full_etb": number,"fail_reason": string,"order_number": string,"order_total_etb": number,"paid_out_at": string,"picked_up_at": string,"status": string
             }[]
                            },
+"admin_courier_routes":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "courier_id": string,"distance_km": number,"order_id": string,"order_number": string,"part_status": string,"shop_id": string,"shop_lat": number,"shop_lng": number,"shop_name": string
+            }[]
+                           },
 "admin_couriers":
 { Args: Record<PropertyKey, never>; Returns: {
               "active_deliveries": number,"cities": string,"declined_month": number,"delivered_month": number,"delivered_total": number,"email": string,"failed_month": number,"full_name": string,"id": string,"insurance_company": string,"insurance_expiry": string,"insurance_policy": string,"is_active": boolean,"last_delivered_at": string,"licence_expiry": string,"licence_number": string,"member_id": string,"on_duty": boolean,"on_duty_since": string,"phone": string,"plate_number": string,"unpaid_etb": number,"vehicle": string,"vehicle_make": string,"vehicle_model": string,"zone_ids": (string)[]

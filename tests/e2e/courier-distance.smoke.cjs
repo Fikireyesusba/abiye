@@ -105,6 +105,10 @@ const PW = "DistanceE2E2026x";
     for (let i = 0; i < 20 && saved !== "40"; i++) { saved = sql("select value ->> 'idle_priority_minutes' from website_settings where key = 'courier'"); if (saved !== "40") await sleep(300); }
     check(saved === "40", "admin sets \"idle too long\" minutes");
     check(await a.locator("[data-testid=courier-location]").count() >= 1, "admin sees the location of couriers on duty");
+    // the courier took the order and still has to collect from the shop → their way to the shop on the map
+    sql(`update orders set courier_id = '${courier.id}', status = 'confirmed', picked_up_at = null where id = '${orderId}'`);
+    sql(`insert into order_shop_parts (order_id, shop_id, subtotal_etb, commission_pct, commission_etb, payout_etb, status)
+         values ('${orderId}', '${shopId}', 100, 10, 10, 90, 'ready') on conflict (order_id, shop_id) do update set status = 'ready'`);
     const pageErrors = [];
     a.on("pageerror", (e) => pageErrors.push(e.message));
     await a.goto(`${B}/admin/couriers?tab=map`);
@@ -112,6 +116,14 @@ const PW = "DistanceE2E2026x";
     const tips = await a.locator("[data-testid=courier-map] .leaflet-tooltip").allInnerTexts();
     check(tips.includes("Distance Courier"), "map: the courier on duty is shown at their location (with the name)");
     check(await a.locator("[data-testid=courier-map] .leaflet-marker-icon").count() >= 1, "map: shops with a location are shown");
+    check(await a.locator("[data-testid=courier-map] path.courier-route").count() === 1, "map: the courier's road route to the shop is drawn");
+    const routeRow = await a.locator("[data-testid=courier-route-row]").first().innerText().catch(() => "");
+    check(routeRow.includes("Distance Courier") && routeRow.includes("4.32 km") && routeRow.includes("~10 min"), `map: road distance and time to the shop listed (${routeRow.replace(/\s+/g, " ")})`);
+    sql(`update order_shop_parts set status = 'collected', collected_at = now() where order_id = '${orderId}'`);
+    await a.reload();
+    await a.waitForSelector("[data-testid=courier-map] .leaflet-tooltip", { timeout: 15000 });
+    check(await a.locator("[data-testid=courier-map] path.courier-route").count() === 0 && await a.locator("[data-testid=courier-route-row]").count() === 0,
+      "map: collected from the shop → the route is gone");
     check(pageErrors.length === 0, `map: no page errors (${pageErrors.join(" | ")})`);
     await a.goto(`${B}/admin/partners/${shopId}`);
     check((await a.locator("[data-testid=shop-location-saved]").innerText()).includes("Near Bole Medhanialem"), "admin sees the shop location (and can change it)");
@@ -125,7 +137,7 @@ const PW = "DistanceE2E2026x";
     check(false, `crashed: ${e.message.split("\n")[0]}`);
   } finally {
     sql("update website_settings set value = value || '{\"idle_priority_minutes\": 45}' where key = 'courier'");
-    if (orderId) sql(`delete from courier_offers where order_id = '${orderId}'; update orders set status = 'cancelled' where id = '${orderId}'`);
+    if (orderId) sql(`delete from courier_offers where order_id = '${orderId}'; delete from order_shop_parts where order_id = '${orderId}'; update orders set status = 'cancelled' where id = '${orderId}'`);
     if (shopId) sql(`delete from partner_staff where shop_id = '${shopId}'; delete from partner_shops where id = '${shopId}'`);
     await b.close();
     console.log(results.join("\n"));

@@ -122,6 +122,23 @@ select private.offer_next_courier(:'o1'::uuid);
 select pg_temp.ok((select courier_id = :c1 and distance_km > 20 from public.courier_offers where order_id = :'o1'::uuid and status = 'ringing'),
   'a stale location counts as unknown (rung after couriers with a fresh location)');
 
+-- ---- 0155: route to the shop on the admin map
+select pg_temp.login(:c1);
+select public.courier_offer_accept((select offer_id from public.courier_offers_me() where order_id = :'o1'::uuid));
+reset role;
+select pg_temp.login(:super);
+select pg_temp.ok((select count(*) = 1 and bool_and(courier_id = :c1 and shop_id = :shop and distance_km > 20 and shop_lat = 9.0) from public.admin_courier_routes()),
+  'admin map: the courier''s way to the shop still to collect from');
+reset role;
+select pg_temp.login(:staff);
+select pg_temp.throws($$select * from public.admin_courier_routes()$$, 'forbidden%', 'shop users cannot see courier routes');
+reset role;
+update public.order_shop_parts set status = 'collected', collected_at = now() where order_id = :'o1'::uuid;
+select pg_temp.login(:super);
+select pg_temp.ok((select count(*) = 0 from public.admin_courier_routes()), 'collected from the shop → no route to it');
+reset role;
+update public.order_shop_parts set status = 'ready', collected_at = null where order_id = :'o1'::uuid;
+
 -- ---- admin list and going off duty
 select pg_temp.login(:staff);
 select pg_temp.throws($$select * from public.admin_courier_locations()$$, 'forbidden%', 'shop users cannot see courier locations');
