@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { ProductGrid } from "./product-card";
 import { SortSelect } from "./sort-select";
 import { ServiceNotice } from "./service-notice";
+import { BackButton } from "./back-button";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -40,7 +41,7 @@ export async function Catalog({
   /** Shown under the title (e.g. the shop's city). */
   header?: React.ReactNode;
 }) {
-  const [t, locale, categories] = await Promise.all([getTranslations("catalog"), getLocale() as Promise<Locale>, getCategories()]);
+  const [t, tc, locale, categories] = await Promise.all([getTranslations("catalog"), getTranslations("common"), getLocale() as Promise<Locale>, getCategories()]);
   const q = sanitizeSearchTerm(first(searchParams.q));
   const sort = parseSort(first(searchParams.sort));
   const page = parsePage(first(searchParams.page));
@@ -68,6 +69,8 @@ export async function Catalog({
   return (
     <div className="mx-auto w-full px-4 sm:px-6 lg:px-8 py-8">
       <header className="mb-6 space-y-2">
+        {/* Came from a category / Shop for choice (home page): one tap back. */}
+        {(department || categorySlug || audience) && <div className="pb-1"><BackButton label={tc("back")} /></div>}
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
         {description && <p className="max-w-2xl text-muted-foreground">{description}</p>}
         {header}

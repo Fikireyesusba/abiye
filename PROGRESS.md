@@ -11,9 +11,17 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
+
+## Home: category Back buttons, no sub-category counts, banner never covered (no SQL)
+
+- Owner: the page sliding over the banner hid it → the banner scrolls normally again; its background picture/video stays still behind it on computers/tablets (fixed layer clipped to the banner).
+- Category cards no longer show "N categories" (`home.categoryCount` removed).
+- **Back:** the open category / Shop for panel has a Back button (`home-browse-back`, closes it); department / filtered catalog pages have "← Back" (`src/components/shop/back-button.tsx`) — one step back when the visitor came from inside the site (`nav-memory.tsx`, sessionStorage), otherwise to Home.
+- Tests: storefront (count gone, panel Back, page Back step by step, banner not covered), languages, marketplace, check 264.
+
 ## Home banner stays still, bouncing Ask button, same look across the apps (no SQL)
 
-- **Home (visitors, computers/tablets):** the top banner is `md:sticky` right under the sticky header (`--site-top`, measured by `src/components/shop/site-top-height.tsx`); everything after it sits in a `relative z-10 bg-background` block that slides up over it. Phones scroll normally (a tall banner would otherwise be cut off).
+- **Home banner (changed after owner feedback):** the banner scrolls with the page and nothing slides over it; on computers/tablets its picture/video layer is `md:fixed` inside a `[clip-path:inset(0)]` banner, so the background stays still while the banner moves.
 - **Ask Abi / Fiki button:** `.fiki-bounce` hops every 4 s (paused on hover, off for reduced motion).
 - **Apps (customer account, Business, courier):** shared styling in `globals.css` — `.app-surface` (soft colour wash + dots behind every screen; courier/business layouts and the new `src/app/(shop)/account/layout.tsx`), floating card shadows, `.app-header` gradient line, `.app-list` coloured icon tiles (six colours by row), `.app-stats` tinted tiles. `ProfileCard`, the strong StatGrid tile, the Business Home “Orders in progress” card, the wallet balance and both side-menu headers use the dark banner look (lines + glows). Courier GO button has a breathing ring.
 - Tests: check 264, e2e storefront, partner 57/57, courier 112/112, marketplace 70/70, languages, account.

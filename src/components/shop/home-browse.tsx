@@ -1,13 +1,13 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Baby, ChevronDown, Mars, Venus, type LucideIcon } from "lucide-react";
+import { ArrowLeft, ArrowRight, Baby, ChevronDown, Mars, Venus, type LucideIcon } from "lucide-react";
 import { departmentLook } from "@/lib/catalog/department-look";
 import { cn } from "@/lib/utils";
 
 export type BrowseDepartment = { key: string; name: string; text: string; categories: { slug: string; name: string }[] };
 export type BrowseAudience = { key: "women" | "men" | "kids"; label: string };
-type Labels = { title: string; shopFor: string; all: string; categories: string };
+type Labels = { title: string; shopFor: string; all: string; back: string };
 
 const AUDIENCE_LOOK: Record<BrowseAudience["key"], { icon: LucideIcon; tone: string }> = {
   women: { icon: Venus, tone: "from-cosmetics/25 via-cosmetics/10 to-transparent text-cosmetics" },
@@ -45,7 +45,6 @@ export function HomeBrowse({ departments, audiences, labels }: { departments: Br
                     </span>
                     <span className="min-w-0 flex-1 text-foreground">
                       <span className="block text-sm font-semibold leading-tight sm:text-base" data-testid="home-category-name">{d.name}</span>
-                      <span className="mt-0.5 block text-xs text-muted-foreground">{labels.categories.replace("{n}", String(d.categories.length))}</span>
                       <span className="mt-1 hidden text-sm text-muted-foreground sm:line-clamp-1">{d.text}</span>
                     </span>
                     <ChevronDown className={cn("size-5 shrink-0 text-foreground/60 transition-transform", isOpen && "rotate-180")} aria-hidden />
@@ -79,6 +78,13 @@ export function HomeBrowse({ departments, audiences, labels }: { departments: Br
 
         {(dept || aud) && (
           <div id="home-browse-panel" className="animate-in fade-in slide-in-from-top-2 rounded-2xl border bg-background/90 p-4 shadow-sm backdrop-blur" data-testid="home-browse-panel">
+            <div className="mb-3 flex items-center gap-3">
+              <button type="button" onClick={() => setOpen(null)} data-testid="home-browse-back"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full border bg-card px-3 text-sm font-medium shadow-xs transition-colors hover:border-primary hover:text-primary">
+                <ArrowLeft className="size-4" aria-hidden /> {labels.back}
+              </button>
+              <span className="truncate font-semibold">{dept?.name ?? aud?.label}</span>
+            </div>
             {dept && (
               <>
                 <p className="mb-3 text-sm text-muted-foreground sm:hidden">{dept.text}</p>

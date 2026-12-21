@@ -232,8 +232,7 @@
     "adSoundOn": "Turn sound on",
     "adSoundOff": "Turn sound off",
     "adClose": "Close ad",
-    "allOf": "All {name}",
-    "categoryCount": "{n} categories"
+    "allOf": "All {name}"
   },
   "services": {
     "off_shop": "Ordering products is temporarily unavailable.",

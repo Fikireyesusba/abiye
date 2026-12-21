@@ -77,14 +77,17 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
       {/* Hero (headline, message, Shop now, Sign in / Create account): only for visitors who are not signed in.
           Signed-in customers land straight on the categories and products. */}
       {viewer ? <h1 className="sr-only">{pick(s.homepage.hero_title)}</h1> : (
-      // Computers and tablets: the banner stays still below the header and the rest of the page slides up over it.
-      <section className="relative overflow-hidden bg-sidebar text-sidebar-foreground md:sticky md:top-[var(--site-top,0px)] md:z-0" data-testid="home-hero">
+      // The banner scrolls with the page (never covered); on computers / tablets its picture or video stays still
+      // behind it while it moves (fixed layer clipped to the banner).
+      <section className="relative overflow-hidden bg-sidebar text-sidebar-foreground [clip-path:inset(0)]" data-testid="home-hero">
+        <div className="absolute inset-0 md:fixed" data-testid="home-hero-backdrop" aria-hidden>
         {heroImage && <Image src={heroImage} alt="" fill priority sizes="100vw" className="object-cover opacity-35" />}
         {/* Short silent looping video (Admin → Settings → Homepage); the picture stays for slow loads and reduced motion. */}
         {heroVideo && (
           <video src={heroVideo} poster={heroImage ?? undefined} autoPlay muted loop playsInline preload="metadata" aria-hidden
             className="absolute inset-0 size-full object-cover opacity-45 motion-reduce:hidden" data-testid="home-hero-video" />
         )}
+        </div>
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,oklch(0.8_0.12_82/0.25),transparent_60%)]" aria-hidden />
         <div className="absolute inset-0 bg-lines" aria-hidden />
         <div className="float-slow absolute -top-24 -left-24 size-72 rounded-full bg-accent/25 blur-3xl" aria-hidden />
@@ -117,15 +120,13 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
         </div>
       </section>
       )}
-      {/* Slides up over the still banner (computers / tablets). */}
-      <div className="relative z-10 flex-1 bg-background">
       {landing && <LandingStats s={s} locale={locale} name={name} />}
 
       <div className={`mx-auto w-full space-y-14 px-4 sm:px-6 lg:px-8 ${viewer ? "py-8" : "py-12"}`}>
         {/* Shop by category (tap a department → its categories) and Shop for (tap Women / Men / Kids → the departments) */}
         {shopOn && (departments.length > 0 || shopFor) && (
           <HomeBrowse departments={departments} audiences={shopFor ? AUDIENCE_FILTERS.map((a) => ({ key: a, label: t(`catalog.for_${a}`) })) : []}
-            labels={{ title: t("home.departments"), shopFor: t("home.shopFor"), all: t("home.allOf", { name: "{name}" }), categories: t("home.categoryCount", { n: "{n}" }) }} />
+            labels={{ title: t("home.departments"), shopFor: t("home.shopFor"), all: t("home.allOf", { name: "{name}" }), back: t("common.back") }} />
         )}
 
         {/* Promotional banners (admin-managed) */}
@@ -231,7 +232,6 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           </dl>
         </section>
         )}
-      </div>
       </div>
     </>
   );

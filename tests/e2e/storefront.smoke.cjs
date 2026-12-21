@@ -170,12 +170,29 @@ function resetSampleStock() {
     'tapping Cosmetics opens its categories');
   await p.locator('[data-testid=home-category]', { hasText: 'Cosmetics' }).click();
   check(await p.locator('[data-testid=home-browse-panel]').count() === 0, 'tapping it again closes it');
+  check(!/\d+ categories/.test(await p.locator('[data-testid=home-browse]').innerText()), 'no number of sub-categories on the category cards');
+  await p.locator('[data-testid=home-category]', { hasText: 'Cosmetics' }).click();
+  await p.click('[data-testid=home-browse-back]');
+  check(await p.locator('[data-testid=home-browse-panel]').count() === 0, 'Back in the open category returns to the category list');
+  {
+    // The banner scrolls with the page and nothing slides over it (its picture stays still behind it on computers)
+    await p.evaluate(() => window.scrollTo(0, 150)); await p.waitForTimeout(400);
+    const box = await p.locator('[data-testid=home-hero]').boundingBox();
+    const hit = await p.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('[data-testid=home-hero]'), [box.x + 20, box.y + box.height - 20]);
+    check(hit && box.y < 0, `home banner scrolls up normally and is never covered (${hit} ${Math.round(box.y)})`);
+    await p.evaluate(() => window.scrollTo(0, 0));
+  }
   await p.locator('[data-testid=home-category]', { hasText: 'Cosmetics' }).click();
   await p.click('[data-testid=home-browse-all]');
   await p.waitForURL(/\/cosmetics$/);
   await p.locator('nav[aria-label=Categories] a[href*="category="]').first().click();
   await p.waitForURL(/\/cosmetics\?category=/);
   check(true, 'Cosmetics → its sub-categories → products');
+  await p.click('[data-testid=back-button]');
+  await p.waitForURL(/\/cosmetics$/);
+  await p.click('[data-testid=back-button]');
+  await p.waitForFunction(() => location.pathname === '/');
+  check(true, 'Back on a category page returns step by step to the home page');
 
   // Language switch
   await p.goto(B + '/');
