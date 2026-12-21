@@ -13,6 +13,7 @@ No SQL and no Vercel change.
 - **Personal details** `/account/details`: profile card (photo or initials, name, User ID, Verified / Not verified), then grouped rows with icons — About me (name, date of birth, sex), Contact (email, phone), Delivery (city, address) — and “Change delivery details”; Identity group (verify / optional ID) only when it applies.
 - **Wallet**: balance card, Waiting / Maximum tiles, Top up, History list. **My orders** (with count), **My discounts** (offer cards) and **Settings** (icon tiles) use the same title and card style.
 - **One place per feature:** no back links on pages opened from the menu (Wallet, My discounts, My orders, Settings, Personal details); Notifications stays inside Settings.
+- **Install app** is no longer in the footer (visitors or signed-in): it is offered by the phone pop-up (“Get the app”) and on the help center page only.
 - Tests: e2e account, collect-shop 26/26, profile-activity 24/24, member-id, phone-accounts, exports-tickets, hr-identity, identity 47/47, wallet 49/49, personal-promo, checkout, storefront, languages, support-sessions 36/36, customer-admin 33/33.
 
 ## ✅ 0158 applied (check returned true) — Courier and Business apps: side menu like the customer app · courier home map with a centred GO button · Business opens on Orders · one place per feature
