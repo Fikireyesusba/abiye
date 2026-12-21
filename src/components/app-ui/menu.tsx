@@ -7,7 +7,7 @@ export function MenuGroup({ title, children }: { title?: string; children: React
   return (
     <section className="space-y-1.5">
       {title && <h2 className="px-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">{title}</h2>}
-      <ul className="divide-y overflow-hidden rounded-2xl border bg-card">{children}</ul>
+      <ul className="app-list divide-y overflow-hidden rounded-2xl border bg-card/95 backdrop-blur-sm">{children}</ul>
     </section>
   );
 }
@@ -18,7 +18,7 @@ export function MenuRow({ href, icon: Icon, label, value, badge, external, testI
 }) {
   const inner = (
     <>
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Icon className="size-4" /></span>
+      <span className="app-icon flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Icon className="size-[18px]" /></span>
       <span className="min-w-0 flex-1 truncate font-medium">{label}</span>
       {value != null && <span className="truncate text-muted-foreground">{value}</span>}
       {!!badge && <span className="rounded-full bg-destructive px-2 py-0.5 text-xs font-semibold text-white" data-testid="tickets-unread">{badge}</span>}

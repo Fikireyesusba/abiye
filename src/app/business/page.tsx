@@ -71,16 +71,18 @@ export default async function BusinessHomePage() {
 
       <section aria-label={t("Orders in progress")} className="space-y-3" data-testid="active-stats">
         {showParts && (
-          <div className="rounded-2xl border bg-card p-4" data-testid="active-value">
-            <p className="text-xs text-muted-foreground">{t("Orders in progress")}</p>
-            <p className="mt-1 flex items-baseline gap-2"><span className="text-3xl font-semibold tabular-nums">{activeCount}</span>
-              <span className="text-sm text-muted-foreground">· {etb(activeValue)} {t("your share")}</span></p>
+          <div className="relative isolate overflow-hidden rounded-2xl border border-white/10 bg-sidebar p-5 text-sidebar-foreground shadow-lg" data-testid="active-value">
+            <span className="absolute inset-0 -z-10 bg-lines" aria-hidden />
+            <span className="absolute -top-14 -right-10 -z-10 size-40 rounded-full bg-accent/30 blur-3xl" aria-hidden />
+            <p className="text-xs opacity-80">{t("Orders in progress")}</p>
+            <p className="mt-1 flex items-baseline gap-2"><span className="text-4xl font-semibold tabular-nums">{activeCount}</span>
+              <span className="text-sm opacity-80">· <span className="font-semibold text-accent">{etb(activeValue)}</span> {t("your share")}</span></p>
           </div>
         )}
         <nav className="grid grid-cols-3 gap-2" data-testid="order-summary">
           {tiles.map((c) => (
             <a key={c.id} href={`#${c.anchor}`} data-testid={`stat-${c.id}`}
-              className={cn("rounded-2xl border p-3", c.n ? (c.urgent ? "border-destructive/40 bg-destructive/5" : "border-primary/40 bg-primary/5") : "bg-card")}>
+              className={cn("rounded-2xl border p-3 backdrop-blur-sm", c.n ? (c.urgent ? "border-destructive/40 bg-gradient-to-br from-destructive/15 to-card" : "border-primary/40 bg-gradient-to-br from-primary/15 to-card") : "bg-card/90")}>
               <span className={cn("block text-2xl font-semibold tabular-nums", c.n ? (c.urgent ? "text-destructive" : "text-primary") : "text-muted-foreground")}>{c.n}</span>
               <span className="block text-xs leading-tight text-muted-foreground">{c.label}</span>
             </a>

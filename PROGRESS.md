@@ -10,6 +10,14 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
+
+## Home banner stays still, bouncing Ask button, same look across the apps (no SQL)
+
+- **Home (visitors, computers/tablets):** the top banner is `md:sticky` right under the sticky header (`--site-top`, measured by `src/components/shop/site-top-height.tsx`); everything after it sits in a `relative z-10 bg-background` block that slides up over it. Phones scroll normally (a tall banner would otherwise be cut off).
+- **Ask Abi / Fiki button:** `.fiki-bounce` hops every 4 s (paused on hover, off for reduced motion).
+- **Apps (customer account, Business, courier):** shared styling in `globals.css` — `.app-surface` (soft colour wash + dots behind every screen; courier/business layouts and the new `src/app/(shop)/account/layout.tsx`), floating card shadows, `.app-header` gradient line, `.app-list` coloured icon tiles (six colours by row), `.app-stats` tinted tiles. `ProfileCard`, the strong StatGrid tile, the Business Home “Orders in progress” card, the wallet balance and both side-menu headers use the dark banner look (lines + glows). Courier GO button has a breathing ring.
+- Tests: check 264, e2e storefront, partner 57/57, courier 112/112, marketplace 70/70, languages, account.
+
 ## ✅ 0162 applied (check returned true) — Home page top banner can play a short background video
 
 Applied in production by the owner (check returned true). No Vercel change.

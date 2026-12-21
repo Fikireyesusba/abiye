@@ -55,7 +55,10 @@ export function AppDrawer({ person, groups, amharic, signOut, label }: {
           <button type="button" className="absolute inset-0 bg-black/40 animate-in fade-in" aria-label={t("Close")} onClick={() => setOpen(false)} />
           <div ref={panel} id="app-menu" data-testid="app-menu"
             className="absolute inset-y-0 left-0 flex w-[86%] max-w-sm flex-col overflow-y-auto rounded-r-2xl bg-background shadow-2xl animate-in slide-in-from-left">
-            <div className="relative bg-gradient-to-br from-primary to-primary/80 px-5 pt-9 pb-6 text-primary-foreground">
+            <div className="relative isolate overflow-hidden bg-sidebar px-5 pt-9 pb-6 text-sidebar-foreground">
+              <span className="absolute inset-0 -z-10 bg-lines" aria-hidden />
+              <span className="absolute -top-16 -right-12 -z-10 size-48 rounded-full bg-accent/30 blur-3xl" aria-hidden />
+              <span className="absolute -bottom-20 -left-12 -z-10 size-44 rounded-full bg-primary/60 blur-3xl" aria-hidden />
               <button type="button" onClick={() => setOpen(false)} className="absolute top-3 right-3 rounded-full p-1.5 hover:bg-white/15" aria-label={t("Close")}>
                 <X className="size-5" aria-hidden />
               </button>
@@ -88,7 +91,7 @@ export function AppDrawer({ person, groups, amharic, signOut, label }: {
                   <ul>
                     {g.rows.map(({ href, label: l, icon: Icon, badge, dot, external, testId }) => {
                       const active = !external && isActive(href);
-                      const cls = cn("flex min-h-12 items-center gap-3 rounded-xl px-3 text-[15px] hover:bg-muted", active && "bg-primary/10 font-semibold text-primary");
+                      const cls = cn("flex min-h-12 items-center gap-3 rounded-xl px-3 text-[15px] hover:bg-muted", active && "bg-gradient-to-r from-primary/15 to-accent/10 font-semibold text-primary shadow-[inset_3px_0_0_var(--primary)]");
                       const inner = (
                         <>
                           <Icon className={cn("size-5 shrink-0", active ? "text-primary" : "text-muted-foreground")} />

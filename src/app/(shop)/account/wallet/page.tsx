@@ -26,9 +26,11 @@ export default async function WalletPage() {
     <div className="mx-auto w-full max-w-xl space-y-5 px-4 py-6 sm:py-10">
       <AppPageTitle title={t("title")} />
 
-      <section className="rounded-2xl bg-gradient-to-br from-primary to-primary/80 p-5 text-primary-foreground shadow-sm" data-testid="wallet-balance">
+      <section className="relative isolate overflow-hidden rounded-2xl bg-sidebar p-5 text-sidebar-foreground shadow-lg" data-testid="wallet-balance">
+        <span className="absolute inset-0 -z-10 bg-lines" aria-hidden />
+        <span className="absolute -top-14 -right-10 -z-10 size-40 rounded-full bg-accent/35 blur-3xl" aria-hidden />
         <p className="text-sm opacity-90">{t("balance")}</p>
-        <p className="mt-1 text-3xl font-semibold tabular-nums">{etb(w.balance)}</p>
+        <p className="mt-1 text-3xl font-semibold text-accent tabular-nums">{etb(w.balance)}</p>
       </section>
       <StatGrid items={[{ label: t("pending"), value: etb(w.pending) }, { label: t("limit"), value: etb(WALLET_MAX_ETB) }]} />
 

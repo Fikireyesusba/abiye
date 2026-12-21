@@ -52,8 +52,8 @@ export default async function BusinessLayout({ children }: { children: React.Rea
   if (identity?.blocked) {
     return (
       <AppLangProvider lang={lang}>
-      <div className="min-h-screen bg-muted/30">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur">
+      <div className="app-surface min-h-screen">
+        <header className="app-header sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-background/80 px-4 backdrop-blur-md">
           <Store className="size-5 text-primary" aria-hidden />
           <span className="min-w-0 flex-1 truncate font-semibold">{t("Verify your identity")}</span>
           {amharicOn && <AppLangSwitch />}
@@ -77,9 +77,9 @@ export default async function BusinessLayout({ children }: { children: React.Rea
     is_owner?: boolean; member_id?: string | null; full_name?: string | null };
   return (
     <AppLangProvider lang={lang}>
-    <div className="min-h-screen bg-muted/30">
+    <div className="app-surface min-h-screen">
       <AppOpenPing account={ctx.userId} />
-      <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur">
+      <header className="app-header sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/80 px-4 backdrop-blur-md">
         <BusinessMenu amharic={amharicOn} signOut={signOut} helpHref={helpUrl("shop")} sells={!!me.sells} owner={me.is_owner === true}
           waiting={Number(me.incoming ?? 0) + Number(me.at_shop ?? 0) + Number(me.to_prepare ?? 0)} productsPending={Number(me.products_pending ?? 0)} tickets={Number(ticketsUnread ?? 0)}
           person={{ name: me.full_name || ctx.fullName, subtitle: me.shop ?? null, photoUrl: await myPhotoUrl(identity?.photo_path),

@@ -178,3 +178,67 @@
 @media (prefers-reduced-motion: reduce) {
   .float-slow, .float-slower { animation: none; }
 }
+
+/* "Ask Abi" floating button: a short hop every 4 seconds to draw the eye (off for reduced motion). */
+@keyframes fiki-bounce {
+  0%, 82%, 100% { transform: translateY(0); }
+  86% { transform: translateY(-10px); }
+  90% { transform: translateY(0); }
+  94% { transform: translateY(-5px); }
+  97% { transform: translateY(0); }
+}
+.fiki-bounce { animation: fiki-bounce 4s ease-in-out infinite; }
+.fiki-bounce:hover { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .fiki-bounce { animation: none; } }
+
+/* ---------------------------------------------------------------- apps (customer account, Business, courier)
+   The same finish as the visitor home page: a soft colour wash with dots behind every app screen, cards that float
+   slightly, and coloured icon tiles (one colour per row position, like a phone's settings). */
+.app-surface {
+  background-color: color-mix(in oklch, var(--muted) 35%, var(--background));
+  background-image:
+    radial-gradient(color-mix(in oklch, var(--primary) 12%, transparent) 1px, transparent 1.2px),
+    radial-gradient(at 0% 0%, color-mix(in oklch, var(--accent) 16%, transparent) 0, transparent 40%),
+    radial-gradient(at 100% 0%, color-mix(in oklch, var(--primary) 13%, transparent) 0, transparent 38%),
+    radial-gradient(at 100% 100%, color-mix(in oklch, var(--cosmetics) 9%, transparent) 0, transparent 40%);
+  background-size: 18px 18px, 100% 100%, 100% 100%, 100% 100%;
+  background-attachment: fixed;
+}
+/* Cards and grouped lists inside the apps float a little above the background. */
+.app-surface :where(.rounded-2xl.border, .rounded-xl.border) {
+  box-shadow: 0 1px 2px oklch(0 0 0 / 0.04), 0 6px 20px -8px color-mix(in oklch, var(--primary) 22%, transparent);
+}
+.app-surface :where(a.rounded-2xl.border, a.rounded-xl.border) { transition: transform 0.2s, box-shadow 0.2s; }
+@media (hover: hover) {
+  .app-surface :where(a.rounded-2xl.border, a.rounded-xl.border):hover { transform: translateY(-2px); }
+}
+/* Buttons: a little depth. */
+.app-surface :where([data-slot=button].bg-primary, [data-slot=button].bg-accent) {
+  background-image: linear-gradient(180deg, oklch(1 0 0 / 0.14), transparent);
+  box-shadow: 0 4px 14px -6px color-mix(in oklch, var(--primary) 55%, transparent);
+}
+/* Sticky app header: frosted, with a thin brand gradient line underneath. */
+.app-header { position: sticky; border-bottom-color: transparent; }
+.app-header::after {
+  content: ""; position: absolute; inset: auto 0 0 0; height: 2px;
+  background: linear-gradient(90deg, var(--primary), var(--accent), var(--cosmetics), var(--primary));
+  opacity: 0.7;
+}
+/* Coloured icon tiles: rows of a list take turns through six colours. */
+.app-icon { color: white; box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.15), 0 2px 6px -2px oklch(0 0 0 / 0.25); }
+.app-list > :nth-child(6n+1) .app-icon { background: linear-gradient(135deg, oklch(0.62 0.13 165), oklch(0.48 0.1 170)); }
+.app-list > :nth-child(6n+2) .app-icon { background: linear-gradient(135deg, oklch(0.68 0.14 240), oklch(0.52 0.15 255)); }
+.app-list > :nth-child(6n+3) .app-icon { background: linear-gradient(135deg, oklch(0.8 0.14 80), oklch(0.68 0.15 60)); }
+.app-list > :nth-child(6n+4) .app-icon { background: linear-gradient(135deg, oklch(0.7 0.16 10), oklch(0.58 0.18 0)); }
+.app-list > :nth-child(6n+5) .app-icon { background: linear-gradient(135deg, oklch(0.65 0.15 295), oklch(0.52 0.17 290)); }
+.app-list > :nth-child(6n+6) .app-icon { background: linear-gradient(135deg, oklch(0.7 0.12 200), oklch(0.55 0.11 210)); }
+/* Summary tiles: each a soft tint of its own colour. */
+.app-stats > :nth-child(4n+1):not(.app-stat-strong) { background-image: linear-gradient(135deg, color-mix(in oklch, oklch(0.62 0.13 165) 12%, transparent), transparent 70%); }
+.app-stats > :nth-child(4n+2):not(.app-stat-strong) { background-image: linear-gradient(135deg, color-mix(in oklch, oklch(0.6 0.15 250) 12%, transparent), transparent 70%); }
+.app-stats > :nth-child(4n+3):not(.app-stat-strong) { background-image: linear-gradient(135deg, color-mix(in oklch, oklch(0.75 0.15 70) 16%, transparent), transparent 70%); }
+.app-stats > :nth-child(4n+4):not(.app-stat-strong) { background-image: linear-gradient(135deg, color-mix(in oklch, oklch(0.62 0.17 5) 12%, transparent), transparent 70%); }
+/* Courier GO button: a soft ring that breathes outwards. */
+@keyframes pulse-ring {
+  0% { box-shadow: 0 12px 30px -8px var(--primary), 0 0 0 0 color-mix(in oklch, var(--primary) 35%, transparent); }
+  70%, 100% { box-shadow: 0 12px 30px -8px var(--primary), 0 0 0 18px transparent; }
+}

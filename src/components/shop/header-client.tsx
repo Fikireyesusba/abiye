@@ -115,7 +115,10 @@ export function AccountMenu({ viewer, services }: { viewer: DrawerViewer | null;
         <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={ta("accountLink")}>
           <button type="button" className="absolute inset-0 bg-black/40 animate-in fade-in" aria-label={t("close")} onClick={() => setOpen(false)} />
           <div ref={panel} id="account-menu" className="absolute inset-y-0 left-0 flex w-[86%] max-w-sm flex-col overflow-y-auto rounded-r-2xl bg-background shadow-2xl animate-in slide-in-from-left">
-            <div className="relative bg-gradient-to-br from-primary to-primary/80 px-5 pt-9 pb-6 text-primary-foreground">
+            <div className="relative isolate overflow-hidden bg-sidebar px-5 pt-9 pb-6 text-sidebar-foreground">
+              <span className="absolute inset-0 -z-10 bg-lines" aria-hidden />
+              <span className="absolute -top-16 -right-12 -z-10 size-48 rounded-full bg-accent/30 blur-3xl" aria-hidden />
+              <span className="absolute -bottom-20 -left-12 -z-10 size-44 rounded-full bg-primary/60 blur-3xl" aria-hidden />
               <button type="button" onClick={() => setOpen(false)} className="absolute top-3 right-3 rounded-full p-1.5 hover:bg-white/15" aria-label={t("close")}>
                 <X className="size-5" aria-hidden />
               </button>
@@ -161,7 +164,7 @@ export function AccountMenu({ viewer, services }: { viewer: DrawerViewer | null;
                     const active = r.href === "/" ? pathname === "/" : pathname === r.href || pathname.startsWith(`${r.href}/`);
                     return (
                       <Link key={r.href} href={r.href} onClick={() => setOpen(false)} aria-current={active ? "page" : undefined}
-                        className={cn("flex min-h-12 items-center gap-3 rounded-xl px-3 text-[15px] hover:bg-muted", active && "bg-primary/10 font-semibold text-primary")}>
+                        className={cn("flex min-h-12 items-center gap-3 rounded-xl px-3 text-[15px] hover:bg-muted", active && "bg-gradient-to-r from-primary/15 to-accent/10 font-semibold text-primary shadow-[inset_3px_0_0_var(--primary)]")}>
                         <r.icon className={cn("size-5 shrink-0", active ? "text-primary" : "text-muted-foreground")} aria-hidden />
                         <span className="min-w-0 flex-1 truncate">{r.label}</span>
                         {r.href === "/support" && !!viewer?.ticketsUnread && (

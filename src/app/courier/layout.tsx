@@ -54,9 +54,9 @@ export default async function CourierLayout({ children }: { children: React.Reac
   return (
     <AppLangProvider lang={lang}>
     <AppSoundsProvider urls={{ online: publicImageUrl("app-sounds", sounds.courier_online), offline: publicImageUrl("app-sounds", sounds.courier_offline), newOrder: null }}>
-    <div className="min-h-screen bg-muted/30">
+    <div className="app-surface min-h-screen">
       <AppOpenPing account={ctx.userId} />
-      <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur">
+      <header className="app-header sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/80 px-4 backdrop-blur-md">
         <CourierMenu amharic={amharicOn} signOut={signOut} unread={Number(me.unread ?? 0)} tickets={Number(ticketsUnread ?? 0)} helpHref={helpUrl("courier")}
           person={{ name: me.full_name || ctx.fullName, photoUrl: await myPhotoUrl(identity?.photo_path),
             verifyHref: identity?.required ? "/courier/verification" : null, detailsHref: "/courier/profile" }} />

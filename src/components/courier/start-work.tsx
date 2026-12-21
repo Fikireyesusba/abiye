@@ -44,7 +44,7 @@ export function StartWork() {
   return (
     <div className="flex flex-col items-center gap-3">
       <button type="button" onClick={go} disabled={busy} data-testid="start-work"
-          className="flex size-28 flex-col items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xl ring-8 ring-primary/15 transition active:scale-95 disabled:opacity-70">
+          className="flex size-28 flex-col items-center justify-center rounded-full bg-gradient-to-br from-primary to-sidebar text-primary-foreground shadow-[0_12px_30px_-8px_var(--primary)] ring-8 ring-primary/20 transition active:scale-95 disabled:opacity-70 motion-safe:animate-[pulse-ring_2.4s_ease-out_infinite]">
           {busy ? <Loader2 className="size-7 animate-spin" aria-hidden /> : <span className="text-2xl font-bold tracking-wide">GO</span>}
           <span className="text-xs font-medium">{t("Start work")}</span>
       </button>

@@ -264,7 +264,7 @@ export function SupportChat({ app, name, avatar, orders = [], labels, topics, im
 
   if (!open && floating) return (
     <button type="button" onClick={() => { setOpen(true); focus(); }} aria-expanded={false}
-      className="fixed right-4 bottom-4 z-40 inline-flex items-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground shadow-lg ring-1 ring-black/5 hover:opacity-90 sm:right-6 sm:bottom-6"
+      className="fiki-bounce fixed right-4 bottom-4 z-40 inline-flex items-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground shadow-lg ring-1 ring-black/5 hover:opacity-90 sm:right-6 sm:bottom-6"
       data-testid="support-chat-open" data-floating="true">
       <MessageCircle className="size-5" aria-hidden /> {t("askButton", { name })}
     </button>
