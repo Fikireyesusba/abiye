@@ -89,6 +89,7 @@ select r ->> 'order_id' as o1 from t1 \gset
 update public.orders set status = 'confirmed', payment_status = 'verified', payment_verified_at = now() where id = :'o1'::uuid;
 select pg_temp.login(:staff);
 select public.merchant_part_accept((select id from public.order_shop_parts where order_id = :'o1'::uuid));
+select public.merchant_part_ready((select id from public.order_shop_parts where order_id = :'o1'::uuid));
 reset role;
 select pg_temp.ok((select courier_id = :c2 and distance_km between 0.9 and 1.3 from public.courier_offers where order_id = :'o1'::uuid and status = 'ringing'),
   'nearest courier rung first (although on duty for a shorter time), distance kept on the offer');

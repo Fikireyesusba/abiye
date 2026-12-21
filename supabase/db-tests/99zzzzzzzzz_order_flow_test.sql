@@ -90,8 +90,26 @@ reset role;
 select pg_temp.ok((select shops_accepted_at is not null from public.orders where id = :'o1'::uuid)
                   and exists (select 1 from public.notifications_outbox where channel = 'push' and event_type = 'customer_order_accepted' and payload ->> 'order_id' = :'o1'),
   'every shop accepted: customer gets a phone notification');
+-- 0159: accepted is not enough — couriers are rung only once every shop has packed its part
+select pg_temp.ok(not exists (select 1 from public.courier_offers where order_id = :'o1'::uuid), 'accepted but not packed: no courier rung yet');
+select pg_temp.login(:c1);
+select pg_temp.ok((select count(*) from public.courier_available() where order_id = :'o1'::uuid) = 0, 'not packed: not in the open list');
+select pg_temp.throws(format($$select public.courier_take(%L)$$, :'o1'), 'invalid_transition%', 'not packed: a courier cannot take it');
+reset role;
+select pg_temp.login(:manager);
+select pg_temp.throws(format($$select public.admin_ring_couriers(%L)$$, :'o1'), 'order_not_ready%', 'staff cannot ring couriers before it is packed');
+reset role;
+select pg_temp.login(:staff);
+select public.merchant_part_ready(:'pa'::uuid);
+reset role;
+select pg_temp.ok(not exists (select 1 from public.courier_offers where order_id = :'o1'::uuid), 'one shop packed: still no courier (waits for every shop)');
+insert into public.partner_staff (profile_id, shop_id) values (:houseuser, '6a000000-0000-0000-0000-00000000000b');
+select pg_temp.login(:houseuser);
+select public.merchant_part_ready(:'pb'::uuid);
+reset role;
+delete from public.partner_staff where profile_id = :houseuser;
 select pg_temp.ok((select courier_id = :c1::uuid and status = 'ringing' and expires_at = now() + interval '2 minutes' from public.courier_offers where order_id = :'o1'::uuid),
-  'couriers rung: the longest idle first, for the set ring time');
+  'packed at every shop: couriers rung, the longest idle first, for the set ring time');
 select pg_temp.ok(exists (select 1 from public.courier_notifications where courier_id = :c1 and kind = 'offer' and order_id = :'o1'::uuid)
                   and exists (select 1 from public.notifications_outbox where event_type = 'courier_alert' and recipient_user_id = :c1),
   'the courier''s phone rings (app + phone notification)');
@@ -143,6 +161,19 @@ reset role;
 select pg_temp.ok((select courier_id = :c1::uuid from public.orders where id = :'o1'::uuid)
                   and exists (select 1 from public.notifications_outbox where event_type = 'customer_order_courier' and payload ->> 'order_id' = :'o1' and payload ->> 'courier_name' <> ''),
   'accepted: courier assigned, customer told who');
+-- courier app Home: route to the nearest packed shop
+update public.partner_shops set lat = 9.01, lng = 38.76 where id = '6a000000-0000-0000-0000-00000000000a';
+update public.partner_shops set lat = 9.03, lng = 38.74 where id = '6a000000-0000-0000-0000-00000000000b';
+select pg_temp.login(:c1);
+select pg_temp.ok((select count(*) = 1 and bool_and(order_id = :'o1'::uuid and kind = 'collect' and name = 'Flow Shop A' and lat = 9.01) from public.courier_next_stop()),
+  'next stop: the nearest packed shop to collect from');
+reset role;
+select pg_temp.login(:c2);
+select pg_temp.ok((select count(*) from public.courier_next_stop()) = 0, 'other couriers see no stop for it');
+reset role;
+select pg_temp.login(:customer);
+select pg_temp.throws($$select * from public.courier_next_stop()$$, 'forbidden%', 'customers cannot read courier stops');
+reset role;
 
 -- ---- shop cancels with a reason → whole order cancelled for the customer, operations alerted
 set role service_role;

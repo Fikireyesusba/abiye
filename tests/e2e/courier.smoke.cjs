@@ -144,9 +144,11 @@ async function tryLogin(page, base, email, password) {
     check(sql(`select coalesce(on_duty, false) from courier_profiles where profile_id = '${courierId}'`) !== "t", "…and stays off duty");
     await c.evaluate(() => localStorage.setItem("__geo", "ok"));
     await c.click("[data-testid=start-work]");
-    await c.waitForURL(/\/courier\?duty=on$/, { timeout: 15000 }).catch(async () => { throw new Error(`start work: ${await c.locator("[data-testid=start-work-error]").innerText().catch(() => "no error shown")} @ ${c.url()}`); });
-    check((await c.locator("[data-testid=on-duty-done]").innerText()).includes("You are on duty"), "location allowed: on duty, the deliveries open");
-    check((await c.locator("[data-testid=duty-status]").innerText()).includes("On duty"), "courier: on duty");
+    await c.waitForSelector("[data-testid=duty-panel] button:has-text('Go off duty')", { timeout: 15000 }).catch(async () => { throw new Error(`start work: ${await c.locator("[data-testid=start-work-error]").innerText().catch(() => "no error shown")} @ ${c.url()}`); });
+    const panel = await c.locator("[data-testid=duty-panel]").innerText();
+    check(panel.includes("You're online") && !panel.includes(" km") && await c.locator("[data-testid=duty-status]").count() === 0
+      && !(await c.locator("body").innerText()).includes("Location on") && !panel.includes("Changed phone"),
+      "location allowed: on duty — the middle shows You're online + Go off duty only (no explanation texts)");
     check(sql(`select round(last_lat::numeric, 4) || ',' || (duty_device is not null) from courier_profiles where profile_id = '${courierId}'`) === "9.0301,true",
       "start work stores this phone's location and the phone");
     check(sql(`select count(*) from notifications_outbox where event_type = 'admin_action' and payload->>'action' = 'courier_on_duty' and created_at > now() - interval '5 minutes'`) === "0",
@@ -267,9 +269,10 @@ async function tryLogin(page, base, email, password) {
       `courier: Earnings shows the delivery (${etbText} = the city price, to be paid)`);
     await c.goto(`${U("courier")}/courier`);
     await openMenu(c);
-    check((await c.locator("[data-testid=app-menu-user-id]").innerText()) === sql(`select private.member_of('${courierId}')`), "side menu: name and User ID at the top");
+    check(await c.locator("[data-testid=app-menu-user-id]").count() === 0 && (await c.locator("[data-testid=app-menu-name]").innerText()).length > 0, "side menu: name at the top (no User ID there)");
     await c.click("[data-testid=app-menu-details]");
     await c.waitForURL(/\/courier\/profile$/);
+    check((await c.locator("[data-testid=profile-user-id]").innerText()).includes(sql(`select private.member_of('${courierId}')`)), "Personal details show the User ID");
     check(await c.locator("select[name=vehicle]").count() === 0 && (await c.locator("[data-testid=courier-vehicle]").innerText()).includes("Bicycle"),
       "Personal details: vehicle shown, the courier cannot change it (set by the office)");
     await c.click("[data-testid=edit-phone] summary");

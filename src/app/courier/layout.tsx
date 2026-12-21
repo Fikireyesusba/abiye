@@ -56,15 +56,11 @@ export default async function CourierLayout({ children }: { children: React.Reac
       <AppOpenPing account={ctx.userId} />
       <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur">
         <CourierMenu amharic={amharicOn} signOut={signOut} unread={Number(me.unread ?? 0)} tickets={Number(ticketsUnread ?? 0)} helpHref={helpUrl("courier")}
-          person={{ name: me.full_name || ctx.fullName, memberId: me.member_id ?? null, photoUrl: await myPhotoUrl(identity?.photo_path),
+          person={{ name: me.full_name || ctx.fullName, photoUrl: await myPhotoUrl(identity?.photo_path),
             verifyHref: identity?.required ? "/courier/verification" : null, detailsHref: "/courier/profile" }} />
         <span className="min-w-0 flex-1 truncate font-semibold">Abiye Courier</span>
-        <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ${onDuty ? "bg-success/15 text-success" : "bg-muted text-muted-foreground"}`} data-testid="duty-status">
-          <span className={`size-2 rounded-full ${onDuty ? "bg-success" : "bg-muted-foreground/60"}`} aria-hidden />{t(onDuty ? "On duty" : "Off duty")}
-        </span>
       </header>
       {onDuty && <LocationTracker text={{
-        on: t("Location on — you get the deliveries closest to you."),
         title: t("Turn on location to keep working"),
         denied: t("Location is blocked. Allow it in your phone's settings."),
         off: t("Turn on location (GPS)."),

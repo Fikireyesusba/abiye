@@ -287,7 +287,7 @@ const ZONE = "40000000-0000-0000-0000-000000000001";
     await c.goto(`${U("courier")}/courier`);
     await c.evaluate(() => localStorage.setItem("__geo", "ok"));
     await c.click("[data-testid=start-work]");
-    await c.waitForURL(/\/courier\?duty=on$/);
+    await c.waitForSelector("[data-testid=duty-panel] button:has-text('Go off duty')", { timeout: 15000 });
     sql(`update profiles set is_active = false where id <> '${courier.id}' and role_id = (select id from admin_roles where key = 'courier')`);
     const custId = sql(`select id from auth.users where email = '${custEmail}'`);
     const o2 = JSON.parse(sql(`set role service_role; select public.create_order_for_user('${custId}', jsonb_build_object('idempotency_key', gen_random_uuid(),

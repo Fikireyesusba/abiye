@@ -16,11 +16,11 @@ Home delivery is switched off. At checkout the customer chooses a **pick-up shop
 
 1. A courier taps **Start work** in the courier app. The phone's location is required; without it they cannot work.
 2. While on duty the phone sends its location about once a minute. If location is turned off, the app is blocked until it is back on.
-3. Changing phones: the courier starts work on the new phone; that phone is tracked from then on.
+3. Changing phones: the new phone takes over as soon as it sends its location (the courier opens the app on it).
 
 ## Who is rung
 
-When every shop has accepted the order, couriers are rung **one at a time**:
+When **every shop has packed** its part (pressed **Packed** in the Business app), couriers are rung **one at a time**. Accepting the order is not enough — no courier is rung while a shop is still preparing:
 
 1. Only couriers on duty, with a fresh location, **within the ring distance** (default 10 km) of a shop the order is collected from.
 2. Free couriers first, then couriers idle for a long time, then the **nearest** to the shop.
@@ -30,6 +30,8 @@ When every shop has accepted the order, couriers are rung **one at a time**:
 Change these numbers in Couriers & delivery → Dispatch ([how](help:couriers-delivery)).
 
 ## Collect and hand over
+
+- Once a courier accepts, the courier app's Home shows the route to the next shop to collect from (then to the pick-up shop) and a **Navigate** button that opens Google Maps.
 
 - At each selling shop, the courier tells the shop a 4-digit code.
 - At the pick-up shop, the courier and the shop enter each other's PIN.

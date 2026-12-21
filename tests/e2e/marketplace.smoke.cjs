@@ -171,7 +171,12 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     await toast(s, "Marked as packed");
     const c = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
     await adminLogin(c, B, courierEmail, "CourierE2E2026x", "/courier");
+    sql(`update partner_shops set lat = 9.0123, lng = 38.7612 where id = '${shop}'`);
     await c.goto(`${B}/courier`);
+    check((await c.locator("[data-testid=next-stop-name]").innerText()).includes(shopName)
+      && ((await c.locator("[data-testid=navigate]").getAttribute("href")) ?? "").startsWith("https://www.google.com/maps/dir/?api=1&destination=9.0123,38.7612")
+      && await c.locator("[data-testid=courier-home-map][data-nav=on]").count() === 1,
+      "courier Home: the map routes to the packed shop, Navigate opens Google Maps");
     const stop = c.locator("[data-testid=shop-stop]").first();
     check((await stop.innerText()).includes(shopName), "courier app: shop stop to collect from");
     const code = (await stop.locator("[data-testid=stop-code] p.font-mono").innerText()).trim();

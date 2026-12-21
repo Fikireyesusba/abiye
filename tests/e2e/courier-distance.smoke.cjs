@@ -78,7 +78,7 @@ const PW = "DistanceE2E2026x";
     const kp = await (await phone({ latitude: 9.0301, longitude: 38.7401 })).newPage();
     await adminLogin(kp, B, courier.em, PW, "/courier");
     await kp.goto(`${B}/courier`);
-    await kp.waitForSelector("[data-testid=courier-location-on]", { timeout: 15000 });
+    await kp.waitForSelector("[data-testid=courier-location-on]", { state: "attached", timeout: 15000 });
     let stored = "";
     for (let i = 0; i < 20 && !stored; i++) { stored = sql(`select round(last_lat::numeric, 4) || ',' || round(last_lng::numeric, 4) from courier_profiles where profile_id = '${courier.id}' and last_lat is not null`); if (!stored) await sleep(500); }
     check(stored === "9.0301,38.7401", "courier app on duty: location shown as on and sent to Abiye");
@@ -91,7 +91,7 @@ const PW = "DistanceE2E2026x";
       "location turned off while on duty: the app is covered until it is on again (or Go off duty)");
     await kp.context().grantPermissions(["geolocation"]);
     await kp.click("[data-testid=courier-location-retry]");
-    await kp.waitForSelector("[data-testid=courier-location-on]", { timeout: 15000 }).catch(() => {});
+    await kp.waitForSelector("[data-testid=courier-location-on]", { state: "attached", timeout: 15000 }).catch(() => {});
     check(await kp.locator("[data-testid=courier-location-off]").count() === 0, "location allowed again: the app opens");
 
     const cust = await ensureCustomer(`cust-dist-${RUN}@example.com`, PW);

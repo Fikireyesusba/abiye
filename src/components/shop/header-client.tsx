@@ -29,7 +29,7 @@ export function CartButton() {
   );
 }
 
-export interface DrawerViewer { name: string; email: string; memberId: string | null; ticketsUnread?: number; verify?: boolean; photoUrl?: string | null }
+export interface DrawerViewer { name: string; email: string; ticketsUnread?: number; verify?: boolean; photoUrl?: string | null }
 
 /**
  * Menu icon (☰, top left) → full-height side menu: a header with the customer's name and User ID, then
@@ -136,11 +136,8 @@ export function AccountMenu({ viewer, services }: { viewer: DrawerViewer | null;
                 )}
                 {viewer ? (
                   <div className="min-w-0">
-                    {/* Name with the User ID number next to it; under it the link to Personal details. */}
-                    <p className="flex min-w-0 items-baseline gap-2 font-semibold">
-                      <span className="truncate">{viewer.name || viewer.email}</span>
-                      {viewer.memberId && <span className="shrink-0 font-mono text-sm font-normal opacity-80" aria-label={t("userId", { id: viewer.memberId })} data-testid="drawer-user-id">{viewer.memberId}</span>}
-                    </p>
+                    {/* Name; under it the link to Personal details (the User ID is shown there). */}
+                    <p className="truncate font-semibold" data-testid="drawer-name">{viewer.name || viewer.email}</p>
                     <Link href="/account/details" onClick={() => setOpen(false)} className="mt-0.5 inline-flex items-center gap-1 text-sm underline-offset-4 opacity-90 hover:underline" data-testid="drawer-details">
                       {t("personalDetails")} <ChevronRight className="size-4" aria-hidden />
                     </Link>

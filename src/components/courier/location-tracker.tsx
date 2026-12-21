@@ -4,7 +4,7 @@ import { MapPin } from "lucide-react";
 import { reportCourierLocation } from "@/lib/geo/location-actions";
 import { courierDeviceId } from "@/lib/courier/device";
 
-export type TrackerText = { on: string; denied: string; off: string; allow: string; title: string };
+export type TrackerText = { denied: string; off: string; allow: string; title: string };
 
 const EVERY_MS = 60_000; // at most once a minute…
 const MIN_MS = 20_000; // …or sooner after moving this far, but never more often than every 20 s
@@ -50,13 +50,8 @@ export function LocationTracker({ text, offDuty }: { text: TrackerText; offDuty?
   }, [retry]);
 
   if (state === "waiting") return null;
-  if (state === "on") {
-    return (
-      <p className="flex items-center gap-1.5 border-b bg-success/10 px-4 py-1.5 text-xs" data-testid="courier-location-on">
-        <MapPin className="size-3.5 text-success" aria-hidden /> {text.on}
-      </p>
-    );
-  }
+  // Location on: nothing to show (a hidden marker only).
+  if (state === "on") return <span hidden data-testid="courier-location-on" />;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/95 p-6" role="alertdialog" aria-modal="true"
       aria-labelledby="loc-title" data-testid="courier-location-off">

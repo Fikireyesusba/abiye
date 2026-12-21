@@ -1,11 +1,11 @@
 {
   "system-overview": {
     "code": "459296d734f4ea7a",
-    "article": "07343794c520e88b"
+    "article": "545f7093cf775b25"
   },
   "order-lifecycle": {
     "code": "e3bd0e118bee613b",
-    "article": "718ec75a683f10f3"
+    "article": "218970a9595c23b5"
   },
   "money-flow": {
     "code": "758df1bbdc2ca041",
@@ -13,7 +13,7 @@
   },
   "delivery-flow": {
     "code": "d7e96af7884ef6d0",
-    "article": "296a5db89b52c440"
+    "article": "d52f301bdc896ea5"
   },
   "permissions-model": {
     "code": "bc81d8f2fb2c96b9",
@@ -29,7 +29,7 @@
   },
   "orders": {
     "code": "afe17231a6ee5a13",
-    "article": "b3ed4eff543cb2a1"
+    "article": "2bb2d303a1b282c9"
   },
   "payments": {
     "code": "e1d0a8bcde42d43b",

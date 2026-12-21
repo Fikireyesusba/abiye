@@ -5,6 +5,17 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## 0159 — Couriers rung only when the order is packed · courier Home routes to the shop · no User ID in the side menus · fewer texts in the courier app
+
+Owner: paste `supabase/migrations/20261231000159_ring_when_packed.sql` into the Supabase SQL Editor (the check at the end should return true). No Vercel change.
+
+- **Ringing waits for packing:** couriers are rung when the last shop presses **Packed** (`merchant_part_ready` → `start_courier_search`), no longer when every shop accepts. `private.order_waiting_for_shops` now means "not packed at every shop yet", so the ringing, the open list (`courier_available` / `courier_take`) and staff **Ring couriers again** (`order_not_ready`) all wait. `after_shop_accept` still marks the order accepted and tells the customer. Orders with only Abiye's items still ring at payment.
+- **Courier Home navigation:** after accepting, Home shows the next stop (`courier_next_stop()`: the nearest packed shop to collect from, then the pick-up shop while on the way) — the map shows only that shop and the road route from the courier's last position (`courier_location_me` now returns `lat` / `lng`; `roadRoute`), with minutes / km and a **Navigate** button that opens Google Maps directions.
+- **Courier app texts removed:** On/Off duty pill (top right), "Location on…" banner (a hidden marker stays for tests), "Changed phone?" (a new phone takes over by itself when it sends its location), "Jobs within N km" and "You are on duty". The middle shows "You're online" + Go off duty.
+- **Side menus (customer, courier, Business):** name only — the User ID is on Personal details.
+- Admin help updated (delivery-flow, order-lifecycle, orders, system overview).
+- Tests: db order_flow (packed before ringing, staff re-ring refused, next stop, permissions), courier_distance; e2e courier 105/105, marketplace 63/63 (navigation card), partner 57/57, courier-distance 23/23, collect-shop 26/26, exports-tickets 21/21, identity 47/47, languages, terms, fikir 67/67.
+
 ## ✅ Customer app: same layout as the courier and Business apps (no migration)
 
 No SQL and no Vercel change.

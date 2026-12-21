@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import { getAppLang } from "@/lib/i18n/app-lang";
 import { makeT } from "@/lib/i18n/app-text";
-import { MapPin, Phone, RefreshCw, Truck } from "lucide-react";
+import { MapPin, Navigation, Phone, RefreshCw, Truck } from "lucide-react";
 import { ActionForm } from "@/components/admin/action-form";
 import { fieldClass } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/badge";
 import { CourierInstallCard } from "@/components/pwa/courier-install";
 import { requirePermission } from "@/lib/auth/guards";
 import { acceptOffer, couldNotDeliver, declineDelivery, declineOffer, deliver, handOffToShop, pickUp, setDuty, takeDelivery } from "@/lib/courier/actions";
-import { CourierHomeMap, type HomeShop } from "@/components/courier/home-map";
+import { CourierHomeMap, type HomeNav, type HomeShop } from "@/components/courier/home-map";
+import { roadRoute } from "@/lib/geo/route";
 import { StartWork } from "@/components/courier/start-work";
 import { OfferCountdown } from "@/components/courier/offer-countdown";
 import { formatETB, toSantim } from "@/lib/money";
@@ -23,19 +24,25 @@ const VEHICLE: Record<string, string> = { bicycle: "Bicycle", motorcycle: "Motor
  * Courier Home: the map with nearby shops, the big Start work button in the middle (Go off duty while working), then
  * offers and the courier's deliveries (only those assigned to them; customer details only while the delivery is open).
  */
-export default async function CourierPage({ searchParams }: PageProps<"/courier">) {
+export default async function CourierPage() {
   await requirePermission("deliveries.own");
   const lang = await getAppLang();
   const t = makeT(lang);
   const supabase = await createSupabaseServerClient();
-  const [{ data }, { data: avail }, { data: stopsData }, { data: offersData }, { data: meData }, { data: loc }, { data: shopsData }] = await Promise.all([
+  const [{ data }, { data: avail }, { data: stopsData }, { data: offersData }, { data: meData }, { data: loc }, { data: shopsData }, { data: nextData }] = await Promise.all([
     supabase.rpc("courier_deliveries"), supabase.rpc("courier_available"), supabase.rpc("courier_shop_stops"), supabase.rpc("courier_offers_me"),
-    supabase.rpc("courier_me"), supabase.rpc("courier_location_me"), supabase.rpc("courier_map_shops"),
+    supabase.rpc("courier_me"), supabase.rpc("courier_location_me"), supabase.rpc("courier_map_shops"), supabase.rpc("courier_next_stop"),
   ]);
   const me = (meData ?? {}) as { on_duty?: boolean; vehicle?: string | null; plate_number?: string | null };
   const onDuty = !!me.on_duty;
   const hasVehicle = !!me.vehicle && me.vehicle !== "on_foot";
-  const radius = Number((loc as { radius_km?: number } | null)?.radius_km ?? 10);
+  const where = (loc ?? {}) as { radius_km?: number; lat?: number | null; lng?: number | null };
+  const radius = Number(where.radius_km ?? 10);
+  // A job to collect (packed shop) or to take to the pick-up shop: Home turns into navigation to that shop.
+  const next = nextData?.[0] ?? null;
+  const route = next && where.lat != null && where.lng != null ? await roadRoute({ lat: where.lat, lng: where.lng }, { lat: next.lat, lng: next.lng }) : null;
+  const nav: HomeNav | null = next ? { name: next.name, lat: next.lat, lng: next.lng, route: route?.points ?? null } : null;
+  const directions = next ? `https://www.google.com/maps/dir/?api=1&destination=${next.lat},${next.lng}&travelmode=driving` : "";
   const shops: HomeShop[] = (shopsData ?? []).map((x) => ({ id: x.id, name: x.name, lat: x.lat, lng: x.lng, address: x.address_line, landmark: x.landmark, sells: x.sells, pickup: x.is_pickup }));
   const offers = offersData ?? [];
   const stops = stopsData ?? [];
@@ -44,19 +51,33 @@ export default async function CourierPage({ searchParams }: PageProps<"/courier"
   const cancelled = rows.filter((r) => r.status === "cancelled");
   const done = rows.filter((r) => !r.active && r.status !== "cancelled");
   const available = avail ?? [];
-  const justOnDuty = (await searchParams).duty === "on";
   return (
     <div className="-mx-4 -mt-4">
-      <CourierHomeMap shops={shops} radiusKm={radius} />
+      <CourierHomeMap shops={shops} radiusKm={radius} nav={nav} />
       <div className="relative z-10 -mt-6 min-h-[50dvh] space-y-4 rounded-t-3xl bg-background px-4 pt-3 pb-6 shadow-[0_-8px_24px_rgba(0,0,0,0.08)]">
       <div className="mx-auto h-1.5 w-10 rounded-full bg-muted-foreground/25" aria-hidden />
+      {next && (
+        <section className="space-y-3 rounded-2xl border-2 border-primary/40 bg-primary/5 p-4" data-testid="next-stop">
+          <div className="flex items-start gap-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"><MapPin className="size-5" aria-hidden /></span>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-medium text-muted-foreground uppercase">{t(next.kind === "collect" ? "Collect at" : "Take to")} · <span className="font-mono normal-case">{next.order_number}</span></p>
+              <p className="truncate text-lg font-semibold" data-testid="next-stop-name">{next.name}</p>
+              {next.address_line && <p className="truncate text-sm text-muted-foreground">{next.address_line}</p>}
+            </div>
+            {route && <p className="shrink-0 text-right text-sm font-semibold tabular-nums" data-testid="next-stop-eta">{route.minutes} min<span className="block text-xs font-normal text-muted-foreground">{route.km.toLocaleString("en", { maximumFractionDigits: 1 })} km</span></p>}
+          </div>
+          <a href={directions} target="_blank" rel="noopener" data-testid="navigate"
+            className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary text-base font-semibold text-primary-foreground shadow active:scale-[0.99]">
+            <Navigation className="size-5" aria-hidden /> {t("Navigate")}
+          </a>
+        </section>
+      )}
       <section className="flex flex-col items-center gap-2 text-center" data-testid="duty-panel">
         {onDuty ? (
           <>
             <p className="flex items-center gap-2 text-lg font-semibold text-success"><span className="size-2.5 animate-pulse rounded-full bg-success" aria-hidden />{t("You're online")}</p>
-            <p className="text-sm text-muted-foreground">{t("Jobs within {km} km", { km: radius })}</p>
             <ActionForm action={setDuty} hidden={{ on: "false" }} submitLabel="Go off duty" variant="outline" className="space-y-0 [&_button]:h-11 [&_button]:rounded-full [&_button]:px-8" />
-            <details className="text-xs text-muted-foreground"><summary className="cursor-pointer">{t("Changed phone?")}</summary><div className="mt-2"><StartWork again /></div></details>
           </>
         ) : hasVehicle ? (
           <>
@@ -67,7 +88,6 @@ export default async function CourierPage({ searchParams }: PageProps<"/courier"
           <p className="w-full rounded-xl border-2 border-destructive/40 bg-destructive/5 p-4 text-sm" data-testid="no-vehicle">{t("No vehicle yet. Ask the office.")}</p>
         )}
       </section>
-      {justOnDuty && <p role="status" className="rounded-xl bg-success/10 p-3 text-center text-sm text-success" data-testid="on-duty-done">✓ {t("You are on duty.")}</p>}
       <div className="flex items-center justify-between border-t pt-4">
         <h1 className="text-lg font-semibold">{t("Jobs")} <span className="text-muted-foreground">({open.length})</span></h1>
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- full page load on purpose */}

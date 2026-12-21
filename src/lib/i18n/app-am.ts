@@ -845,4 +845,7 @@ export const AM: Record<string, string> = {
   "You're online": "በሥራ ላይ ነዎት",
   "staff": "ሠራተኛ",
   "{n} deliveries completed": "{n} ማድረሶች ተጠናቀዋል",
+  "Collect at": "ይውሰዱ ከ",
+  "Take to": "ያድርሱ ወደ",
+  "Navigate": "መንገድ አሳይ",
 };

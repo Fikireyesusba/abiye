@@ -13,7 +13,7 @@ export type DrawerRow = {
   badge?: number; dot?: boolean; external?: boolean; testId?: string;
 };
 export type DrawerPerson = {
-  name: string; memberId: string | null; subtitle?: string | null; photoUrl: string | null;
+  name: string; subtitle?: string | null; photoUrl: string | null;
   /** Not verified yet: the circle says "Verify" and opens the selfie + ID page. */
   verifyHref: string | null; detailsHref: string;
 };
@@ -73,10 +73,7 @@ export function AppDrawer({ person, groups, amharic, signOut, label }: {
                   </span>
                 )}
                 <div className="min-w-0">
-                  <p className="flex min-w-0 items-baseline gap-2 font-semibold">
-                    <span className="truncate" data-testid="app-menu-name">{person.name}</span>
-                    {person.memberId && <span className="shrink-0 font-mono text-sm font-normal opacity-80" data-testid="app-menu-user-id">{person.memberId}</span>}
-                  </p>
+                  <p className="truncate font-semibold" data-testid="app-menu-name">{person.name}</p>
                   {person.subtitle && <p className="truncate text-sm opacity-90">{person.subtitle}</p>}
                   <Link href={person.detailsHref} className="mt-0.5 inline-flex items-center gap-1 text-sm underline-offset-4 opacity-90 hover:underline" data-testid="app-menu-details">
                     {t("Personal details")} <ChevronRight className="size-4" aria-hidden />

@@ -2715,6 +2715,11 @@ isOneToOne: false
 "courier_me":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"courier_next_stop":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "address_line": string,"kind": string,"landmark": string,"lat": number,"lng": number,"name": string,"order_id": string,"order_number": string
+            }[]
+                           },
 "courier_offer_accept":
 { Args: { "p_offer": string }; Returns: string
                            },

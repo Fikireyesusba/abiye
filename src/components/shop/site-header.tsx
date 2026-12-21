@@ -51,7 +51,7 @@ export async function SiteHeader() {
   const unread = user ? ((await (await createSupabaseServerClient()).rpc("customer_ticket_unread")).data as { total?: number } | null)?.total ?? 0 : 0;
   // Identity check (0150): the reminder under the bar, "Verify identity" in the menu, the approved selfie as the photo.
   const identity = user ? await getMyIdentity() : null;
-  const viewer = user ? { name: account?.full_name ?? "", email: loginLabel(user.email), memberId: account?.member_id ?? null, ticketsUnread: Number(unread),
+  const viewer = user ? { name: account?.full_name ?? "", email: loginLabel(user.email), ticketsUnread: Number(unread),
     verify: !!identity?.required, photoUrl: await myPhotoUrl(identity?.photo_path) } : null;
 
   return (

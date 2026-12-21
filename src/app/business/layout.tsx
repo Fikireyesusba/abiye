@@ -78,7 +78,7 @@ export default async function BusinessLayout({ children }: { children: React.Rea
       <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur">
         <BusinessMenu amharic={amharicOn} signOut={signOut} helpHref={helpUrl("shop")} sells={!!me.sells} owner={me.is_owner === true}
           waiting={Number(me.incoming ?? 0) + Number(me.at_shop ?? 0) + Number(me.to_prepare ?? 0)} productsPending={Number(me.products_pending ?? 0)} tickets={Number(ticketsUnread ?? 0)}
-          person={{ name: me.full_name || ctx.fullName, memberId: me.member_id ?? null, subtitle: me.shop ?? null, photoUrl: await myPhotoUrl(identity?.photo_path),
+          person={{ name: me.full_name || ctx.fullName, subtitle: me.shop ?? null, photoUrl: await myPhotoUrl(identity?.photo_path),
             verifyHref: identity?.required ? "/business/verification" : null, detailsHref: "/business/account" }} />
         <span className="min-w-0 flex-1 leading-tight">
           <span className="block truncate font-semibold" data-testid="business-shop">{me.shop ?? "Abiye Business"}</span>

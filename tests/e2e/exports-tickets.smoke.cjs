@@ -48,7 +48,7 @@ const OK = "20000000-0000-0000-0000-000000000007";
     check(await sm.locator("#account-menu a[href='/account/orders']").count() === 1 && await sm.locator("#account-menu a[href='/account/wallet']").count() === 1
       && await sm.locator("[data-testid=drawer-printing]").count() === 0, "side menu: balance, orders, … (no printing card)");
     const mid = sql(`select member_id from customer_accounts where id = '${uid}'`);
-    check((await sm.locator("[data-testid=drawer-user-id]").innerText()).trim() === String(mid), "side menu shows the User ID number next to the name");
+    check(await sm.locator("[data-testid=drawer-user-id]").count() === 0, "side menu: no User ID next to the name");
     await sm.click("#account-menu a[href='/account/details']");
     await sm.waitForURL(/\/account\/details$/);
     check((await sm.locator("[data-testid=profile-user-id]").innerText()).includes(mid), "Personal details show the User ID");

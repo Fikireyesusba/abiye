@@ -19,7 +19,7 @@ Online payment and wallet payments skip step 2: the order is paid as soon as the
 ## After payment: shops and couriers
 
 1. Each shop in the order gets its part in the Business app and must **accept** it within the time set in [Couriers & delivery](/admin/couriers) → Dispatch → Order timing (default 6 hours). A shop that has not accepted in time is reported to the delivery Telegram group.
-2. When **every shop has accepted**, couriers are rung one at a time ([Delivery](help:delivery-flow)). Orders with only Abiye's items start ringing at payment.
+2. When **every shop has packed** its part (accepting is not enough), couriers are rung one at a time ([Delivery](help:delivery-flow)). Orders with only Abiye's items start ringing at payment.
 3. The courier collects from each shop with a 4-digit code, then hands over at the pick-up shop.
 4. If nobody accepts, the order appears in **Waiting for a courier** on [Couriers & delivery](/admin/couriers), where you can assign a courier or ring again.
 
