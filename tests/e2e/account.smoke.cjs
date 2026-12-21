@@ -163,8 +163,8 @@ async function emailLink(to, subjectPart) {
   check((await dev2.locator("text=Pay by bank transfer").count()) === 1 && (await dev2.locator("#receipt").count()) === 1,
     "owner opens their order and can pay from another device (no private link needed)");
   await dev2.goto(`${B}/contact`);
-  check(!new URL(dev2.url()).pathname.startsWith("/account/login") && (await dev2.locator('[data-testid=footer-links] a[href="/kb"]').count()) === 1,
-    "signed-in customer: Information and Contact are in the footer too");
+  check(!new URL(dev2.url()).pathname.startsWith("/account/login") && (await dev2.locator("[data-testid=footer-links]").count()) === 0,
+    "signed-in customer: no Help / Contact in the footer (they are in the profile menu)");
   const strangerEmail = `stranger-${RUN}@example.com`;
   await ensureCustomer(strangerEmail, "Stranger2026x");
   const stranger = await (await b.newContext()).newPage();

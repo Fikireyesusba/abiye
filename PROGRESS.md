@@ -8,14 +8,6 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
-
-## ✅ Website footer: Information and Contact on phones for everyone (no migration)
-
-No SQL and no Vercel change.
-
-- The footer's **Information** (Knowledge base, About, Privacy, Terms) and **Contact** (phone, email, address, hours, Telegram) columns were hidden for signed-in customers and inside the installed app (on the assumption the side menu had them — it does not). They now show for everyone, on phones and computers.
-- Tests: e2e account (signed-in customer sees them), storefront, fikir 67/67.
-
 ## ✅ 0161 applied (check returned true) — Business app: Home (orders in progress + numbers) and Orders (history); Fees → Payments · Courier app: Notifications inside Settings, house icon for Home
 
 Applied in production by the owner (check returned true). No Vercel change.
