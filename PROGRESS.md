@@ -6,9 +6,9 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
 
-## 0160 — App sounds: courier going online / offline, Business app new-order sound, all managed in Admin → App sounds
+## ✅ 0160 applied (check returned true) — App sounds: courier going online / offline, Business app new-order sound, all managed in Admin → App sounds
 
-Owner: paste `supabase/migrations/20261231000160_app_sounds.sql` into the Supabase SQL Editor (the check at the end should return true). No Vercel change.
+Applied in production by the owner (check returned true). No Vercel change.
 
 - **Admin → App sounds** (System menu): Courier app new delivery (ringtone), Going online, Going offline, and Business app New order. Each uses a built-in sound until a file is uploaded (MP3 / OGG / WAV / M4A, max 2 MB, content-checked); **Use the built-in sound** removes it; **Play built-in sound** previews it. Courier sounds need the Couriers permission, the shop sound the Shops (partners) permission. The Ringtone tab on Couriers & delivery moved here (one place). Changes are logged as “App sound changed”.
 - **Courier app:** GO / Start work plays the going-online sound, Go off duty (Home and the location-off cover) the going-offline sound. Sound is unlocked by the tap itself so phones allow it.
