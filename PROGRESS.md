@@ -15,9 +15,9 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
-## 0164 — Admin sees a shop's products and promotions; Abiye can remove any shop product (after approval too)
+## ✅ 0164 applied (check returned true) — Admin sees a shop's products and promotions; Abiye can remove any shop product (after approval too)
 
-- Owner: paste `supabase/migrations/20261231000164_shop_product_takedown.sql` into the Supabase SQL Editor (check returns true). No Vercel change.
+- Applied in production by the owner (check returned true). No Vercel change.
 - Admin → Shops → a shop: new **Products** tab (`admin_shop_products`: every state as the shop sees it — live, waiting, not approved, hidden, deleted by the shop, removed by Abiye — with price, stock, sold, date) and **Promotions** tab (the shop's codes, approve/reject/revoke; `promotions.manage`).
 - **Remove from website** (`admin_take_down_product`, `products.approve`, reason required): status draft, review rejected, note "Removed by Abiye: …", `taken_down_at/by`, waiting change closed, audited `product_taken_down`. The shop sees "removed by Abiye" + reason and cannot list it again; editing sends it back to Product approvals. **Put back on the website** (`admin_restore_product`, audited). Approval clears the mark (`products_clear_takedown` trigger). Also on the partner product's admin page.
 - Tests: db (marketplace_products +11), e2e marketplace 77/77, shop-promotions 17/17, check 264. Help: shops (new screenshot shops-products; screens script takes a `then` click), products.
