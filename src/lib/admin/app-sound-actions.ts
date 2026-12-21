@@ -5,6 +5,7 @@ import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { dbError, fail, ok, type ActionResult } from "./result";
 import { APP_SOUNDS, type AppSoundKind } from "./app-sounds";
+import { telegramSoon } from "@/lib/telegram/dispatch";
 
 /** Recognise real audio by content (not the file name / browser type). */
 function audioType(b: Uint8Array): { ext: string; mime: string } | null {
@@ -26,6 +27,7 @@ export async function uploadAppSound(_prev: ActionResult | null, fd: FormData): 
   if (fd.get("remove") === "1") {
     const { error } = await supabase.rpc("admin_set_app_sound", { p_kind: kind, p_path: null as unknown as string });
     if (error) return dbError(error);
+    telegramSoon(); // the change is logged for the Monitoring group
     revalidatePath("/admin/app-sounds");
     return ok(`${def.label}: built-in sound.`);
   }
@@ -44,6 +46,7 @@ export async function uploadAppSound(_prev: ActionResult | null, fd: FormData): 
     await getSupabaseAdmin().storage.from("app-sounds").remove([path]);
     return dbError(error);
   }
+  telegramSoon(); // the change is logged for the Monitoring group
   revalidatePath("/admin/app-sounds");
   return ok(`${def.label}: saved.`);
 }

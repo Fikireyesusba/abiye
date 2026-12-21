@@ -127,6 +127,13 @@ describe("Grafana metrics link (Prometheus text)", () => {
     expect(text).not.toContain("signin_customer");
     expect(text).not.toContain("@");
   });
+  it("an active alert always has details (never [no value] in Telegram); stuck notifications list their kind", () => {
+    const busy = { ...snap, notifications_backlog: 2 };
+    const line = (t: string, k: string) => t.split("\n").find((l) => l.startsWith("abiye_alert{") && l.includes(`alert="${k}"`))!;
+    expect(line(toPrometheus(busy), "notifications_backlog")).toMatch(/details="–".* 2$/);
+    expect(line(toPrometheus(busy, "", { notifications_backlog: "Telegram: admin action ×2" }), "notifications_backlog")).toContain('details="Telegram: admin action ×2"');
+    expect(line(toPrometheus(busy), "payments_waiting_1h")).toContain('details=""');
+  });
   it("the alert rules file has one rule per alert type plus website down, matching the message template", () => {
     const y = grafanaAlertRules();
     expect(y.match(/^ {6}- alert:/gm)).toHaveLength(Object.keys(ALERTS).length + 1);

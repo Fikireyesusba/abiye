@@ -10,7 +10,10 @@ import { collectMetrics, detailLabel, idLabel, type Metric } from "./metrics";
 
 const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n");
 
-export function toPrometheus(snapshot: Record<string, unknown>, adminBase = ""): string {
+/** An active alert always has details (an empty label shows as "[no value]" in the Telegram message). */
+const NO_DETAILS = "–";
+
+export function toPrometheus(snapshot: Record<string, unknown>, adminBase = "", extraDetails: Record<string, string> = {}): string {
   const metrics: Metric[] = collectMetrics(snapshot);
   const active = new Map(activeAlerts(snapshot).map((a) => [a.key, a]));
   const base = adminBase.replace(/\/$/, "");
@@ -22,7 +25,7 @@ export function toPrometheus(snapshot: Record<string, unknown>, adminBase = ""):
       const ids = a ? idLabel(a.ids) : "";
       return [{
         alert: key, title: def.title, severity: def.severity,
-        summary: a ? def.summary(a.count, ids) : "", ids, details: a ? detailLabel(key, a.items, a.ids.length) : "",
+        summary: a ? def.summary(a.count, ids) : "", ids, details: a ? (extraDetails[key] || detailLabel(key, a.items, a.ids.length) || a.ids.join(", ") || NO_DETAILS) : "",
         action: def.action, link: `${base}${def.page}`,
       }, a?.count ?? 0];
     }),

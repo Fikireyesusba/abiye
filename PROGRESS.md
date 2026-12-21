@@ -6,6 +6,16 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
 
+
+## ✅ Fix: "Notifications stuck" alert after changing App sounds, and "[no value]" in its details (no migration)
+
+No SQL and no Vercel change.
+
+- Cause: changing a sound in Admin → App sounds logs an admin change for the Monitoring group, but the upload action did not send it, so the 2 messages waited until another page sent messages → Grafana's "Notifications stuck". The action now sends at once (`telegramSoon`).
+- Safety net: when Grafana reads `/api/metrics` (every minute, valid token + rate limit) and something has waited 10+ minutes, the website sends the waiting notifications (`dispatchSoon`), so a message no page sent goes out within a minute.
+- Details are never empty any more ("[no value]"): stuck notifications list kind and channel (e.g. "Telegram: admin action ×2"); other alerts without items show their IDs or "–".
+- Tests: unit (monitoring), e2e monitoring 22/22.
+
 ## ✅ 0160 applied (check returned true) — App sounds: courier going online / offline, Business app new-order sound, all managed in Admin → App sounds
 
 Applied in production by the owner (check returned true). No Vercel change.

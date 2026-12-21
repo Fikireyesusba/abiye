@@ -4,6 +4,8 @@ import { toPrometheus } from "@/lib/monitoring/prometheus";
 import { clientIpKey, rateLimit } from "@/lib/security/rate-limit";
 import { surfaceUrl } from "@/lib/security/hosts";
 import { getSupabasePublic } from "@/lib/supabase/public";
+import { getSupabaseAdmin } from "@/lib/supabase/admin";
+import { dispatchSoon } from "@/lib/telegram/dispatch";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +35,26 @@ export async function GET(request: Request) {
   if (given.length < 32 || given.length > 200) return unauthorized();
   const { data, error } = await getSupabasePublic().rpc("metrics_snapshot_for", { p_token: given });
   if (error) return error.message === "forbidden" ? unauthorized() : prom("# TYPE abiye_up gauge\nabiye_up 0\n");
+  const snap = data as Record<string, unknown>;
+  const extra: Record<string, string> = {};
+  if (Number(snap.notifications_backlog ?? 0) > 0) {
+    // Valid token + rate limit passed: list what is waiting (type and channel only) and send it now — Grafana asks every
+    // minute, so a message no page sent (e.g. an admin change) goes out within a minute instead of raising the alert.
+    extra.notifications_backlog = await stuckNotifications();
+    dispatchSoon();
+  }
   // Alert links open the Super Admin address (or the main address when the split is not set up).
-  return prom(toPrometheus(data as Record<string, unknown>, surfaceUrl("super") ?? getServerEnv().APP_URL));
+  return prom(toPrometheus(snap, surfaceUrl("super") ?? getServerEnv().APP_URL, extra));
+}
+
+/** "Telegram: admin action ×2", one line per kind — notifications not sent after 10 minutes. */
+async function stuckNotifications(): Promise<string> {
+  const { data } = await getSupabaseAdmin().from("notifications_outbox").select("channel, event_type")
+    .in("status", ["pending", "failed"]).lt("created_at", new Date(Date.now() - 10 * 60_000).toISOString()).order("id", { ascending: false }).limit(500);
+  const counts = new Map<string, number>();
+  for (const r of data ?? []) {
+    const k = `${r.channel === "telegram" ? "Telegram" : r.channel === "email" ? "Email" : r.channel === "push" ? "Phone" : "Archive"}: ${r.event_type.replace(/_/g, " ")}`;
+    counts.set(k, (counts.get(k) ?? 0) + 1);
+  }
+  return [...counts].map(([k, n]) => `${k} ×${n}`).join("\n");
 }

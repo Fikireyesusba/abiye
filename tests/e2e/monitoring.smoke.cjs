@@ -70,6 +70,13 @@ const nr = http.createServer((req, res) => {
     const text = await mr.text();
     check(mr.status === 200 && text.includes("abiye_up 1") && text.includes("abiye_payments_pending ") && text.includes('abiye_alert{alert="payments_waiting_1h"')
       && !text.includes("@"), "Grafana reads the same numbers with Basic auth (user grafana, token as password)");
+    {
+      // Stuck notifications: the details list their kind (never "[no value]")
+      sql(`insert into notifications_outbox (channel, event_type, dedupe_key, payload, created_at) values ('telegram', 'admin_action', 'e2e-stuck-' || gen_random_uuid(), '{"action":"app_sound_set"}', now() - interval '20 minutes')`);
+      const busy = (await (await fetch(M, { headers: { authorization: basic } })).text()).split("\n").find((l) => l.startsWith('abiye_alert{alert="notifications_backlog"')) ?? "";
+      check(/details="[^"]*Telegram: admin action ×\d+/.test(busy) && !/ 0$/.test(busy), "Notifications stuck: details list the kind and channel of what is waiting");
+      sql("delete from notifications_outbox where dedupe_key like 'e2e-stuck-%'");
+    }
     check((await fetch(M, { headers: { authorization: `Basic ${Buffer.from(`grafana:${"0".repeat(64)}`).toString("base64")}` } })).status === 401, "a wrong Grafana token: 401");
 
     await o.reload();
