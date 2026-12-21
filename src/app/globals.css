@@ -154,3 +154,27 @@
   .marquee-box { text-align: center; }
   .marquee-track { animation: none; padding-left: 0; white-space: normal; }
 }
+
+/* Home page backgrounds (visitor page): soft colour mesh, dot grid, fine diagonal lines and slow floating light. */
+@utility bg-mesh {
+  background-image:
+    radial-gradient(at 8% 12%, color-mix(in oklch, var(--accent) 18%, transparent) 0, transparent 45%),
+    radial-gradient(at 92% 8%, color-mix(in oklch, var(--primary) 14%, transparent) 0, transparent 42%),
+    radial-gradient(at 80% 95%, color-mix(in oklch, var(--cosmetics) 10%, transparent) 0, transparent 45%);
+}
+@utility bg-dots {
+  background-image: radial-gradient(color-mix(in oklch, var(--primary) 22%, transparent) 1px, transparent 1.2px);
+  background-size: 18px 18px;
+}
+@utility bg-lines {
+  background-image: repeating-linear-gradient(135deg, color-mix(in oklch, white 7%, transparent) 0 1px, transparent 1px 22px);
+}
+@keyframes float-slow {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(0, -18px, 0) scale(1.06); }
+}
+.float-slow { animation: float-slow 9s ease-in-out infinite; }
+.float-slower { animation: float-slow 13s ease-in-out infinite reverse; }
+@media (prefers-reduced-motion: reduce) {
+  .float-slow, .float-slower { animation: none; }
+}

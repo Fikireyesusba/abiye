@@ -149,8 +149,12 @@ function resetSampleStock() {
     check(await p.locator('a[href="/products/sample-oud-perfume-100ml"]').count() > 0 && (await p.locator('main').textContent()).includes('For kids'), 'For: Kids shows kids\' products with the tag');
     await p.goto(B + '/');
     const sf = p.locator('[data-testid=home-shop-for]');
-    check(await sf.locator('a').count() === 3 && await sf.locator('a[href="/shop?for=kids"]').count() === 1, 'home: Shop for Women / Men / Kids');
-    await sf.locator('a[href="/shop?for=kids"]').click();
+    check(await sf.locator('button').count() === 3, 'home: Shop for Women / Men / Kids');
+    await p.click('[data-testid=home-for-kids]');
+    const forPanel = p.locator('[data-testid=home-browse-panel]');
+    check(await p.locator('[data-testid=home-for-kids][aria-expanded=true]').count() === 1 && await forPanel.locator('a[href="/cosmetics?for=kids"]').count() === 1,
+      'tapping Kids opens: all for kids and each department for kids');
+    await forPanel.locator('a[href="/shop?for=kids"]').click();
     await p.waitForURL(/\/shop\?for=kids/);
     check(await p.locator('a[href="/products/sample-oud-perfume-100ml"]').count() > 0 && await p.locator('nav a[aria-current=page]:text-is("Kids")').count() === 1, 'Shop for Kids → all products for kids, Kids selected');
   } finally {
@@ -159,9 +163,15 @@ function resetSampleStock() {
   // Home: categories near the top, one tap to a sub-category
   await p.goto(B + '/');
   check(await p.locator('[data-testid=footer-links] a[href="/kb"]').count() === 1, 'signed-out visitor: Knowledge base in the footer');
-  check(await p.locator('#home-categories').count() === 1 && await p.locator('section:has(#home-categories) a[href="/electronics"]').count() === 1, 'home shows the categories');
-  check(await p.locator('section:has(#home-categories) a[href*="?category="]').count() === 0, 'no sub-category list on the home page');
-  await p.click('section:has(#home-categories) a[href="/cosmetics"]');
+  check(await p.locator('#home-categories').count() === 1 && await p.locator('[data-testid=home-category]').count() >= 2, 'home shows the categories');
+  check(await p.locator('[data-testid=home-subcategory]').count() === 0, 'sub-categories stay closed until a category is tapped');
+  await p.locator('[data-testid=home-category]', { hasText: 'Cosmetics' }).click();
+  check(await p.locator('[data-testid=home-subcategory]').count() >= 1 && await p.locator('[data-testid=home-browse-panel] a[href="/cosmetics?category=perfumes"]').count() === 1,
+    'tapping Cosmetics opens its categories');
+  await p.locator('[data-testid=home-category]', { hasText: 'Cosmetics' }).click();
+  check(await p.locator('[data-testid=home-browse-panel]').count() === 0, 'tapping it again closes it');
+  await p.locator('[data-testid=home-category]', { hasText: 'Cosmetics' }).click();
+  await p.click('[data-testid=home-browse-all]');
   await p.waitForURL(/\/cosmetics$/);
   await p.locator('nav[aria-label=Categories] a[href*="category="]').first().click();
   await p.waitForURL(/\/cosmetics\?category=/);
@@ -189,8 +199,9 @@ function resetSampleStock() {
   await m.waitForURL(/\/contact/);
   check(await m.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'phone: the visitor links scroll inside the bar (no sideways page scroll)');
   await m.goto(B + '/', { waitUntil: 'networkidle' });
-  await m.click('section:has(#home-categories) a[href="/electronics"]');
-  await m.waitForURL(/electronics/);
+  await m.locator('[data-testid=home-category]', { hasText: 'Electronics' }).click();
+  await m.click('[data-testid=home-browse-panel] a[href="/electronics?category=chargers"]');
+  await m.waitForURL(/electronics\?category=chargers/);
   check(true, 'phone reaches departments from the home page');
   const overflow = await m.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   check(!overflow, 'no horizontal overflow on mobile');

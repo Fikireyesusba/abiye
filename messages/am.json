@@ -231,7 +231,9 @@
     "adLabel": "ማስታወቂያ",
     "adSoundOn": "ድምፅ አብራ",
     "adSoundOff": "ድምፅ አጥፋ",
-    "adClose": "ማስታወቂያውን ዝጋ"
+    "adClose": "ማስታወቂያውን ዝጋ",
+    "allOf": "ሁሉም {name}",
+    "categoryCount": "{n} ምድቦች"
   },
   "services": {
     "off_shop": "ምርቶችን ማዘዝ ለጊዜው አይቻልም።",

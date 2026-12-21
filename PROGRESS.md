@@ -8,6 +8,16 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
+
+## ✅ Home page: expandable Shop by category / Shop for, livelier visitor page (no migration)
+
+No SQL and no Vercel change.
+
+- **Shop by category** (visitors and signed-in customers) is one panel (`src/components/shop/home-browse.tsx`): a coloured card per department (icon, number of categories, description on computers). Tapping a card opens its categories underneath (All <department> + each category); tapping again closes it.
+- **Shop for**: Women / Men / Kids tiles; tapping one opens All for them + each department filtered for them (`/<department>?for=…`). One panel open at a time.
+- **Visitor page backgrounds**: hero with fine diagonal lines and slow floating light (still for reduced motion), soft colour mesh behind the numbers bar, the browse panel and Visit us; dotted band behind How it works; patterned Grow-with-us cards; cards lift on hover. New CSS utilities `bg-mesh`, `bg-dots`, `bg-lines`, `float-slow`.
+- Tests: e2e storefront (open / close categories, Shop for panel, phone reaches a category), languages 21/21.
+
 ## ✅ 0161 applied (check returned true) — Business app: Home (orders in progress + numbers) and Orders (history); Fees → Payments · Courier app: Notifications inside Settings, house icon for Home
 
 Applied in production by the owner (check returned true). No Vercel change.

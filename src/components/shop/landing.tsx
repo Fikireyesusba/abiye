@@ -49,7 +49,7 @@ export async function LandingStats({ s, locale, name }: { s: SiteSettings; local
   const t = await getTranslations("landing");
   const pick = pickFor(locale);
   return (
-    <section aria-label={t("statsLabel", { name })} className="border-b bg-card" data-testid="home-stats">
+    <section aria-label={t("statsLabel", { name })} className="border-b bg-card bg-mesh" data-testid="home-stats">
       <dl className={`grid grid-cols-2 gap-6 px-4 py-6 text-center sm:px-6 lg:px-8 ${s.landing.stats.length >= 4 ? "md:grid-cols-4" : s.landing.stats.length === 3 ? "md:grid-cols-3" : ""}`}>
         {s.landing.stats.map((x, i) => (
           <div key={i} className="flex flex-col-reverse">
@@ -72,13 +72,13 @@ export async function LandingSteps({ s, locale }: { s: SiteSettings; locale: Loc
     ? s.landing.steps.map((x) => ({ title: pick(x.title), text: pick(x.text) }))
     : [1, 2, 3].map((n) => ({ title: t(`step${n}Title` as "step1Title"), text: t(`step${n}Text` as "step1Text") }));
   return (
-    <section aria-labelledby="home-steps" data-testid="home-steps">
+    <section aria-labelledby="home-steps" className="relative -mx-4 bg-dots px-4 py-8 sm:-mx-6 sm:rounded-3xl sm:px-6 lg:mx-0" data-testid="home-steps">
       <h2 id="home-steps" className="mb-5 text-xl font-semibold tracking-tight sm:text-2xl">{t("stepsTitle")}</h2>
       <ol className={`grid gap-4 sm:grid-cols-2 ${steps.length >= 4 ? "lg:grid-cols-4" : steps.length === 3 ? "lg:grid-cols-3" : ""}`}>
         {steps.map((x, i) => {
           const Icon = STEP_ICONS[i % STEP_ICONS.length];
           return (
-            <li key={i} className="relative rounded-2xl border bg-card p-5">
+            <li key={i} className="relative rounded-2xl border bg-card p-5 shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-md">
               <span className="absolute top-4 right-4 text-3xl font-bold text-muted-foreground/25" aria-hidden>{i + 1}</span>
               <span className="mb-3 inline-flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
                 <Icon className="size-5" aria-hidden />
@@ -106,7 +106,8 @@ export async function LandingPartners({ s, name }: { s: SiteSettings; name: stri
       <h2 id="home-partners" className="mb-5 text-xl font-semibold tracking-tight sm:text-2xl">{t("partnersTitle", { name })}</h2>
       <div className="grid gap-4 md:grid-cols-2">
         {cards.map((c) => (
-          <div key={c.k} className="flex flex-col gap-4 rounded-2xl bg-sidebar p-6 text-sidebar-foreground sm:flex-row sm:items-center sm:p-8">
+          <div key={c.k} className="relative isolate flex flex-col gap-4 overflow-hidden rounded-2xl bg-sidebar bg-lines p-6 text-sidebar-foreground sm:flex-row sm:items-center sm:p-8">
+            <div className="pointer-events-none absolute -top-16 -right-16 -z-10 size-48 rounded-full bg-accent/20 blur-3xl" aria-hidden />
             <span className="inline-flex size-14 shrink-0 items-center justify-center rounded-2xl bg-white/10">
               <c.icon className="size-7" aria-hidden />
             </span>

@@ -1,14 +1,14 @@
 import Image from "next/image";
 import { AUDIENCE_FILTERS } from "@/lib/catalog/audience";
 import { departmentName, departmentText, getShopDepartments } from "@/lib/catalog/departments";
-import { departmentLook } from "@/lib/catalog/department-look";
+import { HomeBrowse } from "@/components/shop/home-browse";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ArrowRight, BadgeCheck, ShieldCheck, Truck, LogIn, UserPlus } from "lucide-react";
 import { getCustomerUser } from "@/lib/account/session";
 import { ProductGrid } from "@/components/shop/product-card";
 import { Button } from "@/components/ui/button";
-import { getFeaturedProducts, getHomeAds, getHomepageBanners, getHomepagePromotions, getOnSaleProducts, hasAudienceProducts } from "@/lib/catalog/queries";
+import { getCategories, getFeaturedProducts, getHomeAds, getHomepageBanners, getHomepagePromotions, getOnSaleProducts, hasAudienceProducts } from "@/lib/catalog/queries";
 import { getSiteSettings } from "@/lib/catalog/settings";
 import { formatETB, toSantim } from "@/lib/money";
 import { publicImageUrl } from "@/lib/storage";
@@ -33,7 +33,7 @@ function SectionHeader({ title, href, linkLabel }: { title: string; href?: strin
 const WHY_ICONS = [BadgeCheck, ShieldCheck, Truck];
 
 export default async function HomePage({ searchParams }: PageProps<"/">) {
-  const [s, t, locale, featured, onSale, banners, promotions] = await Promise.all([
+  const [s, t, locale, featured, onSale, banners, promotions, categories] = await Promise.all([
     getSiteSettings(),
     getTranslations(),
     getLocale() as Promise<Locale>,
@@ -41,6 +41,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
     getOnSaleProducts(4),
     getHomepageBanners(),
     getHomepagePromotions(),
+    getCategories(),
   ]);
   // "Shop for: Women / Men / Kids" once any product is marked for someone.
   const shopFor = s.services.shop && (await hasAudienceProducts());
@@ -62,7 +63,8 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   const shopOn = s.services.shop;
   // Departments come from Admin → Categories → Departments.
   const departments = [
-    ...(shopOn ? (await getShopDepartments()).map((d) => ({ key: d.key, href: `/${d.key}`, name: departmentName(d, locale), text: departmentText(d, locale), ...departmentLook(d.key) })) : []),
+    ...(shopOn ? (await getShopDepartments()).map((d) => ({ key: d.key, name: departmentName(d, locale), text: departmentText(d, locale),
+      categories: categories.filter((c) => c.parent_id !== null && c.department === d.key).map((c) => ({ slug: c.slug, name: (locale === "am" && c.name_am) || c.name_en })) })) : []),
   ];
 
   // Confirmed the email (link in the sign-up email): signed in and on the main page.
@@ -77,6 +79,9 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
       <section className="relative overflow-hidden bg-sidebar text-sidebar-foreground" data-testid="home-hero">
         {heroImage && <Image src={heroImage} alt="" fill priority sizes="100vw" className="object-cover opacity-35" />}
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,oklch(0.8_0.12_82/0.25),transparent_60%)]" aria-hidden />
+        <div className="absolute inset-0 bg-lines" aria-hidden />
+        <div className="float-slow absolute -top-24 -left-24 size-72 rounded-full bg-accent/25 blur-3xl" aria-hidden />
+        <div className="float-slower absolute -right-16 -bottom-28 size-80 rounded-full bg-primary/40 blur-3xl" aria-hidden />
         <div className={ads.length ? "relative mx-auto grid gap-8 px-4 py-10 sm:px-6 sm:py-16 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-12 lg:px-8" : "relative mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-24"}>
           <div className="flex flex-col gap-5 sm:gap-6">
           <h1 className="max-w-3xl text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-5xl">{pick(s.homepage.hero_title)}</h1>
@@ -108,38 +113,10 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
       {landing && <LandingStats s={s} locale={locale} name={name} />}
 
       <div className={`mx-auto w-full space-y-14 px-4 sm:px-6 lg:px-8 ${viewer ? "py-8" : "py-12"}`}>
-        {/* Shop by category: departments, then their sub-categories */}
-        {shopOn && departments.length > 0 && (
-        <section aria-labelledby="home-categories" className="-mt-4 sm:mt-0">
-          <h2 id="home-categories" className="mb-4 text-xl font-semibold tracking-tight sm:text-2xl">{t("home.departments")}</h2>
-          <div className={`grid ${departments.length === 3 ? "grid-cols-2 sm:grid-cols-3" : departments.length > 4 ? "grid-cols-2 lg:grid-cols-3" : "grid-cols-2"} gap-2 sm:gap-4`}>
-            {departments.map((d) => (
-              <Link key={d.key} href={d.href}
-                className="group flex items-center gap-2 rounded-xl border bg-card p-2 shadow-xs transition-shadow hover:shadow-md sm:items-start sm:gap-3 sm:p-4" data-testid="home-category">
-                <span className={`inline-flex size-8 shrink-0 items-center justify-center rounded-lg sm:size-10 sm:rounded-xl ${d.tone}`}>
-                  <d.icon className="size-4 sm:size-5" aria-hidden />
-                </span>
-                {/* small category labels (owner's request) */}
-                <span className="min-w-0">
-                  <span className="block text-xs leading-tight font-medium sm:text-sm sm:font-semibold" data-testid="home-category-name">{d.name}</span>
-                  <span className="mt-1 hidden text-sm text-muted-foreground sm:block">{d.text}</span>
-                </span>
-              </Link>
-            ))}
-          </div>
-        </section>
-        )}
-
-        {shopFor && (
-          <nav aria-label={t("home.shopFor")} className="-mt-4 flex flex-wrap items-center gap-2 sm:-mt-2" data-testid="home-shop-for">
-            <span className="text-sm font-medium text-muted-foreground">{t("home.shopFor")}:</span>
-            {AUDIENCE_FILTERS.map((a) => (
-              <Link key={a} href={`/shop?for=${a}`} data-testid={`home-for-${a}`}
-                className="rounded-full border bg-card px-4 py-1.5 text-sm font-medium shadow-xs transition-colors hover:border-primary hover:text-primary">
-                {t(`catalog.for_${a}`)}
-              </Link>
-            ))}
-          </nav>
+        {/* Shop by category (tap a department → its categories) and Shop for (tap Women / Men / Kids → the departments) */}
+        {shopOn && (departments.length > 0 || shopFor) && (
+          <HomeBrowse departments={departments} audiences={shopFor ? AUDIENCE_FILTERS.map((a) => ({ key: a, label: t(`catalog.for_${a}`) })) : []}
+            labels={{ title: t("home.departments"), shopFor: t("home.shopFor"), all: t("home.allOf", { name: "{name}" }), categories: t("home.categoryCount", { n: "{n}" }) }} />
         )}
 
         {/* Promotional banners (admin-managed) */}
@@ -210,7 +187,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
               {s.homepage.why_us.map((item, i) => {
                 const Icon = WHY_ICONS[i % WHY_ICONS.length];
                 return (
-                  <li key={i} className="flex items-center gap-3 rounded-xl border bg-card p-5">
+                  <li key={i} className="flex items-center gap-3 rounded-2xl border bg-card bg-gradient-to-br from-primary/5 to-transparent p-5 shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-md">
                     <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                       <Icon className="size-5" aria-hidden />
                     </span>
@@ -225,7 +202,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
 
         {/* Visit / contact us: only for visitors who are not signed in (signed-in customers focus on shopping; Contact stays in the menu). */}
         {landing && s.landing.visit_on && (
-        <section className="rounded-2xl border bg-card p-6 sm:p-8" data-testid="home-visit">
+        <section className="relative overflow-hidden rounded-3xl border bg-card bg-mesh p-6 sm:p-8" data-testid="home-visit">
           <SectionHeader title={t("home.visitUs")} href="/contact" linkLabel={t("nav.contact")} />
           <dl className="grid gap-4 text-sm sm:grid-cols-3">
             {phone && (
