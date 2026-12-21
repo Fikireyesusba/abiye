@@ -5,7 +5,8 @@
  *   styles:  'unsafe-inline' is needed for React style attributes and the
  *            toast library; styles cannot run code.
  *   network: this site + the Supabase project (browser uploads to Storage).
- *   images:  this site (next/image) + Supabase Storage (receipt previews).
+ *   images:  this site (next/image) + Supabase Storage (receipt previews) + OpenStreetMap map tiles
+ *            (admin courier map; images only, they cannot run code).
  */
 export function buildContentSecurityPolicy({ nonce, supabaseUrl, dev }: { nonce: string; supabaseUrl?: string; dev: boolean }): string {
   let supabase = "";
@@ -17,7 +18,7 @@ export function buildContentSecurityPolicy({ nonce, supabaseUrl, dev }: { nonce:
     "default-src": ["'self'"],
     "script-src": ["'self'", `'nonce-${nonce}'`, "'strict-dynamic'", ...(dev ? ["'unsafe-eval'"] : [])],
     "style-src": ["'self'", "'unsafe-inline'"],
-    "img-src": ["'self'", "data:", "blob:", ...(supabase ? [supabase] : [])],
+    "img-src": ["'self'", "data:", "blob:", ...(supabase ? [supabase] : []), "https://tile.openstreetmap.org"],
     "font-src": ["'self'"],
     "connect-src": ["'self'", ...(supabase ? [supabase] : []), ...(dev ? ["ws:", "wss:"] : [])],
     "media-src": ["'self'", "data:", ...(supabase ? [supabase] : [])], // courier ringtone (public app-sounds bucket)

@@ -10,7 +10,7 @@ describe("content security policy", () => {
   });
   it("allows Supabase for uploads and images, nothing else external", () => {
     expect(prod).toContain("connect-src 'self' https://xyz.supabase.co;");
-    expect(prod).toContain("img-src 'self' data: blob: https://xyz.supabase.co;");
+    expect(prod).toContain("img-src 'self' data: blob: https://xyz.supabase.co https://tile.openstreetmap.org;");
     expect(prod).toContain("frame-ancestors 'none'");
     expect(prod).toContain("object-src 'none'");
     expect(prod).toContain("upgrade-insecure-requests");

@@ -5,6 +5,12 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Admin → Couriers & delivery → Map: couriers on duty and shops on a map (no migration)
+
+- New "Map" tab (`couriers.manage`): Leaflet (`leaflet` 1.9.4, bundled) with OpenStreetMap tiles (`src/components/admin/courier-map.tsx`). Couriers on duty at their last location from the courier app (`admin_courier_locations`): green = free, orange = on a delivery, grey = location older than the setting; name labels, popup with User ID, deliveries now, time and accuracy. Shops with a saved location are blue squares. Refreshes every 30 seconds; couriers on duty without a location are listed under the map.
+- CSP `img-src` now allows `https://tile.openstreetmap.org` (images only). Markers are drawn in the page (no external icon files).
+- Tests: courier-distance e2e 17/17 (map shows the courier and the shop, no page errors), courier 99/99, admin; csp unit test updated.
+
 ## Couriers rung by distance to the shop (+ idle too long first) — ✅ 0154 applied (check returned true)
 
 - **Courier location:** while on duty the courier app (`LocationTracker` in `src/app/courier/layout.tsx`) sends the phone's position about once a minute (sooner after moving 150 m, never faster than 20 s; the database ignores updates within 15 s) through `reportCourierLocation` → `courier_set_location`. Stored on `courier_profiles.last_lat/last_lng/last_accuracy_m/last_located_at`, readable only by the courier and `couriers.manage`; removed when the courier goes off duty (trigger `courier_profiles_clear_location`). A bar shows "Location on" or asks to allow location. Phones stop sending when the app is closed.

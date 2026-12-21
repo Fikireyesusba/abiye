@@ -4,6 +4,7 @@ import { ActionForm } from "@/components/admin/action-form";
 import { PageHeader, Panel, SubTabs, Table, Td, fieldClass, pickTab } from "@/components/admin/ui";
 import { UserIdLink } from "@/components/admin/user-id";
 import { DeliverySettings } from "@/components/admin/delivery-settings";
+import { CourierMap } from "@/components/admin/courier-map";
 import { Badge } from "@/components/ui/badge";
 import { saveTripPay, setAutoAssign, uploadRingtone } from "@/lib/admin/courier-admin-actions";
 import { saveCourierDispatch, saveOrderFlow } from "@/lib/admin/order-actions";
@@ -41,6 +42,7 @@ export default async function CouriersPage({ searchParams }: PageProps<"/admin/c
   const online = active.filter((c) => c.on_duty);
   const TABS = [
     ...(canDispatch ? [{ key: "dispatch", label: "Dispatch", count: (waiting ?? []).length, alert: true }] : []),
+    ...(canManage ? [{ key: "map", label: "Map" }] : []),
     { key: "couriers", label: "Couriers" },
     ...(canManage ? [{ key: "ringtone", label: "Ringtone" }] : []),
     ...(ctx.role === "super_admin" ? [{ key: "trips", label: "Trip pay" }] : []),
@@ -147,6 +149,8 @@ export default async function CouriersPage({ searchParams }: PageProps<"/admin/c
         </Panel>
       )}
 
+      {tab === "map" && canManage && <MapTab locs={locs ?? []} />}
+
       {tab === "couriers" && (
         <Table scroll head={["User ID", "Name", "Status", "Cities", "Vehicle", "Now", "This month", ...(canManage ? ["To pay"] : []), "Last delivery"]} empty="No couriers yet (App users → Add app user).">
           {list.map((c) => (
@@ -195,5 +199,31 @@ export default async function CouriersPage({ searchParams }: PageProps<"/admin/c
       )}
 
     </>
+  );
+}
+
+/** Couriers on duty on a map (last location from the courier app) with the shops' saved locations. */
+async function MapTab({ locs }: { locs: { courier_id: string; member_id: string; full_name: string; lat: number | null; lng: number | null; accuracy_m: number | null; located_at: string | null; fresh: boolean; active: number }[] }) {
+  const supabase = await createSupabaseServerClient();
+  const { data: shops } = await supabase.from("partner_shops").select("id, name, lat, lng, location_label").eq("is_active", true).not("lat", "is", null).not("lng", "is", null);
+  const placed = locs.filter((l) => l.lat != null && l.lng != null && l.located_at);
+  const missing = locs.filter((l) => !placed.includes(l));
+  return (
+    <div className="space-y-3">
+      <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm" data-testid="courier-map-legend">
+        <span><span className="mr-1 inline-block size-3 rounded-full bg-[#16a34a] align-middle" />free</span>
+        <span><span className="mr-1 inline-block size-3 rounded-full bg-[#f59e0b] align-middle" />on a delivery</span>
+        <span><span className="mr-1 inline-block size-3 rounded-full bg-[#9ca3af] align-middle" />old location</span>
+        <span><span className="mr-1 inline-block size-3 rounded-sm bg-[#2563eb] align-middle" />shop</span>
+        <span className="text-xs text-muted-foreground">Updates every 30 seconds. Couriers send their location while the courier app is open and they are on duty.</span>
+      </p>
+      <CourierMap
+        couriers={placed.map((l) => ({ id: l.courier_id, name: l.full_name, memberId: l.member_id, lat: Number(l.lat), lng: Number(l.lng), fresh: l.fresh, active: Number(l.active), at: l.located_at!, accuracy: l.accuracy_m }))}
+        shops={(shops ?? []).map((s) => ({ id: s.id, name: s.name, lat: Number(s.lat), lng: Number(s.lng), label: s.location_label }))} />
+      <p className="text-sm" data-testid="courier-map-count">{placed.length} courier(s) on the map · {(shops ?? []).length} shop(s) with a location</p>
+      {missing.length > 0 && (
+        <p className="text-sm text-warning" data-testid="courier-map-missing">On duty without a location (app closed or location off): {missing.map((m) => `${m.full_name} (${m.member_id})`).join(", ")}</p>
+      )}
+    </div>
   );
 }

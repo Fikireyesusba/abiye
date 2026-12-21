@@ -105,6 +105,14 @@ const PW = "DistanceE2E2026x";
     for (let i = 0; i < 20 && saved !== "40"; i++) { saved = sql("select value ->> 'idle_priority_minutes' from website_settings where key = 'courier'"); if (saved !== "40") await sleep(300); }
     check(saved === "40", "admin sets \"idle too long\" minutes");
     check(await a.locator("[data-testid=courier-location]").count() >= 1, "admin sees the location of couriers on duty");
+    const pageErrors = [];
+    a.on("pageerror", (e) => pageErrors.push(e.message));
+    await a.goto(`${B}/admin/couriers?tab=map`);
+    await a.waitForSelector("[data-testid=courier-map] .leaflet-tooltip", { timeout: 15000 });
+    const tips = await a.locator("[data-testid=courier-map] .leaflet-tooltip").allInnerTexts();
+    check(tips.includes("Distance Courier"), "map: the courier on duty is shown at their location (with the name)");
+    check(await a.locator("[data-testid=courier-map] .leaflet-marker-icon").count() >= 1, "map: shops with a location are shown");
+    check(pageErrors.length === 0, `map: no page errors (${pageErrors.join(" | ")})`);
     await a.goto(`${B}/admin/partners/${shopId}`);
     check((await a.locator("[data-testid=shop-location-saved]").innerText()).includes("Near Bole Medhanialem"), "admin sees the shop location (and can change it)");
     await a.goto(`${B}/admin/orders/${orderId}`);
