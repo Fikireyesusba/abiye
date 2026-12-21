@@ -1,0 +1,210 @@
+{
+  "system-overview": {
+    "code": "459296d734f4ea7a",
+    "article": "07343794c520e88b"
+  },
+  "order-lifecycle": {
+    "code": "e3bd0e118bee613b",
+    "article": "718ec75a683f10f3"
+  },
+  "money-flow": {
+    "code": "758df1bbdc2ca041",
+    "article": "0c46431c7e35a2a8"
+  },
+  "delivery-flow": {
+    "code": "d7e96af7884ef6d0",
+    "article": "296a5db89b52c440"
+  },
+  "permissions-model": {
+    "code": "bc81d8f2fb2c96b9",
+    "article": "ed84d800134e97a6"
+  },
+  "my-account": {
+    "code": "fa0c02efec70f616",
+    "article": "0f4be4513189ea4a"
+  },
+  "dashboard": {
+    "code": "8b99962fea3a9930",
+    "article": "f100d8850a25f523"
+  },
+  "orders": {
+    "code": "afe17231a6ee5a13",
+    "article": "b3ed4eff543cb2a1"
+  },
+  "payments": {
+    "code": "e1d0a8bcde42d43b",
+    "article": "9fc6115d62381d6b"
+  },
+  "follow-up": {
+    "code": "56abe1ec18f08745",
+    "article": "ef878f5ceb6bae6c"
+  },
+  "customers": {
+    "code": "285ce031ec9386c1",
+    "article": "bed410d914c540ce"
+  },
+  "staff": {
+    "code": "7fbaadf87d93d202",
+    "article": "bb5c3f717349747a"
+  },
+  "couriers": {
+    "code": "a96dfaffb81d2f38",
+    "article": "2caf67e197549fe1"
+  },
+  "shops": {
+    "code": "340b9450698c5238",
+    "article": "c7310ccb9172fc67"
+  },
+  "shop-users": {
+    "code": "8e558bd3d5db1fec",
+    "article": "e5bb6aae37d08af0"
+  },
+  "approvals": {
+    "code": "d7c41f3fbc0825b5",
+    "article": "a32b25977761cf35"
+  },
+  "finance": {
+    "code": "ee44ef980fc17967",
+    "article": "e23d3cdfb6a07b02"
+  },
+  "documents": {
+    "code": "a38190bce59702f0",
+    "article": "eab6b0d91418d1a8"
+  },
+  "identity": {
+    "code": "1e9662d5e0608e10",
+    "article": "97972d7cd577bbb1"
+  },
+  "products": {
+    "code": "a7afa26ef8e47e4f",
+    "article": "ace8f542da8bfc17"
+  },
+  "categories": {
+    "code": "f6cd88ba38dc1e07",
+    "article": "65f20e213e5d3485"
+  },
+  "inventory": {
+    "code": "c037d21de32c7bcc",
+    "article": "845a226ad46c2dd7"
+  },
+  "promotions": {
+    "code": "4cdd9489fe3ded12",
+    "article": "7bf148fdff9451b6"
+  },
+  "ads": {
+    "code": "d88bebdc85cf22cc",
+    "article": "731d454cb94948d1"
+  },
+  "reviews": {
+    "code": "922ec0228da78493",
+    "article": "62ce97d83c92f561"
+  },
+  "product-approvals": {
+    "code": "eeb146646eb88939",
+    "article": "431aecb6061c7229"
+  },
+  "marketplace": {
+    "code": "3ed47a240216d442",
+    "article": "c296ab69960ac15e"
+  },
+  "applications": {
+    "code": "fa65f2a25c0c3d86",
+    "article": "b452f18569bbaa5f"
+  },
+  "couriers-delivery": {
+    "code": "409f8b646a350e48",
+    "article": "5f9c934cb6c837af"
+  },
+  "delivery-monitor": {
+    "code": "3245bbcf7d7788b6",
+    "article": "81fcf9ccf0a11c8f"
+  },
+  "vehicles": {
+    "code": "5c6add9b28e49243",
+    "article": "51d7b6bd52c2d41b"
+  },
+  "wallet": {
+    "code": "23fac88dabfab36b",
+    "article": "e40c1b2f224f596b"
+  },
+  "online-payment": {
+    "code": "bae45b140baf66ec",
+    "article": "f0eec80cfb743ea9"
+  },
+  "permissions": {
+    "code": "d94103fc6cf5389a",
+    "article": "f6c59b1322479e8c"
+  },
+  "duty": {
+    "code": "0417b1bb5e39783a",
+    "article": "6a1d29ca1a801c6a"
+  },
+  "performance": {
+    "code": "04c3536c8b34fbbd",
+    "article": "ec0cd43e50bbf6c5"
+  },
+  "queues": {
+    "code": "2976efa406291870",
+    "article": "891b05b17b32c9af"
+  },
+  "support": {
+    "code": "1211b52404acf2d9",
+    "article": "92e327cb289c6c84"
+  },
+  "knowledge-base": {
+    "code": "c909e2eb69ddae03",
+    "article": "1f9f638f531608d0"
+  },
+  "internal-tickets": {
+    "code": "c8fc156a42567a1b",
+    "article": "c8b27bd2e2a36c97"
+  },
+  "analytics": {
+    "code": "b2bf2d7ed8fb3d65",
+    "article": "080286cdfa100de7"
+  },
+  "reports": {
+    "code": "4345d0824cfcf1fc",
+    "article": "320631153564cabc"
+  },
+  "exports": {
+    "code": "fdfcdaf0b596834b",
+    "article": "bc7f6b009b9faa90"
+  },
+  "security": {
+    "code": "b857959b5b17bdd0",
+    "article": "e5280e69f691ae12"
+  },
+  "activity": {
+    "code": "597d6364b6a7d89c",
+    "article": "0f03379d64db92ed"
+  },
+  "users": {
+    "code": "a087b5ebb49d50cd",
+    "article": "ec791e51fc2f3e3f"
+  },
+  "sms-verification": {
+    "code": "7cd72c5edb91e2f4",
+    "article": "7401fcf462b90c22"
+  },
+  "settings": {
+    "code": "c6a12bcd884f3a01",
+    "article": "94a25fa2f2a7a160"
+  },
+  "services": {
+    "code": "cc1e4c887980717b",
+    "article": "2e323ad648d666e8"
+  },
+  "notifications": {
+    "code": "ad1763df866fb3ec",
+    "article": "4d3cb521efba9a0a"
+  },
+  "terms": {
+    "code": "ed3859d052bda89b",
+    "article": "5e4cf8f1d17c7fd8"
+  },
+  "data": {
+    "code": "38561c8681b4950a",
+    "article": "4f318e0eb6e5bcf1"
+  }
+}

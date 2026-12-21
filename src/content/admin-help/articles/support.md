@@ -1,0 +1,21 @@
+Support tickets from customers, couriers and shops (from the apps, the website and Fiki the chat bot).
+
+![Support tickets](support-list)
+
+## The list
+
+**Open** · **In progress** · **Waiting for customer** · **Resolved** · **Closed** · **All**. Search by ticket, User ID, name, email or order.
+
+## A ticket
+
+![A ticket](support-detail)
+
+1. **Take this ticket** — it is assigned to you (**Unassign** gives it back to the queue).
+2. Read the conversation and **Their activity** (recent orders and events), then reply.
+3. **Status & assignee** — set **Waiting for customer** while you wait for an answer, **Resolved** when done. The customer can rate the answer.
+4. **Priority** — **Change priority** if the rule's guess is wrong.
+5. **Move to another queue** — for example to L2 — Engineering.
+
+### Automatic tickets
+
+Some tickets are created by the system — for example a shop owner asking for a new staff account. They show the request **Details** and buttons to approve, or **Reject…** with **Why (they see it)**.

@@ -5,6 +5,18 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## ✅ Admin help — “Help” at the top right of the admin portal (no migration)
+
+No SQL and no Vercel change.
+
+- **Help button** in the admin top bar opens the article for the page you are on (longest matching section address; account, HR, billing, search and other pages below a section open their section's article), else the help center.
+- **Help center** `/admin/help`: “How it works” overviews (system, order lifecycle, money, delivery, permissions, my account) + one article per admin menu section (52 articles, 63 screenshots), grouped like the menu, with search over the article text. Each article explains every option of its page with screenshots, links to related articles and “Open this page”.
+- **Visibility** follows the menu: a section's article only for people who can open the section (Super Admin-only sections only for the Super Admin); overviews by `anyOf`. Screenshots are served by `/admin/help/screens/<name>` only to staff who may read the article (private cache).
+- **Content:** `src/content/admin-help/manifest.json` (slug, title, group, route, also, anyOf, summary, sources, shots) + `articles/<slug>.md` (## / ### headings, `-` lists with indented sub-items, `1.` steps, `> tip`, `![caption](shot)`, `**bold**`, `[text](/admin/…)`, `[text](help:slug)`) + `screens/<name>.jpg`.
+- **Staying up to date (enforced):** `npm run help:screens [-- slugs]` retakes screenshots on the local server; `npm run help:sync` records a hash of each article and of its source code in `reviewed.json` and refuses an article whose code changed while the article did not (`--force <slug>` after checking it still matches). `tests/unit/admin-help.test.ts`: every menu section has an article, files/screenshots/sources exist, nothing is out of date. Rule added to CLAUDE.md.
+- Knowledge base: the “Published —” option now names the help center it appears on.
+- Tests: unit admin-help (4), e2e `admin-help` 19/19.
+
 ## ✅ 0157 applied (check returned true) — Help center in the browser · no explanation texts in the apps · simpler app menus
 
 Applied in production by the owner (check returned true). No Vercel change.

@@ -1,0 +1,32 @@
+Everyone with a customer account. Open a person to see and manage everything about them.
+
+![Customers](customers-list)
+
+## The list
+
+- Tabs **All / Active / Deactivated** — filter by account status. **Add new** — create an account.
+- **Search** — name, User ID, email or phone.
+- Each row shows the User ID, contact, status, and when they last signed in.
+
+### Add new
+
+- **Create account** — full name and Gmail address; they get an email to set their password.
+- **Invite a customer** / **Send invitation** — sends an invitation link.
+
+## A customer's page
+
+![A customer's page](customers-detail)
+
+The top shows their User ID, email, when they joined and badges (Active, Signed in). Everything you change is recorded under your name. Tabs:
+
+- **Profile** — **Identity check** (selfie and ID status), **Personal details** (**Change personal details**: name, phone, email — changing the email changes their sign-in), **Delivery addresses**.
+- **Orders** — every order they placed.
+- **Wallet** — **Wallet balance**, **Top-ups**, and **Correct the balance** (with a reason kept in the Activity log).
+- **Offers** — **Offers & personal codes** given to them.
+- **Documents** — their ID document.
+- **Support** — their tickets.
+- **Sign-in & devices** — when they signed in, devices with the app, **Phone alerts (devices)**.
+- **Activity** — what they did.
+- **Manage account** — **Password & sign-in** (**Give a temporary password**, **Send password reset email**, **Send invitation again**, **Sign out everywhere**) and **Access** (**Deactivate account** — cannot sign in, history kept; **Reactivate account**; **Delete account**).
+
+Couriers and shop users have the same page with their own tabs ([Couriers](help:couriers), [Shop users](help:shop-users)).

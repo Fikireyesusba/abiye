@@ -361,3 +361,10 @@ Both SQL functions refuse anyone but the Super Admin with two-step login (aal2),
 - 0152: an AFTER UPDATE trigger on `identity_checks` (pending → approved) queues `customer_identity_approved` through `private.enqueue_customer_email` (email + push; payload part / verified / other_status / app) and, for couriers, a `courier_notifications` row of kind `identity`.
 - 0153: the same trigger also handles pending → rejected: `customer_identity_rejected` (payload part / note / app) and a courier notification with the reason.
 - `IdentityBanner` (shop header, courier and Business layouts) appears only when the person is blocked (days over, nothing waiting for review) and never on `/…/verification`; before that the profile circle says Verify. The document form's photo inputs are `DocFile` upload buttons.
+
+## Admin help (top-right “Help”)
+
+- Content lives in `src/content/admin-help/` (`manifest.json`, `articles/<slug>.md`, `screens/<name>.jpg`, `reviewed.json`) and is read from disk at request time (`src/lib/admin/help/articles.ts`, server only; `next.config.ts` `outputFileTracingIncludes` ships it with `/admin/help/**`).
+- Pages: `/admin/help` (index + search), `/admin/help/[slug]` (article, `notFound()` unless `canRead`), `/admin/help/screens/[name]` (route handler: `requireAdmin`, the screenshot's article must be readable, `private` cache, `nosniff`). Renderer: `src/components/admin/help-body.tsx` (small Markdown subset, links only to `/admin/…` and `help:slug`).
+- `canRead`: an article with `route` follows `ADMIN_ROUTES` anyOf + `SUPER_ADMIN_ONLY`; overviews use `anyOf` (any staff when missing). `helpRoutes(ctx)` gives the Help button `[address, slug]` pairs (route + `also`), longest first.
+- Keeping it current: `scripts/admin-help-sync.mjs` (hashes of the `sources` code and of the article; `npm run help:sync`, `--check`, `--force <slug>`) and `scripts/admin-help-screens.cjs` (Playwright, local server only, `click` opens the first entry for detail pages). `tests/unit/admin-help.test.ts` enforces coverage and freshness.

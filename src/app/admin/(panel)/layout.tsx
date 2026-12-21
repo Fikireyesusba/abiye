@@ -18,6 +18,8 @@ import { IdleSignOut } from "@/components/security/idle-sign-out";
 import { IDLE_MINUTES } from "@/lib/security/idle";
 import { lockScreen } from "@/lib/admin/screen-lock-actions";
 import { DutyToggle } from "@/components/admin/duty-toggle";
+import { HelpButton } from "@/components/admin/help-button";
+import { helpRoutes } from "@/lib/admin/help/articles";
 import { TicketAvailability } from "@/components/admin/ticket-availability";
 import { TicketRinger } from "@/components/admin/ticket-ringer";
 import type { AssignedTicket } from "@/lib/admin/queue-actions";
@@ -81,6 +83,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
             {(queue.levels?.length ?? 0) > 0 && <TicketAvailability available={queue.available === true} levels={(queue.levels ?? []).filter((l) => l <= 3)} myOpen={Number(queue.my_open ?? 0)} />}
             <DutyToggle onDuty={me?.on_duty === true} autoAssigned={autoAssigned} />
             <PendingPaymentsLink />
+            <HelpButton routes={helpRoutes(ctx)} />
             <Link href="/admin/account" aria-label={`My account: ${ctx.fullName}`} className="flex items-center gap-2 rounded-md px-2 py-1 text-sm hover:bg-secondary">
               <UserCircle className="size-5 text-muted-foreground" aria-hidden />
               <span className="hidden text-right leading-tight sm:block">

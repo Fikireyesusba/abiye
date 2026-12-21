@@ -1,0 +1,955 @@
+[
+ {
+  "slug": "system-overview",
+  "title": "How the system works",
+  "group": "How it works",
+  "also": [
+   "/admin/search"
+  ],
+  "summary": "Abiye is one website with several parts. Each part has its own address and its own people. This article explains the parts and how they work together.",
+  "sources": [
+   "src/app/admin/(panel)/layout.tsx",
+   "src/components/admin/admin-nav.tsx",
+   "src/lib/auth/permissions.ts"
+  ],
+  "shots": [
+   {
+    "name": "overview-dashboard",
+    "path": "/admin"
+   }
+  ]
+ },
+ {
+  "slug": "order-lifecycle",
+  "title": "An order from start to finish",
+  "group": "How it works",
+  "anyOf": [
+   "orders.view_all",
+   "orders.view_assigned",
+   "payments.view"
+  ],
+  "summary": "Every order moves through the same steps. The status tells you where it is and who must act next.",
+  "sources": [
+   "src/lib/orders",
+   "src/app/admin/(panel)/orders/[id]"
+  ],
+  "shots": [
+   {
+    "name": "lifecycle-order",
+    "path": "/admin/orders?status=all",
+    "click": "a[href^=\"/admin/orders/\"] >> nth=0"
+   }
+  ]
+ },
+ {
+  "slug": "money-flow",
+  "title": "Money: payments, commission and payouts",
+  "group": "How it works",
+  "anyOf": [
+   "payments.view",
+   "finance.payouts",
+   "wallet.manage",
+   "analytics.view"
+  ],
+  "summary": "How money comes in, who earns what, and how everybody is paid. Only people with the matching permissions see these numbers.",
+  "sources": [
+   "src/app/admin/(panel)/finance",
+   "src/app/admin/(panel)/marketplace",
+   "src/components/admin/delivery-settings.tsx"
+  ],
+  "shots": [
+   {
+    "name": "money-payouts",
+    "path": "/admin/finance"
+   }
+  ]
+ },
+ {
+  "slug": "delivery-flow",
+  "title": "Delivery: shops, couriers and pick-up",
+  "group": "How it works",
+  "anyOf": [
+   "couriers.manage",
+   "orders.view_all",
+   "orders.manage",
+   "settings.manage"
+  ],
+  "summary": "How an order gets from the shops to the customer: shop acceptance, courier ringing, distance and pick-up shops.",
+  "sources": [
+   "src/app/admin/(panel)/couriers",
+   "src/components/admin/delivery-settings.tsx",
+   "src/app/(shop)/checkout"
+  ],
+  "shots": [
+   {
+    "name": "delivery-dispatch",
+    "path": "/admin/couriers?tab=dispatch"
+   }
+  ]
+ },
+ {
+  "slug": "permissions-model",
+  "title": "Who can do what",
+  "group": "How it works",
+  "summary": "Who can see and change what in the admin portal.",
+  "sources": [
+   "src/lib/auth/permissions.ts",
+   "src/lib/auth/guards.ts"
+  ],
+  "shots": [
+   {
+    "name": "perm-sets",
+    "path": "/admin/permissions"
+   }
+  ]
+ },
+ {
+  "slug": "my-account",
+  "title": "My account",
+  "group": "How it works",
+  "also": [
+   "/admin/account"
+  ],
+  "summary": "Your own staff account: password and screen-lock PIN.",
+  "sources": [
+   "src/app/admin/(panel)/account"
+  ],
+  "shots": [
+   {
+    "name": "my-account",
+    "path": "/admin/account"
+   }
+  ]
+ },
+ {
+  "slug": "dashboard",
+  "title": "Dashboard",
+  "group": "",
+  "route": "/admin",
+  "summary": "The first page after signing in: today's numbers and what is waiting. Each card opens the list behind it. You only see cards your permissions allow.",
+  "sources": [
+   "src/app/admin/(panel)/page.tsx",
+   "src/components/admin/needs-action.tsx"
+  ],
+  "shots": [
+   {
+    "name": "dashboard",
+    "path": "/admin"
+   }
+  ]
+ },
+ {
+  "slug": "orders",
+  "title": "Orders",
+  "group": "Sales & orders",
+  "route": "/admin/orders",
+  "also": [
+   "/admin/in-store"
+  ],
+  "summary": "All orders: find one, follow its progress, and act on it. See An order from start to finish for the steps.",
+  "sources": [
+   "src/app/admin/(panel)/orders",
+   "src/app/admin/(panel)/in-store"
+  ],
+  "shots": [
+   {
+    "name": "orders-list",
+    "path": "/admin/orders"
+   },
+   {
+    "name": "orders-detail",
+    "path": "/admin/orders?status=all",
+    "click": "a[href^=\"/admin/orders/\"] >> nth=0"
+   }
+  ]
+ },
+ {
+  "slug": "payments",
+  "title": "Payments",
+  "group": "Sales & orders",
+  "route": "/admin/payments",
+  "summary": "Bank-transfer receipts waiting for a decision, and online payments.",
+  "sources": [
+   "src/app/admin/(panel)/payments",
+   "src/components/admin/receipt-preview.tsx",
+   "src/components/admin/online-payments-list.tsx"
+  ],
+  "shots": [
+   {
+    "name": "payments-list",
+    "path": "/admin/payments"
+   },
+   {
+    "name": "payments-detail",
+    "path": "/admin/payments?status=all",
+    "click": "a[href^=\"/admin/payments/\"] >> nth=0"
+   }
+  ]
+ },
+ {
+  "slug": "follow-up",
+  "title": "Stalled checkouts",
+  "group": "Sales & orders",
+  "route": "/admin/follow-up",
+  "summary": "Customers who started buying but stopped. Use it to call them and help them finish.",
+  "sources": [
+   "src/app/admin/(panel)/follow-up"
+  ],
+  "shots": [
+   {
+    "name": "follow-up",
+    "path": "/admin/follow-up"
+   }
+  ]
+ },
+ {
+  "slug": "customers",
+  "title": "Customers",
+  "group": "Users",
+  "route": "/admin/app-users/customers",
+  "also": [
+   "/admin/app-users",
+   "/admin/customers"
+  ],
+  "summary": "Everyone with a customer account. Open a person to see and manage everything about them.",
+  "sources": [
+   "src/app/admin/(panel)/app-users/customers",
+   "src/app/admin/(panel)/app-users/list.tsx",
+   "src/app/admin/(panel)/app-users/page.tsx",
+   "src/app/admin/(panel)/app-users/[id]",
+   "src/app/admin/(panel)/customers"
+  ],
+  "shots": [
+   {
+    "name": "customers-list",
+    "path": "/admin/app-users/customers"
+   },
+   {
+    "name": "customers-detail",
+    "path": "/admin/app-users/customers",
+    "click": "[data-testid=\"app-user-link\"] >> nth=0"
+   }
+  ]
+ },
+ {
+  "slug": "staff",
+  "title": "Staff",
+  "group": "Users",
+  "route": "/admin/staff",
+  "also": [
+   "/admin/hr"
+  ],
+  "summary": "Staff members of Abiye: departments, teams, and each person's account and HR details.",
+  "sources": [
+   "src/app/admin/(panel)/staff",
+   "src/app/admin/(panel)/hr",
+   "src/components/admin/hr-form.tsx",
+   "src/components/admin/person-hr.tsx"
+  ],
+  "shots": [
+   {
+    "name": "staff-list",
+    "path": "/admin/staff"
+   }
+  ]
+ },
+ {
+  "slug": "couriers",
+  "title": "Couriers",
+  "group": "Users",
+  "route": "/admin/app-users/couriers",
+  "summary": "Courier accounts: who they are, their vehicle, documents, pay and access. For daily dispatch see Couriers & delivery.",
+  "sources": [
+   "src/app/admin/(panel)/app-users/couriers"
+  ],
+  "shots": [
+   {
+    "name": "couriers-list",
+    "path": "/admin/app-users/couriers"
+   }
+  ]
+ },
+ {
+  "slug": "shops",
+  "title": "Shops",
+  "group": "Users",
+  "route": "/admin/partners",
+  "also": [
+   "/admin/billing"
+  ],
+  "summary": "Partner shops: shops that sell on Abiye, shops that are pick-up points, or both.",
+  "sources": [
+   "src/app/admin/(panel)/partners",
+   "src/app/admin/(panel)/billing",
+   "src/components/admin/shop-billing-tab.tsx",
+   "src/components/admin/shop-legal-form.tsx"
+  ],
+  "shots": [
+   {
+    "name": "shops-list",
+    "path": "/admin/partners"
+   },
+   {
+    "name": "shops-detail",
+    "path": "/admin/partners",
+    "click": "a[href^=\"/admin/partners/\"] >> nth=0"
+   }
+  ]
+ },
+ {
+  "slug": "shop-users",
+  "title": "Shop users",
+  "group": "Users",
+  "route": "/admin/app-users/shop-users",
+  "summary": "People who sign in to the Abiye Business app: shop owners and their agents.",
+  "sources": [
+   "src/app/admin/(panel)/app-users/shop-users"
+  ],
+  "shots": [
+   {
+    "name": "shop-users",
+    "path": "/admin/app-users/shop-users"
+   }
+  ]
+ },
+ {
+  "slug": "approvals",
+  "title": "Account approvals",
+  "group": "Users",
+  "route": "/admin/approvals",
+  "summary": "New customer accounts waiting for a decision (for example phone sign-ups when approval is required).",
+  "sources": [
+   "src/app/admin/(panel)/approvals"
+  ],
+  "shots": [
+   {
+    "name": "approvals",
+    "path": "/admin/approvals"
+   }
+  ]
+ },
+ {
+  "slug": "finance",
+  "title": "Payouts due",
+  "group": "Users",
+  "route": "/admin/finance",
+  "summary": "Who must be paid this pay period: shops and couriers.",
+  "sources": [
+   "src/app/admin/(panel)/finance",
+   "src/components/admin/payee-card.tsx",
+   "src/components/admin/earning-adjust.tsx"
+  ],
+  "shots": [
+   {
+    "name": "finance",
+    "path": "/admin/finance"
+   }
+  ]
+ },
+ {
+  "slug": "documents",
+  "title": "Expiring documents",
+  "group": "Users",
+  "route": "/admin/documents",
+  "summary": "Documents that expire soon: staff IDs and contracts, couriers' licences and insurance, shops' licences, vehicles.",
+  "sources": [
+   "src/app/admin/(panel)/documents"
+  ],
+  "shots": [
+   {
+    "name": "documents",
+    "path": "/admin/documents"
+   }
+  ]
+ },
+ {
+  "slug": "identity",
+  "title": "Identity checks",
+  "group": "Users",
+  "route": "/admin/identity",
+  "summary": "Customers, couriers and shop users take a live selfie and add their Fayda or passport. You compare them and decide.",
+  "sources": [
+   "src/app/admin/(panel)/identity",
+   "src/app/admin/(panel)/app-users/[id]/identity-card.tsx"
+  ],
+  "shots": [
+   {
+    "name": "identity-list",
+    "path": "/admin/identity"
+   },
+   {
+    "name": "identity-review",
+    "path": "/admin/identity?tab=approved",
+    "click": "a[href^=\"/admin/identity/\"] >> nth=0"
+   }
+  ]
+ },
+ {
+  "slug": "products",
+  "title": "Products",
+  "group": "Products",
+  "route": "/admin/products",
+  "summary": "Every product in the store — Abiye's own and partner shops' products.",
+  "sources": [
+   "src/app/admin/(panel)/products",
+   "src/components/admin/product-form.tsx",
+   "src/components/admin/image-manager.tsx"
+  ],
+  "shots": [
+   {
+    "name": "products-list",
+    "path": "/admin/products"
+   },
+   {
+    "name": "products-edit",
+    "path": "/admin/products",
+    "click": "a[href$=\"/edit\"] >> nth=0"
+   }
+  ]
+ },
+ {
+  "slug": "categories",
+  "title": "Categories",
+  "group": "Products",
+  "route": "/admin/categories",
+  "summary": "Departments and categories organise the store menu.",
+  "sources": [
+   "src/app/admin/(panel)/categories"
+  ],
+  "shots": [
+   {
+    "name": "categories",
+    "path": "/admin/categories"
+   }
+  ]
+ },
+ {
+  "slug": "inventory",
+  "title": "Inventory",
+  "group": "Products",
+  "route": "/admin/inventory",
+  "summary": "Stock counts and every stock change.",
+  "sources": [
+   "src/app/admin/(panel)/inventory"
+  ],
+  "shots": [
+   {
+    "name": "inventory",
+    "path": "/admin/inventory"
+   }
+  ]
+ },
+ {
+  "slug": "promotions",
+  "title": "Promotions",
+  "group": "Products",
+  "route": "/admin/promotions",
+  "summary": "Promo codes, shop promotions and homepage banners.",
+  "sources": [
+   "src/app/admin/(panel)/promotions",
+   "src/components/admin/banner-form.tsx"
+  ],
+  "shots": [
+   {
+    "name": "promotions",
+    "path": "/admin/promotions"
+   }
+  ]
+ },
+ {
+  "slug": "ads",
+  "title": "Advertisements",
+  "group": "Products",
+  "route": "/admin/ads",
+  "summary": "Advertisements shown in the store.",
+  "sources": [
+   "src/app/admin/(panel)/ads",
+   "src/components/admin/ad-form.tsx"
+  ],
+  "shots": [
+   {
+    "name": "ads",
+    "path": "/admin/ads"
+   }
+  ]
+ },
+ {
+  "slug": "reviews",
+  "title": "Reviews",
+  "group": "Products",
+  "route": "/admin/reviews",
+  "summary": "Product reviews and order feedback from customers.",
+  "sources": [
+   "src/app/admin/(panel)/reviews"
+  ],
+  "shots": [
+   {
+    "name": "reviews",
+    "path": "/admin/reviews"
+   }
+  ]
+ },
+ {
+  "slug": "product-approvals",
+  "title": "Product approvals",
+  "group": "Shops & marketplace",
+  "route": "/admin/product-approvals",
+  "summary": "Products that partner shops add or change in the Business app wait here before customers see them.",
+  "sources": [
+   "src/app/admin/(panel)/product-approvals"
+  ],
+  "shots": [
+   {
+    "name": "product-approvals",
+    "path": "/admin/product-approvals"
+   }
+  ]
+ },
+ {
+  "slug": "marketplace",
+  "title": "Marketplace (commission)",
+  "group": "Shops & marketplace",
+  "route": "/admin/marketplace",
+  "summary": "How partner shops sell on Abiye and what Abiye earns.",
+  "sources": [
+   "src/app/admin/(panel)/marketplace"
+  ],
+  "shots": [
+   {
+    "name": "marketplace",
+    "path": "/admin/marketplace"
+   }
+  ]
+ },
+ {
+  "slug": "applications",
+  "title": "Applications (shops & couriers)",
+  "group": "Shops & marketplace",
+  "route": "/admin/applications",
+  "summary": "People who applied to become a partner shop or a courier (from the website's Apply page).",
+  "sources": [
+   "src/app/admin/(panel)/applications"
+  ],
+  "shots": [
+   {
+    "name": "applications",
+    "path": "/admin/applications?status=all"
+   }
+  ]
+ },
+ {
+  "slug": "couriers-delivery",
+  "title": "Couriers & delivery",
+  "group": "Delivery",
+  "route": "/admin/couriers",
+  "summary": "Daily delivery work: orders waiting for a courier, couriers on duty, the live map and delivery settings. How it all fits together: Delivery.",
+  "sources": [
+   "src/app/admin/(panel)/couriers",
+   "src/components/admin/delivery-settings.tsx",
+   "src/components/admin/courier-map.tsx"
+  ],
+  "shots": [
+   {
+    "name": "couriers-dispatch",
+    "path": "/admin/couriers?tab=dispatch"
+   },
+   {
+    "name": "couriers-map",
+    "path": "/admin/couriers?tab=map"
+   },
+   {
+    "name": "couriers-settings",
+    "path": "/admin/couriers?tab=delivery"
+   }
+  ]
+ },
+ {
+  "slug": "delivery-monitor",
+  "title": "Delivery monitor",
+  "group": "Delivery",
+  "route": "/admin/delivery-monitor",
+  "summary": "Late and stuck deliveries, and what couriers' and shop staff's apps report.",
+  "sources": [
+   "src/app/admin/(panel)/delivery-monitor"
+  ],
+  "shots": [
+   {
+    "name": "delivery-monitor",
+    "path": "/admin/delivery-monitor"
+   }
+  ]
+ },
+ {
+  "slug": "vehicles",
+  "title": "Vehicles",
+  "group": "Delivery",
+  "route": "/admin/vehicles",
+  "summary": "Vehicles couriers ride: the courier's own vehicle or a shop's company vehicle.",
+  "sources": [
+   "src/app/admin/(panel)/vehicles"
+  ],
+  "shots": [
+   {
+    "name": "vehicles",
+    "path": "/admin/vehicles"
+   }
+  ]
+ },
+ {
+  "slug": "wallet",
+  "title": "Wallet",
+  "group": "Finance",
+  "route": "/admin/wallet",
+  "summary": "Customer wallet: top-ups to verify and every customer's balance.",
+  "sources": [
+   "src/app/admin/(panel)/wallet"
+  ],
+  "shots": [
+   {
+    "name": "wallet",
+    "path": "/admin/wallet"
+   },
+   {
+    "name": "wallet-detail",
+    "path": "/admin/wallet?tab=verified",
+    "click": "a[href^=\"/admin/wallet/\"] >> nth=0"
+   }
+  ]
+ },
+ {
+  "slug": "online-payment",
+  "title": "Online payment",
+  "group": "Finance",
+  "route": "/admin/online-payment",
+  "summary": "Card and mobile-money payments through a payment provider (Super Admin).",
+  "sources": [
+   "src/app/admin/(panel)/online-payment"
+  ],
+  "shots": [
+   {
+    "name": "online-payment",
+    "path": "/admin/online-payment"
+   }
+  ]
+ },
+ {
+  "slug": "permissions",
+  "title": "Permissions",
+  "group": "Staff tools",
+  "route": "/admin/permissions",
+  "summary": "What each staff member, courier and shop user may see and do. The idea: Permissions.",
+  "sources": [
+   "src/app/admin/(panel)/permissions"
+  ],
+  "shots": [
+   {
+    "name": "permissions",
+    "path": "/admin/permissions"
+   }
+  ]
+ },
+ {
+  "slug": "duty",
+  "title": "Duty board",
+  "group": "Staff tools",
+  "route": "/admin/duty",
+  "summary": "Who is working now.",
+  "sources": [
+   "src/app/admin/(panel)/duty",
+   "src/components/admin/duty-toggle.tsx"
+  ],
+  "shots": [
+   {
+    "name": "duty",
+    "path": "/admin/duty"
+   }
+  ]
+ },
+ {
+  "slug": "performance",
+  "title": "Staff performance",
+  "group": "Staff tools",
+  "route": "/admin/performance",
+  "summary": "Staff KPIs and targets.",
+  "sources": [
+   "src/app/admin/(panel)/performance"
+  ],
+  "shots": [
+   {
+    "name": "performance",
+    "path": "/admin/performance"
+   }
+  ]
+ },
+ {
+  "slug": "queues",
+  "title": "Ticket queues (L1 / L2 / L3 / HR / Finance)",
+  "group": "Support",
+  "route": "/admin/queues",
+  "also": [
+   "/admin/requests"
+  ],
+  "summary": "Every ticket — from customers, couriers, shops and staff — sits in a queue. Agents take tickets from their queue.",
+  "sources": [
+   "src/app/admin/(panel)/queues",
+   "src/app/admin/(panel)/requests"
+  ],
+  "shots": [
+   {
+    "name": "queues",
+    "path": "/admin/queues"
+   },
+   {
+    "name": "queues-priorities",
+    "path": "/admin/queues/priorities"
+   }
+  ]
+ },
+ {
+  "slug": "support",
+  "title": "Support tickets",
+  "group": "Support",
+  "route": "/admin/support",
+  "summary": "Support tickets from customers, couriers and shops (from the apps, the website and Fiki the chat bot).",
+  "sources": [
+   "src/app/admin/(panel)/support",
+   "src/components/admin/move-ticket-form.tsx",
+   "src/components/admin/ticket-availability.tsx"
+  ],
+  "shots": [
+   {
+    "name": "support-list",
+    "path": "/admin/support?status=all"
+   },
+   {
+    "name": "support-detail",
+    "path": "/admin/support?status=all",
+    "click": "a[href^=\"/admin/support/\"] >> nth=0"
+   }
+  ]
+ },
+ {
+  "slug": "knowledge-base",
+  "title": "Knowledge base & Fiki",
+  "group": "Support",
+  "route": "/admin/knowledge-base",
+  "summary": "Help articles for customers, couriers and shops, and Fiki — the chat bot that answers from them.",
+  "sources": [
+   "src/app/admin/(panel)/knowledge-base"
+  ],
+  "shots": [
+   {
+    "name": "knowledge-base",
+    "path": "/admin/knowledge-base"
+   }
+  ]
+ },
+ {
+  "slug": "internal-tickets",
+  "title": "Internal requests",
+  "group": "Support",
+  "route": "/admin/internal-tickets",
+  "summary": "Requests between staff: problems for Engineering, access requests, and things that need the Super Admin's approval.",
+  "sources": [
+   "src/app/admin/(panel)/internal-tickets"
+  ],
+  "shots": [
+   {
+    "name": "internal-tickets",
+    "path": "/admin/internal-tickets"
+   }
+  ]
+ },
+ {
+  "slug": "analytics",
+  "title": "Analytics",
+  "group": "Reports",
+  "route": "/admin/analytics",
+  "summary": "Sales numbers and trends.",
+  "sources": [
+   "src/app/admin/(panel)/analytics"
+  ],
+  "shots": [
+   {
+    "name": "analytics",
+    "path": "/admin/analytics"
+   }
+  ]
+ },
+ {
+  "slug": "reports",
+  "title": "Sales reports",
+  "group": "Reports",
+  "route": "/admin/reports",
+  "summary": "Money reports for accounting: what came in, what was refunded, by day and by bank account.",
+  "sources": [
+   "src/app/admin/(panel)/reports"
+  ],
+  "shots": [
+   {
+    "name": "reports",
+    "path": "/admin/reports"
+   }
+  ]
+ },
+ {
+  "slug": "exports",
+  "title": "Excel exports",
+  "group": "Reports",
+  "route": "/admin/exports",
+  "summary": "Excel downloads for every part of the admin portal (Super Admin with two-step login only).",
+  "sources": [
+   "src/app/admin/(panel)/exports"
+  ],
+  "shots": [
+   {
+    "name": "exports",
+    "path": "/admin/exports"
+   }
+  ]
+ },
+ {
+  "slug": "security",
+  "title": "Security",
+  "group": "Security",
+  "route": "/admin/security",
+  "summary": "Security alerts, blocked emails, locked accounts, sign-ins and site health.",
+  "sources": [
+   "src/app/admin/(panel)/security"
+  ],
+  "shots": [
+   {
+    "name": "security",
+    "path": "/admin/security"
+   }
+  ]
+ },
+ {
+  "slug": "activity",
+  "title": "Activity log",
+  "group": "Security",
+  "route": "/admin/activity",
+  "summary": "Who did what, and when. Every staff action that changes something is recorded here.",
+  "sources": [
+   "src/app/admin/(panel)/activity"
+  ],
+  "shots": [
+   {
+    "name": "activity",
+    "path": "/admin/activity"
+   }
+  ]
+ },
+ {
+  "slug": "users",
+  "title": "Signed-in users",
+  "group": "Security",
+  "route": "/admin/users",
+  "summary": "Who is signed in, on which devices.",
+  "sources": [
+   "src/app/admin/(panel)/users"
+  ],
+  "shots": [
+   {
+    "name": "users",
+    "path": "/admin/users"
+   }
+  ]
+ },
+ {
+  "slug": "sms-verification",
+  "title": "SMS verification",
+  "group": "Security",
+  "route": "/admin/sms-verification",
+  "summary": "Codes by SMS for phone accounts (Super Admin).",
+  "sources": [
+   "src/app/admin/(panel)/sms-verification"
+  ],
+  "shots": [
+   {
+    "name": "sms-verification",
+    "path": "/admin/sms-verification"
+   }
+  ]
+ },
+ {
+  "slug": "settings",
+  "title": "Settings",
+  "group": "System",
+  "route": "/admin/settings",
+  "summary": "The business details customers see.",
+  "sources": [
+   "src/app/admin/(panel)/settings"
+  ],
+  "shots": [
+   {
+    "name": "settings",
+    "path": "/admin/settings"
+   }
+  ]
+ },
+ {
+  "slug": "services",
+  "title": "Manage services",
+  "group": "System",
+  "route": "/admin/services",
+  "summary": "Turn parts of the store on or off for customers.",
+  "sources": [
+   "src/app/admin/(panel)/services"
+  ],
+  "shots": [
+   {
+    "name": "services",
+    "path": "/admin/services"
+   }
+  ]
+ },
+ {
+  "slug": "notifications",
+  "title": "Notifications",
+  "group": "System",
+  "route": "/admin/notifications",
+  "summary": "Messages the system sends: Telegram groups, shop bot, customer emails and phone notifications, receipts and monitoring.",
+  "sources": [
+   "src/app/admin/(panel)/notifications"
+  ],
+  "shots": [
+   {
+    "name": "notifications",
+    "path": "/admin/notifications?tab=telegram"
+   }
+  ]
+ },
+ {
+  "slug": "terms",
+  "title": "Terms & agreements",
+  "group": "System",
+  "route": "/admin/terms",
+  "summary": "The Terms & Agreement of each app (Super Admin). People accept the current version before they use the app.",
+  "sources": [
+   "src/app/admin/(panel)/terms"
+  ],
+  "shots": [
+   {
+    "name": "terms",
+    "path": "/admin/terms"
+   }
+  ]
+ },
+ {
+  "slug": "data",
+  "title": "Export & reset",
+  "group": "System",
+  "route": "/admin/data",
+  "summary": "Download everything, and reset test data before going live (Super Admin).",
+  "sources": [
+   "src/app/admin/(panel)/data"
+  ],
+  "shots": [
+   {
+    "name": "data",
+    "path": "/admin/data"
+   }
+  ]
+ }
+]

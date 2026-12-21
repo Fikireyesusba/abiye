@@ -1,0 +1,42 @@
+Abiye is one website with several parts. Each part has its own address and its own people. This article explains the parts and how they work together.
+
+![The admin dashboard: the first page after signing in](overview-dashboard)
+
+## The parts of Abiye
+
+- **The shop (www.abiye.site)** — customers browse products, order, pay and follow their orders. It also works as an app on the phone's home screen.
+- **The courier app (courier.abiye.site)** — couriers start work, accept deliveries, collect from shops and hand over with a PIN.
+- **The Business app (business.abiye.site)** — partner shops accept and pack orders, add products, see their sales and pay.
+- **The admin portal (operations.abiye.site for Super Admins, ocs.abiye.site for other staff)** — everything you manage: orders, payments, people, settings.
+- **The help centers** — public how-to articles for customers (`/kb`), couriers (`/help/courier`) and shops (`/help/business`). They open in the phone's browser, outside the apps. You write them in [Knowledge base & Fiki](/admin/knowledge-base).
+
+Each address only opens its own part. A Super Admin cannot sign in at the staff address, and staff cannot sign in at the Super Admin address.
+
+## Who does what
+
+1. A **customer** places an order and pays by bank transfer (or online payment, or their wallet balance).
+2. **Staff** check the payment and verify it. Nothing is paid until a person with the right permission verifies it.
+3. Each **shop** whose products are in the order accepts it and packs the items.
+4. A **courier** near the shop is rung, accepts, collects from every shop, and brings the order to the customer's **pick-up shop**.
+5. The **customer** collects the order at the pick-up shop with their 4-digit PIN.
+6. Abiye keeps its **commission**; the shops and couriers are paid their share on pay day ([Payouts due](/admin/finance)).
+
+Read more: [An order from start to finish](help:order-lifecycle) · [Money](help:money-flow) · [Delivery](help:delivery-flow).
+
+## The admin portal
+
+- **Menu (left)** — grouped by area. You only see the sections your permission set allows. Red numbers are things waiting for you (payments to verify, tickets, approvals).
+- **Search (top)** — finds pages, orders, products, people, shops and tickets — only what you may see.
+- **Help (top right)** — opens the help for the page you are on.
+- **On duty / Available for tickets (top right)** — staff who prepare orders or answer tickets switch these on when they work.
+- **Lock screen** — hides the portal until you type your PIN. Your duty status stays as it is.
+- You are signed out automatically after a period without activity.
+
+> Everything that changes money, stock or a status is checked again by the database. A person can only do what their permissions allow, even if they open an address directly.
+
+## Safety rules that always apply
+
+- Prices, totals and delivery fees are always calculated by the system, never taken from the customer's browser.
+- Every important change is written to the [Activity log](/admin/activity) with who did it.
+- Super Admins sign in with a password and an authenticator code (two-step login).
+- Excel downloads are for the Super Admin only.

@@ -13,7 +13,7 @@ const STATUS: Record<string, { label: string; cls: string }> = {
   draft: { label: "Draft", cls: "bg-muted text-muted-foreground" },
   archived: { label: "Archived", cls: "bg-warning/20 text-foreground" },
 };
-const WHO: Record<FikirApp, string> = { customer: "everyone (also signed-out visitors)", courier: "couriers only", shop: "shop owners and agents only" };
+const WHO: Record<FikirApp, string> = { customer: "customer help center", courier: "courier help center", shop: "business help center" };
 const base = (app: FikirApp) => `/admin/knowledge-base?tab=articles&app=${app}`;
 
 export async function ArticlesTab({ app, edit, status, search }: { app: FikirApp; edit: string; status: string; search?: string }) {

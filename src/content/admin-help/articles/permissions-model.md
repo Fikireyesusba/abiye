@@ -1,0 +1,23 @@
+Who can see and change what in the admin portal.
+
+![Permissions: permission sets and what each allows](perm-sets)
+
+## Permission sets
+
+Every staff member has one **permission set** (for example Manager, Operations, Finance, Engineering). The set decides which menu sections they see and what they may do. You create and edit sets in [Permissions](/admin/permissions).
+
+- **View** — the person can open the section and read it. Buttons that change things are greyed out ("View only").
+- **Edit** — the person can also change things there.
+- **Personal permissions** — extra permissions for one person on top of their set.
+
+## Special roles
+
+- **Super Admin** — everything, at operations.abiye.site only, with two-step login. Some sections are Super Admin only: Excel exports, Terms & agreements, Online payment, SMS verification, delivery prices and commission.
+- **Couriers and shop users** — they never use the admin portal; they use their own apps. Their permission sets are fixed by their type.
+
+## Good practice
+
+- Give the smallest set that lets someone do their job.
+- Use **View** for people who only need to look (for example audit or reporting).
+- Removing a permission takes effect on their next page.
+- Every change to permissions is in the [Activity log](/admin/activity).

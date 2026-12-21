@@ -1,0 +1,42 @@
+How an order gets from the shops to the customer: shop acceptance, courier ringing, distance and pick-up shops.
+
+![Couriers & delivery: orders waiting for a courier and couriers on duty](delivery-dispatch)
+
+## Customers choose a pick-up shop
+
+Home delivery is switched off. At checkout the customer chooses a **pick-up shop** (partner shops marked "Pickup point"). "Use my current location" sorts the shops by distance on the customer's phone (the location is never sent to us). Each shop shows its delivery price for that basket.
+
+## How the delivery price is calculated
+
+- **By distance** (when switched on by the Super Admin): base + price per km × distance from the farthest selling shop to the pick-up shop, between a minimum and maximum. The distance is a straight line × the **road factor** (default 1.3).
+- **By city** (when distance pricing is off, or a shop has no saved location): the pick-up shop's city price.
+- Then: the discount for bigger purchases, free delivery above an amount, and an extra % for each extra shop stop.
+
+## Couriers
+
+1. A courier taps **Start work** in the courier app. The phone's location is required; without it they cannot work.
+2. While on duty the phone sends its location about once a minute. If location is turned off, the app is blocked until it is back on.
+3. Changing phones: the courier starts work on the new phone; that phone is tracked from then on.
+
+## Who is rung
+
+When every shop has accepted the order, couriers are rung **one at a time**:
+
+1. Only couriers on duty, with a fresh location, **within the ring distance** (default 10 km) of a shop the order is collected from.
+2. Free couriers first, then couriers idle for a long time, then the **nearest** to the shop.
+3. Each courier has a few minutes (ring time) to accept. Declined or not answered → the next courier.
+4. Nobody left → the order waits in **Waiting for a courier** (Couriers & delivery → Dispatch) and the delivery Telegram group is told.
+
+Change these numbers in Couriers & delivery → Dispatch ([how](help:couriers-delivery)).
+
+## Collect and hand over
+
+- At each selling shop, the courier tells the shop a 4-digit code.
+- At the pick-up shop, the courier and the shop enter each other's PIN.
+- The customer collects with their own PIN.
+- Too many wrong PINs lock the order: staff **Unlock** it on the order page.
+
+## Watching deliveries
+
+- [Couriers & delivery](/admin/couriers) → **Map** shows couriers on duty, shops, and each courier's road to the shop.
+- [Delivery monitor](/admin/delivery-monitor) lists late and locked deliveries and sends alerts.

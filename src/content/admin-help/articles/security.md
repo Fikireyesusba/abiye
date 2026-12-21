@@ -1,0 +1,29 @@
+Security alerts, blocked emails, locked accounts, sign-ins and site health.
+
+![Security](security)
+
+## Active alerts
+
+Things to look at now (for example many failed sign-ins from one network). **Mark as reviewed** with **What did you check?** — the alert stops showing and moves to **Recently reviewed** (**Clear list** empties that list; reviews stay in the Activity log).
+
+## Health & stats
+
+The last 24 hours: failed admin and customer sign-ins, blocked attempts, rate-limited requests, uploads blocked, admin sign-ins, plus work waiting (payments and top-ups to verify, out of stock).
+
+## Suspicious emails and customers
+
+Emails and customer accounts the security checks flagged (for example many failed sign-ins). Open **See events** to check, then **Block** the email or **Mark as reviewed**.
+
+## Blocked
+
+**Block an email** with a **Reason for blocking** — that email cannot sign up or sign in. **Unblock** removes it.
+
+## Locked accounts
+
+Accounts locked after too many wrong passwords. **Unlock** a customer. A staff account is handled under Staff (**Reset two-step login**).
+
+## Admin sign-ins, All events, File scans
+
+- **Admin sign-ins** — every successful staff sign-in after the two-step code.
+- **All events** — every security event, newest first; search by email, event, device or network.
+- **File scans** — every uploaded file and the virus scan result (**Clean**, blocked, **Scanner unavailable**).
