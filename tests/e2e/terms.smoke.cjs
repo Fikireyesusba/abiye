@@ -13,6 +13,7 @@ const DB = "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
 const OWNER = { email: "owner@abiye.local", password: process.env.ADMIN_E2E_PASSWORD ?? "LocalDevOwner2026" };
 const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }).toString().trim().split("\n").pop() ?? "";
 const results = [];
+const openAppMenu = async (page) => { await page.click("[data-testid=app-menu-open]"); await page.waitForSelector("[data-testid=app-menu]"); };
 const check = (ok, msg) => results.push(`${ok ? "ok  " : "FAIL"} - ${msg}`);
 const RUN = Date.now().toString(36);
 const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text("${text}")`, { timeout: 20000 });
@@ -56,7 +57,7 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     await s.goto(`${B}/business`);
     await s.waitForSelector("[data-testid=terms-gate]");
     check((await s.locator("[data-testid=terms-text]").innerText()).includes(RUN), "Business app: the terms must be accepted first");
-    check(await s.locator("nav[aria-label=Business]").count() === 0 && await s.locator("main").count() === 0, "nothing of the app is shown until accepted");
+    check(await s.locator("[data-testid=app-menu-open]").count() === 0 && await s.locator("main").count() === 0, "nothing of the app is shown until accepted");
     check(await s.locator("[data-testid=terms-accept]").isDisabled(), "accept needs the tick first");
     await s.click("[data-testid=terms-lang-am]");
     check((await s.locator("[data-testid=terms-text]").innerText()).includes(`${RUN}-am`) && (await s.locator("[data-testid=terms-accept]").innerText()).includes("ተቀበል"),
@@ -67,7 +68,8 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     await s.click("[data-testid=terms-accept]");
     await s.waitForSelector("[data-testid=terms-gate]", { state: "detached" });
     check(sql(`select count(*) from terms_acceptances where user_id = '${clerk}' and app = 'shop' and version = 1`) === "1", "acceptance saved with its date");
-    await s.goto(`${B}/business/shop`);
+    await s.goto(`${B}/business`);
+    await openAppMenu(s);
     await s.click("[data-testid=terms-link]");
     await s.waitForURL(/\/business\/terms$/);
     check((await s.locator("main").innerText()).includes(RUN) && await s.locator("[data-testid=terms-version]").count() === 1, "shop: Terms & Agreement page with the accepted version");
@@ -111,10 +113,11 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     await c.check("[data-testid=terms-check]");
     await c.click("[data-testid=terms-accept]");
     await c.waitForSelector("[data-testid=terms-gate]", { state: "detached" });
-    await c.goto(`${B}/courier/profile`);
+    await c.goto(`${B}/courier`);
+    await openAppMenu(c);
     await c.click("[data-testid=terms-link]");
     await c.waitForURL(/\/courier\/terms$/);
-    check((await c.locator("main").innerText()).includes(`Courier rules ${RUN}`), "courier: Terms & Agreement page from the profile");
+    check((await c.locator("main").innerText()).includes(`Courier rules ${RUN}`), "courier: Terms & Agreement page from the menu");
     const u = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
     await loginCustomer(u, B, custEmail, "TermsE2E2026x", "/");
     await u.waitForSelector("[data-testid=terms-gate]");

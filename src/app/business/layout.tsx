@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { LogOut, Store } from "lucide-react";
-import { BusinessNav } from "@/components/business/business-nav";
+import { BusinessMenu } from "@/components/business/business-menu";
+import { helpUrl } from "@/lib/fikir/links";
 import { AppOpenPing } from "@/components/pwa/app-open-ping";
 import { IdleSignOut } from "@/components/security/idle-sign-out";
 import { Button } from "@/components/ui/button";
@@ -18,7 +19,6 @@ import { getAppLang } from "@/lib/i18n/app-lang";
 import { getSiteSettings } from "@/lib/catalog/settings";
 import { makeT } from "@/lib/i18n/app-text";
 import { IdentityBanner } from "@/components/identity/identity-banner";
-import { AppProfileCircle } from "@/components/identity/app-profile-circle";
 import { IdentityPanel } from "@/components/identity/identity-panel";
 import { identityAppText } from "@/lib/identity/app-text";
 import { getMyIdentity, myPhotoUrl } from "@/lib/identity/state";
@@ -31,7 +31,10 @@ export async function generateMetadata(): Promise<Metadata> {
   return staffAppMetadata(BASE_METADATA);
 }
 
-/** Abiye Business app shell (partner shops, phone-first). Every page and action checks partner.own again. */
+/**
+ * Abiye Business app shell (partner shops, phone-first, like the customer app): ☰ top left opens the side menu (profile +
+ * every section once); Home is Orders. Every page and action checks partner.own again.
+ */
 export default async function BusinessLayout({ children }: { children: React.ReactNode }) {
   const ctx = await requireAdmin();
   await deliveryMonitorSoon();
@@ -66,32 +69,30 @@ export default async function BusinessLayout({ children }: { children: React.Rea
   }
   const supabase = await createSupabaseServerClient();
   const [{ data, error }, { data: ticketsUnread }] = await Promise.all([supabase.rpc("partner_me"), supabase.rpc("partner_ticket_unread")]);
-  const me = (data ?? {}) as { shop?: string; city?: string; incoming?: number; at_shop?: number; sells?: boolean; products_pending?: number; to_prepare?: number };
+  const me = (data ?? {}) as { shop?: string; city?: string; incoming?: number; at_shop?: number; sells?: boolean; products_pending?: number; to_prepare?: number;
+    is_owner?: boolean; member_id?: string | null; full_name?: string | null };
   return (
     <AppLangProvider lang={lang}>
-    <div className="min-h-screen bg-muted/30 pb-20">
+    <div className="min-h-screen bg-muted/30">
       <AppOpenPing account={ctx.userId} />
-      <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur">
-        <AppProfileCircle me={identity} photoUrl={await myPhotoUrl(identity?.photo_path)} href="/business/verification"
-          verifyLabel={t("Verify")} verifyAria={t("Verify your identity")} fallback={<Store className="size-5 text-primary" aria-hidden />} />
+      <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur">
+        <BusinessMenu amharic={amharicOn} signOut={signOut} helpHref={helpUrl("shop")} sells={!!me.sells} owner={me.is_owner === true}
+          waiting={Number(me.incoming ?? 0) + Number(me.at_shop ?? 0) + Number(me.to_prepare ?? 0)} productsPending={Number(me.products_pending ?? 0)} tickets={Number(ticketsUnread ?? 0)}
+          person={{ name: me.full_name || ctx.fullName, memberId: me.member_id ?? null, subtitle: me.shop ?? null, photoUrl: await myPhotoUrl(identity?.photo_path),
+            verifyHref: identity?.required ? "/business/verification" : null, detailsHref: "/business/account" }} />
         <span className="min-w-0 flex-1 leading-tight">
           <span className="block truncate font-semibold" data-testid="business-shop">{me.shop ?? "Abiye Business"}</span>
-          <span className="block truncate text-xs text-muted-foreground">{ctx.fullName}{me.city ? ` · ${me.city}` : ""}</span>
+          {me.city && <span className="block truncate text-xs text-muted-foreground">{me.city}</span>}
         </span>
-        {amharicOn && <AppLangSwitch />}
-        <form action={signOut}>
-          <Button type="submit" variant="ghost" size="icon" aria-label={t("Sign out")}><LogOut className="size-4" /></Button>
-        </form>
       </header>
       <IdentityBanner me={identity} href="/business/verification" text={{ blocked: t("Verify your identity to use Abiye Business."), action: t("Verify now") }} />
-      <main className="mx-auto w-full max-w-xl p-4">
+      <main className="mx-auto w-full max-w-xl p-4 pb-10">
         {error ? (
           <p className="rounded-xl border bg-card p-6 text-center text-muted-foreground" data-testid="no-shop">
             {t("Your account is not linked to an open partner shop. Please contact the Abiye office.")}
           </p>
         ) : children}
       </main>
-      <BusinessNav waiting={Number(me.incoming ?? 0) + Number(me.at_shop ?? 0) + Number(me.to_prepare ?? 0)} sells={!!me.sells} productsPending={Number(me.products_pending ?? 0)} tickets={Number(ticketsUnread ?? 0)} />
       <Toaster />
       <IdleSignOut minutes={IDLE_MINUTES.courier} kind="admin" warning={{ text: t("You will be signed out in 1 minute because of inactivity."), stay: t("Stay signed in") }} />
     </div>

@@ -1,30 +1,42 @@
 import type { Metadata } from "next";
 import { getAppLang } from "@/lib/i18n/app-lang";
 import { makeT } from "@/lib/i18n/app-text";
-import { MapPin, Phone, RefreshCw } from "lucide-react";
+import { MapPin, Phone, RefreshCw, Truck } from "lucide-react";
 import { ActionForm } from "@/components/admin/action-form";
 import { fieldClass } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/badge";
 import { CourierInstallCard } from "@/components/pwa/courier-install";
 import { requirePermission } from "@/lib/auth/guards";
-import { acceptOffer, couldNotDeliver, declineDelivery, declineOffer, deliver, handOffToShop, pickUp, takeDelivery } from "@/lib/courier/actions";
+import { acceptOffer, couldNotDeliver, declineDelivery, declineOffer, deliver, handOffToShop, pickUp, setDuty, takeDelivery } from "@/lib/courier/actions";
+import { CourierHomeMap, type HomeShop } from "@/components/courier/home-map";
+import { StartWork } from "@/components/courier/start-work";
 import { OfferCountdown } from "@/components/courier/offer-countdown";
 import { formatETB, toSantim } from "@/lib/money";
 import { formatDateTime } from "@/lib/datetime";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatEthiopianPhone } from "@/lib/validation/phone";
 
-export const metadata: Metadata = { title: "Jobs" };
+export const metadata: Metadata = { title: "Home" };
+const VEHICLE: Record<string, string> = { bicycle: "Bicycle", motorcycle: "Motorcycle", car: "Car", three_wheeler: "Three-wheeler", on_foot: "On foot" };
 
-/** The courier's deliveries: only those assigned to them (customer details only while the delivery is open). */
+/**
+ * Courier Home: the map with nearby shops, the big Start work button in the middle (Go off duty while working), then
+ * offers and the courier's deliveries (only those assigned to them; customer details only while the delivery is open).
+ */
 export default async function CourierPage({ searchParams }: PageProps<"/courier">) {
   await requirePermission("deliveries.own");
   const lang = await getAppLang();
   const t = makeT(lang);
   const supabase = await createSupabaseServerClient();
-  const [{ data }, { data: avail }, { data: stopsData }, { data: offersData }] = await Promise.all([
+  const [{ data }, { data: avail }, { data: stopsData }, { data: offersData }, { data: meData }, { data: loc }, { data: shopsData }] = await Promise.all([
     supabase.rpc("courier_deliveries"), supabase.rpc("courier_available"), supabase.rpc("courier_shop_stops"), supabase.rpc("courier_offers_me"),
+    supabase.rpc("courier_me"), supabase.rpc("courier_location_me"), supabase.rpc("courier_map_shops"),
   ]);
+  const me = (meData ?? {}) as { on_duty?: boolean; vehicle?: string | null; plate_number?: string | null };
+  const onDuty = !!me.on_duty;
+  const hasVehicle = !!me.vehicle && me.vehicle !== "on_foot";
+  const radius = Number((loc as { radius_km?: number } | null)?.radius_km ?? 10);
+  const shops: HomeShop[] = (shopsData ?? []).map((x) => ({ id: x.id, name: x.name, lat: x.lat, lng: x.lng, address: x.address_line, landmark: x.landmark, sells: x.sells, pickup: x.is_pickup }));
   const offers = offersData ?? [];
   const stops = stopsData ?? [];
   const rows = data ?? [];
@@ -34,11 +46,30 @@ export default async function CourierPage({ searchParams }: PageProps<"/courier"
   const available = avail ?? [];
   const justOnDuty = (await searchParams).duty === "on";
   return (
-    <div className="space-y-4">
-      {justOnDuty && <p role="status" className="rounded-xl bg-success/10 p-3 text-sm text-success" data-testid="on-duty-done">✓ {t("You are on duty.")}</p>}
-      <CourierInstallCard />
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">{t("Jobs")} <span className="text-muted-foreground">({open.length})</span></h1>
+    <div className="-mx-4 -mt-4">
+      <CourierHomeMap shops={shops} radiusKm={radius} />
+      <div className="relative z-10 -mt-6 min-h-[50dvh] space-y-4 rounded-t-3xl bg-background px-4 pt-3 pb-6 shadow-[0_-8px_24px_rgba(0,0,0,0.08)]">
+      <div className="mx-auto h-1.5 w-10 rounded-full bg-muted-foreground/25" aria-hidden />
+      <section className="flex flex-col items-center gap-2 text-center" data-testid="duty-panel">
+        {onDuty ? (
+          <>
+            <p className="flex items-center gap-2 text-lg font-semibold text-success"><span className="size-2.5 animate-pulse rounded-full bg-success" aria-hidden />{t("You're online")}</p>
+            <p className="text-sm text-muted-foreground">{t("Jobs within {km} km", { km: radius })}</p>
+            <ActionForm action={setDuty} hidden={{ on: "false" }} submitLabel="Go off duty" variant="outline" className="space-y-0 [&_button]:h-11 [&_button]:rounded-full [&_button]:px-8" />
+            <details className="text-xs text-muted-foreground"><summary className="cursor-pointer">{t("Changed phone?")}</summary><div className="mt-2"><StartWork again /></div></details>
+          </>
+        ) : hasVehicle ? (
+          <>
+            <div className="-mt-1"><StartWork /></div>
+            <p className="text-sm text-muted-foreground" data-testid="my-vehicle"><Truck className="mr-1 inline size-4" aria-hidden />{t(VEHICLE[me.vehicle ?? ""] ?? String(me.vehicle))}{me.plate_number ? ` · ${me.plate_number}` : ""}</p>
+          </>
+        ) : (
+          <p className="w-full rounded-xl border-2 border-destructive/40 bg-destructive/5 p-4 text-sm" data-testid="no-vehicle">{t("No vehicle yet. Ask the office.")}</p>
+        )}
+      </section>
+      {justOnDuty && <p role="status" className="rounded-xl bg-success/10 p-3 text-center text-sm text-success" data-testid="on-duty-done">✓ {t("You are on duty.")}</p>}
+      <div className="flex items-center justify-between border-t pt-4">
+        <h1 className="text-lg font-semibold">{t("Jobs")} <span className="text-muted-foreground">({open.length})</span></h1>
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- full page load on purpose */}
         <a href="/courier" className="inline-flex items-center gap-1 rounded-md border px-3 py-1.5 text-sm hover:bg-secondary"><RefreshCw className="size-4" aria-hidden /> {t("Refresh")}</a>
       </div>
@@ -207,6 +238,8 @@ export default async function CourierPage({ searchParams }: PageProps<"/courier"
           </ul>
         </section>
       )}
+      <CourierInstallCard />
+      </div>
     </div>
   );
 }

@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import { getAppLang } from "@/lib/i18n/app-lang";
 import { makeT } from "@/lib/i18n/app-text";
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import { ActionForm } from "@/components/admin/action-form";
 import { fieldClass } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/badge";
+import { AppPageTitle } from "@/components/app-ui/details";
 import { requirePermission } from "@/lib/auth/guards";
 import { setShopAgentActive } from "@/lib/business/team-actions";
 import { removeProductAccess, requestNewAgent, requestProductAccess } from "@/lib/requests/actions";
@@ -27,7 +26,7 @@ export default async function BusinessTeamPage() {
   const t = makeT(lang);
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.rpc("merchant_team");
-  const back = <Link href="/business/shop" className="inline-flex items-center gap-1 text-sm text-muted-foreground"><ArrowLeft className="size-4" aria-hidden /> {t("Shop settings")}</Link>;
+  const back = <AppPageTitle title={t("Staff")} />;
   if (error) {
     return <div className="space-y-4">{back}<p className="rounded-xl border bg-card p-6 text-center text-muted-foreground" data-testid="not-owner">{t("Only the shop owner can manage staff.")}</p></div>;
   }
@@ -35,9 +34,7 @@ export default async function BusinessTeamPage() {
   const active = people.filter((p) => p.is_active).length;
   return (
     <div className="space-y-5">
-      {back}
-      <h1 className="text-xl font-semibold">{t("Staff")} <span className="text-sm font-normal text-muted-foreground">({t("{n} of 10 active", { n: active })})</span></h1>
-      <p className="text-xs text-muted-foreground" data-testid="licence-note"><Link href="/business/billing" className="text-primary">{t("Fees")} ›</Link></p>
+      <AppPageTitle title={t("Staff")} action={<span className="shrink-0 rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground" data-testid="team-count">{t("{n} of 10 active", { n: active })}</span>} />
       <ul className="divide-y rounded-xl border bg-card text-sm" data-testid="team-list">
         {people.map((p) => (
           <li key={p.id} className="space-y-2 px-4 py-3" data-testid="team-member">

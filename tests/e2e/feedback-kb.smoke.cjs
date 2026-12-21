@@ -13,6 +13,7 @@ const DB = "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
 const OWNER = { email: "owner@abiye.local", password: process.env.ADMIN_E2E_PASSWORD ?? "LocalDevOwner2026" };
 const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }).toString().trim().split("\n").pop() ?? "";
 const results = [];
+const openAppMenu = async (page) => { await page.click("[data-testid=app-menu-open]"); await page.waitForSelector("[data-testid=app-menu]"); };
 const check = (ok, msg) => results.push(`${ok ? "ok  " : "FAIL"} - ${msg}`);
 const RUN = Date.now().toString(36);
 const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text("${text}")`, { timeout: 20000 });
@@ -151,7 +152,8 @@ const ADDIS = "40000000-0000-0000-0000-000000000001";
     // ---- shop: Customer feedback in the Business app (no customer name)
     const s = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
     await adminLogin(s, B, clerkEmail, "FeedbackE2E2026x", "/business");
-    await s.goto(`${B}/business/earnings`);
+    await s.goto(`${B}/business`);
+    await openAppMenu(s);
     await s.click("[data-testid=business-feedback-link]");
     await s.waitForURL(/\/business\/feedback$/);
     const sr = s.locator("[data-testid=business-feedback-row]", { hasText: order.order_number });

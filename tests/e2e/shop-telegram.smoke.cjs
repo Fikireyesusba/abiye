@@ -79,8 +79,8 @@ const mock = http.createServer((req, res) => {
     check(await waitFor(async () => received.some((r) => r.method === "setWebhook")), "the bot is connected to the site without waiting for a shop owner");
     const biz = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
     await adminLogin(biz, U("business"), ownerEmail, "PartnerE2E2026x", "/business");
-    await biz.goto(`${U("business")}/business/shop`);
-    check((await biz.locator("[data-testid=shop-telegram]").innerText()).includes("Not connected"), "My shop: Telegram not connected yet");
+    await biz.goto(`${U("business")}/business/settings`);
+    check((await biz.locator("[data-testid=shop-telegram]").innerText()).includes("Not connected"), "Settings: Telegram not connected yet");
 
     // owner sends orders to a Telegram username
     const USER = `TgBoss_${RUN}`;
@@ -140,7 +140,7 @@ const mock = http.createServer((req, res) => {
     check(part.includes("650.00 ETB each") && part.includes("1,300.00 ETB") && part.includes("1,170.00 ETB"), "Business app: the same products and prices");
 
     // disconnect
-    await biz.goto(`${U("business")}/business/shop`);
+    await biz.goto(`${U("business")}/business/settings`);
     biz.on("dialog", (d) => d.accept());
     await biz.click("button:has-text('Disconnect')");
     await toast(biz, "Telegram disconnected");

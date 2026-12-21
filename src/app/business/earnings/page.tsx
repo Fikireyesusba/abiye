@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getAppLang } from "@/lib/i18n/app-lang";
 import { makeT } from "@/lib/i18n/app-text";
-import Link from "next/link";
+import { AppPageTitle, StatGrid } from "@/components/app-ui/details";
 import { requirePermission } from "@/lib/auth/guards";
 import { formatDateTime } from "@/lib/datetime";
 
@@ -9,7 +9,7 @@ const formatDay = (d: string | undefined, lang: "en" | "am", fallback: string) =
 import { formatETB, toSantim } from "@/lib/money";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Sales & pay" };
+export const metadata: Metadata = { title: "Sales" };
 
 /** What the shop earned (handling fee per collected order), what is still to be paid, and past payments. */
 export default async function BusinessEarningsPage() {
@@ -21,10 +21,9 @@ export default async function BusinessEarningsPage() {
   // RLS: only this shop's rows.
   const { data: sched } = await supabase.rpc("payout_schedule");
   const schedule = formatDay((sched as { current_period_end?: string } | null)?.current_period_end, lang, t("the next pay day"));
-  const [{ data: me }, { data: earnings }, { data: payouts }] = await Promise.all([
+  const [{ data: me }, { data: earnings }] = await Promise.all([
     supabase.rpc("partner_me"),
     supabase.from("partner_earnings").select("id, order_number, amount_etb, earned_at, payout_id, kind, reason").order("earned_at", { ascending: false }).limit(100),
-    supabase.from("partner_payouts").select("id, amount_etb, orders, reference, paid_at").order("paid_at", { ascending: false }).limit(24),
   ]);
   const m = (me ?? {}) as Record<string, number | string>;
   const sells = (me as { sells?: boolean } | null)?.sells === true;
@@ -36,17 +35,8 @@ export default async function BusinessEarningsPage() {
   ];
   return (
     <div className="space-y-5">
-      <h1 className="text-xl font-semibold">{t("Sales & pay")}</h1>
-      <div className="grid grid-cols-2 gap-3" data-testid="business-earning-cards">
-        {cards.map((c) => (
-          <div key={c.label} className={`rounded-xl border bg-card p-3 ${c.strong ? "border-primary/40" : ""}`}>
-            <p className="text-xs text-muted-foreground">{c.label}</p>
-            <p className={`text-lg font-semibold tabular-nums ${c.strong ? "text-primary" : ""}`}>{c.value}</p>
-            {c.hint && <p className="text-xs text-muted-foreground">{c.hint}</p>}
-          </div>
-        ))}
-      </div>
-      {sells && <Link href="/business/feedback" className="flex items-center justify-between rounded-xl border bg-card p-3 text-sm font-medium text-primary hover:bg-muted/50" data-testid="business-feedback-link">{t("Customer feedback")} <span aria-hidden>→</span></Link>}
+      <AppPageTitle title={t("Sales")} />
+      <StatGrid items={cards} testId="business-earning-cards" />
       <p className="text-xs text-muted-foreground" data-testid="payout-schedule">{t("Next payment: earnings up to")} <strong>{schedule}</strong></p>
       <section className="space-y-2">
         <h2 className="text-sm font-medium">{t("Sales")}</h2>
@@ -60,25 +50,6 @@ export default async function BusinessEarningsPage() {
                 <span className="text-xs text-muted-foreground">{formatDateTime(e.earned_at, lang)}</span>
                 <span className="ml-auto tabular-nums">{etb(e.amount_etb)}</span>
                 <span className={`w-12 text-right text-xs ${e.payout_id ? "text-success" : "text-muted-foreground"}`}>{t(e.payout_id ? "paid" : "unpaid")}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-      <section className="space-y-2">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-medium">{t("Payouts")}</h2>
-          {(me as { is_owner?: boolean } | null)?.is_owner === true && (
-            <Link href="/business/payments" className="text-xs text-primary hover:underline" data-testid="payment-history-link">{t("All payouts")} ›</Link>
-          )}
-        </div>
-        {(payouts ?? []).length === 0 ? <p className="text-sm text-muted-foreground">{t("No payments yet.")}</p> : (
-          <ul className="divide-y rounded-xl border bg-card text-sm">
-            {(payouts ?? []).map((p) => (
-              <li key={p.id} className="flex flex-wrap items-center gap-2 px-4 py-2">
-                <span className="font-medium tabular-nums">{etb(p.amount_etb)}</span>
-                <span className="text-xs text-muted-foreground">{t("{n} orders", { n: p.orders })}{p.reference ? ` · ${t("ref")} ${p.reference}` : ""}</span>
-                <span className="ml-auto text-xs text-muted-foreground">{formatDateTime(p.paid_at, lang)}</span>
               </li>
             ))}
           </ul>

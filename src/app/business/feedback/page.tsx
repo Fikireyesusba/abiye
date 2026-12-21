@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ArrowLeft, Star } from "lucide-react";
+import { Star } from "lucide-react";
+import { AppPageTitle } from "@/components/app-ui/details";
 import { requirePermission } from "@/lib/auth/guards";
 import { formatDateTime } from "@/lib/datetime";
 import { getAppLang } from "@/lib/i18n/app-lang";
@@ -21,8 +21,7 @@ export default async function BusinessFeedbackPage() {
   const avg = list.length ? list.reduce((n, f) => n + f.rating, 0) / list.length : 0;
   return (
     <div className="space-y-4" data-testid="business-feedback">
-      <Link href="/business/earnings" className="inline-flex items-center gap-1 text-sm text-primary hover:underline"><ArrowLeft className="size-4" aria-hidden />{t("Sales & pay")}</Link>
-      <h1 className="text-xl font-semibold">{t("Customer feedback")}</h1>
+      <AppPageTitle title={t("Customer feedback")} />
       {list.length > 0 && <p className="text-sm font-medium" data-testid="business-feedback-average">{t("Average: {avg} ★ from {n} orders", { avg: avg.toFixed(1), n: list.length })}</p>}
       {list.length === 0 ? <p className="rounded-xl border border-dashed py-10 text-center text-sm text-muted-foreground">{t("No feedback yet.")}</p> : (
         <ul className="space-y-3">

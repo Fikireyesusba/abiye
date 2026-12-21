@@ -13,6 +13,7 @@ const DB = "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
 const OWNER = { email: "owner@abiye.local", password: process.env.ADMIN_E2E_PASSWORD ?? "LocalDevOwner2026" };
 const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }).toString().trim().split("\n").pop() ?? "";
 const results = [];
+const openAppMenu = async (page) => { await page.click("[data-testid=app-menu-open]"); await page.waitForSelector("[data-testid=app-menu]"); };
 const check = (ok, msg) => results.push(`${ok ? "ok  " : "FAIL"} - ${msg}`);
 const RUN = Date.now().toString(36);
 const IMG = "public/icons/icon-512.png";
@@ -199,11 +200,13 @@ async function sendDocument(page, number) {
     const k = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
     await adminLogin(k, B, kr.em, "IdentityE2E2026x", "/courier");
     await k.goto(`${B}/courier`);
-    check((await k.locator("header [data-testid=app-verify]").innerText()).includes("Verify"), "courier app: header circle says Verify");
-    await k.click("header [data-testid=app-verify]");
+    await openAppMenu(k);
+    check((await k.locator("[data-testid=app-menu] [data-testid=app-verify]").innerText()).includes("Verify"), "courier app: the menu's profile circle says Verify");
+    await k.click("[data-testid=app-menu] [data-testid=app-verify]");
     await k.waitForURL(/\/courier\/verification/);
     sql(`update customer_accounts set identity_verified_at = now() where id = '${kr.id}'`);
     await k.goto(`${B}/courier`);
+    await openAppMenu(k);
     check(await k.locator("[data-testid=app-verify]").count() === 0 && await k.locator("[data-testid=identity-banner]").count() === 0, "courier app: nothing about verifying once verified");
 
     // Its own shop (linking a user to an existing shop, e.g. the in-house one, would change other tests' orders); removed at the end.
@@ -213,9 +216,11 @@ async function sendDocument(page, number) {
     const z = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
     await adminLogin(z, B, pr.em, "IdentityE2E2026x", "/business");
     await z.goto(`${B}/business`);
-    check((await z.locator("header [data-testid=app-verify]").innerText()).includes("Verify"), "Business app: header circle says Verify");
+    await openAppMenu(z);
+    check((await z.locator("[data-testid=app-menu] [data-testid=app-verify]").innerText()).includes("Verify"), "Business app: the menu's profile circle says Verify");
     sql(`update customer_accounts set identity_verified_at = now() where id = '${pr.id}'`);
     await z.goto(`${B}/business`);
+    await openAppMenu(z);
     check(await z.locator("[data-testid=app-verify]").count() === 0, "Business app: no Verify once verified");
 
     // Switch off → nobody is blocked.

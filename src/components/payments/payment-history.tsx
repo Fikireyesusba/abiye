@@ -8,19 +8,19 @@ type Payment = { id: string; paid_at: string; period_end: string | null; amount_
 export type PaymentHistoryData = { bank_on_file: PayBank; current_period_end: string; payments: Payment[] };
 
 /** Payment history for a shop owner (Business app) or a courier (courier app): bank on file + every payment and what it covered. */
-export function PaymentHistory({ data, payee, missingBank, lang = "en" }: { data: PaymentHistoryData; payee: string; missingBank: string; lang?: AppLang }) {
+export function PaymentHistory({ data, payee, missingBank, lang = "en", showBank = true }: { data: PaymentHistoryData; payee: string; missingBank: string; lang?: AppLang; showBank?: boolean }) {
   const t = makeT(lang);
   const etb = (n: number | string | null | undefined) => formatETB(toSantim(Number(n ?? 0)), lang);
   const day = (d: string | null | undefined) => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString(lang === "am" ? "am-ET" : "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : "");
   const total = data.payments.reduce((a, p) => a + Number(p.amount_etb), 0);
   return (
     <>
-      <div className="rounded-xl border bg-card p-4 text-sm" data-testid="bank-on-file">
+      {showBank && <div className="rounded-xl border bg-card p-4 text-sm" data-testid="bank-on-file">
         <p className="text-xs text-muted-foreground">{t("Abiye pays {payee} to", { payee })}</p>
         {data.bank_on_file
           ? <p className="font-medium">{data.bank_on_file.bank_name} · {data.bank_on_file.account_holder} · {t("account ending")} {data.bank_on_file.account_ending}</p>
           : <p className="text-warning">{missingBank}</p>}
-      </div>
+      </div>}
       {data.payments.length === 0 ? <p className="text-sm text-muted-foreground">{t("No payments yet.")}</p> : (
         <>
           <p className="text-sm text-muted-foreground">{t("{n} payments · {amount} in total", { n: data.payments.length, amount: etb(total) })}</p>

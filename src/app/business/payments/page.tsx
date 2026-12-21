@@ -1,17 +1,16 @@
 import type { Metadata } from "next";
 import { getAppLang } from "@/lib/i18n/app-lang";
 import { makeT } from "@/lib/i18n/app-text";
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import { ActionForm } from "@/components/admin/action-form";
 import { Field, fieldClass } from "@/components/admin/ui";
+import { AppPageTitle } from "@/components/app-ui/details";
 import { PaymentHistory, type PaymentHistoryData } from "@/components/payments/payment-history";
 import { LockedBank } from "@/components/requests/partner-requests";
 import { saveShopBank } from "@/lib/business/bank-actions";
 import { requirePermission } from "@/lib/auth/guards";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Payouts" };
+export const metadata: Metadata = { title: "Payouts & bank" };
 
 /** The shop owner's payment history: every payment from Abiye with what it covered (agents do not see it). */
 export default async function BusinessPaymentsPage() {
@@ -19,17 +18,15 @@ export default async function BusinessPaymentsPage() {
   const lang = await getAppLang();
   const t = makeT(lang);
   const { data, error } = await (await createSupabaseServerClient()).rpc("merchant_payouts");
-  const back = <Link href="/business/earnings" className="inline-flex items-center gap-1 text-sm text-muted-foreground"><ArrowLeft className="size-4" aria-hidden /> {t("Sales & pay")}</Link>;
+  const back = <AppPageTitle title={t("Payouts & bank")} />;
   if (error || !data) {
     return <div className="space-y-4">{back}<p className="rounded-xl border bg-card p-6 text-center text-muted-foreground" data-testid="not-owner">{t("Only the shop owner can see the payment history.")}</p></div>;
   }
   return (
     <div className="space-y-5">
       {back}
-      <h1 className="text-xl font-semibold">{t("Payouts")}</h1>
-      <PaymentHistory data={data as unknown as PaymentHistoryData} payee={t("your shop")} missingBank={t("No bank account yet.")} lang={lang} />
-      <section id="bank" className="rounded-xl border bg-card p-4" data-testid="shop-bank">
-        <h2 className="mb-2 text-sm font-medium">{t("The shop's bank account")}</h2>
+      <section id="bank" className="space-y-2 rounded-2xl border bg-card p-4" data-testid="shop-bank">
+        <h2 className="font-medium">{t("The shop's bank account")}</h2>
         {(data as unknown as PaymentHistoryData).bank_on_file ? (
           <LockedBank bank={(data as unknown as PaymentHistoryData).bank_on_file!} testId="bank-locked" />
         ) : (
@@ -40,6 +37,7 @@ export default async function BusinessPaymentsPage() {
           </ActionForm>
         )}
       </section>
+      <PaymentHistory data={data as unknown as PaymentHistoryData} payee={t("your shop")} missingBank={t("No bank account yet.")} lang={lang} showBank={false} />
     </div>
   );
 }

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { getAppLang } from "@/lib/i18n/app-lang";
 import { makeT } from "@/lib/i18n/app-text";
-import Link from "next/link";
 import { PartnerSupport } from "@/components/fikir/partner-support";
 import { PartnerTicketList, type PartnerTicketRow } from "@/components/requests/partner-requests";
+import { AppPageTitle } from "@/components/app-ui/details";
 import { requirePermission } from "@/lib/auth/guards";
 import { COURIER_TOPICS } from "@/lib/requests/topics";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -18,8 +18,7 @@ export default async function CourierRequestsPage() {
   const { data } = await (await createSupabaseServerClient()).rpc("partner_tickets");
   return (
     <div className="space-y-5">
-      <Link href="/courier/profile" className="text-sm text-primary">← {t("Profile")}</Link>
-      <h1 className="text-xl font-semibold">{t("Support")}</h1>
+      <AppPageTitle title={t("Support")} />
       <PartnerSupport app="courier" lang={lang} topics={COURIER_TOPICS} />
       <PartnerTicketList tickets={(data ?? []) as unknown as PartnerTicketRow[]} base="/courier/requests" />
     </div>

@@ -13,6 +13,7 @@ const DB = "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
 const OWNER = { email: "owner@abiye.local", password: process.env.ADMIN_E2E_PASSWORD ?? "LocalDevOwner2026" };
 const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }).toString().trim().split("\n").pop() ?? "";
 const results = [];
+const openAppMenu = async (page) => { await page.click("[data-testid=app-menu-open]"); await page.waitForSelector("[data-testid=app-menu]"); };
 const check = (ok, msg) => results.push(`${ok ? "ok  " : "FAIL"} - ${msg}`);
 const RUN = Date.now().toString(36);
 const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text("${text}")`, { timeout: 20000 });
@@ -39,7 +40,9 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     const k = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
     await adminLogin(k, B, courierEmail, "LangE2E2026xx", "/courier");
     await k.goto(`${B}/courier`);
+    await openAppMenu(k);
     check(await k.locator("[data-testid=app-lang]").count() === 0, "Amharic off: no EN / አማ switch in the courier app");
+    await k.keyboard.press("Escape");
 
     // ---- admin turns Amharic on: one switch for all apps
     const o = await (await b.newContext({ viewport: { width: 1280, height: 1000 } })).newPage();
@@ -105,9 +108,10 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
 
     // ---- the same switch turned the courier app on
     await k.reload();
+    await openAppMenu(k);
     await k.click("[data-testid=app-lang-am]");
     await k.waitForSelector("[data-testid=app-lang][data-lang=am]");
-    check((await k.locator("nav[aria-label=Courier]").innerText()).includes("ሥራዎች"), "the same switch turned the courier app on: the courier can use Amharic");
+    check((await k.locator("[data-testid=app-menu] nav").innerText()).includes("መነሻ"), "the same switch turned the courier app on: the courier can use Amharic");
 
     // ---- admin turns everything off: back to English, no switch, even with Amharic chosen on the phone
     await o.goto(`${B}/admin/services`);
@@ -120,7 +124,8 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     await openMenu(c);
     check((await c.locator("h1").innerText()) === "Settings" && await c.locator("[data-testid=site-lang]").count() === 0, "customers: Amharic off → English again, no choice");
     await k.reload();
-    check((await k.locator("nav[aria-label=Courier]").innerText()).includes("Jobs") && await k.locator("[data-testid=app-lang]").count() === 0, "courier: Amharic off → English again, no switch");
+    await openAppMenu(k);
+    check((await k.locator("[data-testid=app-menu] nav").innerText()).includes("Home") && await k.locator("[data-testid=app-lang]").count() === 0, "courier: Amharic off → English again, no switch");
   } catch (e) {
     check(false, `crashed: ${e.message.split("\n").slice(0, 6).join(" / ")}`);
   } finally {

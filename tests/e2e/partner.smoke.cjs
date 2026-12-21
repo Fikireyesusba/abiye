@@ -33,6 +33,7 @@ const results = [];
 const check = (ok, msg) => results.push(`${ok ? "ok  " : "FAIL"} - ${msg}`);
 const RUN = Date.now().toString(36);
 const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text("${text}")`, { timeout: 15000 });
+const openMenu = async (page) => { await page.click("[data-testid=app-menu-open]"); await page.waitForSelector("[data-testid=app-menu]"); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const ZONE = "40000000-0000-0000-0000-000000000001";
 
@@ -243,8 +244,10 @@ const ZONE = "40000000-0000-0000-0000-000000000001";
     await biz.goto(`${U("business")}/business/payments`);
     check(await biz.locator("[data-testid=not-owner]").isVisible(), "Business app: an agent cannot see the payment history");
     sql(`update partner_staff set is_owner = true where profile_id = '${clerk.id}'`);
-    await biz.goto(`${U("business")}/business/earnings`);
-    await biz.click("[data-testid=payment-history-link]");
+    await biz.goto(`${U("business")}/business`);
+    await openMenu(biz);
+    await biz.click("[data-testid=payments-link]");
+    await biz.locator("[data-testid=payment-history]").waitFor();
     const hist = await biz.locator("[data-testid=payment-history]").innerText();
     check(hist.includes("40") && hist.includes("BANK-77") && hist.includes("For earnings up to"), "Business app: owner sees the payment, its period and reference");
     await biz.click("[data-testid=payment-history] summary");
@@ -281,7 +284,7 @@ const ZONE = "40000000-0000-0000-0000-000000000001";
 
     // ---- Courier rung when paid (accepts in the app), office cancels at the shop → courier and shop see it cancelled
     await fakeGeo(c);
-    await c.goto(`${U("courier")}/courier/duty`);
+    await c.goto(`${U("courier")}/courier`);
     await c.evaluate(() => localStorage.setItem("__geo", "ok"));
     await c.click("[data-testid=start-work]");
     await c.waitForURL(/\/courier\?duty=on$/);
@@ -317,17 +320,20 @@ const ZONE = "40000000-0000-0000-0000-000000000001";
       "Business app: the order shows as cancelled — do not hand over");
 
     // ---- English / Amharic switch (Business app), remembered on the phone
+    await openMenu(biz);
     await biz.click("[data-testid=app-lang-am]");
     await biz.waitForSelector("[data-testid=app-lang][data-lang=am]");
-    const amNav = await biz.locator("nav[aria-label=Business]").innerText();
-    check(amNav.includes("ትዕዛዞች") && amNav.includes("የሱቅ ቅንብሮች"), "Business app in Amharic: the tabs are in Amharic");
+    const amNav = await biz.locator("[data-testid=app-menu] nav").innerText();
+    check(amNav.includes("ትዕዛዞች") && amNav.includes("ቅንብሮች"), "Business app in Amharic: the menu is in Amharic");
+    await biz.keyboard.press("Escape");
     check((await biz.locator("h1").first().innerText()).startsWith("ትዕዛዞች") && (await biz.locator("[data-testid=cancelled-order]").first().innerText()).includes("በአቢዬ ተሰርዟል"),
       "Business app in Amharic: the orders page is in Amharic");
-    await biz.goto(`${U("business")}/business/shop`);
-    check((await biz.locator("h1").innerText()) === "የሱቅ ቅንብሮች", "Business app: Amharic stays on after opening another page");
+    await biz.goto(`${U("business")}/business/settings`);
+    check((await biz.locator("h1").innerText()) === "ቅንብሮች", "Business app: Amharic stays on after opening another page");
+    await openMenu(biz);
     await biz.click("[data-testid=app-lang-en]");
     await biz.waitForSelector("[data-testid=app-lang][data-lang=en]");
-    check((await biz.locator("h1").innerText()) === "Shop settings", "Business app: back to English");
+    check((await biz.locator("h1").innerText()) === "Settings", "Business app: back to English");
   } catch (e) {
     check(false, `crashed: ${e.message.split("\n").slice(0, 6).join(" / ")}`);
   } finally {

@@ -33,6 +33,8 @@ const check = (ok, msg) => results.push(`${ok ? "ok  " : "FAIL"} - ${msg}`);
 const RUN = Date.now().toString(36);
 const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text("${text}")`, { timeout: 15000 });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// The side menu (☰ top left): everything of the app is opened from there.
+const openMenu = async (page) => { await page.click("[data-testid=app-menu-open]"); await page.waitForSelector("[data-testid=app-menu]"); };
 
 async function tryLogin(page, base, email, password) {
   await page.goto(`${base}/admin/login`);
@@ -117,8 +119,8 @@ async function tryLogin(page, base, email, password) {
     const fee = sql(`select fee_etb from delivery_zones where id = '${zone}'`);
 
     const etbText = `${Number(fee).toLocaleString("en-US")} ETB`;
-    await c.click("a:has-text('Start work')");
-    await c.waitForURL(/\/courier\/duty$/);
+    check(await c.locator("[data-testid=courier-home-map]").count() === 1 && await c.locator("header [data-testid=start-work]").count() === 0,
+      "Home is the map; Start work is not in the top bar");
     check(await c.locator("[data-testid=no-vehicle]").count() === 1 && await c.locator("[data-testid=start-work]").count() === 0,
       "no vehicle: the courier cannot start work (asked to get one from the office)");
     // Staff with the Vehicles permission give the courier a bicycle (no details needed).
@@ -132,7 +134,8 @@ async function tryLogin(page, base, email, password) {
       "Super Admin gives a bicycle (no details): it is the courier's vehicle");
     await c.reload();
     check((await c.locator("[data-testid=my-vehicle]").innerText()).includes("Bicycle"), "courier app: “Your vehicle: Bicycle”");
-    check(await c.locator("input[name=zone]").count() === 0, "start work: no cities to tick (the phone's location is used)");
+    check(await c.locator("input[name=zone]").count() === 0 && (await c.locator("[data-testid=duty-panel] [data-testid=start-work]").innerText()).includes("Start work"),
+      "start work: the big round button in the middle of Home (no cities to tick)");
     await fakeGeo(c);
     await c.reload();
     await c.click("[data-testid=start-work]");
@@ -164,7 +167,14 @@ async function tryLogin(page, base, email, password) {
     await c.reload();
     await c.waitForSelector("[data-testid=ringing]", { timeout: 10000 });
     check(true, "courier app rings: “New delivery!” banner");
-    check((await c.locator('a[href="/courier/notifications"]').innerText()).includes("1"), "courier: notification badge (1 unread)");
+    {
+      const dot = await c.locator("[data-testid=app-menu-dot]").count();
+      await openMenu(c);
+      const badge = (await c.locator("[data-testid=menu-notifications-badge]").innerText()).trim();
+      check(badge === "1" && dot === 1, "courier: notification badge in the menu (1 unread) and a dot on ☰");
+      if (badge !== "1" || dot !== 1) console.log("  badge", badge, "dot", dot);
+      await c.keyboard.press("Escape");
+    }
     await c.click("[data-testid=ringing]");
     await c.reload();
     check(await c.locator("[data-testid=ringing]").count() === 0, "tapping the banner stops the ringing");
@@ -246,13 +256,23 @@ async function tryLogin(page, base, email, password) {
     await toast(c, "Delivered");
     check(sql(`select status || ':' || (delivered_at is not null) from orders where id = '${order.order_id}'`) === "completed:true", "right code: delivered → completed");
     await c.reload();
-    check(!(await c.locator("main").innerText()).includes("Bole, House 12") && (await c.locator(`text=${order.order_number}`).count()) === 1,
-      "after delivery: listed as delivered, address no longer shown");
+    {
+      const txt = await c.locator("main").innerText();
+      const n = await c.locator(`text=${order.order_number}`).count();
+      check(!txt.includes("Bole, House 12") && n === 1, "after delivery: listed as delivered, address no longer shown");
+      if (txt.includes("Bole, House 12") || n !== 1) console.log("  count", n, "addr", txt.includes("Bole, House 12"));
+    }
     await c.goto(`${U("courier")}/courier/earnings`);
     check((await c.locator("[data-testid=earning-cards]").innerText()).includes(etbText) && (await c.locator("[data-testid=earnings-list]").innerText()).includes(order.order_number),
       `courier: Earnings shows the delivery (${etbText} = the city price, to be paid)`);
-    await c.goto(`${U("courier")}/courier/profile`);
-    check(await c.locator("select[name=vehicle]").count() === 0, "courier cannot change the vehicle (set by the office)");
+    await c.goto(`${U("courier")}/courier`);
+    await openMenu(c);
+    check((await c.locator("[data-testid=app-menu-user-id]").innerText()) === sql(`select private.member_of('${courierId}')`), "side menu: name and User ID at the top");
+    await c.click("[data-testid=app-menu-details]");
+    await c.waitForURL(/\/courier\/profile$/);
+    check(await c.locator("select[name=vehicle]").count() === 0 && (await c.locator("[data-testid=courier-vehicle]").innerText()).includes("Bicycle"),
+      "Personal details: vehicle shown, the courier cannot change it (set by the office)");
+    await c.click("[data-testid=edit-phone] summary");
     await edit(c, "input[name=phone]");
     await c.fill("input[name=phone]", "0911556677");
     await c.click("button:has-text('Save')");
@@ -317,14 +337,15 @@ async function tryLogin(page, base, email, password) {
     await toast(o, `Payment of ${Number(fee)} ETB`);
     check(sql(`select bank_snapshot->>'bank_name' from courier_payouts where courier_id = '${courierId}'`) === "Awash Bank", "Finance: payment recorded with the bank account used");
     await c.goto(`${U("courier")}/courier/earnings`);
-    await c.click("[data-testid=payment-history-link]");
+    check(await c.locator("text=All payouts").count() === 0, "My pay does not repeat the payouts (they are in Payouts & bank only)");
+    await openMenu(c);
+    await c.click("[data-testid=menu-payments]");
     await c.locator("[data-testid=payment-history]").waitFor();
-    const ch = `${await c.locator("[data-testid=bank-on-file]").innerText()} ${await c.locator("[data-testid=payment-history]").innerText()}`;
+    const ch = `${await c.locator("[data-testid=my-bank]").innerText()} ${await c.locator("[data-testid=payment-history]").innerText()}`;
     check(ch.includes("CASH-001") && ch.includes("For earnings up to") && ch.includes("ending 1234") && !ch.includes("0130 555"), "courier app: payment history with period, reference and bank (last 4 digits)");
     await c.click("[data-testid=payment-history] summary");
     check((await c.locator("[data-testid=payment-history]").innerText()).includes(order.order_number), "courier app: which deliveries the payment covered");
     // the saved bank account is locked: the courier sends a change request; Finance checks and approves it
-    await c.click("[data-testid=change-bank-link]");
     const lockedBank = c.locator("[data-testid=bank-locked]");
     check((await lockedBank.innerText()).includes("Locked"), "courier app: saved bank account is locked");
     await lockedBank.locator("summary").click();
@@ -335,6 +356,7 @@ async function tryLogin(page, base, email, password) {
     await lockedBank.locator("button:has-text('Send request to Abiye')").click();
     await toast(c, "sent to Abiye");
     check(sql(`select account_number from payee_banks where party = 'courier' and ref_id = '${courierId}'`) === "0130 555 1234", "courier app: a change request does not change the account");
+    await openMenu(c);
     await c.click("[data-testid=requests-link]");
     check((await c.locator("[data-testid=request]").first().getAttribute("data-status")) === "pending", "courier app: request waiting under Help & tickets");
     const bankTicket = sql(`select id from support_tickets where source = 'courier' and user_id = '${courierId}' and request_kind = 'bank_change' order by created_at desc limit 1`);
@@ -371,9 +393,9 @@ async function tryLogin(page, base, email, password) {
     await o.waitForSelector("[data-testid=chat-message][data-internal=true]:has-text('compare with the HR file')");
     check(sql(`select count(*) from courier_notifications where ticket_id = '${bankTicket}'`) === "0", "no courier notification for ticket answers");
     await c.goto(`${U("courier")}/courier`);
-    check(await c.locator("[data-testid=nav-ticket-dot]").count() === 1, "courier app: red dot on Profile for the unread answers");
-    await c.goto(`${U("courier")}/courier/profile`);
-    check(await c.locator("[data-testid=tickets-unread]").count() === 1, "Profile → Help & tickets shows the new answers");
+    check(await c.locator("[data-testid=app-menu-dot]").count() === 1, "courier app: red dot on ☰ for the unread answers");
+    await openMenu(c);
+    check((await c.locator("[data-testid=requests-link-badge]").innerText()).trim() !== "", "menu → Support shows the new answers");
     await c.click("[data-testid=requests-link]");
     await c.click(`a[href="/courier/requests/${bankTicket}"]`);
     await c.waitForURL(new RegExp(`/courier/requests/${bankTicket}`));
@@ -387,25 +409,30 @@ async function tryLogin(page, base, email, password) {
     await o.waitForSelector("[data-testid=chat-message][data-from=partner]:has-text('exactly as on my ID card')", { timeout: 20000 });
     check(true, "the courier's reply appears in the staff chat by itself within seconds");
     await c.goto(`${U("courier")}/courier`);
-    check(await c.locator("[data-testid=nav-ticket-dot]").count() === 0, "opening the chat clears the red dot");
+    await openMenu(c);
+    check(await c.locator("[data-testid=requests-link-badge]").count() === 0, "opening the chat clears the support badge");
+    await c.keyboard.press("Escape");
     await c.goto(`${U("courier")}/courier/requests`);
     await c.reload();
     check((await c.locator("[data-testid=request]").first().getAttribute("data-status")) === "approved", "courier app: sees the request approved");
 
     // ---- English / Amharic switch (courier app), remembered on the phone
     await c.goto(`${U("courier")}/courier`);
+    await openMenu(c);
     await c.click("[data-testid=app-lang-am]");
     await c.waitForSelector("[data-testid=app-lang][data-lang=am]");
-    const amNav = await c.locator("nav[aria-label=Courier]").innerText();
-    check(amNav.includes("ሥራዎች") && amNav.includes("ክፍያዬ") && amNav.includes("መገለጫ"), "courier app in Amharic: the tabs are in Amharic");
-    await c.goto(`${U("courier")}/courier/profile`);
-    check((await c.locator("h1").innerText()) === "መገለጫ" && (await c.locator("[data-testid=my-bank]").innerText()).includes("ተቆልፏል"),
-      "courier app in Amharic: the profile page is in Amharic");
+    const amNav = await c.locator("[data-testid=app-menu] nav").innerText();
+    check(amNav.includes("መነሻ") && amNav.includes("ክፍያዬ") && amNav.includes("ቅንብሮች"), "courier app in Amharic: the menu is in Amharic");
+    await c.goto(`${U("courier")}/courier/payments`);
+    check((await c.locator("h1").innerText()) === "ክፍያዎች እና ባንክ" && (await c.locator("[data-testid=my-bank]").innerText()).includes("ተቆልፏል"),
+      "courier app in Amharic: Payouts & bank is in Amharic");
     await c.goto(`${U("courier")}/courier/requests/${bankTicket}`);
     check((await c.locator("[data-testid=chat-handler]").innerText()).includes("ጋር ውይይት") && (await c.locator("[data-testid=ticket-template]").innerText()).includes("ቅድሚያ"),
       "courier app in Amharic: ticket and chat are in Amharic");
+    await openMenu(c);
     await c.click("[data-testid=app-lang-en]");
     await c.waitForSelector("[data-testid=app-lang][data-lang=en]");
+    await c.keyboard.press("Escape");
     check((await c.locator("[data-testid=chat-handler]").innerText()).startsWith("Chat with Abiye"), "courier app: back to English");
     await o.goto(`${U("ops")}/admin/couriers/${courierId}`);
     check(sql(`select count(*) || ':' || sum(amount_etb) from courier_payouts where courier_id = '${courierId}'`) === `1:${fee}`, "payment recorded");
@@ -433,8 +460,8 @@ async function tryLogin(page, base, email, password) {
     const xl = await o.evaluate(async (u) => { const r = await fetch(u); return `${r.status} ${r.headers.get("content-type")}`; },
       `${U("ops")}/admin/exports/download?kind=courier_orders&from=2026-01-01&to=2030-12-31&courier=${courierId}`);
     check(xl.startsWith("200 application/vnd.openxmlformats"), "Super Admin downloads the courier orders Excel");
-    await c.goto(`${U("courier")}/courier/earnings`);
-    check((await c.locator("main").innerText()).includes("CASH-001"), "courier sees the payment (with the reference)");
+    await c.goto(`${U("courier")}/courier/payments`);
+    check((await c.locator("main").innerText()).includes("CASH-001"), "courier sees the payment (with the reference) under Payouts & bank");
     check(sql(`select string_agg(payload->>'step', ',' order by id) from notifications_outbox where event_type = 'delivery_update' and payload->>'order_id' = '${order.order_id}'`)
       === "", "delivery steps are not sent to staff Telegram (0141: status is shown in the admin only)");
     await m.goto(`${U("ocs")}/admin/orders/${order.order_id}`);

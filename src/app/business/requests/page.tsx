@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import { getAppLang } from "@/lib/i18n/app-lang";
 import { makeT } from "@/lib/i18n/app-text";
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import { PartnerSupport } from "@/components/fikir/partner-support";
 import { PartnerTicketList, type PartnerTicketRow } from "@/components/requests/partner-requests";
+import { AppPageTitle } from "@/components/app-ui/details";
 import { requirePermission } from "@/lib/auth/guards";
 import { SHOP_TOPICS } from "@/lib/requests/topics";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -21,8 +20,7 @@ export default async function BusinessRequestsPage() {
   const owner = (access as { is_owner?: boolean } | null)?.is_owner === true;
   return (
     <div className="space-y-5">
-      <Link href="/business/shop" className="inline-flex items-center gap-1 text-sm text-muted-foreground"><ArrowLeft className="size-4" aria-hidden /> {t("Shop settings")}</Link>
-      <h1 className="text-xl font-semibold">{t("Support")}</h1>
+      <AppPageTitle title={t("Support")} />
       <PartnerSupport app="shop" lang={lang} topics={SHOP_TOPICS} />
       <PartnerTicketList tickets={(data ?? []) as unknown as PartnerTicketRow[]} base="/business/requests" showBy={owner} />
     </div>

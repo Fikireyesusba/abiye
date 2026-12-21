@@ -2707,6 +2707,11 @@ isOneToOne: false
 "courier_mark_notifications_read":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"courier_map_shops":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "address_line": string,"id": string,"is_pickup": boolean,"landmark": string,"lat": number,"lng": number,"name": string,"sells": boolean
+            }[]
+                           },
 "courier_me":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },

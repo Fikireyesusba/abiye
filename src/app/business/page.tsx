@@ -7,6 +7,7 @@ import { fieldClass } from "@/components/admin/ui";
 import { ShopParts, type ShopPart } from "@/components/business/shop-parts";
 import { BusinessInstallCard } from "@/components/pwa/business-install";
 import { Badge } from "@/components/ui/badge";
+import { AppPageTitle } from "@/components/app-ui/details";
 import { requirePermission } from "@/lib/auth/guards";
 import { handToCustomer, receiveFromCourier } from "@/lib/business/actions";
 import { formatDateTime } from "@/lib/datetime";
@@ -47,14 +48,22 @@ export default async function BusinessOrdersPage() {
   const by = (s: string) => rows.filter((r) => r.stage === s);
   return (
     <div className="space-y-5">
-      <BusinessInstallCard />
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">{t("Orders")}</h1>
-        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- full page load on purpose */}
-        <a href="/business" className="inline-flex items-center gap-1 rounded-md border px-3 py-1.5 text-sm hover:bg-secondary"><RefreshCw className="size-4" aria-hidden /> {t("Refresh")}</a>
-      </div>
+      {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- full page load on purpose */}
+      <AppPageTitle title={t("Orders")} action={<a href="/business" aria-label={t("Refresh")} className="flex size-10 items-center justify-center rounded-full border bg-card hover:bg-secondary"><RefreshCw className="size-4" aria-hidden /></a>} />
 
-      {(sells || parts.length > 0) && <ShopParts parts={parts} />}
+      <nav aria-label={t("Orders")} className="grid auto-cols-fr grid-flow-col gap-2" data-testid="order-summary">
+        {[
+          ...(sells || parts.length > 0 ? [{ id: "to-prepare", label: t("To prepare"), n: parts.filter((x) => x.status === "preparing" || x.status === "ready").length }] : []),
+          ...(pickup ? [{ id: "courier-coming", label: t("Courier coming"), n: by("incoming").length }, { id: "ready-pickup", label: t("Ready for pickup"), n: by("at_shop").length }] : []),
+        ].map((c) => (
+          <a key={c.id} href={`#${c.id}`} className={`rounded-2xl border p-3 ${c.n ? "border-primary/40 bg-primary/5" : "bg-card"}`}>
+            <span className={`block text-2xl font-semibold tabular-nums ${c.n ? "text-primary" : "text-muted-foreground"}`}>{c.n}</span>
+            <span className="block text-xs leading-tight text-muted-foreground">{c.label}</span>
+          </a>
+        ))}
+      </nav>
+
+      {(sells || parts.length > 0) && <div id="to-prepare" className="scroll-mt-16"><ShopParts parts={parts} /></div>}
 
       {pickup && by("cancelled").map((r) => (
         <article key={r.order_id} className="rounded-xl border-2 border-destructive/40 bg-destructive/5 p-4 text-sm" data-testid="cancelled-order">
@@ -66,11 +75,11 @@ export default async function BusinessOrdersPage() {
       ))}
 
       {pickup && <>
-      <section className="space-y-3">
+      <section id="courier-coming" className="scroll-mt-16 space-y-3">
         <h2 className="text-sm font-medium">{t("Courier coming")} <span className="text-muted-foreground">({by("incoming").length})</span></h2>
         {by("incoming").length === 0 && <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">{t("No courier is on the way to you.")}</p>}
         {by("incoming").map((r) => (
-          <article key={r.order_id} className="space-y-3 rounded-xl border bg-card p-4" data-testid="incoming-order">
+          <article key={r.order_id} className="space-y-3 rounded-2xl border bg-card p-4 shadow-sm" data-testid="incoming-order">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono text-lg font-semibold">{r.order_number}</span>
               <Badge variant="info">{t("On the way")}</Badge>
@@ -99,11 +108,11 @@ export default async function BusinessOrdersPage() {
         ))}
       </section>
 
-      <section className="space-y-3">
+      <section id="ready-pickup" className="scroll-mt-16 space-y-3">
         <h2 className="text-sm font-medium">{t("Ready for pickup")} <span className="text-muted-foreground">({by("at_shop").length})</span></h2>
         {by("at_shop").length === 0 && <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">{t("No orders waiting for customers.")}</p>}
         {by("at_shop").map((r) => (
-          <article key={r.order_id} className="space-y-3 rounded-xl border bg-card p-4" data-testid="at-shop-order">
+          <article key={r.order_id} className="space-y-3 rounded-2xl border bg-card p-4 shadow-sm" data-testid="at-shop-order">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono text-lg font-semibold">{r.order_number}</span>
               <Badge variant="accent">{t("At the shop")}</Badge>
@@ -150,6 +159,7 @@ export default async function BusinessOrdersPage() {
         </section>
       )}
       </>}
+      <BusinessInstallCard />
     </div>
   );
 }

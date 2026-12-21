@@ -16,6 +16,7 @@ const DB = "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
 const OWNER = { email: "owner@abiye.local", password: process.env.ADMIN_E2E_PASSWORD ?? "LocalDevOwner2026" };
 const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }).toString().trim().split("\n").pop() ?? "";
 const results = [];
+const openAppMenu = async (page) => { await page.click("[data-testid=app-menu-open]"); await page.waitForSelector("[data-testid=app-menu]"); };
 const check = (ok, msg) => results.push(`${ok ? "ok  " : "FAIL"} - ${msg}`);
 const RUN = Date.now().toString(36);
 const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text("${text}")`, { timeout: 20000 });
@@ -38,7 +39,9 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     const s = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
     await adminLogin(s, B, clerkEmail, "SellerE2E2026x", "/business");
     await s.goto(`${B}/business`);
-    check(await s.locator("nav[aria-label=Business] a[href='/business/products']").count() === 0, "shop that does not sell: no Products tab");
+    await openAppMenu(s);
+    check(await s.locator("[data-testid=app-menu] a[href='/business/products']").count() === 0, "shop that does not sell: no My products in the menu");
+    await s.keyboard.press("Escape");
 
     // ---- Super Admin: make it a seller (not a pickup point), commission 12%
     const o = await (await b.newContext({ viewport: { width: 1280, height: 1000 } })).newPage();
@@ -58,7 +61,9 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 
     // ---- shop adds a product
     await s.goto(`${B}/business`);
-    check(await s.locator("nav[aria-label=Business] a[href='/business/products']").count() === 1, "seller: Products tab in the Business app");
+    await openAppMenu(s);
+    check(await s.locator("[data-testid=app-menu] a[href='/business/products']").count() === 1, "seller: My products in the Business app menu");
+    await s.keyboard.press("Escape");
     await s.goto(`${B}/business/products`);
     check(await s.locator("[data-testid=selling-soon]").count() === 1 && !(await s.locator("main").innerText()).includes("commission"), "shows that selling opens soon");
     await s.click("[data-testid=add-product]");
@@ -77,7 +82,9 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     await s.waitForSelector("[data-testid=merchant-photos] li");
     check((await s.locator("[data-testid=merchant-photos]").innerText()).includes("waiting for approval"), "photo uploaded (checked on the server), waiting for approval");
     check(sql(`select status || review_status || stock_quantity || audience from products where id = '${pid}'`) === "draftpending7kids", "database: draft, pending, stock 7, for kids");
-    check(await s.locator("[data-testid='tab-badge-My products']").count() === 1, "Products tab shows 1 waiting");
+    await openAppMenu(s);
+    check((await s.locator("[data-testid=menu-products-badge]").innerText()).trim() === "1", "menu: My products shows 1 waiting");
+    await s.keyboard.press("Escape");
 
     // ---- staff: reject with a reason
     await o.goto(`${B}/admin/product-approvals`);
@@ -240,7 +247,9 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     await o.locator(`[data-testid=shop-team] li:has-text("Seller ${RUN}") button:has-text('Make owner')`).click();
     await toast(o, "Owner set");
     await s.goto(`${B}/business/shop`);
-    check(await s.locator("[data-testid=team-link]").count() === 1, "owner: Team link on My shop");
+    await openAppMenu(s);
+    check(await s.locator("[data-testid=team-link]").count() === 1, "owner: Staff in the menu");
+    await s.keyboard.press("Escape");
     check(((await s.locator("[data-testid=shop-page-link]").getAttribute("href")) ?? "").includes("/sellers/"), "My shop: link to the public shop page");
     await s.goto(`${B}/business/team`);
     const agentEmail = `agent${RUN}@gmail.com`;
