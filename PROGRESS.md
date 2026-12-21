@@ -5,9 +5,9 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
-## 0158 — Courier and Business apps: side menu like the customer app · courier home map with a centred GO button · Business opens on Orders · one place per feature
+## ✅ 0158 applied (check returned true) — Courier and Business apps: side menu like the customer app · courier home map with a centred GO button · Business opens on Orders · one place per feature
 
-Owner: paste `supabase/migrations/20261231000158_courier_map_shops.sql` into the Supabase SQL Editor (the check at the end should return true). No Vercel change.
+Applied in production by the owner (check returned true). No Vercel change.
 
 - **Side menu (both apps):** ☰ at the top left opens a drawer (`src/components/app-ui/app-drawer.tsx`) with the profile header (photo or Verify, name, User ID, “Personal details ›”), grouped rows with badges, language and Sign out. A red dot on ☰ when any row has a badge. Bottom tab bars removed (`courier-nav.tsx`, `business-nav.tsx`, `app-profile-circle.tsx` deleted).
 - **Courier home** `/courier`: map of active shops with a location (green = sells, blue = pick-up; `courier_map_shops()`, 0158, couriers only) + the courier's own position and ring radius (when location is allowed, or with the locate button). The bottom sheet holds the big round **GO / Start work** button, or “You're online” + Go off duty + “Changed phone?”, then offers and jobs. `/courier/duty` redirects to Home. The header shows only an On/Off duty pill.
