@@ -592,7 +592,14 @@
     "smsResendIn": "አዲስ ኮድ በ{seconds} ሰከንድ ውስጥ ይላኩ",
     "smsResent": "አዲስ ኮድ እየተላከ ነው።",
     "smsBack": "ወደ መግቢያ ተመለስ",
-    "cityHint": "በክፍያ ጊዜ ይጠቅማል። ሱቁ በከተማዎ ከሆነ ትዕዛዝዎን ከዚያ በነጻ መውሰድ ይችላሉ።"
+    "cityHint": "በክፍያ ጊዜ ይጠቅማል። ሱቁ በከተማዎ ከሆነ ትዕዛዝዎን ከዚያ በነጻ መውሰድ ይችላሉ።",
+    "groupContact": "መገናኛ",
+    "groupAboutMe": "ስለ እኔ",
+    "groupDelivery": "ማድረሻ",
+    "groupIdentity": "ማንነት",
+    "verified": "የተረጋገጠ",
+    "notVerified": "ያልተረጋገጠ",
+    "name": "ስም"
   },
   "payInfo": {
     "title": "እንዴት እንደሚከፍሉ",

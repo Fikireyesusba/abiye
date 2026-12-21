@@ -5,6 +5,16 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## ✅ Customer app: same layout as the courier and Business apps (no migration)
+
+No SQL and no Vercel change.
+
+- **Side menu** (☰ top left): rows restyled like the courier/Business drawer (rounded rows, current page highlighted, support badge in the row, red dot on ☰); language and Sign out at the bottom.
+- **Personal details** `/account/details`: profile card (photo or initials, name, User ID, Verified / Not verified), then grouped rows with icons — About me (name, date of birth, sex), Contact (email, phone), Delivery (city, address) — and “Change delivery details”; Identity group (verify / optional ID) only when it applies.
+- **Wallet**: balance card, Waiting / Maximum tiles, Top up, History list. **My orders** (with count), **My discounts** (offer cards) and **Settings** (icon tiles) use the same title and card style.
+- **One place per feature:** no back links on pages opened from the menu (Wallet, My discounts, My orders, Settings, Personal details); Notifications stays inside Settings.
+- Tests: e2e account, collect-shop 26/26, profile-activity 24/24, member-id, phone-accounts, exports-tickets, hr-identity, identity 47/47, wallet 49/49, personal-promo, checkout, storefront, languages, support-sessions 36/36, customer-admin 33/33.
+
 ## ✅ 0158 applied (check returned true) — Courier and Business apps: side menu like the customer app · courier home map with a centred GO button · Business opens on Orders · one place per feature
 
 Applied in production by the owner (check returned true). No Vercel change.

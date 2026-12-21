@@ -109,13 +109,13 @@ export function AccountMenu({ viewer, services }: { viewer: DrawerViewer | null;
       <Button variant="ghost" size="icon" aria-label={ta("accountLink")} aria-haspopup="dialog" aria-expanded={open} aria-controls="account-menu"
         onClick={() => setOpen(true)} className="relative -ml-2">
         <Menu className="size-6" />
-        {!!viewer?.ticketsUnread && <span className="absolute top-1.5 right-1.5 size-2.5 rounded-full bg-destructive" data-testid="menu-ticket-dot" aria-hidden />}
+        {!!viewer?.ticketsUnread && <span className="absolute top-1.5 right-1.5 size-2.5 rounded-full bg-destructive ring-2 ring-background" data-testid="menu-ticket-dot" aria-hidden />}
       </Button>
       {open && createPortal(
         <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={ta("accountLink")}>
           <button type="button" className="absolute inset-0 bg-black/40 animate-in fade-in" aria-label={t("close")} onClick={() => setOpen(false)} />
-          <div ref={panel} id="account-menu" className="absolute inset-y-0 left-0 flex w-[85%] max-w-sm flex-col overflow-y-auto rounded-r-2xl bg-background shadow-2xl animate-in slide-in-from-left">
-            <div className="relative bg-gradient-to-br from-primary to-primary/80 px-5 pt-8 pb-6 text-primary-foreground">
+          <div ref={panel} id="account-menu" className="absolute inset-y-0 left-0 flex w-[86%] max-w-sm flex-col overflow-y-auto rounded-r-2xl bg-background shadow-2xl animate-in slide-in-from-left">
+            <div className="relative bg-gradient-to-br from-primary to-primary/80 px-5 pt-9 pb-6 text-primary-foreground">
               <button type="button" onClick={() => setOpen(false)} className="absolute top-3 right-3 rounded-full p-1.5 hover:bg-white/15" aria-label={t("close")}>
                 <X className="size-5" aria-hidden />
               </button>
@@ -156,29 +156,37 @@ export function AccountMenu({ viewer, services }: { viewer: DrawerViewer | null;
                 )}
               </div>
             </div>
-            <nav aria-label={ta("accountLink")} className="flex flex-col divide-y py-1">
-              {groups.map((g) => (
-                <div key={g.id} className="py-1" data-testid={`drawer-group-${g.id}`}>
-                  {g.title && <p className="px-5 pt-2 pb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">{g.title}</p>}
-                  {g.rows.map((r) => (
-                    <Link key={r.href} href={r.href} onClick={() => setOpen(false)}
-                      className={cn("flex items-center gap-4 px-5 py-3 text-[15px] hover:bg-secondary", pathname === r.href && "bg-secondary font-medium")}>
-                      <r.icon className="size-5 text-muted-foreground" aria-hidden /> {r.label}
-                      {r.href === "/support" && !!viewer?.ticketsUnread && (
-                        <span className="ml-auto rounded-full bg-destructive px-2 py-0.5 text-xs font-semibold text-white" data-testid="support-unread">{viewer.ticketsUnread}</span>
-                      )}
-                    </Link>
-                  ))}
+            <nav aria-label={ta("accountLink")} className="flex-1 space-y-1 px-3 py-3">
+              {groups.map((g, gi) => (
+                <div key={g.id} className={cn(gi > 0 && "border-t pt-2")} data-testid={`drawer-group-${g.id}`}>
+                  {g.title && <p className="px-3 pt-1 pb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">{g.title}</p>}
+                  {g.rows.map((r) => {
+                    const active = r.href === "/" ? pathname === "/" : pathname === r.href || pathname.startsWith(`${r.href}/`);
+                    return (
+                      <Link key={r.href} href={r.href} onClick={() => setOpen(false)} aria-current={active ? "page" : undefined}
+                        className={cn("flex min-h-12 items-center gap-3 rounded-xl px-3 text-[15px] hover:bg-muted", active && "bg-primary/10 font-semibold text-primary")}>
+                        <r.icon className={cn("size-5 shrink-0", active ? "text-primary" : "text-muted-foreground")} aria-hidden />
+                        <span className="min-w-0 flex-1 truncate">{r.label}</span>
+                        {r.href === "/support" && !!viewer?.ticketsUnread && (
+                          <span className="min-w-6 rounded-full bg-destructive px-1.5 text-center text-xs leading-5 font-semibold text-white" data-testid="support-unread">{viewer.ticketsUnread}</span>
+                        )}
+                      </Link>
+                    );
+                  })}
                 </div>
               ))}
             </nav>
-            {services.amharic && <CustomerLanguageSwitch className="border-t px-5 py-3.5 text-[15px]" />}
-            {viewer && (
-              <form action={signOutCustomer} className="border-t">
-                <button type="submit" className="flex w-full items-center gap-4 px-5 py-3.5 text-[15px] text-destructive hover:bg-destructive/5" data-testid="drawer-sign-out">
-                  <LogOut className="size-5" aria-hidden /> {ta("signOut")}
-                </button>
-              </form>
+            {(services.amharic || viewer) && (
+              <div className="space-y-3 border-t px-6 py-4">
+                {services.amharic && <CustomerLanguageSwitch className="text-sm" />}
+                {viewer && (
+                  <form action={signOutCustomer}>
+                    <button type="submit" className="flex w-full items-center gap-3 rounded-xl py-2 text-[15px] text-destructive hover:underline" data-testid="drawer-sign-out">
+                      <LogOut className="size-5" aria-hidden /> {ta("signOut")}
+                    </button>
+                  </form>
+                )}
+              </div>
             )}
           </div>
         </div>,

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BackLink } from "@/components/shop/back-link";
+import { AppPageTitle } from "@/components/app-ui/details";
 import { getLocale, getTranslations } from "next-intl/server";
 import { PackageSearch } from "lucide-react";
 import { StatusBadge } from "@/components/status/status-badge";
@@ -34,7 +34,7 @@ export default async function MyOrdersPage() {
   const waiting = (orders ?? []).filter((o) => ["awaiting_payment", "pending_verification"].includes(o.status));
   // Each order: number, date, total, status and a Track button (status timeline on the order page).
   const Row = ({ href, number, at, total, badge, pin }: { href: string; number: string; at: string; total: number | null; badge: React.ReactNode; pin?: string | null }) => (
-    <li className="flex flex-wrap items-center gap-3 py-3" data-testid="order-row">
+    <li className="flex flex-wrap items-center gap-3 px-4 py-3" data-testid="order-row">
       <span className="min-w-0 flex-1">
         <span className="block font-medium">{number}</span>
         <span className="block text-xs text-muted-foreground">{formatDateTime(at, locale)}</span>
@@ -49,23 +49,22 @@ export default async function MyOrdersPage() {
   );
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:py-12">
-      <BackLink />
-      <h1 className="mb-6 text-2xl font-semibold tracking-tight">{t("account.myOrders")}</h1>
+    <div className="mx-auto w-full max-w-xl space-y-5 px-4 py-6 sm:py-10">
+      <AppPageTitle title={t("account.myOrders")} count={list.length} />
       {waiting.length > 0 && (
-        <section className="mb-6 rounded-xl border border-warning/40 bg-warning/5 p-4" data-testid="waiting-payment">
+        <section className="rounded-2xl border border-warning/40 bg-warning/5 p-4" data-testid="waiting-payment">
           <h2 className="mb-1 text-sm font-semibold">{t("account.waitingTitle")}</h2>
           <p className="mb-2 text-xs text-muted-foreground">{t("account.waitingText")}</p>
-          <ul className="divide-y text-sm">
+          <ul className="-mx-4 divide-y text-sm">
             {waiting.map((o) => <Row key={o.id} href={`/order-success/${o.id}`} number={t("account.checkoutLabel")} at={o.created_at} total={o.total_etb} badge={<StatusBadge kind="order" status={o.status} />} />)}
           </ul>
         </section>
       )}
-      <section className="mb-8">
+      <section>
         {!list.length ? (
           <p className="text-sm text-muted-foreground">{t("account.noOrders")} <Link href="/shop" className="text-primary underline">{t("nav.shop")}</Link></p>
         ) : (
-          <ul className="divide-y rounded-xl border bg-card px-4" data-testid="my-orders">
+          <ul className="divide-y overflow-hidden rounded-2xl border bg-card" data-testid="my-orders">
             {list.map((o) => <Row key={o.id} href={`/order-success/${o.id}`} number={o.order_number} at={o.created_at} total={o.total_etb} badge={<StatusBadge kind="order" status={o.status} />}
               pin={(o.fulfillment_method === "delivery" || o.partner_shop_id) && ["confirmed", "processing", "out_for_delivery", "ready_for_pickup"].includes(o.status) ? o.delivery_code : null} />)}
           </ul>

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { getTranslations } from "next-intl/server";
 import { Bell, ChevronRight, Palette, Smartphone } from "lucide-react";
-import { BackLink } from "@/components/shop/back-link";
+import { AppPageTitle } from "@/components/app-ui/details";
 import { ThemePicker } from "@/components/theme/theme";
 import { requireCustomer } from "@/lib/account/session";
 import { getServerEnv } from "@/lib/env";
@@ -15,12 +15,16 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("settingsTitle"), robots: { index: false } };
 }
 
+function Tile({ icon: Icon }: { icon: typeof Bell }) {
+  return <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Icon className="size-4" aria-hidden /></span>;
+}
+
 function Row({ href, icon: Icon, label }: { href: string; icon: typeof Bell; label: string }) {
   return (
     <li>
-      <Link href={href} className="flex items-center gap-4 px-4 py-4 hover:bg-muted/40">
-        <Icon className="size-5 shrink-0 text-muted-foreground" aria-hidden />
-        <span className="min-w-0 flex-1">{label}</span>
+      <Link href={href} className="flex min-h-14 items-center gap-3 px-4 py-2 hover:bg-muted/40">
+        <Tile icon={Icon} />
+        <span className="min-w-0 flex-1 font-medium">{label}</span>
         <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
       </Link>
     </li>
@@ -34,23 +38,20 @@ export default async function SettingsPage({ searchParams }: PageProps<"/account
   const env = getServerEnv();
   const push = !!(env.VAPID_PRIVATE_KEY && env.VAPID_SUBJECT && env.VAPID_PUBLIC_KEY);
   return (
-    <div className="mx-auto w-full max-w-xl px-4 py-6 sm:py-10">
-      <div className="mb-6 flex items-center">
-        <BackLink iconOnly />
-        <h1 className="flex-1 pr-9 text-center text-2xl font-semibold">{t("settingsTitle")}</h1>
-      </div>
+    <div className="mx-auto w-full max-w-xl space-y-5 px-4 py-6 sm:py-10">
+      <AppPageTitle title={t("settingsTitle")} />
 
-      {sp.passwordChanged && <p className="mb-4 rounded-md bg-success/10 p-3 text-sm text-success" role="status">{ta("passwordChanged")}</p>}
-      <section className="mb-4 overflow-hidden rounded-2xl border bg-card" data-testid="settings">
+      {sp.passwordChanged && <p className="rounded-md bg-success/10 p-3 text-sm text-success" role="status">{ta("passwordChanged")}</p>}
+      <section className="overflow-hidden rounded-2xl border bg-card" data-testid="settings">
         <ul className="divide-y">
           <li className="px-4 py-4">
-            <div className="mb-3 flex items-center gap-4"><Palette className="size-5 text-muted-foreground" aria-hidden /><span>{t("theme")}</span></div>
+            <div className="mb-3 flex items-center gap-3"><Tile icon={Palette} /><span className="font-medium">{t("theme")}</span></div>
             <ThemePicker initial={themeFromCookie(jar.get(THEME_COOKIE)?.value)} />
           </li>
           {push && <Row href="/account/notifications" icon={Bell} label={t("notifications")} />}
-          <li className="flex items-center gap-4 px-4 py-4">
-            <Smartphone className="size-5 text-muted-foreground" aria-hidden />
-            <span className="flex-1">{t("appVersion")}</span>
+          <li className="flex min-h-14 items-center gap-3 px-4 py-2">
+            <Tile icon={Smartphone} />
+            <span className="flex-1 font-medium">{t("appVersion")}</span>
             <span className="text-sm text-muted-foreground">v{pkg.version}</span>
           </li>
         </ul>

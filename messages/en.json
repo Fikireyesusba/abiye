@@ -592,7 +592,14 @@
     "smsResendIn": "Send a new code in {seconds} s",
     "smsResent": "A new code is on its way.",
     "smsBack": "Back to sign in",
-    "cityHint": "Used at checkout. When a shop is in your city, you can collect your order there for free."
+    "cityHint": "Used at checkout. When a shop is in your city, you can collect your order there for free.",
+    "groupContact": "Contact",
+    "groupAboutMe": "About me",
+    "groupDelivery": "Delivery",
+    "groupIdentity": "Identity",
+    "verified": "Verified",
+    "notVerified": "Not verified",
+    "name": "Name"
   },
   "payInfo": {
     "title": "How to pay",

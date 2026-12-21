@@ -67,9 +67,7 @@ const ADAMA = "40000000-0000-0000-0000-000000000002";
     await p.goto(`${B}/account/settings`);
     await p.goto(`${B}/account/profile`);
     check(new URL(p.url()).pathname === "/account/settings", "old Profile address opens Settings");
-    await p.click("[data-testid=back-link]");
-    await p.waitForURL((u) => u.pathname === "/", { timeout: 10000 }).catch(() => {});
-    check(new URL(p.url()).pathname === "/", "← Back from Settings returns to the page before (Home)");
+    check(await p.locator("[data-testid=back-link]").count() === 0, "Settings opens from the menu only (no back link)");
     await p.goto(`${B}/account/details`);
     check((await p.locator("main").innerText()).includes("Addis Ababa") && await p.locator("[data-testid=profile-user-id]").count() === 1,
       "Personal details: city and User ID");

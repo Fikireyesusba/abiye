@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
-import { BackLink } from "@/components/shop/back-link";
+import { AppPageTitle } from "@/components/app-ui/details";
 import { getLocale, getTranslations } from "next-intl/server";
-import { Tag } from "lucide-react";
 import { CopyButton } from "@/components/shop/copy-button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireCustomer } from "@/lib/account/session";
 import { formatDateTime } from "@/lib/datetime";
 import { formatETB, toSantim } from "@/lib/money";
@@ -20,21 +18,15 @@ export default async function MyOffersPage() {
   const [t, locale] = await Promise.all([getTranslations(), getLocale() as Promise<Locale>]);
   const { data: offers } = await (await createSupabaseServerClient()).rpc("my_offers");
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:py-12">
-      <BackLink />
-      <h1 className="mb-6 text-2xl font-semibold tracking-tight">{t("account.offers")}</h1>
+    <div className="mx-auto w-full max-w-xl space-y-5 px-4 py-6 sm:py-10">
+      <AppPageTitle title={t("account.offers")} count={offers?.length ?? 0} />
       {!offers?.length ? <p className="text-sm text-muted-foreground">{t("account.noOffers")}</p> : (
-          <Card id="offers" className="scroll-mt-24 border-accent/50 bg-accent/5">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2"><Tag className="size-5" aria-hidden /> {t("account.offers")}</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ul className="grid gap-3 sm:grid-cols-2">
+          <ul id="offers" className="grid scroll-mt-24 gap-3" data-testid="my-offers">
                 {offers.map((o) => (
-                  <li key={o.code} className="space-y-1 rounded-lg border bg-card p-3 text-sm">
+                  <li key={o.code} className="space-y-1.5 rounded-2xl border border-accent/50 bg-card p-4 text-sm shadow-sm">
                     <p className="font-semibold">{(locale === "am" ? o.title_am : o.title_en) || o.title_en}</p>
                     {(locale === "am" ? o.description_am : o.description_en) && <p className="text-muted-foreground">{locale === "am" ? o.description_am : o.description_en}</p>}
-                    <p className="font-medium">
+                    <p className="text-lg font-semibold text-primary">
                       {o.discount_type === "percent" ? t("home.percentOff", { value: Number(o.discount_value) }) : t("home.amountOff", { amount: formatETB(toSantim(o.discount_value), locale) })}
                     </p>
                     <div className="flex items-center gap-2">
@@ -46,8 +38,6 @@ export default async function MyOffersPage() {
                   </li>
                 ))}
               </ul>
-            </CardContent>
-          </Card>
       )}
     </div>
   );

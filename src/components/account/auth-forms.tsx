@@ -2,7 +2,8 @@
 import { useActionState, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { Loader2, MailCheck, Pencil } from "lucide-react";
+import { Building2, Cake, Loader2, Mail, MailCheck, MapPin, Pencil, Phone, UserRound, UsersRound } from "lucide-react";
+import { DetailGroup, DetailRow } from "@/components/app-ui/details";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PhoneInput } from "@/components/ui/phone-input";
@@ -228,21 +229,25 @@ export function ProfileForm({ details, zones }: { details: ProfileDetails; zones
     return (
       <div className="space-y-4">
         {state.ok === "saved" && <p role="status" className="rounded-md bg-success/10 p-2 text-sm text-success">{t("saved")}</p>}
-        <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
-          <div><dt className="text-muted-foreground">{t("fullName")}</dt><dd className="font-medium">{saved.fullName || notSet}</dd></div>
-          <div><dt className="text-muted-foreground">{t("email")}</dt><dd className="font-medium break-all">{saved.email}</dd></div>
-          <div><dt className="text-muted-foreground">{t("phone")}</dt><dd className="font-medium">{saved.phone || notSet}</dd></div>
-          <div><dt className="text-muted-foreground">{t("dateOfBirth")}</dt><dd className="font-medium">{saved.dateOfBirth ? `${saved.dateOfBirth} · ${t("age", { age: ageFrom(saved.dateOfBirth) ?? 0 })}` : notSet}</dd></div>
-          <div><dt className="text-muted-foreground">{t("sex")}</dt><dd className="font-medium">{saved.sex ? t(saved.sex === "female" ? "female" : "male") : notSet}</dd></div>
-          <div><dt className="text-muted-foreground">{t("deliveryCity")}</dt><dd className="font-medium">{zoneName || notSet}</dd></div>
-          <div className="sm:col-span-2"><dt className="text-muted-foreground">{t("deliveryAddress")}</dt><dd className="font-medium">{saved.address || notSet}</dd></div>
-        </dl>
-        <Button type="button" variant="outline" onClick={() => setEditing(true)}><Pencil /> {t("changeDetails")}</Button>
+        <DetailGroup title={t("groupAboutMe")} testId="details-about">
+          <DetailRow icon={UserRound} label={t("fullName")} value={saved.fullName || notSet} />
+          <DetailRow icon={Cake} label={t("dateOfBirth")} value={saved.dateOfBirth ? `${saved.dateOfBirth} · ${t("age", { age: ageFrom(saved.dateOfBirth) ?? 0 })}` : notSet} />
+          <DetailRow icon={UsersRound} label={t("sex")} value={saved.sex ? t(saved.sex === "female" ? "female" : "male") : notSet} />
+        </DetailGroup>
+        <DetailGroup title={t("groupContact")} testId="details-contact">
+          <DetailRow icon={Mail} label={t("email")} value={saved.email} />
+          <DetailRow icon={Phone} label={t("phone")} value={saved.phone || notSet} />
+        </DetailGroup>
+        <DetailGroup title={t("groupDelivery")} testId="details-delivery">
+          <DetailRow icon={Building2} label={t("deliveryCity")} value={zoneName || notSet} />
+          <DetailRow icon={MapPin} label={t("deliveryAddress")} value={saved.address || notSet} />
+        </DetailGroup>
+        <Button type="button" variant="outline" className="w-full rounded-xl" onClick={() => setEditing(true)}><Pencil /> {t("changeDetails")}</Button>
       </div>
     );
   }
   return (
-    <form action={action} className="space-y-4">
+    <form action={action} className="space-y-4 rounded-2xl border bg-card p-4">
       <div className="grid gap-4 sm:grid-cols-2">
         {/* Name and phone: filled in once, then locked (changes through the shop). */}
         <div className="space-y-2">
