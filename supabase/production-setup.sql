@@ -37983,7 +37983,7 @@ revoke all on function private.identity_approved_notice() from public, anon, aut
 -- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> 20261231000154_courier_distance_dispatch.sql
 -- 0154: couriers are rung by distance to the shop, with a turn for couriers idle too long.
 --   * Courier app: while a courier is on duty the app sends their location (at most every 15 seconds). It is
---     cleared when they go off duty. Only the courier, and staff who can see deliveries, see it.
+--     cleared when they go off duty. Only the courier, and staff who manage couriers, see it.
 --   * Shops: the owner saves the shop's location once in the Business app (search the address or use the phone's
 --     location); Abiye staff can set it too. It is fixed, never tracked.
 --   * Ringing order (one courier at a time, as before): free couriers first; then couriers idle longer than
