@@ -77,31 +77,26 @@ export async function AccountExports({ ctx, shops }: { ctx: AdminContext; shops:
   const boxes = [
     can("customer") && (
       <Panel key="customer" title="Customer — everything">
-        <p className="mb-3 text-sm text-muted-foreground">Profile, orders and items, payments, refunds, wallet and top-ups, discounts, order feedback, reviews, support tickets, documents, sign-ins, devices and activity.</p>
         <PersonForm type="customer" choices={null} placeholder={has("app_users.manage") ? "User ID, phone or email" : undefined} />
       </Panel>
     ),
     can("courier") && (
       <Panel key="courier" title="Courier — everything">
-        <p className="mb-3 text-sm text-muted-foreground">Profile, deliveries and earnings, payments received, vehicle, HR, documents, sign-ins, devices and activity (and anything they ordered).</p>
         <PersonForm type="courier" choices={couriers} />
       </Panel>
     ),
     can("staff") && (
       <Panel key="staff" title="Staff — everything">
-        <p className="mb-3 text-sm text-muted-foreground">Profile and role, HR details, documents, personal permissions, sign-ins, devices and everything they did (activity).</p>
         <PersonForm type="staff" choices={staff} />
       </Panel>
     ),
     can("shop_user") && (
       <Panel key="shop_user" title="Shop user — everything">
-        <p className="mb-3 text-sm text-muted-foreground">A shop owner or agent: profile, their shop, HR, documents, sign-ins, devices and activity.</p>
         <PersonForm type="shop_user" choices={shopUsers} />
       </Panel>
     ),
     can("shop") && shops.length > 0 && (
       <Panel key="shop" title="Shop — everything">
-        <p className="mb-3 text-sm text-muted-foreground">Details and licence, team, products, orders, earnings, payments, promotions, customer feedback, documents and activity.</p>
         <form method="get" action="/admin/exports/account" className="flex flex-wrap items-end gap-2">
           <label className="text-xs">Shop
             <select name="shop" required defaultValue="" className={`${fieldClass} mt-1 block h-9 max-w-64`} data-testid="export-shop-select">

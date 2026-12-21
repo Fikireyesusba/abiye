@@ -20,12 +20,12 @@ export function ShopLegalForm({ shopId, legal }: { shopId: string; legal: ShopLe
         <Field label="Registered (trade) name"><input name="trade_name" maxLength={120} defaultValue={v.trade_name ?? ""} className={fieldClass} /></Field>
         <Field label="Business licence number"><input name="business_licence_number" maxLength={40} defaultValue={v.business_licence_number ?? ""} className={`${fieldClass} font-mono uppercase`} data-testid="licence-number" /></Field>
         <Field label="Licence issued"><input name="licence_issued_on" type="date" defaultValue={v.licence_issued_on ?? ""} className={fieldClass} /></Field>
-        <Field label="Licence expires" hint="HR gets a ticket 30 days before."><input name="licence_expiry" type="date" defaultValue={v.licence_expiry ?? ""} className={fieldClass} data-testid="licence-expiry" /></Field>
+        <Field label="Licence expires"><input name="licence_expiry" type="date" defaultValue={v.licence_expiry ?? ""} className={fieldClass} data-testid="licence-expiry" /></Field>
         <Field label="TIN"><input name="tin_number" inputMode="numeric" maxLength={15} defaultValue={v.tin_number ?? ""} className={`${fieldClass} font-mono`} /></Field>
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
         <Field label="Partner since (start date)"><input name="start_date" type="date" defaultValue={v.start_date ?? ""} className={fieldClass} data-testid="shop-start" /></Field>
-        <Field label="End date (partnership ended)" hint="Leave empty while the shop works with Abiye."><input name="end_date" type="date" defaultValue={v.end_date ?? ""} className={fieldClass} data-testid="shop-end" /></Field>
+        <Field label="End date (partnership ended)"><input name="end_date" type="date" defaultValue={v.end_date ?? ""} className={fieldClass} data-testid="shop-end" /></Field>
         <Field label="Reason for ending"><input name="end_reason" maxLength={300} defaultValue={v.end_reason ?? ""} className={fieldClass} /></Field>
       </div>
       <p className="text-sm font-medium">Owner</p>
@@ -34,7 +34,7 @@ export function ShopLegalForm({ shopId, legal }: { shopId: string; legal: ShopLe
         <Field label="Phone"><input name="owner_phone" inputMode="tel" defaultValue={local(v.owner_phone)} placeholder="0911223344" className={fieldClass} /></Field>
         <Field label="ID type"><select name="owner_id_type" defaultValue={v.owner_id_type ?? ""} className={fieldClass}><option value="">—</option><option value="fayda">Fayda (national ID)</option><option value="passport">Passport</option></select></Field>
         <Field label="ID number"><input name="owner_id_number" maxLength={16} defaultValue={v.owner_id_number ?? ""} className={`${fieldClass} font-mono uppercase`} /></Field>
-        <Field label="ID expires" hint="HR gets a ticket 30 days before."><input name="owner_id_expiry" type="date" defaultValue={v.owner_id_expiry ?? ""} className={fieldClass} /></Field>
+        <Field label="ID expires"><input name="owner_id_expiry" type="date" defaultValue={v.owner_id_expiry ?? ""} className={fieldClass} /></Field>
         <Field label="Date of birth"><input name="owner_date_of_birth" type="date" defaultValue={v.owner_date_of_birth ?? ""} className={fieldClass} /></Field>
         <Field label="Address" className="sm:col-span-2"><input name="owner_address" maxLength={300} defaultValue={v.owner_address ?? ""} className={fieldClass} /></Field>
       </div>

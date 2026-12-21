@@ -16,7 +16,6 @@ export function PasswordForm({ needsCode = false }: { needsCode?: boolean }) {
   if (!open) {
     return (
       <div className="space-y-3" data-testid="password-closed">
-        <p className="text-sm text-muted-foreground">Your password is hidden. To change it you need your current password.</p>
         {saved && <p role="status" className="rounded-md bg-success/10 p-3 text-sm text-success">✓ Password changed.</p>}
         <Button type="button" variant="outline" onClick={() => { setOpen(true); setSaved(false); }}><KeyRound /> Change password</Button>
       </div>
@@ -31,7 +30,6 @@ export function PasswordForm({ needsCode = false }: { needsCode?: boolean }) {
       <div className="space-y-2">
         <Label htmlFor="password">New password</Label>
         <Input id="password" name="password" type="password" autoComplete="new-password" minLength={12} required />
-        <p className="text-xs text-muted-foreground">At least 12 characters, with upper-case, lower-case letters and a number.</p>
       </div>
       <div className="space-y-2">
         <Label htmlFor="confirm">Confirm new password</Label>

@@ -16,7 +16,7 @@ export function PasswordChangeForm() {
       <div className="space-y-4 text-center" role="status" data-testid="password-changed">
         <CheckCircle2 className="mx-auto size-10 text-success" aria-hidden />
         <p className="font-medium">Done — your password has been changed.</p>
-        <p className="text-sm text-muted-foreground">You have been signed out on every device. Sign in again with your new password.</p>
+        <p className="text-sm text-muted-foreground">You have been signed out on every device.</p>
         <Button asChild className="w-full"><Link href="/admin/login">Sign in</Link></Button>
       </div>
     );
@@ -55,7 +55,6 @@ export function PasswordChangeForm() {
           {pending ? <Loader2 className="animate-spin" /> : <Save />} Save
         </Button>
       </div>
-      <p className="text-center text-xs text-muted-foreground">Forgot your current password? Ask for a temporary password.</p>
     </form>
   );
 }

@@ -32,8 +32,7 @@ export default async function PriorityRulesPage({ searchParams }: PageProps<"/ad
   return (
     <>
       <Link href="/admin/queues" className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> Ticket queues</Link>
-      <PageHeader title="Priority rules"
-        description="When someone opens a ticket they say how bad it is; the topic's rule below turns that into a priority. P1 = critical (cannot access), P2 = high, P3 = normal, P4 = a question. Queues list and assign P1 first. Staff can still change the priority on each ticket." />
+      <PageHeader title="Priority rules" />
       <SubTabs base="/admin/queues/priorities" param="scope" tabs={tabs} active={scope} />
       <Panel title="Topic × how bad it is">
         <div className="overflow-x-auto">

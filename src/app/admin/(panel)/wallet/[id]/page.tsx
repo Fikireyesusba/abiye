@@ -40,7 +40,7 @@ export default async function TopupDetailPage({ params }: PageProps<"/admin/wall
   return (
     <>
       <Link href={`/admin/wallet?tab=${r.status}`} className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" aria-hidden /> All {r.status === "pending" ? "top-ups to verify" : `${r.status} top-ups`}</Link>
-      <PageHeader title={`Top-up ${r.topup_number}`} description="Verify a top-up only after you see the money in the bank account." />
+      <PageHeader title={`Top-up ${r.topup_number}`} />
       <div className="grid gap-6 rounded-xl border bg-card p-4 shadow-xs md:grid-cols-[minmax(14rem,22rem)_1fr]">
         <ReceiptPreview url={url?.signedUrl ?? null} mime={r.receipt_mime} />
         <div className="space-y-4 text-sm">

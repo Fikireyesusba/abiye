@@ -55,7 +55,7 @@ export default async function ExportsPage() {
     : [];
   return (
     <>
-      <PageHeader title="Excel exports" description="Download your data as Excel (.xlsx) — Super Admin only. Every export is recorded in the activity log and a copy of the file is sent to the receipts Telegram group. Data can only be cleared after it was exported." />
+      <PageHeader title="Excel exports" />
       <div className="space-y-6" data-testid="exports">
         {canAccount && <AccountExports ctx={ctx} shops={shops} />}
         {EXPORT_GROUPS.map((g) => {
@@ -112,7 +112,6 @@ export default async function ExportsPage() {
             {i.clear === "tickets" && ctx.permissions.has("support.manage") && (
               <details className="mt-3 text-sm">
                 <summary className="cursor-pointer text-destructive">Clear closed tickets</summary>
-                <p className="my-2 text-xs text-muted-foreground">Deletes resolved / closed tickets opened in these dates. First download the Support tickets export for the same (or wider) dates; clearing is allowed for 30 minutes after it.</p>
                 <ActionForm action={clearTickets} submitLabel="Clear closed tickets" variant="destructive" size="sm" confirm="Permanently delete the closed tickets of these dates?" className="flex flex-wrap items-end gap-2 space-y-0">
                   <label className="text-xs">From<input type="date" name="from" required max={today} className={`${fieldClass} mt-1 block h-9`} /></label>
                   <label className="text-xs">To<input type="date" name="to" required max={today} className={`${fieldClass} mt-1 block h-9`} /></label>

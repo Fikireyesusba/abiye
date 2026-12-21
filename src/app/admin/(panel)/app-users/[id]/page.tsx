@@ -408,7 +408,7 @@ export default async function AppUserPage({ params, searchParams }: PageProps<"/
                 : <p className="text-sm text-destructive" data-testid="courier-no-vehicle">No vehicle — this courier cannot start work until they are given one (a bicycle is enough).</p>}
               {ctx.permissions.has("vehicles.manage") ? (
                 <ActionForm action={giveVehicle} hidden={{ courierId: u.id }} submitLabel="Give vehicle" className="mt-3 space-y-3">
-                  <Field label="Give a vehicle" hint="Motorcycles, cars and three-wheelers are added under Delivery → Vehicles. A bicycle needs no details.">
+                  <Field label="Give a vehicle">
                     <select name="vehicle" required defaultValue={choices.find((c) => c.assigned_to === u.id)?.id ?? ""} className={fieldClass} data-testid="vehicle-select">
                       <option value="" disabled>Choose…</option>
                       <option value="new_bicycle">Give a new bicycle</option>
@@ -549,11 +549,9 @@ export default async function AppUserPage({ params, searchParams }: PageProps<"/
                   )}
                   {active && !phoneLogin && (u.email_confirmed_at ? (
                     <ActionForm action={sendCustomerPasswordReset} hidden={hidden} submitLabel="Send password reset email" variant="outline" size="sm">
-                      <p className="text-xs text-muted-foreground">They get an email with a link to choose a new password.</p>
                     </ActionForm>
                   ) : (
                     <ActionForm action={resendCustomerInvite} hidden={hidden} submitLabel="Send invitation again" variant="outline" size="sm">
-                      <p className="text-xs text-muted-foreground">Email not confirmed yet: sends an invitation with a link to set a password.</p>
                     </ActionForm>
                   ))}
                 </>

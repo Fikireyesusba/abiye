@@ -29,7 +29,6 @@ export default async function KnowledgeBasePage({ searchParams }: PageProps<"/kb
         <img src="/app-icon/192" alt="" width={56} height={56} className="rounded-2xl" />
         <div className="flex-1 space-y-1">
           <h2 id="install-title" className="font-semibold">{tp("helpTitle")}</h2>
-          <p className="text-sm text-muted-foreground">{tp("helpText")}</p>
         </div>
         <InstallAppButton variant="default" />
       </section>

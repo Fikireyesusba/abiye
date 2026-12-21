@@ -50,7 +50,7 @@ export default async function ExpiringDocumentsPage({ searchParams }: PageProps<
   const expired = rows.filter((e) => (daysLeft(e.expires_on) ?? 0) < 0).length;
   return (
     <>
-      <PageHeader title="Expiring documents" description="IDs, licences, insurance and inspections that are expired or expire soon — for every account. Open one to update it on that account's Documents tab. 30 days before something expires, HR gets an automatic ticket (Ticket queues → HR) and the security Telegram group an alert." />
+      <PageHeader title="Expiring documents" />
       <SubTabs base="/admin/documents" tabs={TABS} active={String(days)} param="days" />
       <Panel title={`${rows.length} expired or expiring${expired ? ` · ${expired} already expired` : ""}`}>
         {rows.length === 0 ? <p className="text-sm text-muted-foreground">Nothing expires in the next {days} days.</p> : (
@@ -67,7 +67,6 @@ export default async function ExpiringDocumentsPage({ searchParams }: PageProps<
             })}
           </ul>
         )}
-        <p className="mt-3 text-xs text-muted-foreground">Includes uploaded documents with an expiry date, Fayda and passport expiry dates (HR details), couriers&apos; driving licences and own-vehicle insurance, vehicle insurance and Bolo, and shops&apos; business licences and owners&apos; IDs. People&apos;s documents show only with the HR permission.</p>
       </Panel>
     </>
   );

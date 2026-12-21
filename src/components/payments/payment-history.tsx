@@ -20,7 +20,6 @@ export function PaymentHistory({ data, payee, missingBank, lang = "en" }: { data
         {data.bank_on_file
           ? <p className="font-medium">{data.bank_on_file.bank_name} · {data.bank_on_file.account_holder} · {t("account ending")} {data.bank_on_file.account_ending}</p>
           : <p className="text-warning">{missingBank}</p>}
-        <p className="mt-1 text-xs text-muted-foreground">{t("Wrong account? Change it before the next pay day (after {date}).", { date: day(data.current_period_end) })}</p>
       </div>
       {data.payments.length === 0 ? <p className="text-sm text-muted-foreground">{t("No payments yet.")}</p> : (
         <>

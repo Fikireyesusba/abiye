@@ -106,7 +106,6 @@ export function NewTicketForm({ permissions, templates, team, initialKind = "eng
               <label className="block text-sm">Order number <span className="text-xs text-muted-foreground">(if about an order)</span>
                 <input name="callerOrder" maxLength={30} defaultValue={caller?.orderNumber ?? ""} className={`${fieldClass} mt-1 block`} data-testid="caller-order" />
               </label>
-              <p className="text-xs text-muted-foreground sm:col-span-2">Give at least one: User ID, phone or order number. We find their account; Engineering sees who called.</p>
             </div>
           )}
         </fieldset>

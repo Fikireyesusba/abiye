@@ -68,7 +68,7 @@ export default async function ActivityPage({ searchParams }: PageProps<"/admin/a
 
   return (
     <>
-      <PageHeader title="Activity log" description="Every important change: who did it and when. Entries cannot be edited; a Super Admin can clear any dates after exporting them (Excel exports)." />
+      <PageHeader title="Activity log" />
       <div className="mb-4 grid gap-3 lg:grid-cols-2">
         {canClear && (
           <details className="rounded-lg border border-destructive/30 bg-card p-4">

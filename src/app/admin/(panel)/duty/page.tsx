@@ -28,8 +28,7 @@ export default async function DutyBoardPage({ searchParams }: PageProps<"/admin/
   const list = tab === "couriers" ? couriers : staff;
   return (
     <>
-      <PageHeader title="Duty board"
-        description="Who is on duty now. Employees on duty receive paid orders automatically (fewest open first); tickets go to queue members who are “Available for tickets” (Ticket queues → Queue members); couriers on duty receive deliveries for their cities. Counts on the tabs = on duty now." />
+      <PageHeader title="Duty board" />
       <SubTabs base="/admin/duty" tabs={tabs} active={tab} />
       <Table scroll head={["Person", tab === "couriers" ? "Cities" : "Team", "Status", "Open work", ""]} empty="Nobody here.">
         {list.map((r) => (

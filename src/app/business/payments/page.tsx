@@ -27,7 +27,7 @@ export default async function BusinessPaymentsPage() {
     <div className="space-y-5">
       {back}
       <h1 className="text-xl font-semibold">{t("Payouts")}</h1>
-      <PaymentHistory data={data as unknown as PaymentHistoryData} payee={t("your shop")} missingBank={t("No bank account yet — add it below so Abiye can pay your shop.")} lang={lang} />
+      <PaymentHistory data={data as unknown as PaymentHistoryData} payee={t("your shop")} missingBank={t("No bank account yet.")} lang={lang} />
       <section id="bank" className="rounded-xl border bg-card p-4" data-testid="shop-bank">
         <h2 className="mb-2 text-sm font-medium">{t("The shop's bank account")}</h2>
         {(data as unknown as PaymentHistoryData).bank_on_file ? (
@@ -37,7 +37,6 @@ export default async function BusinessPaymentsPage() {
             <Field label={t("Bank")}><input name="bank_name" required maxLength={80} placeholder={t("e.g. Commercial Bank of Ethiopia")} className={fieldClass} /></Field>
             <Field label={t("Account name")}><input name="account_holder" required maxLength={120} className={fieldClass} /></Field>
             <Field label={t("Account number")}><input name="account_number" required maxLength={34} inputMode="numeric" autoComplete="off" className={fieldClass} /></Field>
-            <p className="text-xs text-muted-foreground">{t("Every owner of the shop gets an email. Once saved the account is locked; a later change is a request to Abiye.")}</p>
           </ActionForm>
         )}
       </section>

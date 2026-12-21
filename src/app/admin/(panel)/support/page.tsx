@@ -44,7 +44,7 @@ export default async function SupportTicketsPage({ searchParams }: PageProps<"/a
   const avg = rated.length ? (rated.reduce((n, r) => n + Number(r.rating), 0) / rated.length).toFixed(1) : null;
   return (
     <>
-      <PageHeader title="Support tickets" description="Issues and feedback sent by signed-in customers (Support & feedback). Answer them here: the customer gets an email and a phone notification." />
+      <PageHeader title="Support tickets" />
       {avg && <p className="mb-3 text-sm" data-testid="rating-avg">Customer rating: <strong>{avg} / 5</strong> ★ from {rated.length} rated ticket(s){q || from || to ? " (this search)" : ""}.</p>}
       <SubTabs base="/admin/support" tabs={tabs} active={tab} keep={{ q: q || undefined, from: from || undefined, to: to || undefined }} />
       <form method="get" className="mb-4 flex flex-wrap items-end gap-2">

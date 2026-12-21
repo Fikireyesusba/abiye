@@ -39,7 +39,6 @@ export async function CategoriesTab({ app, edit }: { app: FikirApp; edit: string
         )}
       </Panel>
       <Panel title={`Categories (${cats?.length ?? 0})`}>
-        <p className="mb-3 text-xs text-muted-foreground">Shown in this order in the knowledge base. A category with articles cannot be deleted — move its articles first. General is kept for articles without a category.</p>
         <Table head={["Category", "Amharic", "Order", "Articles", ""]} empty="No categories yet.">
           {(cats ?? []).map((c) => (
             <tr key={c.id} data-testid="kb-category-row">

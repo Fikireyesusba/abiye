@@ -61,7 +61,7 @@ export default async function BusinessOrdersPage() {
           <p className="font-semibold text-destructive">{t("Cancelled by Abiye:")} <span className="font-mono">{r.order_number}</span></p>
           {r.customer_name && <p>{t("Customer:")} {r.customer_name}</p>}
           {r.cancel_note && <p>{t("Reason:")} {r.cancel_note}</p>}
-          <p className="font-medium">{t("Do not hand it over. If the parcel is at your shop, keep it for the Abiye courier / office.")}</p>
+          <p className="font-medium">{t("Do not hand it over.")}</p>
         </article>
       ))}
 
@@ -116,7 +116,6 @@ export default async function BusinessOrdersPage() {
                 {pinInput(t("Customer's 4-digit PIN"), `${t("Customer PIN for")} ${r.order_number}`)}
               </ActionForm>
             )}
-            <p className="text-xs text-muted-foreground">{t("Give the order only after the PIN is accepted.")}</p>
           </article>
         ))}
       </section>

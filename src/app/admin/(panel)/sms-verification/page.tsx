@@ -27,8 +27,7 @@ export default async function SmsVerificationPage() {
   const st = (stats ?? {}) as Record<string, number>;
   return (
     <>
-      <PageHeader title="SMS verification"
-        description="Customers who sign up with a phone number get a 6-digit code by SMS: to confirm the number, to sign in on a new device (or every time), and to reset a forgotten password. Until an SMS company is connected this stays OFF and phone accounts sign in with phone + password, as today." />
+      <PageHeader title="SMS verification" />
       <div className="mb-4 grid gap-3 sm:grid-cols-4" data-testid="sms-stats">
         <StatCard label="Codes sent (24 h)" value={st.sent ?? 0} />
         <StatCard label="Codes entered correctly" value={st.verified ?? 0} />
@@ -113,7 +112,6 @@ export default async function SmsVerificationPage() {
           <li>Here: choose the company, <b>Test</b> mode, add your own phone number as tester, switch On — sign in with your phone account and check the code arrives.</li>
           <li>Choose <b>Live</b>. Watch the numbers at the top for the first days.</li>
         </ol>
-        <p className="mt-2 text-xs text-muted-foreground">Full guide: docs/SMS_VERIFICATION.md in GitHub. Email accounts are not affected (they use email).</p>
       </Panel>
     </>
   );

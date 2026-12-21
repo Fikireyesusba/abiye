@@ -29,7 +29,7 @@ export function ProductForm({ values = {}, categories, shops }: {
     <ActionForm action={saveProduct} hidden={{ id: values.id ?? "" }} submitLabel={isNew ? "Create product" : "Save changes"} className="space-y-6">
       <div className="grid gap-4 md:grid-cols-2">
         {isNew && shops && shops.length > 0 && (
-          <Field label="Shop" htmlFor="shop_id" hint="Abiye shop = our own store. For a partner shop the product goes live for that shop; after that only the shop changes it (Business app), and you approve its changes.">
+          <Field label="Shop" htmlFor="shop_id">
             <select id="shop_id" name="shop_id" defaultValue="" className={fieldClass} data-testid="product-shop-select">
               <option value="">Abiye shop (own store)</option>
               {shops.map((s) => <option key={s.id} value={s.id}>{s.name}{s.sells ? "" : " (not selling yet)"}</option>)}
@@ -37,9 +37,9 @@ export function ProductForm({ values = {}, categories, shops }: {
           </Field>
         )}
         <Field label="Name (English)" htmlFor="name_en"><Input id="name_en" name="name_en" required maxLength={160} defaultValue={values.name_en} /></Field>
-        <Field label="Name (Amharic)" htmlFor="name_am" hint="Optional. Empty = the English text is shown in Amharic mode."><Input id="name_am" name="name_am" maxLength={160} defaultValue={amOnly(values.name_en, values.name_am)} lang="am" /></Field>
-        <Field label="SKU" htmlFor="sku" hint="Unique stock code, e.g. PF-OUD-100"><Input id="sku" name="sku" required maxLength={40} defaultValue={values.sku} /></Field>
-        <Field label="URL slug" htmlFor="slug" hint="Leave empty to generate from the English name"><Input id="slug" name="slug" maxLength={100} defaultValue={values.slug} /></Field>
+        <Field label="Name (Amharic)" htmlFor="name_am"><Input id="name_am" name="name_am" maxLength={160} defaultValue={amOnly(values.name_en, values.name_am)} lang="am" /></Field>
+        <Field label="SKU" htmlFor="sku"><Input id="sku" name="sku" required maxLength={40} defaultValue={values.sku} /></Field>
+        <Field label="URL slug" htmlFor="slug"><Input id="slug" name="slug" maxLength={100} defaultValue={values.slug} /></Field>
         <Field label="Category" htmlFor="category_id">
           <select id="category_id" name="category_id" required defaultValue={values.category_id ?? ""} className={fieldClass}>
             <option value="" disabled>Choose a category</option>
@@ -51,7 +51,7 @@ export function ProductForm({ values = {}, categories, shops }: {
           </select>
         </Field>
         <Field label="Brand (optional)" htmlFor="brand"><Input id="brand" name="brand" maxLength={80} defaultValue={values.brand ?? ""} /></Field>
-        <Field label="For (optional)" htmlFor="audience" hint="Women, men or kids. Customers filter by it; Unisex shows under both Women and Men.">
+        <Field label="For (optional)" htmlFor="audience">
           <select id="audience" name="audience" defaultValue={values.audience ?? ""} className={fieldClass}>
             <option value="">Everyone (not shown)</option>
             <option value="women">Women</option>
@@ -61,16 +61,16 @@ export function ProductForm({ values = {}, categories, shops }: {
           </select>
         </Field>
         <Field label="Price (ETB)" htmlFor="price_etb"><Input id="price_etb" name="price_etb" type="number" min="0.01" step="0.01" required defaultValue={values.price_etb} /></Field>
-        <Field label="Sale price (ETB, optional)" htmlFor="sale_price_etb" hint="Must be lower than the price. Empty = no discount.">
+        <Field label="Sale price (ETB, optional)" htmlFor="sale_price_etb">
           <Input id="sale_price_etb" name="sale_price_etb" type="number" min="0.01" step="0.01" defaultValue={values.sale_price_etb ?? ""} />
         </Field>
       </div>
       <div className="grid gap-4 md:grid-cols-2">
         <Field label="Description (English)" htmlFor="description_en"><Textarea id="description_en" name="description_en" rows={5} maxLength={5000} defaultValue={values.description_en} /></Field>
-        <Field label="Description (Amharic)" htmlFor="description_am" hint="Optional. Empty = the English text is shown in Amharic mode."><Textarea id="description_am" name="description_am" rows={5} maxLength={5000} defaultValue={amOnly(values.description_en, values.description_am)} lang="am" /></Field>
+        <Field label="Description (Amharic)" htmlFor="description_am"><Textarea id="description_am" name="description_am" rows={5} maxLength={5000} defaultValue={amOnly(values.description_en, values.description_am)} lang="am" /></Field>
       </div>
       <div className="grid gap-4 md:grid-cols-3">
-        <Field label="Status" htmlFor="status" hint="Only Active products are visible in the shop">
+        <Field label="Status" htmlFor="status">
           <select id="status" name="status" defaultValue={values.status ?? "draft"} className={fieldClass}>
             <option value="draft">Draft</option>
             <option value="active">Active</option>
@@ -78,7 +78,7 @@ export function ProductForm({ values = {}, categories, shops }: {
           </select>
         </Field>
         {isNew && (
-          <Field label="Opening stock" htmlFor="stock_quantity" hint="Later changes go through Inventory">
+          <Field label="Opening stock" htmlFor="stock_quantity">
             <Input id="stock_quantity" name="stock_quantity" type="number" min="0" step="1" defaultValue={0} />
           </Field>
         )}

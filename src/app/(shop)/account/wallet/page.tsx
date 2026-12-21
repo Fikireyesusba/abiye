@@ -33,7 +33,6 @@ export default async function WalletPage() {
           <div><p className="text-sm text-muted-foreground">{t("balance")}</p><p className="text-3xl font-semibold tabular-nums">{etb(w.balance)}</p></div>
           <div><p className="text-sm text-muted-foreground">{t("pending")}</p><p className="text-xl font-medium tabular-nums">{etb(w.pending)}</p></div>
           <div><p className="text-sm text-muted-foreground">{t("limit")}</p><p className="text-xl font-medium tabular-nums">{etb(WALLET_MAX_ETB)}</p></div>
-          <p className="text-sm text-muted-foreground sm:col-span-3">{t("explain")}</p>
         </CardContent>
       </Card>
 

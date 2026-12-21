@@ -56,7 +56,7 @@ export default async function HrPage({ searchParams }: PageProps<"/admin/hr">) {
     .filter((p) => !q || p.full_name.toLowerCase().includes(q) || (mids.get(p.id) ?? "") === q);
   return (
     <>
-      <PageHeader title="HR" description="Personal details, ID numbers and documents of every staff member, courier and shop owner / agent. Only HR and the Super Admin see this section. 30 days before an ID or document expires, the HR queue gets a ticket." />
+      <PageHeader title="HR" />
       <SubTabs base="/admin/hr" tabs={TABS} active={tab} keep={{ q: q || undefined }} />
       <form method="get" className="mb-4 flex flex-wrap items-end gap-2">
         <input type="hidden" name="tab" value={tab} />

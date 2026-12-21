@@ -32,8 +32,8 @@ function PromotionFields({ p, categories, products }: { p?: Promo; categories: O
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       <Field label="Title (English)" htmlFor={`pt-en-${id}`}><input id={`pt-en-${id}`} name="title_en" required maxLength={120} defaultValue={p?.title_en} className={fieldClass} /></Field>
-      <Field label="Title (Amharic)" htmlFor={`pt-am-${id}`} hint="Optional. Empty = the English text is shown in Amharic mode."><input id={`pt-am-${id}`} name="title_am" maxLength={120} defaultValue={amOnly(p?.title_en, p?.title_am)} lang="am" className={fieldClass} /></Field>
-      <Field label="Promo code" htmlFor={`pc-${id}`} hint="Customers type this at checkout. Empty = announcement only.">
+      <Field label="Title (Amharic)" htmlFor={`pt-am-${id}`}><input id={`pt-am-${id}`} name="title_am" maxLength={120} defaultValue={amOnly(p?.title_en, p?.title_am)} lang="am" className={fieldClass} /></Field>
+      <Field label="Promo code" htmlFor={`pc-${id}`}>
         <input id={`pc-${id}`} name="code" maxLength={30} defaultValue={p?.code ?? ""} placeholder="e.g. WELCOME10" className={`${fieldClass} uppercase`} />
       </Field>
       <Field label="Description (English)" htmlFor={`pd-en-${id}`} className="sm:col-span-2 lg:col-span-1"><input id={`pd-en-${id}`} name="description_en" maxLength={500} defaultValue={p?.description_en} className={fieldClass} /></Field>
@@ -46,7 +46,7 @@ function PromotionFields({ p, categories, products }: { p?: Promo; categories: O
         </Field>
         <Field label="Amount" htmlFor={`pdv-${id}`}><input id={`pdv-${id}`} name="discount_value" type="number" required min={0.01} step="0.01" defaultValue={p?.discount_value} className={fieldClass} /></Field>
       </div>
-      <Field label="Who can use it" htmlFor={`pa-${id}`} hint="Every customer can use a code once.">
+      <Field label="Who can use it" htmlFor={`pa-${id}`}>
         <select id={`pa-${id}`} name="audience" defaultValue={p?.restricted ? "selected" : "everyone"} className={fieldClass}>
           <option value="everyone">Every customer</option><option value="selected">Selected customers only (personal code — choose them after saving)</option>
         </select>
@@ -66,8 +66,8 @@ function PromotionFields({ p, categories, products }: { p?: Promo; categories: O
           <option value="">—</option>{products.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
       </Field>
-      <Field label="Minimum order (ETB)" htmlFor={`pmin-${id}`} hint="Cart subtotal before delivery"><input id={`pmin-${id}`} name="min_order_etb" type="number" min={0} step="0.01" defaultValue={p?.min_order_etb ?? 0} className={fieldClass} /></Field>
-      <Field label="Usage limit (optional)" htmlFor={`pmax-${id}`} hint="Total orders that can use the code"><input id={`pmax-${id}`} name="max_redemptions" type="number" min={1} defaultValue={p?.max_redemptions ?? ""} className={fieldClass} /></Field>
+      <Field label="Minimum order (ETB)" htmlFor={`pmin-${id}`}><input id={`pmin-${id}`} name="min_order_etb" type="number" min={0} step="0.01" defaultValue={p?.min_order_etb ?? 0} className={fieldClass} /></Field>
+      <Field label="Usage limit (optional)" htmlFor={`pmax-${id}`}><input id={`pmax-${id}`} name="max_redemptions" type="number" min={1} defaultValue={p?.max_redemptions ?? ""} className={fieldClass} /></Field>
       <Field label="Starts (optional)" htmlFor={`pst-${id}`}><input id={`pst-${id}`} name="starts_at" type="datetime-local" defaultValue={toZoneInput(p?.starts_at)} className={fieldClass} /></Field>
       <Field label="Ends (optional)" htmlFor={`pen-${id}`}><input id={`pen-${id}`} name="ends_at" type="datetime-local" defaultValue={toZoneInput(p?.ends_at)} className={fieldClass} /></Field>
       <div className="space-y-2 text-sm sm:col-span-2 lg:col-span-3">
@@ -125,7 +125,7 @@ export default async function PromotionsPage({ searchParams }: PageProps<"/admin
 
   return (
     <>
-      <PageHeader title="Promotions & banners" description="Promo codes customers can use at checkout, offers on the homepage, and homepage banners. Times are Warsaw time." />
+      <PageHeader title="Promotions & banners" />
 
       <SubTabs base="/admin/promotions" tabs={TABS} active={tab} />
       {tab === "new" && (
@@ -188,7 +188,7 @@ export default async function PromotionsPage({ searchParams }: PageProps<"/admin
                         </ul>
                       )}
                       {!p.revoked_at && <ActionForm action={assignPromotion} hidden={{ promotionId: p.id }} submitLabel="Give code" size="sm" resetOnSuccess keepSuccess>
-                        <Field label="Add customers by User ID or email" htmlFor={`pe-${p.id}`} hint="One per line, or separated by commas. They must have an account. They see the code under “My account” until they use it.">
+                        <Field label="Add customers by User ID or email" htmlFor={`pe-${p.id}`}>
                           <textarea id={`pe-${p.id}`} name="emails" rows={2} className={fieldClass} placeholder="123456" />
                         </Field>
                         <input name="note" maxLength={300} placeholder="Personal message (optional)" aria-label="Personal message" className={`${fieldClass} h-8`} />
@@ -211,10 +211,6 @@ export default async function PromotionsPage({ searchParams }: PageProps<"/admin
           ))}
         </ul>
         </Frame>
-        <p className="text-xs text-muted-foreground">
-          The discount is calculated by the system at checkout from current prices (never by the customer’s browser).
-          For a simple price cut on one product, you can also set a sale price on the product.
-        </p>
       </section>
       )}
 

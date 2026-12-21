@@ -47,7 +47,7 @@ export default async function TicketQueuesPage({ searchParams }: PageProps<"/adm
   const L = LEVELS.find((l) => l.key === level)!;
   return (
     <>
-      <PageHeader title="Ticket queues" description="One place for every ticket: customer support, courier and shop requests. Highest priority first (P1 = cannot access, P4 = a question). L1–L3: new tickets go to the queue member who is available and idle the longest; with nobody available they wait here. HR and Finance tickets always wait here until a member takes them."
+      <PageHeader title="Ticket queues"
         actions={ctx.permissions.has("queue.manage") ? (
           <div className="flex gap-2">
             <Button asChild variant="outline"><Link href="/admin/queues/priorities" data-testid="priority-rules-link">Priority rules</Link></Button>

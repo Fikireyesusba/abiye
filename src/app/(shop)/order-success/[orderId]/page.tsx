@@ -192,7 +192,6 @@ export default async function OrderSuccessPage({ params, searchParams }: PagePro
                   <h2 className="font-semibold">{t("order.uploadTitle")}</h2>
                   <PaymentForm orderId={order.id} accessToken={accessToken} maxMb={scanMaxMb()} />
                 </div>
-                <p className="text-xs text-muted-foreground">{t("checkout.verificationNote")}</p>
               </CardContent>
             </Card>
           )}

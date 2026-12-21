@@ -114,7 +114,6 @@ export async function UnansweredTab({ app, showChats }: { app: FikirApp; showCha
   }
   return (
     <Panel title={`Questions Fiki could not answer well (last ${DAYS} days)`}>
-      <p className="mb-3 text-sm text-muted-foreground">Write or improve an article (or add synonyms / an intent) for the questions that come up often.</p>
       <Table head={["Question", "Times", "Marked unhelpful", "Last", ""]} empty="Nothing here — Fiki answered everything.">
         {[...groups.values()].sort((a, b) => b.n - a.n).map((g) => (
           <tr key={g.text} data-testid="fikir-unanswered-row">

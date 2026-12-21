@@ -25,7 +25,7 @@ export default async function WalletAdminPage({ searchParams }: PageProps<"/admi
 
   return (
     <>
-      <PageHeader title="Wallet" description="Customer shop credit (max 10,000 ETB each). Verify a top-up only after you see the money in the bank account." />
+      <PageHeader title="Wallet" />
       <SubTabs base="/admin/wallet" tabs={TABS} active={tab} />
       <form method="get" className="mb-4 flex flex-wrap items-center gap-2" data-testid="wallet-search">
         <input type="hidden" name="tab" value={tab} />

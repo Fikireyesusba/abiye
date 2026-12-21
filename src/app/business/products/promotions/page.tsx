@@ -74,7 +74,7 @@ export default async function BusinessPromotionsPage() {
   const m = (me ?? {}) as { sells?: boolean; is_owner?: boolean; commission_pct?: number };
   const back = <Link href="/business/products" className="inline-flex items-center gap-1 text-sm text-primary hover:underline"><ArrowLeft className="size-4" aria-hidden />{t("My products")}</Link>;
   if (!m.sells || error) {
-    return <div className="space-y-4">{back}<p className="rounded-xl border bg-card p-6 text-center text-muted-foreground" data-testid="not-seller">{t("Your shop is not set up to sell on Abiye yet. Contact the Abiye office.")}</p></div>;
+    return <div className="space-y-4">{back}<p className="rounded-xl border bg-card p-6 text-center text-muted-foreground" data-testid="not-seller">{t("Your shop is not set up to sell yet.")}</p></div>;
   }
   const owner = m.is_owner === true;
   const list = (promos ?? []) as unknown as ShopPromo[];
@@ -84,9 +84,6 @@ export default async function BusinessPromotionsPage() {
     <div className="space-y-5" data-testid="shop-promotions">
       {back}
       <h1 className="text-xl font-semibold">{t("Promotions")}</h1>
-      <p className="text-sm text-muted-foreground">
-        {t("Give customers a promo code for your products. Abiye checks each code before it works. The discount comes off your share: Abiye's commission is on the price after the discount.")}
-      </p>
 
       {owner ? (
         <details className="rounded-xl border bg-card p-4" open={list.length === 0}>
@@ -94,7 +91,6 @@ export default async function BusinessPromotionsPage() {
           <div className="mt-3" data-testid="shop-promo-form">
             <ActionForm action={saveShopPromotion} hidden={{ id: "" }} submitLabel={t("Send for approval")} resetOnSuccess keepSuccess>
               <PromoFields t={t} products={products} />
-              <p className="text-xs text-muted-foreground">{t("Example: 10% off a 1,000 ETB item — the customer pays 900 ETB; you receive 900 ETB minus Abiye's commission ({pct}%).", { pct: Number(m.commission_pct ?? 0) })}</p>
             </ActionForm>
           </div>
         </details>

@@ -35,7 +35,7 @@ export default async function CourierPage({ searchParams }: PageProps<"/courier"
   const justOnDuty = (await searchParams).duty === "on";
   return (
     <div className="space-y-4">
-      {justOnDuty && <p role="status" className="rounded-xl bg-success/10 p-3 text-sm text-success" data-testid="on-duty-done">✓ {t("You are on duty — you get deliveries from shops near you.")}</p>}
+      {justOnDuty && <p role="status" className="rounded-xl bg-success/10 p-3 text-sm text-success" data-testid="on-duty-done">✓ {t("You are on duty.")}</p>}
       <CourierInstallCard />
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold">{t("Jobs")} <span className="text-muted-foreground">({open.length})</span></h1>
@@ -116,7 +116,7 @@ export default async function CourierPage({ searchParams }: PageProps<"/courier"
               </div>
               {!onTheWay && stops.some((s) => s.order_id === d.order_id) && (
                 <div className="space-y-2" data-testid="shop-stops">
-                  <p className="text-sm font-medium">{t("Collect first from these shops (then deliver everything together):")}</p>
+                  <p className="text-sm font-medium">{t("Collect from")}</p>
                   {stops.filter((s) => s.order_id === d.order_id).map((s) => (
                     <div key={s.part_id} className="space-y-1 rounded-lg border p-3 text-sm" data-testid="shop-stop">
                       <div className="flex flex-wrap items-center gap-2">
@@ -148,7 +148,7 @@ export default async function CourierPage({ searchParams }: PageProps<"/courier"
                   {d.ready ? (
                     <ActionForm action={pickUp} hidden={{ orderId: d.order_id }} submitLabel="Picked up — on my way" className="[&_button]:w-full" />
                   ) : (
-                    <p className="rounded-md bg-muted p-3 text-center text-sm" data-testid="being-prepared">{t(stops.some((s) => s.order_id === d.order_id) ? "Being packed — your app rings when the items are packed and ready." : "Being prepared at the office — your app rings when it is packed and ready.")}</p>
+                    <p className="rounded-md bg-muted p-3 text-center text-sm" data-testid="being-prepared">{t(stops.some((s) => s.order_id === d.order_id) ? "Being packed" : "Being prepared")}</p>
                   )}
                   <details className="text-sm">
                     <summary className="cursor-pointer text-muted-foreground">{t("Can't take this delivery?")}</summary>

@@ -834,7 +834,8 @@
       "4": "P4 · question"
     },
     "subjectRequired": "Write a short title (at least 3 characters).",
-    "more": "More"
+    "more": "More",
+    "helpCenter": "Help center"
   },
   "drawer": {
     "siteNav": "Site",

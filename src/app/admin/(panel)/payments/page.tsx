@@ -31,7 +31,7 @@ export default async function PaymentsPage({ searchParams }: PageProps<"/admin/p
     const list = ((txs ?? []) as unknown as OnlineTx[]).sort((a, b) => Number(b.status === "needs_review") - Number(a.status === "needs_review"));
     return (
       <>
-        <PageHeader title="Payments" description="Online payments are checked with the provider by the server; an order is confirmed by itself only when the amount matches. “Needs review” ones wait for your decision." />
+        <PageHeader title="Payments" />
         <SubTabs base="/admin/payments" param="status" tabs={tabs} active={status} />
         <OnlinePaymentsList txs={list} canResolve={ctx.permissions.has("payments.verify")} empty="No online payments yet." />
       </>
@@ -56,7 +56,7 @@ export default async function PaymentsPage({ searchParams }: PageProps<"/admin/p
 
   return (
     <>
-      <PageHeader title="Payments" description="Check every transfer in the bank account before verifying. A screenshot alone is not proof of payment." />
+      <PageHeader title="Payments" />
       <SubTabs base="/admin/payments" param="status" tabs={tabs} active={status} />
       <Table scroll head={["Order", "Submitted", status === "pending" ? "Checks" : "Decided"]}
         empty={status === "pending" ? "No payments waiting for verification." : `No ${status} payments.`}>

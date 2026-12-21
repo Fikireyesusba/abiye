@@ -143,7 +143,6 @@ export function CartView({ notices = {} }: { notices?: ServiceNotices }) {
           <CardTitle>{t("cartPage.summary")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <p className="text-sm text-muted-foreground">{t("cartPage.deliveryAtCheckout")}</p>
           {details.deliveryEnabled && (details.deliveryDiscounts ?? []).length > 0 && (
             <p className="text-xs text-success" data-testid="delivery-discount-steps">
               {[...details.deliveryDiscounts].sort((a, b) => a.min_amount_etb - b.min_amount_etb)

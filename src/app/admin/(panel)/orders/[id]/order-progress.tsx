@@ -98,7 +98,6 @@ export function OrderProgress({ order, staff, couriers, names, canFulfil, canMan
                 {canManage ? courierSelect(true) : order.courier_id
                   ? <p className="text-xs text-muted-foreground">Courier: {courierName}</p>
                   : <p className="text-xs text-destructive">No courier assigned yet — ask a manager to assign one.</p>}
-                <p className="text-xs text-muted-foreground">A courier is required. Their app rings; they pick it up with the order number.</p>
               </ActionForm>
             ) : (
               <ActionForm action={markReady} hidden={{ orderId: order.id }} submitLabel="Mark ready for pickup" className="[&_button]:w-full" />

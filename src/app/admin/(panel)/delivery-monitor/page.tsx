@@ -36,7 +36,7 @@ export default async function DeliveryMonitorPage({ searchParams }: PageProps<"/
   const canSet = ctx.permissions.has("couriers.manage");
   const sp = await searchParams;
   const { data, error } = await (await createSupabaseServerClient()).rpc("admin_delivery_monitor", { p_events: 300 });
-  if (error || !data) return <PageHeader title="Delivery monitor" description="Could not load the monitor. Please refresh." />;
+  if (error || !data) return <PageHeader title="Delivery monitor" />;
   const m = data as unknown as Monitor;
   const s = m.settings;
   const app = sp.app === "courier" || sp.app === "business" ? sp.app : "";
@@ -56,7 +56,7 @@ export default async function DeliveryMonitorPage({ searchParams }: PageProps<"/
 
   return (
     <>
-      <PageHeader title="Delivery monitor" description={`Courier and Abiye Business apps. Late deliveries and wrong PINs are alerted in the Monitoring Telegram group (E), with the order numbers${s.enabled === false ? " (late checks are switched OFF)" : ""}. Last check ${ago(s.last_scan_at ?? null)}.`} />
+      <PageHeader title="Delivery monitor" description={`${s.enabled === false ? "Late checks OFF · " : ""}Last check ${ago(s.last_scan_at ?? null)}`} />
       <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="monitor-cards">
         {cards.map(([label, n, warn]) => (
           <div key={label} className={`rounded-xl border bg-card p-3 ${warn ? "border-destructive/40" : ""}`}>
@@ -136,9 +136,8 @@ export default async function DeliveryMonitorPage({ searchParams }: PageProps<"/
             <Field label="Assigned but not picked up after (hours)"><input name="pickup_hours" type="number" step="0.25" min={0.25} max={168} required defaultValue={s.pickup_hours ?? 2} className={fieldClass} /></Field>
             <Field label="On the way longer than (hours)"><input name="delivery_hours" type="number" step="0.25" min={0.25} max={168} required defaultValue={s.delivery_hours ?? 6} className={fieldClass} /></Field>
             <Field label="Waiting at a partner shop longer than (days)"><input name="shop_collect_days" type="number" step="1" min={1} max={60} required defaultValue={s.shop_collect_days ?? 3} className={fieldClass} /></Field>
-            <Field label="Security alert at this many wrong PINs on one order" hint="Every wrong PIN is logged; 5 locks the order."><input name="wrong_pin_alert" type="number" min={1} max={4} required defaultValue={s.wrong_pin_alert ?? 3} className={fieldClass} /></Field>
+            <Field label="Security alert at this many wrong PINs on one order"><input name="wrong_pin_alert" type="number" min={1} max={4} required defaultValue={s.wrong_pin_alert ?? 3} className={fieldClass} /></Field>
           </ActionForm>
-          <p className="mt-3 text-xs text-muted-foreground">Late orders → orders &amp; payments group; wrong PINs → security group. The check runs at most every 5 minutes while the admin, courier or Business app is open, and once a day.</p>
         </Panel>
       )}
     </>

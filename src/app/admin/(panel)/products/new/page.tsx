@@ -17,7 +17,7 @@ export default async function NewProductPage() {
   ]);
   return (
     <>
-      <PageHeader title="New product" description="Choose the shop the product belongs to. Add images after creating the product." />
+      <PageHeader title="New product" />
       <Panel><ProductForm categories={categories ?? []} shops={shops ?? []} /></Panel>
     </>
   );

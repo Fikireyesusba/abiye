@@ -30,8 +30,7 @@ export default async function OnlinePaymentPage() {
 
   return (
     <>
-      <PageHeader title="Online payment"
-        description="Customers pay with telebirr, CBE Birr or a card and the order is confirmed automatically — only after our server has checked the payment with the provider and the amount matches the order total. Until a provider is connected this stays OFF and customers pay by bank transfer as today." />
+      <PageHeader title="Online payment" />
       <div className="grid gap-4 xl:grid-cols-2">
         <Panel title="Status">
           <div className="space-y-3 text-sm" data-testid="online-pay-status" data-on={on ? "true" : "false"}>
@@ -103,7 +102,6 @@ export default async function OnlinePaymentPage() {
           <li>Here: add your own customer account under Testers, choose the provider, Test mode, switch On — pay a test order end to end.</li>
           <li>Swap to the live keys in Vercel, choose Live, and watch the first real payments below.</li>
         </ol>
-        <p className="mt-2 text-xs text-muted-foreground">Full guide: docs/ONLINE_PAYMENT.md in GitHub. Bank-transfer payments keep working the whole time.</p>
       </Panel>
 
       <Panel title="Recent online payments" className="mt-4">

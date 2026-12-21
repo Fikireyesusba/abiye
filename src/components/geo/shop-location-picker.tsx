@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import type { PlaceResult, SaveResult } from "@/lib/geo/location-actions";
 
 export type ShopLocationText = {
-  title: string; help: string; none: string; search: string; searchButton: string; useGps: string; locating: string;
+  title: string; help?: string; none: string; search: string; searchButton: string; useGps: string; locating: string;
   gpsDenied: string; gpsMissing: string; here: string; save: string; saving: string; saved: string; change: string; cancel: string;
   openMap: string; noResults: string;
 };
@@ -67,7 +67,7 @@ export function ShopLocationPicker({ current, search, save, text, canEdit = true
         <MapPin className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
         <div className="min-w-0 flex-1">
           <h2 className="font-medium">{text.title}</h2>
-          <p className="text-xs text-muted-foreground">{text.help}</p>
+          {text.help && <p className="text-xs text-muted-foreground">{text.help}</p>}
         </div>
       </div>
       {current && !editing && (

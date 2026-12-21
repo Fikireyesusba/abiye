@@ -64,7 +64,7 @@ export default async function ProductApprovalsPage({ searchParams }: PageProps<"
   const tab = pickTab(TABS, (await searchParams).tab);
   return (
     <>
-      <PageHeader title="Product approvals" description="Products, changes and photos sent by marketplace shops. Customers see nothing until you approve it; a rejection needs a reason the shop sees." />
+      <PageHeader title="Product approvals" />
       <SubTabs base="/admin/product-approvals" tabs={TABS} active={tab} />
       {tab === "new" && (
         <div className="space-y-4" data-testid="approvals-new">

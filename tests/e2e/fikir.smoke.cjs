@@ -57,7 +57,7 @@ const step = (page) => page.locator("[data-testid=support-chat]").getAttribute("
     check(await v.locator("[data-testid=fikir-open]").count() === 0, "signed-out visitors do not get Fikir");
     await v.goto(`${B}/kb`);
     check(await v.locator("[data-testid=kb-article-link]").count() >= 10, "public /kb lists the customer articles");
-    check(await v.locator("text=Duty and jobs").count() === 0, "courier articles are not public");
+    check(await v.locator("text=Duty and jobs").count() === 0, "courier articles are not in the customer help center");
     await v.fill("[data-testid=kb-search]", "how to pay bank transfr");
     await v.press("[data-testid=kb-search]", "Enter");
     await v.waitForSelector("[data-testid=kb-results]");
@@ -65,7 +65,17 @@ const step = (page) => page.locator("[data-testid=support-chat]").getAttribute("
     await v.goto(`${B}/kb/paying`);
     check(await v.locator("[data-testid=kb-article] h1").count() === 1 && !(await v.locator("[data-testid=kb-article]").innerText()).includes("{minutes}"), "article page renders with settings filled in");
     check((await v.goto(`${B}/kb/duty-and-jobs`)).status() === 404, "a courier article is not found on the customer site");
-    check((await v.goto(`${B}/courier/kb`)).url().includes("/admin/login"), "courier knowledge base needs a courier sign-in");
+    // Courier / Business help centers are public pages on the website (opened in the browser from the apps, 0157).
+    await v.goto(`${B}/help/courier`);
+    check(await v.locator("[data-testid=kb-article-link]").count() >= 6 && await v.locator("text=How to pay for your order").count() === 0, "courier help center is public (no sign-in), courier articles only");
+    check(await v.locator("[data-testid=visitor-fiki]").count() === 0, "no customer Fiki button on the courier help center");
+    await v.goto(`${B}/help/business`);
+    check(await v.locator("[data-testid=kb-article-link]").count() >= 5, "business help center is public");
+    await v.locator("[data-testid=kb-article-link]").first().click();
+    await v.waitForSelector("[data-testid=kb-article] h1");
+    check(new URL(v.url()).pathname.startsWith("/help/business/"), "business article opens under /help/business");
+    check((await v.goto(`${B}/help/other`)).status() === 404, "unknown help center: not found");
+    check((await v.goto(`${B}/courier/kb`)).url().includes("/admin/login"), "the old in-app address still needs a courier sign-in");
 
     // ---- signed-in customer: Fikir lives in Help & support (no floating button on the website)
     const c = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
@@ -167,13 +177,15 @@ const step = (page) => page.locator("[data-testid=support-chat]").getAttribute("
     const k = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
     await adminLogin(k, B, courierEmail, "FikirE2E2026xx", "/courier");
     await k.goto(`${B}/courier/kb`);
-    check(await k.locator("[data-testid=kb-article-link]").count() >= 6, "courier knowledge base lists courier articles");
-    check(await k.locator("text=How to pay for your order").count() === 0, "courier sees no customer articles");
+    check(new URL(k.url()).pathname === "/help/courier", "old in-app knowledge base address goes to the help center");
+    await k.goto(`${B}/courier/profile`);
+    check((await k.locator("[data-testid=kb-link]").getAttribute("target")) === "_blank" && (await k.locator("[data-testid=kb-link]").getAttribute("href")) === "/help/courier", "Profile → Help center opens in the browser");
     check(await k.locator("[data-testid=fikir-open]").count() === 0, "no floating Fikir button in the courier app");
     await k.goto(`${B}/courier/requests`);
     check(await k.locator("[data-testid=support-chat-open]").count() === 1 && await k.locator("[data-testid=support-chat]").count() === 0, "courier: \"Ask Fiki\" button, chat closed until tapped");
+    check((await k.locator("[data-testid=help-center]").getAttribute("target")) === "_blank", "courier Support: Help center opens in the browser");
     m = await askS(k, "how do I go on duty");
-    check(((await m.locator("[data-testid=support-chat-answer] a").first().getAttribute("href")) ?? "").startsWith("/courier/kb/"), "courier: Fikir in Help & requests answers from courier articles");
+    check(((await m.locator("[data-testid=support-chat-answer] a").first().getAttribute("href")) ?? "").startsWith("/help/courier/") && (await m.locator("[data-testid=support-chat-answer] a").first().getAttribute("target")) === "_blank", "courier: Fikir in Support answers from courier articles (opened in the browser)");
     await k.click("[data-testid=support-chat-restart]");
     await askS(k, "how do I fix the carburettor of a tractor");
     await k.click("[data-testid=chat-ticket]");
@@ -192,7 +204,7 @@ const step = (page) => page.locator("[data-testid=support-chat]").getAttribute("
     check(sql(`select category || '|' || impact || '|' || (details like '%carburettor%') from support_tickets where subject = 'Courier pay ${RUN}'`) === "earnings|critical|true",
       "courier: ticket with the topic, how bad and the conversation");
     await k.waitForSelector(`text=Courier pay ${RUN}`, { timeout: 15000 });
-    check(await k.locator("[data-testid=new-ticket]").count() === 0 && (await k.locator("[data-testid=new-ticket-hint]").innerText()).includes("bank account"), "courier: no plain form before Fikir has tried; the bank-account hint stays");
+    check(await k.locator("[data-testid=new-ticket]").count() === 0, "courier: no plain form before Fikir has tried");
 
     // ---- Abiye Business: the same in Help & requests, with shop topics
     const sh = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();

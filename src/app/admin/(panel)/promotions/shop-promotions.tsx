@@ -27,9 +27,6 @@ export function ShopPromotions({ list, canEdit }: { list: AdminShopPromo[]; canE
   if (list.length === 0) return <p className="text-sm text-muted-foreground">No shop promotions yet. Shops create them in the Business app (My products → Promotions).</p>;
   return (
     <section className="space-y-3">
-      <p className="text-xs text-muted-foreground">
-        The discount comes off the shop&apos;s share: Abiye&apos;s commission is on the price after the discount. A code works only on that shop&apos;s products.
-      </p>
       <ul className="space-y-3">
         {list.map((p) => {
           const [label, variant] = LABEL[p.status];

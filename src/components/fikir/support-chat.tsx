@@ -31,7 +31,7 @@ interface Draft { topic?: string; orderNumber?: string; subject?: string; impact
  * "No" closes the chat; asking on and on (or no answer found) leads to a ticket, Fiki asking each detail in turn
  * (topic → order when needed → title → how bad → details → check and send). The chat is attached to the ticket.
  */
-export function SupportChat({ app, name, avatar, orders = [], labels, topics, impacts, orderRequired = [], orderOptional = [], form, visitor, floating }: {
+export function SupportChat({ app, name, avatar, orders = [], labels, topics, impacts, orderRequired = [], orderOptional = [], form, visitor, floating, helpHome }: {
   /** A small button fixed in the bottom-right corner (stays while scrolling); the chat opens as a panel above it. */
   floating?: boolean;
   /**
@@ -43,6 +43,8 @@ export function SupportChat({ app, name, avatar, orders = [], labels, topics, im
   /** The plain ticket form: shown under the chat only once Fiki could not help (no answer, or the ticket steps started). */
   form?: React.ReactNode;
   app: "customer" | "courier" | "shop"; name: string; avatar: string; orders?: string[];
+  /** Full address of the help center (opens in the browser, outside the app). */
+  helpHome?: string;
   /** Texts in the app's language (messages → fikirSupport). */
   labels: SupportLabels;
   /** Ticket topics and "how bad" choices of this app, already in its language. */
@@ -54,7 +56,7 @@ export function SupportChat({ app, name, avatar, orders = [], labels, topics, im
     const raw = key.startsWith("errors.") ? labels.errors[key.slice(7) as keyof SupportLabels["errors"]] : labels[key as Exclude<keyof SupportLabels, "errors">];
     return String(raw ?? key).replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
   };
-  const kbHome = KB_BASE[app];
+  const kbHome = helpHome ?? KB_BASE[app];
   const topicLabel = (k: string) => topics.find((x) => x.key === k)?.label ?? k;
   const impactLabel = (k: string) => impacts.find((x) => x.key === k)?.label ?? k;
   const router = useRouter();
@@ -270,7 +272,7 @@ export function SupportChat({ app, name, avatar, orders = [], labels, topics, im
   if (!open) return (
     <section aria-label={name} className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-4" data-testid="support-chat-closed">
       <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary/10 text-2xl" aria-hidden>{avatar}</span>
-      <p className="min-w-0 flex-1 text-sm text-muted-foreground">{t(visitor ? "visitorIntro" : "askIntro", { name })}</p>
+      <p className="min-w-0 flex-1 font-medium">{name}</p>
       <button type="button" onClick={() => { setOpen(true); focus(); }} className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm hover:opacity-90 sm:w-auto"
         data-testid="support-chat-open" aria-expanded={false}>
         <MessageCircle className="size-4" aria-hidden /> {t("askButton", { name })}
@@ -311,10 +313,10 @@ export function SupportChat({ app, name, avatar, orders = [], labels, topics, im
               {r.answer && (
                 <div className="mt-2 rounded-lg border bg-background p-3" data-testid="support-chat-answer">
                   <p className="text-[11px] tracking-wide text-muted-foreground uppercase">{t("source")}</p>
-                  <Link href={m.hrefs[r.answer.articleId] ?? kbHome} className="font-medium text-primary hover:underline">{r.answer.title}</Link>
+                  <a target="_blank" rel="noopener" href={m.hrefs[r.answer.articleId] ?? kbHome} className="font-medium text-primary hover:underline">{r.answer.title}</a>
                   {r.answer.heading && <p className="mt-1 font-medium">{r.answer.heading}</p>}
                   <p className="mt-1 whitespace-pre-line">{r.answer.excerpt}</p>
-                  <Link href={m.hrefs[r.answer.articleId] ?? kbHome} className="mt-2 inline-flex items-center gap-1 text-xs text-primary underline">{t("readMore")} <ExternalLink className="size-3" aria-hidden /></Link>
+                  <a target="_blank" rel="noopener" href={m.hrefs[r.answer.articleId] ?? kbHome} className="mt-2 inline-flex items-center gap-1 text-xs text-primary underline">{t("readMore")} <ExternalLink className="size-3" aria-hidden /></a>
                 </div>
               )}
               {r.options && r.options.length > 0 && (
@@ -327,7 +329,7 @@ export function SupportChat({ app, name, avatar, orders = [], labels, topics, im
               {r.related && r.related.length > 0 && (
                 <div className="mt-2">
                   <p className="text-xs text-muted-foreground">{t("related")}</p>
-                  <ul className="mt-1 space-y-1">{r.related.map((o) => <li key={o.articleId}><Link href={m.hrefs[o.articleId] ?? kbHome} className="text-primary underline">{o.title}</Link></li>)}</ul>
+                  <ul className="mt-1 space-y-1">{r.related.map((o) => <li key={o.articleId}><a target="_blank" rel="noopener" href={m.hrefs[o.articleId] ?? kbHome} className="text-primary underline">{o.title}</a></li>)}</ul>
                 </div>
               )}
             </Bubble>

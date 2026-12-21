@@ -124,7 +124,6 @@ export async function LockedBank({ bank, testId }: { bank: { bank_name: string; 
         <span className="font-medium">{bank.bank_name}</span> · {bank.account_holder} · {t("account ending")} {bank.account_ending}
         <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">🔒 {t("Locked")}</span>
       </p>
-      <p className="text-xs text-muted-foreground">{t("To keep your money safe, a saved bank account can only be changed by the Abiye finance office. Send a ticket with the new account; they check it (they may call you) before it is used.")}</p>
       <details>
         <summary className="cursor-pointer text-sm text-primary">{t("Request a bank account change")}</summary>
         <ActionForm action={requestBankChange} submitLabel="Send request to Abiye" locked={false} resetOnSuccess className="mt-3 space-y-3">

@@ -15,7 +15,6 @@ export async function ShopBillingTab({ id }: { id: string }) {
   const price = b.price_etb === null ? null : Number(b.price_etb);
   return (
     <>
-      <p className="mb-4 text-sm text-muted-foreground">1 free user (the owner); every other active user is an extra licence at this shop&apos;s monthly price, charged by the day and taken from the next payment. Commission is Abiye&apos;s share of each sale.</p>
       <div className="grid gap-4 lg:grid-cols-[1fr_2fr]">
       <div className="space-y-4">
         <Panel title="Licence price">
@@ -33,7 +32,6 @@ export async function ShopBillingTab({ id }: { id: string }) {
         </Panel>
         {unbilled.length > 0 && (
           <Panel title="Bill now">
-            <p className="mb-2 text-xs text-muted-foreground">The daily job bills last month on the 1st. Use this if it has not run yet.</p>
             {unbilled.map((m) => (
               <ActionForm key={m.month} action={billShopMonth} hidden={{ shopId: id, month: m.month }} submitLabel={`Bill ${monthName(m.month)} (${etb(m.licence_etb)})`} locked={false} size="sm" className="mb-2" />
             ))}

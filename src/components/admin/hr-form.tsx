@@ -17,9 +17,9 @@ export function HrForm({ profileId, hr }: { profileId: string; hr: HrDetails | n
     <div data-testid="hr-form"><ActionForm action={saveStaffHr} hidden={{ profileId }} submitLabel="Save HR details" className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Job title"><input name="job_title" maxLength={80} defaultValue={hr?.job_title ?? ""} placeholder="e.g. Courier, Cashier" className={fieldClass} /></Field>
-        <Field label="Start date" hint="First working day (staff, courier or shop user)."><input name="start_date" type="date" defaultValue={hr?.start_date ?? ""} className={fieldClass} data-testid="hr-start" /></Field>
-        <Field label="Fayda number (national ID)" hint="12–16 digits. Fayda or passport is required."><input name="fayda_number" inputMode="numeric" maxLength={16} defaultValue={hr?.fayda_number ?? ""} className={`${fieldClass} font-mono`} data-testid="hr-fayda" /></Field>
-        <Field label="Fayda expires" hint="HR gets a ticket 30 days before."><input name="fayda_expiry" type="date" defaultValue={hr?.fayda_expiry ?? ""} className={fieldClass} data-testid="hr-fayda-expiry" /></Field>
+        <Field label="Start date"><input name="start_date" type="date" defaultValue={hr?.start_date ?? ""} className={fieldClass} data-testid="hr-start" /></Field>
+        <Field label="Fayda number (national ID)"><input name="fayda_number" inputMode="numeric" maxLength={16} defaultValue={hr?.fayda_number ?? ""} className={`${fieldClass} font-mono`} data-testid="hr-fayda" /></Field>
+        <Field label="Fayda expires"><input name="fayda_expiry" type="date" defaultValue={hr?.fayda_expiry ?? ""} className={fieldClass} data-testid="hr-fayda-expiry" /></Field>
         <Field label="Passport number"><input name="passport_number" maxLength={12} defaultValue={hr?.passport_number ?? ""} className={`${fieldClass} font-mono uppercase`} /></Field>
         <Field label="Passport expires"><input name="passport_expiry" type="date" defaultValue={hr?.passport_expiry ?? ""} className={fieldClass} /></Field>
         <Field label="Date of birth"><input name="date_of_birth" type="date" defaultValue={hr?.date_of_birth ?? ""} className={fieldClass} /></Field>
@@ -30,7 +30,7 @@ export function HrForm({ profileId, hr }: { profileId: string; hr: HrDetails | n
         <Field label="Emergency contact phone"><input name="emergency_phone" inputMode="tel" defaultValue={local(hr?.emergency_phone)} placeholder="0911223344" className={fieldClass} /></Field>
       </div>
       <div className="grid gap-3 rounded-lg border border-dashed p-3 sm:grid-cols-2">
-        <Field label="End date (left / terminated)" hint="Leave empty while they work with Abiye."><input name="end_date" type="date" defaultValue={hr?.end_date ?? ""} className={fieldClass} data-testid="hr-end" /></Field>
+        <Field label="End date (left / terminated)"><input name="end_date" type="date" defaultValue={hr?.end_date ?? ""} className={fieldClass} data-testid="hr-end" /></Field>
         <Field label="Reason for leaving"><input name="end_reason" maxLength={300} defaultValue={hr?.end_reason ?? ""} placeholder="e.g. resigned, contract ended, dismissed" className={fieldClass} /></Field>
       </div>
       <Field label="Notes"><textarea name="notes" rows={3} maxLength={1000} defaultValue={hr?.notes ?? ""} className={fieldClass} /></Field>

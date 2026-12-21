@@ -47,7 +47,7 @@ export default async function BusinessProductPage({ params, searchParams }: Page
         </div>
         <span data-testid="product-state">{productBadge(p, t)}</span>
       </div>
-      {added && <p className="rounded-md bg-success/10 p-3 text-sm" role="status">{t("Sent to Abiye for approval. Add photos below — customers see the product once it is approved.")}</p>}
+      {added && <p className="rounded-md bg-success/10 p-3 text-sm" role="status">{t("Sent for approval. Add photos below.")}</p>}
       {p.review_status === "rejected" && p.review_note && (
         <p className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm" data-testid="review-note">
           <span className="font-medium">{t("Not approved:")}</span> {p.review_note}<span className="block text-xs text-muted-foreground">{t("Fix it and save to send it again.")}</span>
@@ -63,7 +63,7 @@ export default async function BusinessProductPage({ params, searchParams }: Page
         <p className="rounded-md bg-muted p-3 text-xs text-muted-foreground">{t("Last change not approved:")} {p.last_rejected_change.note}</p>
       )}
 
-      {!canEdit && <p className="rounded-md border bg-muted/40 p-3 text-sm" data-testid="no-product-rights">{t("Only the shop owner and agents allowed by Abiye can add or edit products. You can update stock. Ask your shop owner if you need this.")}</p>}
+      {!canEdit && <p className="rounded-md border bg-muted/40 p-3 text-sm" data-testid="no-product-rights">{t("You can update stock only.")}</p>}
       {canEdit && <section className="space-y-2 rounded-xl border bg-card p-4">
         <h2 className="font-medium">{t("Photos")}</h2>
         <MerchantPhotos shopId={shopId} productId={p.id}

@@ -23,7 +23,6 @@ export default async function BusinessFeedbackPage() {
     <div className="space-y-4" data-testid="business-feedback">
       <Link href="/business/earnings" className="inline-flex items-center gap-1 text-sm text-primary hover:underline"><ArrowLeft className="size-4" aria-hidden />{t("Sales & pay")}</Link>
       <h1 className="text-xl font-semibold">{t("Customer feedback")}</h1>
-      <p className="text-sm text-muted-foreground">{t("What customers said about orders with your products (last 12 months).")}</p>
       {list.length > 0 && <p className="text-sm font-medium" data-testid="business-feedback-average">{t("Average: {avg} ★ from {n} orders", { avg: avg.toFixed(1), n: list.length })}</p>}
       {list.length === 0 ? <p className="rounded-xl border border-dashed py-10 text-center text-sm text-muted-foreground">{t("No feedback yet.")}</p> : (
         <ul className="space-y-3">

@@ -67,7 +67,6 @@ export function IdentityPanel({ me, photoUrl, text, locale }: { me: MyIdentity; 
         </div>
       ) : (
         <>
-          <p className="text-sm text-muted-foreground">{text.intro}</p>
           {me.blocked ? (
             <p className="flex items-start gap-2 rounded-lg bg-warning/10 p-3 text-sm" data-testid="identity-blocked"><ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden /> {text.blocked}</p>
           ) : me.due_at ? (

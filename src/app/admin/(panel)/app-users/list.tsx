@@ -18,11 +18,6 @@ const PAGE = 100;
 export type AppUserKind = "customer" | "courier" | "shop";
 const PATH: Record<AppUserKind, string> = { customer: "/admin/app-users/customers", courier: "/admin/app-users/couriers", shop: "/admin/app-users/shop-users" };
 const TITLE: Record<AppUserKind, string> = { customer: "Customers", courier: "Couriers", shop: "Shop users" };
-const DESCRIPTION: Record<AppUserKind, string> = {
-  customer: "Everyone with a customer account. Open someone to see their orders, wallet, offers and documents, and to manage their account.",
-  courier: "Couriers who sign in to the courier app. Open one to see their deliveries, earnings and payments, vehicle, HR details and documents.",
-  shop: "Shop owners and agents who sign in to the Abiye Business app. Open one to link them to their shop and see their HR details and documents.",
-};
 type SP = Record<string, string | string[] | undefined>;
 
 /**
@@ -58,7 +53,7 @@ export async function AppUserList({ kind, sp }: { kind: AppUserKind; sp: SP }) {
 
   return (
     <>
-      <PageHeader title={TITLE[kind]} description={`${DESCRIPTION[kind]} Every change is recorded in the activity log under your name.`} />
+      <PageHeader title={TITLE[kind]} />
       {first(sp.deleted) && <p role="status" className="mb-4 rounded-md bg-success/10 p-3 text-sm text-success">The account was deleted. The deletion is recorded in the activity log.</p>}
       <SubTabs base={base} tabs={STATUS} active={tab} keep={{ q: q || undefined }} />
 
@@ -112,7 +107,6 @@ export async function AppUserList({ kind, sp }: { kind: AppUserKind; sp: SP }) {
           <ActionForm action={inviteCustomer} submitLabel="Send invitation" resetOnSuccess className="space-y-3">
             <Field label="Email" htmlFor="invite-email"><input id="invite-email" name="email" type="email" required maxLength={254} autoComplete="off" className={fieldClass} /></Field>
             <Field label="Name (optional)" htmlFor="invite-name"><input id="invite-name" name="fullName" maxLength={120} autoComplete="off" className={fieldClass} /></Field>
-            <p className="text-xs text-muted-foreground">They receive an email with a link to set their password. Then they can sign in and order.</p>
           </ActionForm>
         </Panel>
       )}

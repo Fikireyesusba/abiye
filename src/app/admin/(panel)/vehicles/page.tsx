@@ -25,7 +25,7 @@ export default async function VehiclesPage({ searchParams }: PageProps<"/admin/v
   const people = (staff ?? []).map((s) => ({ id: s.id, full_name: s.full_name, role: (s.role as { key?: string } | null)?.key ?? "" }));
   return (
     <>
-      <PageHeader title="Vehicles" description="Company and courier vehicles: plate, rider, insurance and annual inspection (Bolo). Open a vehicle for its documents (links last 5 minutes)." />
+      <PageHeader title="Vehicles" />
       <SubTabs base="/admin/vehicles" tabs={TABS} active={tab} />
       {tab === "vehicles" && (
         <Table scroll head={["Vehicle", "Plate", "Owner", "Rider", "Status", "Insurance", "Bolo", "Documents"]} empty="No vehicles yet — Add new.">

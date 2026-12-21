@@ -34,8 +34,7 @@ export default async function KnowledgeBasePage({ searchParams }: PageProps<"/ad
   const withApp = ["articles", "categories", "intents", "chats", "unanswered", "insights"].includes(tab);
   return (
     <>
-      <PageHeader title="Knowledge base & Fiki"
-        description="Help articles for customers, couriers and shops — and Fiki, the assistant that answers only from the published articles of each app. No outside AI service is used." />
+      <PageHeader title="Knowledge base & Fiki" />
       <SubTabs base="/admin/knowledge-base" tabs={tabs} active={tab} />
       {withApp && <SubTabs base="/admin/knowledge-base" tabs={appTabs} active={app} param="app" keep={{ tab }} level={2} />}
       {tab === "articles" && <ArticlesTab app={app} edit={first(sp.edit)} status={first(sp.status)} search={first(sp.q)} />}

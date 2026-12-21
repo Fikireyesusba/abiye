@@ -42,7 +42,6 @@ export async function MerchantProductForm({ values = {}, categories, live = fals
           <option value="">{t("Everyone")}</option>
           {AUDIENCES.map((a) => <option key={a} value={a}>{t(AUDIENCE_LABEL[a])}</option>)}
         </select>
-        <span className="block text-xs text-muted-foreground">{t("Customers can filter by Women, Men or Kids. Unisex shows under Women and Men.")}</span>
       </label>
       <div className="grid grid-cols-2 gap-3">
         {field("price_etb", "Price (ETB)", { type: "number", min: 1, step: "0.01", required: true, inputMode: "decimal" })}

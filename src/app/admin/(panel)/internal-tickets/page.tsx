@@ -64,14 +64,12 @@ export default async function InternalTicketsPage({ searchParams }: PageProps<"/
   return (
     <>
       <PageHeader title="Internal requests"
-        description="Ask the Engineering team for help, request access you do not have, or ask the Super Admin to approve something. Every request has a number and a conversation."
         actions={canCreate && tab !== "new" ? <Button asChild><Link href="/admin/internal-tickets?tab=new" data-testid="new-ticket">New request</Link></Button> : undefined} />
       <SubTabs base="/admin/internal-tickets" tabs={tabs} active={tab} />
       {tab === "new" ? (
         <NewTicketForm permissions={requestable} templates={templates.filter((t) => t.is_active)} team={team} initialKind={kindParam} caller={callerPrefill} />
       ) : tab === "templates" ? (
         <div className="space-y-4" data-testid="ticket-templates">
-          <p className="text-sm text-muted-foreground">Templates help people send complete requests. Each label becomes a field in the form (e.g. “Order number”, “Device”). Engineering keeps them up to date.</p>
           {templates.map((t) => (
             <Panel key={t.id} title={`${t.name}${t.is_active ? "" : " (hidden)"}`}>
               <TemplateForm t={t} />

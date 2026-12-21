@@ -1,8 +1,14 @@
+import { surfaceUrl } from "@/lib/security/hosts";
 import type { FikirApp } from "./engine";
 
-/** Where each app shows its knowledge base and its support tickets. */
-export const KB_BASE: Record<FikirApp, string> = { customer: "/kb", courier: "/courier/kb", shop: "/business/kb" };
+/**
+ * The help center (knowledge base) is a public part of the customer website (0157): it opens in the phone's
+ * browser, outside the courier / Business apps. Paths on the customer address; support tickets stay in each app.
+ */
+export const KB_BASE: Record<FikirApp, string> = { customer: "/kb", courier: "/help/courier", shop: "/help/business" };
 export const kbHref = (app: FikirApp, slug: string) => `${KB_BASE[app]}/${slug}`;
+/** Full address of the help center (server only: the customer address from Vercel; relative when not split). */
+export const helpUrl = (app: FikirApp, slug?: string) => `${surfaceUrl("customer") ?? ""}${slug ? kbHref(app, slug) : KB_BASE[app]}`;
 export const ticketHref = (app: FikirApp, ticketId: string) =>
   app === "customer" ? `/support/${ticketId}` : app === "courier" ? `/courier/requests/${ticketId}` : `/business/requests/${ticketId}`;
 

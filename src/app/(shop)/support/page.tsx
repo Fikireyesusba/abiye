@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
-import { ChevronRight, FileText, Info, Mail, ShieldCheck } from "lucide-react";
+import { BookOpen, ChevronRight, ExternalLink, FileText, Info, Mail, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { SupportForm } from "@/components/shop/support-form";
 import { SupportChat } from "@/components/fikir/support-chat";
@@ -39,8 +39,12 @@ export default async function SupportPage() {
   const unreadBy = ((unread as { tickets?: Record<string, number> } | null)?.tickets) ?? {};
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:py-12">
-      <h1 className="mb-2 text-2xl font-semibold tracking-tight sm:text-3xl">{t("support.title")}</h1>
-      <p className="mb-6 text-muted-foreground">{t("support.intro")}</p>
+      <h1 className="mb-4 text-2xl font-semibold tracking-tight sm:text-3xl">{t("support.title")}</h1>
+      {/* The help center opens in the browser (outside the installed app). */}
+      <a href="/kb" target="_blank" rel="noopener" data-testid="help-center"
+        className="mb-6 flex min-h-12 items-center gap-3 rounded-xl border bg-card px-4 font-medium hover:bg-muted/40">
+        <BookOpen className="size-5 text-primary" aria-hidden /><span className="flex-1">{t("support.helpCenter")}</span><ExternalLink className="size-4 text-muted-foreground" aria-hidden />
+      </a>
       <h2 className="mb-3 text-lg font-semibold">{t("support.newTicket")}</h2>
       {/* Fiki first (answers from the help articles, then asks the details for a ticket); the plain form only once Fiki could not help. */}
       {fikir?.enabled ? (

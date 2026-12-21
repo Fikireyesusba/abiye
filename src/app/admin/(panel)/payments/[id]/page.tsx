@@ -49,7 +49,7 @@ export default async function PaymentDetailPage({ params }: PageProps<"/admin/pa
   return (
     <>
       <Link href={back} className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" aria-hidden /> All {s.status} payments</Link>
-      <PageHeader title={`Payment for ${order.order_number}`} description="Check the transfer in the bank account before verifying. A screenshot alone is not proof of payment." />
+      <PageHeader title={`Payment for ${order.order_number}`} />
       <div className="grid gap-6 rounded-xl border bg-card p-4 shadow-xs md:grid-cols-[minmax(14rem,22rem)_1fr]">
         <ReceiptPreview url={url?.signedUrl ?? null} mime={s.receipt_mime} />
         <div className="space-y-4 text-sm">

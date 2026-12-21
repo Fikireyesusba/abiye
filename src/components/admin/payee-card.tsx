@@ -86,7 +86,6 @@ export function PayeeCard({ p, party, periodEnd }: { p: Payee; party: "shop" | "
         </div>
         {due > 0 && (
           <div className="rounded-lg border border-primary/40 p-3" data-testid="finance-pay">
-            <p className="mb-2 text-xs text-muted-foreground">After sending the money, confirm the payment here. The amount must be the net above.</p>
             <ActionForm action={confirmFinancePayment} hidden={{ party, id: p.id, period_end: periodEnd }} submitLabel="Confirm payment made" locked={false}
               confirm={`Confirm that you paid ${p.name} ${etb(due)}${p.bank ? ` to ${p.bank.bank_name} ${p.bank.account_number}` : ""}?${p.bank?.by_payee ? " The bank account was changed by them and not checked yet." : ""}`} className="grid gap-2 sm:grid-cols-2">
               <input name="amount" type="number" step="0.01" min="0.01" required defaultValue={due.toFixed(2)} aria-label="Amount paid (ETB)" className={fieldClass} />

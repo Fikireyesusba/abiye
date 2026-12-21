@@ -36,7 +36,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
 
   return (
     <>
-      <PageHeader title="Products" description={`${products.length} shown${status ? "" : " (archived hidden)"} · staff change only Abiye shop products; partner shops change theirs in the Business app.`}
+      <PageHeader title="Products" description={`${products.length} shown${status ? "" : " (archived hidden)"}`}
         actions={ctx.permissions.has("products.manage") && <Button asChild><Link href="/admin/products/new"><Plus /> New product</Link></Button>} />
       {first(sp.deleted) && <p className="mb-4 rounded-md bg-success/10 p-3 text-sm text-success">Product deleted.</p>}
       <form method="get" className="mb-4 flex flex-wrap gap-2">

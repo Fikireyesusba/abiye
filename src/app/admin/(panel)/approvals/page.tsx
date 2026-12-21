@@ -25,7 +25,7 @@ export default async function ApprovalsPage() {
   const verifiedIds = new Set<string>((verified as string[] | null) ?? []);
   return (
     <>
-      <PageHeader title="Account approvals" description="New customer accounts are “Under verification” until approved: they can browse and contact Support, but cannot order. Rejecting emails the customer, deletes the account and blocks the email." />
+      <PageHeader title="Account approvals" />
       {rows.length === 0 && <p className="rounded-xl border bg-card p-6 text-center text-muted-foreground">No accounts waiting for approval.</p>}
       <ul className="space-y-4">
         {rows.map((c) => (

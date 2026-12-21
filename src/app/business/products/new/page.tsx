@@ -19,16 +19,15 @@ export default async function BusinessNewProductPage() {
     supabase.rpc("merchant_access"),
   ]);
   if ((access as { can_manage_products?: boolean } | null)?.can_manage_products !== true) {
-    return <p className="rounded-md border bg-muted/40 p-3 text-sm" data-testid="no-product-rights">{t("Only the shop owner and agents allowed by Abiye can add or edit products. You can update stock. Ask your shop owner if you need this.")}</p>;
+    return <p className="rounded-md border bg-muted/40 p-3 text-sm" data-testid="no-product-rights">{t("You can update stock only.")}</p>;
   }
   if (!(me as { sells?: boolean } | null)?.sells) {
-    return <p className="rounded-xl border bg-card p-6 text-center text-muted-foreground" data-testid="not-seller">{t("Your shop is not set up to sell on Abiye yet. Contact the Abiye office.")}</p>;
+    return <p className="rounded-xl border bg-card p-6 text-center text-muted-foreground" data-testid="not-seller">{t("Your shop is not set up to sell yet.")}</p>;
   }
   return (
     <div className="space-y-4">
       <Link href="/business/products" className="inline-flex items-center gap-1 text-sm text-muted-foreground"><ArrowLeft className="size-4" aria-hidden /> {t("My products")}</Link>
       <h1 className="text-xl font-semibold">{t("Add product")}</h1>
-      <p className="text-sm text-muted-foreground">{t("Fill in the details, then add photos on the next screen.")}</p>
       <div className="rounded-xl border bg-card p-4"><MerchantProductForm categories={categories ?? []} /></div>
     </div>
   );

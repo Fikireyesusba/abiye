@@ -8,7 +8,7 @@ import { requirePermission } from "@/lib/auth/guards";
 import { COURIER_TOPICS } from "@/lib/requests/topics";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Help & requests" };
+export const metadata: Metadata = { title: "Support" };
 
 /** Courier → tickets to the office (any topic; bank account change from Profile) and their answers. */
 export default async function CourierRequestsPage() {
@@ -19,9 +19,8 @@ export default async function CourierRequestsPage() {
   return (
     <div className="space-y-5">
       <Link href="/courier/profile" className="text-sm text-primary">← {t("Profile")}</Link>
-      <h1 className="text-xl font-semibold">{t("Help & requests")}</h1>
-      <PartnerSupport app="courier" lang={lang} topics={COURIER_TOPICS}
-        hint={<p className="mt-2 text-xs text-muted-foreground">{t("To change your bank account, use")} <Link href="/courier/profile#bank" className="text-primary">{t("Profile → Bank account")}</Link>.</p>} />
+      <h1 className="text-xl font-semibold">{t("Support")}</h1>
+      <PartnerSupport app="courier" lang={lang} topics={COURIER_TOPICS} />
       <PartnerTicketList tickets={(data ?? []) as unknown as PartnerTicketRow[]} base="/courier/requests" />
     </div>
   );

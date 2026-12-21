@@ -138,12 +138,11 @@ export default async function PermissionsPage({ searchParams }: PageProps<"/admi
 
   return (
     <>
-      <PageHeader title="Permissions" description="What each permission set and each person can see and do. Only admins see this page — staff do not see their own permissions." />
+      <PageHeader title="Permissions" />
       <SubTabs base="/admin/permissions" tabs={TABS} active={tab} />
 
       {tab === "people" && (
         <Frame search="Search by name or User ID…" className="space-y-3 bg-transparent p-0">
-          <p className="text-sm text-muted-foreground">Staff only — couriers and shop users are under Couriers &amp; shops. Choose each person&apos;s permission set and, if needed, give them something extra (e.g. App users for an engineer). Ticked and greyed out = already in their set. Changes apply immediately and are recorded in the activity log.</p>
           {people.filter((p) => p.id !== ctx.userId).map((p) => {
             const key = roleOf(p);
             const set = ROLES.find((r) => r.key === key);
@@ -178,7 +177,6 @@ export default async function PermissionsPage({ searchParams }: PageProps<"/admi
 
       {tab === "external" && (
         <Frame search="Search by name or User ID…" className="space-y-3 bg-transparent p-0">
-          <p className="text-sm text-muted-foreground" data-testid="external-intro">Couriers and shop users are external: they only use the Courier app or the Business app and can only get the permissions below — never staff permissions. Their set is fixed by their type (Courier / Partner shop).</p>
           {external.length === 0 && <p className="text-sm text-muted-foreground">No couriers or shop users yet (Users → Couriers / Shop users).</p>}
           {external.map((p) => {
             const aud = audienceOf(p);

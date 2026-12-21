@@ -4,7 +4,7 @@ import { Panel, Table, Td, fieldClass } from "@/components/admin/ui";
 import { formatDateTime } from "@/lib/datetime";
 import { deleteKbArticle, saveKbArticle } from "@/lib/fikir/admin-actions";
 import type { FikirApp } from "@/lib/fikir/engine";
-import { kbHref } from "@/lib/fikir/links";
+import { helpUrl } from "@/lib/fikir/links";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { sanitizeSearchTerm } from "@/lib/catalog/search";
 
@@ -80,7 +80,7 @@ export async function ArticlesTab({ app, edit, status, search }: { app: FikirApp
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
             <Link href={base(app)} className="text-primary hover:underline">Close</Link>
-            {one?.status === "published" && <Link href={kbHref(app, one.slug)} target="_blank" className="text-primary hover:underline">Open in the app ↗</Link>}
+            {one?.status === "published" && <a href={helpUrl(app, one.slug)} target="_blank" rel="noopener" className="text-primary hover:underline">Open in the help center ↗</a>}
             {one && (
               <ActionForm action={deleteKbArticle} hidden={{ id: one.id }} submitLabel="Delete article" variant="destructive" size="sm" confirm="Delete this article for good? Archive it instead to keep it." className="ml-auto space-y-0" />
             )}

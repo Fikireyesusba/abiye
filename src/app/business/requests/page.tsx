@@ -9,7 +9,7 @@ import { requirePermission } from "@/lib/auth/guards";
 import { SHOP_TOPICS } from "@/lib/requests/topics";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Help & requests" };
+export const metadata: Metadata = { title: "Support" };
 
 /** Abiye Business app → tickets to Abiye and their answers. The owner sees the whole shop's; agents their own. */
 export default async function BusinessRequestsPage() {
@@ -22,13 +22,8 @@ export default async function BusinessRequestsPage() {
   return (
     <div className="space-y-5">
       <Link href="/business/shop" className="inline-flex items-center gap-1 text-sm text-muted-foreground"><ArrowLeft className="size-4" aria-hidden /> {t("Shop settings")}</Link>
-      <h1 className="text-xl font-semibold">{t("Help & requests")}</h1>
-      <PartnerSupport app="shop" lang={lang} topics={SHOP_TOPICS}
-        hint={owner && (
-          <p className="mt-2 text-xs text-muted-foreground">
-            {t("Bank account change:")} <Link href="/business/payments#bank" className="text-primary">{t("Payouts → Bank account")}</Link>. {t("New staff and product rights:")} <Link href="/business/team" className="text-primary">{t("Staff")}</Link>.
-          </p>
-        )} />
+      <h1 className="text-xl font-semibold">{t("Support")}</h1>
+      <PartnerSupport app="shop" lang={lang} topics={SHOP_TOPICS} />
       <PartnerTicketList tickets={(data ?? []) as unknown as PartnerTicketRow[]} base="/business/requests" showBy={owner} />
     </div>
   );

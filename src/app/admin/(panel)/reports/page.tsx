@@ -45,7 +45,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
   return (
     <>
       <div className="print:hidden">
-        <PageHeader title="Sales reports" description="Money is counted on the day the payment was verified (Warsaw time), so the figures match your bank statement. Print it for your accountant; the Excel file is on Excel exports (Super Admin)." />
+        <PageHeader title="Sales reports" />
         <div className="mb-6 flex flex-wrap items-end gap-3">
           <form method="get" className="flex flex-wrap items-end gap-2">
             <input type="hidden" name="kind" value="day" />
@@ -93,7 +93,6 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
             <Row label={`Wallet top-ups verified (${t.topups_count})`} value={etb(t.topups_amount)} />
             <Row label="Money in" value={etb(t.cash_in)} strong />
             <Row label="Orders paid with customer balance" value={etb(t.paid_by_wallet)} />
-            <p className="pt-1 text-xs text-muted-foreground">Balance payments are not new money: it arrived earlier as top-ups.</p>
             {(t.cancelled_after_payment_count > 0 || Number(t.wallet_refunds) > 0) && (
               <>
                 <Row label={`Cancelled after payment (${t.cancelled_after_payment_count})`} value="" />

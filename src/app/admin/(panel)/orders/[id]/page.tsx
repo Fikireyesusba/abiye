@@ -190,7 +190,6 @@ export default async function OrderDetailPage({ params, searchParams }: PageProp
                 </li>
               ))}
             </ul>
-            <p className="mt-2 text-xs text-muted-foreground">Each shop accepts in the Business app; couriers are rung once every shop has accepted. The courier collects from every shop before leaving for the customer. The shop&apos;s share is added to its earnings when the order is completed.</p>
           </Panel>}
 
           {tab === "items" && delivery && (offers.length > 0 || order.courier_search_failed_at) && <Panel title="Courier rings">
@@ -254,7 +253,6 @@ export default async function OrderDetailPage({ params, searchParams }: PageProp
 
           {order.channel === "in_store" && order.status !== "cancelled" && can("orders.manage") && (
             <Panel title="In-store sale">
-              <p className="mb-3 text-sm text-muted-foreground">Sold at the shop counter before in-store sales were removed. Void it if it was a mistake or the customer returned it — its stock comes back.</p>
               <ActionForm action={voidInStoreSale} hidden={{ orderId: order.id }} submitLabel="Void sale" size="sm" variant="outline" className="space-y-2"
                 confirm={`Void ${order.order_number}? Its stock comes back and it leaves the sales figures.`}>
                 <input name="reason" required minLength={2} maxLength={500} placeholder="Reason" aria-label="Reason for voiding" className={fieldClass} data-testid="instore-void-reason" />

@@ -24,7 +24,7 @@ export default async function BusinessProductsPage({ searchParams }: PageProps<"
   const canEdit = (access as { can_manage_products?: boolean } | null)?.can_manage_products === true;
   const m = (me ?? {}) as { sells?: boolean; selling_live?: boolean; commission_pct?: number };
   if (!m.sells || error) {
-    return <p className="rounded-xl border bg-card p-6 text-center text-muted-foreground" data-testid="not-seller">{t("Your shop is not set up to sell on Abiye yet. Contact the Abiye office.")}</p>;
+    return <p className="rounded-xl border bg-card p-6 text-center text-muted-foreground" data-testid="not-seller">{t("Your shop is not set up to sell yet.")}</p>;
   }
   const list = (data ?? []) as MerchantProduct[];
   const removed = (await searchParams).removed === "1";
@@ -35,15 +35,15 @@ export default async function BusinessProductsPage({ searchParams }: PageProps<"
         <Button asChild size="sm" variant="outline"><Link href="/business/products/promotions" data-testid="promotions-link"><Tag /> {t("Promotions")}</Link></Button>
         {canEdit && <Button asChild size="sm"><Link href="/business/products/new" data-testid="add-product"><Plus /> {t("Add product")}</Link></Button>}
       </div>
-      {!canEdit && <p className="rounded-md border bg-muted/40 p-3 text-sm" data-testid="no-product-rights">{t("Only the shop owner and agents allowed by Abiye can add or edit products. You can update stock. Ask your shop owner if you need this.")}</p>}
+      {!canEdit && <p className="rounded-md border bg-muted/40 p-3 text-sm" data-testid="no-product-rights">{t("You can update stock only.")}</p>}
       {removed && <p className="rounded-md bg-success/10 p-3 text-sm" role="status">{t("Product removed.")}</p>}
       {!m.selling_live && (
         <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm dark:bg-amber-950/30" data-testid="selling-soon">
-          {t("Selling opens soon: you can add products now and Abiye will approve them; customers will see approved products once the marketplace opens.")}
+          {t("Selling opens soon.")}
         </p>
       )}
       {list.length === 0 ? (
-        <p className="rounded-xl border bg-card p-6 text-center text-sm text-muted-foreground">{t("No products yet — tap Add product.")}</p>
+        <p className="rounded-xl border bg-card p-6 text-center text-sm text-muted-foreground">{t("No products yet.")}</p>
       ) : (
         <ul className="divide-y rounded-xl border bg-card" data-testid="merchant-products">
           {list.map((p) => {

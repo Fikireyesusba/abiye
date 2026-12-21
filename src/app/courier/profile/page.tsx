@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { getAppLang } from "@/lib/i18n/app-lang";
 import { makeT } from "@/lib/i18n/app-text";
-import Link from "next/link";
+import { MenuGroup, MenuRow } from "@/components/app-ui/menu";
+import { helpUrl } from "@/lib/fikir/links";
 import { BookOpen, FileText, KeyRound, MessageSquare } from "lucide-react";
 import { LockedBank } from "@/components/requests/partner-requests";
 import { ActionForm } from "@/components/admin/action-form";
@@ -49,10 +50,9 @@ export default async function CourierProfilePage() {
         </ActionForm>
       </section>
       <section id="bank" className="rounded-xl border bg-card p-4" data-testid="my-bank">
-        <h2 className="mb-1 font-medium">{t("Payout bank account")}</h2>
+        <h2 className="mb-3 font-medium">{t("Payout bank account")}</h2>
         {bank ? <LockedBank bank={bank} testId="bank-locked" /> : (
           <>
-            <p className="mb-3 text-sm text-muted-foreground">{t("Not set yet — add it so the office can pay you. Once saved it is locked; a later change is a request to the office.")}</p>
             <ActionForm action={saveMyBank} submitLabel="Save bank account" locked={false} resetOnSuccess className="space-y-3">
               <Field label={t("Bank")}><input name="bank_name" required maxLength={80} placeholder={t("e.g. Commercial Bank of Ethiopia")} className={fieldClass} /></Field>
               <Field label={t("Account name")}><input name="account_holder" required maxLength={120} className={fieldClass} /></Field>
@@ -61,20 +61,12 @@ export default async function CourierProfilePage() {
           </>
         )}
       </section>
-      <Link href="/courier/kb" className="flex items-center gap-2 rounded-xl border bg-card p-4 text-sm hover:bg-muted/40" data-testid="kb-link">
-        <BookOpen className="size-4 text-muted-foreground" aria-hidden /> {t("Knowledge base")}
-      </Link>
-      <Link href="/courier/requests" className="flex items-center gap-2 rounded-xl border bg-card p-4 text-sm hover:bg-muted/40" data-testid="requests-link">
-        <MessageSquare className="size-4 text-muted-foreground" aria-hidden /> {t("Help & tickets (questions, bank change)")}
-        {(unread ?? 0) > 0 && <span className="ml-auto rounded-full bg-destructive px-2 py-0.5 text-xs font-semibold text-white" data-testid="tickets-unread">{t("{n} new", { n: unread ?? 0 })}</span>}
-      </Link>
-      <Link href="/courier/terms" className="flex items-center gap-2 rounded-xl border bg-card p-4 text-sm hover:bg-muted/40" data-testid="terms-link">
-        <FileText className="size-4 text-muted-foreground" aria-hidden /> {t("Terms & Agreement")}
-      </Link>
-      <Link href="/admin/password" className="flex items-center gap-2 rounded-xl border bg-card p-4 text-sm hover:bg-muted/40">
-        <KeyRound className="size-4 text-muted-foreground" aria-hidden /> {t("Change password")}
-      </Link>
-      <p className="text-xs text-muted-foreground">{t("Name, email, vehicle or documents wrong? Send a request to the office.")}</p>
+      <MenuGroup>
+        <MenuRow href="/courier/requests" icon={MessageSquare} label={t("Support")} badge={unread ?? 0} testId="requests-link" />
+        <MenuRow href={helpUrl("courier")} icon={BookOpen} label={t("Help center")} external testId="kb-link" />
+        <MenuRow href="/courier/terms" icon={FileText} label={t("Terms & Agreement")} testId="terms-link" />
+        <MenuRow href="/admin/password" icon={KeyRound} label={t("Change password")} />
+      </MenuGroup>
     </div>
   );
 }

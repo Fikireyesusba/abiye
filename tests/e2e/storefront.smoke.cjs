@@ -87,7 +87,7 @@ function resetSampleStock() {
   const total = await p.locator('dl div:has(dt:text-is("Items total")) dd').textContent();
   check(total === '6,550 ETB', `basket items total = ${total}`);
   check(await p.locator('main input[type=radio]').count() === 0 && await p.locator('main select').count() === 0, 'no delivery choice in the basket (asked once, at checkout)');
-  check((await p.locator('main').innerText()).includes('Delivery or pickup is chosen at checkout'), 'basket explains where delivery is chosen');
+  check(!(await p.locator('main').innerText()).includes('Delivery or pickup is chosen at checkout'), 'basket has no explanation text (help is in the help center)');
   await p.reload({ waitUntil: 'load' });
   await p.waitForSelector('text=Order summary');
   check((await p.locator('ul.divide-y > li').count()) === 2, 'cart persists after refresh');

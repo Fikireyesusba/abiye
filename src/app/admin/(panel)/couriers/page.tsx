@@ -57,7 +57,7 @@ export default async function CouriersPage({ searchParams }: PageProps<"/admin/c
 
   return (
     <>
-      <PageHeader title="Couriers & delivery" description="Who is online and where, give paid delivery orders to couriers near the shop, and pay them the delivery fee (after Abiye's commission) per delivered order." />
+      <PageHeader title="Couriers & delivery" />
 
       <section className="mb-5 rounded-xl border bg-card p-4" data-testid="online-couriers">
         <h2 className="mb-2 text-sm font-medium">Online now <span className="text-muted-foreground">({online.length} of {active.length})</span></h2>
@@ -92,7 +92,6 @@ export default async function CouriersPage({ searchParams }: PageProps<"/admin/c
           <p className="mb-2 text-sm" data-testid="auto-assign-note">{autoAssign
             ? "Once every shop has accepted a paid order, couriers on duty for the order's city are rung one by one: free couriers first, then any courier idle too long, then the nearest to the shop (from the courier app's location); a courier who declines or does not answer in time is skipped. Orders listed here have no courier yet — when nobody accepts, couriers for that city also see them in their app and can take them."
             : "Automatic assignment is off: give each paid order to a courier here."}</p>
-          <p className="mb-3 text-sm text-muted-foreground">Paid delivery orders without a courier (or back after “couldn’t deliver” / declined). For each order, couriers on duty for that city are listed first (●).</p>
           {(waiting ?? []).length === 0 ? <p className="text-sm text-muted-foreground">Nothing waiting — every paid delivery order has a courier.</p> : (
             <ul className="divide-y" data-testid="dispatch-list">
               {(waiting ?? []).map((o) => {
@@ -133,7 +132,6 @@ export default async function CouriersPage({ searchParams }: PageProps<"/admin/c
               <input name="acceptHours" type="number" min={1} max={72} required defaultValue={flow.shop_accept_hours ?? 6} className={`${fieldClass} mt-1`} data-testid="accept-hours" />
             </label>
           </ActionForm>
-          <p className="mt-2 text-xs text-muted-foreground">Each courier is rung this long before the next one is rung. A shop that has not accepted in time is reported to the Operations Telegram group (order, shop and customer details).</p>
         </Panel>
       )}
       {tab === "dispatch" && canDispatch && (
@@ -149,7 +147,6 @@ export default async function CouriersPage({ searchParams }: PageProps<"/admin/c
               <input name="radiusKm" type="number" min={1} max={200} step="0.5" required defaultValue={flow.radius_km ?? 10} className={`${fieldClass} mt-1`} data-testid="radius-km" />
             </label>
           </ActionForm>
-          <p className="mt-2 text-xs text-muted-foreground">Couriers start work in the courier app with their phone&apos;s location (no cities to choose). Only couriers within the distance above of the shop(s) the order is collected from are rung; if a shop has no saved location, every courier on duty can be rung. Order: free couriers first; then couriers who have had no delivery for longer than the idle time (longest waiting first); then the nearest to the shop, in a straight line from the courier&apos;s last location (the courier app sends it while on duty). Couriers whose location is older than the second number count as &ldquo;far&rdquo;. Shops set their location in the Business app (Shop settings), or you set it under Partner shops.</p>
         </Panel>
       )}
 
@@ -175,7 +172,6 @@ export default async function CouriersPage({ searchParams }: PageProps<"/admin/c
 
       {tab === "trips" && ctx.role === "super_admin" && (
         <Panel title="Trip pay (several orders in one trip)" className="max-w-2xl">
-          <p className="mb-3 text-sm text-muted-foreground">When a courier carries several orders in one trip, the first order pays the full city price and each extra order a share of it. Only the courier&apos;s pay changes — customers always pay the normal delivery fee. Each extra order shows the reason in the courier app.</p>
           <ActionForm action={saveTripPay} submitLabel="Save" className="grid gap-3 sm:grid-cols-2">
             <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" name="enabled" defaultChecked={trip.enabled === true} className="size-4 accent-[var(--primary)]" data-testid="trip-enabled" /> Use trip pay</label>
             <label className="block text-sm">Same trip = picked up within (minutes)<input name="window_minutes" type="number" min={5} max={240} required defaultValue={trip.window_minutes ?? 30} className={`${fieldClass} mt-1 block`} /></label>
@@ -183,13 +179,11 @@ export default async function CouriersPage({ searchParams }: PageProps<"/admin/c
             <label className="block text-sm">Each extra order pays (% of the city price)<input name="extra_pct" type="number" min={0} max={100} required defaultValue={trip.extra_pct ?? 50} className={`${fieldClass} mt-1 block`} data-testid="trip-pct" /></label>
             <label className="block text-sm">But at least (ETB per extra order)<input name="min_extra_etb" type="number" min={0} step="0.01" required defaultValue={trip.min_extra_etb ?? 0} className={`${fieldClass} mt-1 block`} /></label>
           </ActionForm>
-          <p className="mt-3 text-xs text-muted-foreground">Example: city price 200 ETB, 40 %, at least 60 ETB → 3 orders in one trip pay 200 + 80 + 80 = 360 ETB instead of 600. Applies to deliveries completed after you save.</p>
         </Panel>
       )}
       {tab === "delivery" && ctx.permissions.has("settings.manage") && <DeliverySettings superAdmin={ctx.role === "super_admin"} />}
       {tab === "ringtone" && canManage && (
         <Panel title="Ringtone for new deliveries" className="max-w-lg">
-          <p className="mb-3 text-sm text-muted-foreground">The courier app rings when a delivery is assigned (while the app is open), until the courier taps it. Upload your own sound (MP3, OGG, WAV or M4A, max 2 MB), or keep the built-in ring.</p>
           {ringUrl ? (
             <div className="mb-3 space-y-2">
               <audio controls src={ringUrl} className="w-full" data-testid="ringtone-player" />
@@ -264,7 +258,6 @@ async function MapTab({ locs }: { locs: { courier_id: string; member_id: string;
               </tr>
             ))}
           </Table>
-          <p className="mt-2 text-xs text-muted-foreground">Road distance and driving time from OpenStreetMap when found; otherwise a straight line. The line disappears once the courier has collected from the shop.</p>
         </Panel>
       )}
     </div>

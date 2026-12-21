@@ -46,7 +46,6 @@ export default async function CustomersPage({ searchParams }: PageProps<"/admin/
           </tr>
         ))}
       </Table>
-      <p className="mt-3 text-xs text-muted-foreground">“Not confirmed” means the customer has not clicked the link in the confirmation email yet, so they cannot sign in or order.</p>
     </>
   );
 }

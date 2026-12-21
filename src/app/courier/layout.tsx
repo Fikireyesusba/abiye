@@ -73,11 +73,11 @@ export default async function CourierLayout({ children }: { children: React.Reac
       {onDuty && <LocationTracker text={{
         on: t("Location on — you get the deliveries closest to you."),
         title: t("Turn on location to keep working"),
-        denied: t("Location is blocked for this app. Allow location in your phone's settings, then press Try again. Location is required while you are on duty."),
-        off: t("Your location is not available. Turn on location (GPS) and press Try again. Location is required while you are on duty."),
+        denied: t("Location is blocked. Allow it in your phone's settings."),
+        off: t("Turn on location (GPS)."),
         allow: t("Try again"),
       }} offDuty={<ActionForm action={setDuty} hidden={{ on: "false" }} submitLabel="Go off duty" variant="outline" className="space-y-0 [&_button]:w-full" />} />}
-      <IdentityBanner me={identity} href="/courier/verification" text={{ blocked: t("Verify your identity to go on duty and take deliveries."), action: t("Verify now") }} />
+      <IdentityBanner me={identity} href="/courier/verification" text={{ blocked: t("Verify your identity to work."), action: t("Verify now") }} />
       <main className="mx-auto w-full max-w-xl p-4">{children}</main>
       <CourierNav unread={Number(me.unread ?? 0)} tickets={Number(ticketsUnread ?? 0)} />
       <CourierRinger latestAssigned={me.latest_unread_assigned ?? null} ringtoneUrl={publicImageUrl("app-sounds", me.ringtone_path)} />

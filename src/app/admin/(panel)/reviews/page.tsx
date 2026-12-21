@@ -31,7 +31,7 @@ export default async function ReviewsPage({ searchParams }: PageProps<"/admin/re
 
   return (
     <>
-      <PageHeader title="Reviews" description="Only customers who received the product (order completed) can review it. Nothing appears on the shop until you publish it. Edited reviews come back here." />
+      <PageHeader title="Reviews" />
       <SubTabs base="/admin/reviews" param="status" tabs={TABS} active={status} />
       {(rows ?? []).length === 0 && <p className="rounded-xl border border-dashed py-12 text-center text-muted-foreground">No {status === "pending" ? "reviews waiting" : `${status} reviews`}.</p>}
       <ul className="space-y-4">
@@ -80,7 +80,7 @@ async function OrderFeedbackList({ stars }: { stars: number }) {
   const avg = list.length ? list.reduce((n, r) => n + r.rating, 0) / list.length : 0;
   return (
     <>
-      <PageHeader title="Reviews" description="Order feedback: what customers say about a whole completed order (products, packing, delivery). Only staff and the shops that sold the order see it." />
+      <PageHeader title="Reviews" />
       <SubTabs base="/admin/reviews" param="status" tabs={TABS} active="feedback" />
       <p className="mb-4 flex flex-wrap items-center gap-3 text-sm" data-testid="feedback-filter">
         {[0, 5, 4, 3, 2, 1].map((n) => (

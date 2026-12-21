@@ -37,7 +37,7 @@ const addisDay = (offsetDays = 0) => new Intl.DateTimeFormat("en-CA", { timeZone
     await c.waitForURL(/\/account\/details$/);
     check(await c.locator("text=/^Personal details$/").count() === 1 && await c.locator("#phone").count() === 0
       && await c.locator("button:has-text('Change delivery details')").count() === 1, "details shown read-only with a change button");
-    check((await c.locator("main").innerText()).includes(email) && (await c.locator("main").innerText()).includes("can only be changed by us"), "email shown, and how to change details");
+    check((await c.locator("main").innerText()).includes(email) && !(await c.locator("main").innerText()).includes("can only be changed by us"), "email shown; no explanation text (help is in the help center)");
     await c.click("button:has-text('Change delivery details')");
     check(await c.locator("input#fullName").count() === 0, "name already set: not editable");
     const phone1 = uniquePhone(), phone2 = uniquePhone();

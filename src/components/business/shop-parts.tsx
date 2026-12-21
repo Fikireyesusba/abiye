@@ -104,9 +104,6 @@ export async function ShopParts({ parts }: { parts: ShopPart[] }) {
                 </label>
               </ActionForm>
             ))}
-          <p className="text-xs text-muted-foreground">{p.collect
-            ? t("The customer collects this order at your shop. No courier. Give it only after their 4-digit PIN is accepted.")
-            : t("Give the items only to the Abiye courier, after the code is accepted. Customer details stay with Abiye.")}</p>
         </article>
       ))}
       {done.length > 0 && (

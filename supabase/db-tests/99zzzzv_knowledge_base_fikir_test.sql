@@ -16,9 +16,9 @@ insert into public.kb_articles (app, slug, title_en, body_en, status) values
   ('customer', 'draft-x', 'Draft article', 'Not ready yet for customers.', 'draft'),
   ('customer', 'archived-x', 'Archived article', 'Old text for customers.', 'archived');
 
--- visitors: only published customer articles
+-- visitors: published articles of every app (help center in the browser, 0157)
 set role anon;
-select pg_temp.ok((select count(*) from public.kb_articles where app <> 'customer') = 0, 'visitors do not see courier or shop articles');
+select pg_temp.ok((select count(*) from public.kb_articles where app = 'courier') >= 5 and (select count(*) from public.kb_articles where app = 'shop') >= 5, 'visitors read the courier and shop help center (0157)');
 select pg_temp.ok(not exists (select 1 from public.kb_articles where status <> 'published'), 'visitors do not see drafts or archived articles');
 select pg_temp.ok((select count(*) from public.kb_articles where app = 'customer') >= 10, 'visitors read the customer knowledge base');
 select pg_temp.throws($$select * from public.fikir_settings$$, '%permission denied%', 'visitors cannot read Fikir settings');
@@ -27,7 +27,7 @@ reset role;
 
 -- a customer: same as a visitor, never other apps, never chats
 select pg_temp.login(:customer);
-select pg_temp.ok((select count(*) from public.kb_articles where app <> 'customer') = 0, 'a customer does not see courier or shop articles');
+select pg_temp.ok(not exists (select 1 from public.kb_articles where status <> 'published'), 'a customer does not see drafts');
 select pg_temp.ok((select count(*) from public.fikir_settings) = 0, 'a customer does not read Fikir settings');
 select pg_temp.throws($$insert into public.kb_articles (app, slug, title_en, body_en) values ('customer', 'hack', 'Hack', 'Hacked article body')$$, '%row-level security%', 'a customer cannot add articles');
 select pg_temp.throws($$insert into public.fikir_conversations (user_id, app) values ('cccccccc-0000-0000-0000-000000000001', 'customer')$$, '%permission denied%', 'a customer cannot write chats directly');
@@ -37,14 +37,14 @@ reset role;
 update public.profiles set role_id = (select id from public.admin_roles where key = 'courier') where id = :staff;
 select pg_temp.login(:staff);
 select pg_temp.ok((select count(*) from public.kb_articles where app = 'courier') >= 5, 'a courier reads the courier knowledge base');
-select pg_temp.ok((select count(*) from public.kb_articles where app = 'shop') = 0, 'a courier does not see shop articles');
+select pg_temp.ok(not exists (select 1 from public.kb_articles where status <> 'published'), 'a courier does not see drafts');
 reset role;
 
 -- a shop user: shop articles, not courier articles
 update public.profiles set role_id = (select id from public.admin_roles where key = 'partner') where id = :staff;
 select pg_temp.login(:staff);
 select pg_temp.ok((select count(*) from public.kb_articles where app = 'shop') >= 5, 'a shop user reads the shop knowledge base');
-select pg_temp.ok((select count(*) from public.kb_articles where app = 'courier') = 0, 'a shop user does not see courier articles');
+select pg_temp.ok(not exists (select 1 from public.kb_articles where status <> 'published'), 'a shop user does not see drafts');
 reset role;
 
 -- staff without the permission: nothing extra

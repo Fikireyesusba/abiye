@@ -42,7 +42,7 @@ export default async function IdentityChecksPage({ searchParams }: { searchParam
   const done = first(sp.done);
   return (
     <>
-      <PageHeader title="Identity checks" description="Customers, couriers and shop users take a live selfie and attach their Fayda or passport. Compare the selfie with the document photo, then approve (the selfie becomes their profile photo) or reject with a reason they will see. Until approved, customers cannot order, couriers cannot go on duty and shop users cannot use the Business app (people who had an account before got 14 days)." />
+      <PageHeader title="Identity checks" />
       {done && <p role="status" className="mb-4 rounded-md bg-success/10 p-3 text-sm text-success" data-testid="identity-done">{done === "approved" ? "Approved — the selfie is now their profile photo." : "Rejected — they see your reason and can send a new one."}</p>}
       {!enabled && <p role="status" className="mb-4 rounded-md bg-warning/10 p-3 text-sm" data-testid="identity-off">Identity checks are switched off: nobody is blocked.</p>}
       {(counts.overdue ?? 0) > 0 && <p className="mb-4 text-sm text-muted-foreground">{counts.overdue} account(s) are past their date and blocked until verified.</p>}

@@ -45,7 +45,7 @@ export default async function CourierEarningsPage() {
           </div>
         ))}
       </div>
-      <p className="text-xs text-muted-foreground" data-testid="payout-schedule">{t("Next payment: earnings up to")} <strong>{schedule}</strong>. <Link href="/courier/terms" className="text-primary">{t("Terms & Agreement")}</Link></p>
+      <p className="text-xs text-muted-foreground" data-testid="payout-schedule">{t("Next payment: earnings up to")} <strong>{schedule}</strong></p>
       <section className="space-y-2">
         <h2 className="text-sm font-medium">{t("Deliveries")}</h2>
         {(earnings ?? []).length === 0 ? <p className="text-sm text-muted-foreground">{t("No deliveries yet.")}</p> : (

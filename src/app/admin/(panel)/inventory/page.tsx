@@ -33,7 +33,7 @@ export default async function InventoryPage({ searchParams }: PageProps<"/admin/
 
   return (
     <>
-      <PageHeader title="Inventory" description="Stock is reserved when an order is placed and released if it expires or is cancelled. Every change is recorded. Staff who manage stock get an alert when a product reaches its alert level or sells out; customers waiting for a sold-out product are told automatically when you restock it." />
+      <PageHeader title="Inventory" />
       <SubTabs base="/admin/inventory" param="filter" active={filter}
         tabs={[...FILTERS.map((f) => ({ key: f.k, label: f.l })), { key: "movements", label: "Recent stock movements", count: (moves ?? []).length }]} />
       {filter !== "movements" && (

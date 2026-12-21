@@ -48,8 +48,7 @@ export default async function FinancePage({ searchParams }: PageProps<"/admin/fi
 
   return (
     <>
-      <PageHeader title="Payouts due"
-        description="Shops and couriers are paid twice a month: after the 15th and after the last day of the month. Each payment is the earnings up to that day minus every refund and deduction recorded so far. Earnings of orders that were returned or cancelled are held, not paid." />
+      <PageHeader title="Payouts due" />
       <SubTabs base="/admin/finance" tabs={TABS} active={tab} keep={{ period: asked }} />
 
       <div className="mb-4 flex flex-wrap items-center gap-2 text-sm" data-testid="finance-periods">

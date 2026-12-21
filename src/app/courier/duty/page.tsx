@@ -24,18 +24,13 @@ export default async function DutyPage() {
       <h1 className="text-xl font-semibold">{t("Start work")}</h1>
       {!hasVehicle ? (
         <p className="rounded-xl border-2 border-destructive/40 bg-destructive/5 p-4 text-sm" data-testid="no-vehicle">
-          {t("You need a vehicle before you can start work. Ask the office to give you one (a bicycle is enough).")}</p>
+          {t("No vehicle yet. Ask the office.")}</p>
       ) : (
         <p className="text-sm" data-testid="my-vehicle">{t("Your vehicle:")} <span className="font-medium">{t(VEHICLE[meRow.vehicle ?? ""] ?? String(meRow.vehicle))}</span>{meRow.plate_number ? ` · ${meRow.plate_number}` : ""}</p>
       )}
       {hasVehicle && (
         <div className="space-y-3 rounded-xl border bg-card p-4" data-testid="duty-location">
-          <p className="text-sm">{t("Abiye uses this phone's location while you work: you get deliveries from shops within {km} km of you, nearest first.", { km: radius })}</p>
-          <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-            <li>{t("Location is required to work. Keep location on and the courier app open.")}</li>
-            <li>{t("Changed phone? Start work on the new phone — it is tracked from then on.")}</li>
-            <li>{t("Nothing is tracked when you are off duty.")}</li>
-          </ul>
+          <p className="text-sm text-muted-foreground">{t("Jobs within {km} km", { km: radius })}</p>
           <StartWork again={already} />
         </div>
       )}

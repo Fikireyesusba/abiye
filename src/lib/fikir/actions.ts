@@ -12,7 +12,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { dispatchSoon } from "@/lib/telegram/dispatch";
 import { FIKIR_APPS, respond, type FikirApp, type FikirReply, type Lang } from "./engine";
 import { getFikirRules, getFikirSettings, getKbIndex, kbPlaceholders } from "./load";
-import { kbHref, ticketHref } from "./links";
+import { helpUrl, kbHref, ticketHref } from "./links";
 import { ORDER_REQUIRED, TICKET_TOPICS, type TicketTopic } from "@/lib/support/topics";
 import { COURIER_TOPICS, SHOP_TOPICS } from "@/lib/requests/topics";
 import { IMPACTS, type Impact } from "@/lib/tickets/priority";
@@ -103,7 +103,7 @@ export async function fikirSend(input: { app: string; conversationId?: string | 
   await db.from("fikir_conversations").update({ last_message_at: new Date().toISOString(), message_count: conv.message_count + 2, lang: me.lang }).eq("id", conv.id);
 
   const hrefs: Record<string, string> = {};
-  for (const id of reply.articleIds) { const a = index.articles.get(id); if (a) hrefs[id] = kbHref(app.data, a.slug); }
+  for (const id of reply.articleIds) { const a = index.articles.get(id); if (a) hrefs[id] = helpUrl(app.data, a.slug); }
   return { ok: true, conversationId: conv.id, reply: { ...reply, messageId: Number(bot?.id ?? 0) }, hrefs };
 }
 

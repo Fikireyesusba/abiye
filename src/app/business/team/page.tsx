@@ -29,7 +29,7 @@ export default async function BusinessTeamPage() {
   const { data, error } = await supabase.rpc("merchant_team");
   const back = <Link href="/business/shop" className="inline-flex items-center gap-1 text-sm text-muted-foreground"><ArrowLeft className="size-4" aria-hidden /> {t("Shop settings")}</Link>;
   if (error) {
-    return <div className="space-y-4">{back}<p className="rounded-xl border bg-card p-6 text-center text-muted-foreground" data-testid="not-owner">{t("Only the shop owner can manage the team. Ask your owner or the Abiye office.")}</p></div>;
+    return <div className="space-y-4">{back}<p className="rounded-xl border bg-card p-6 text-center text-muted-foreground" data-testid="not-owner">{t("Only the shop owner can manage staff.")}</p></div>;
   }
   const people = (data ?? []) as unknown as Person[];
   const active = people.filter((p) => p.is_active).length;
@@ -71,7 +71,6 @@ export default async function BusinessTeamPage() {
       </ul>
       <section className="space-y-3 rounded-xl border bg-card p-4" data-testid="agent-request">
         <h2 className="text-sm font-medium">{t("Add a staff member")}</h2>
-        <p className="text-xs text-muted-foreground">{t("Abiye checks the details (they may call the agent), creates the account and gives the agent their sign-in details. You see the answer under Help & requests.")}</p>
         <ActionForm action={requestNewAgent} submitLabel="Send request to Abiye" className="space-y-3" resetOnSuccess locked={false}>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block text-sm">{t("First name")}<input name="first_name" required maxLength={60} autoComplete="off" className={`${fieldClass} mt-1`} /></label>
@@ -80,7 +79,7 @@ export default async function BusinessTeamPage() {
             <label className="block text-sm">{t("Email (Gmail)")}<input name="email" type="email" required maxLength={254} autoComplete="off" className={`${fieldClass} mt-1`} /></label>
           </div>
           <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="can_manage_products" className="mt-0.5 size-4 accent-[var(--primary)]" />
-            <span>{t("Let them add and edit products")} <span className="block text-xs text-muted-foreground">{t("Without this they can still update stock and prepare orders.")}</span></span></label>
+            <span>{t("Let them add and edit products")}</span></label>
           <label className="block text-sm">{t("Note for Abiye (optional)")}<textarea name="note" maxLength={1000} rows={2} className={`${fieldClass} mt-1`} /></label>
         </ActionForm>
       </section>

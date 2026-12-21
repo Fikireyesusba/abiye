@@ -32,10 +32,9 @@ export default async function DataPage() {
 
   return (
     <>
-      <PageHeader title="Export & reset" description="Download all your data, and clear test data before launch. Super Admin only." />
+      <PageHeader title="Export & reset" />
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="1. Export everything">
-          <p className="mb-3 text-sm text-muted-foreground">One Excel file with a sheet for every area: orders, items, payments, customers, wallet, reviews, products, categories, inventory, promotions, settings, staff, activity log and more. Secrets (access codes) and files (receipts, documents) are not included. Each export is recorded.</p>
           {ctx.role === "super_admin" ? <Button asChild><Link href="/admin/exports" data-testid="data-export-link">Open Excel exports → Everything</Link></Button> : <p className="text-sm text-muted-foreground">Only the Super Admin can download Excel files.</p>}
           <p className="mt-2 text-xs text-muted-foreground">
             {lastExport ? <>Your last export: {formatDateTime(lastExport.created_at, "en")}{exportedRecently ? " ✓ (reset allowed for 30 minutes)" : ""}</> : "You have not exported yet."}
@@ -46,7 +45,6 @@ export default async function DataPage() {
             <div><p className="mb-1 font-medium text-destructive">Permanently removed</p><ul className="list-disc space-y-0.5 pl-5">{REMOVED.map((x) => <li key={x}>{x}</li>)}</ul></div>
             <div><p className="mb-1 font-medium text-success">Kept</p><ul className="list-disc space-y-0.5 pl-5">{KEPT.map((x) => <li key={x}>{x}</li>)}</ul></div>
           </div>
-          <p className="mb-3 text-xs text-muted-foreground">Order numbers start again at ET-10001. The reset is recorded permanently. Use this before launch — it cannot be undone.</p>
           {!exportedRecently ? (
             <p className="flex items-center gap-2 rounded-md bg-muted p-3 text-sm"><ShieldAlert className="size-4 text-destructive" aria-hidden /> Download “Export everything” first; the reset unlocks for 30 minutes after it.</p>
           ) : (

@@ -60,7 +60,6 @@ export default async function EditProductPage({ params, searchParams }: PageProp
           <Panel title="Images">
             {photosOpen ? (
               <div data-testid="partner-photos-open">
-                <p className="mb-2 text-xs text-muted-foreground">You created this product for the shop: you can add its photos for 24 hours.</p>
                 <ImageManager productId={product.id} images={images} />
               </div>
             ) : images.length === 0 ? <p className="text-sm text-muted-foreground">No images.</p> : (
@@ -100,7 +99,6 @@ export default async function EditProductPage({ params, searchParams }: PageProp
             )}
             <ActionForm action={deleteProduct} hidden={{ id: product.id }} submitLabel="Delete permanently" variant="outline"
               confirm="Delete permanently? Only possible if the product was never ordered." className="border-t pt-3 [&_button]:w-full" />
-            <p className="text-xs text-muted-foreground">Products that were ordered can only be archived, so order history stays accurate.</p>
           </div>
         </Panel>
       )}

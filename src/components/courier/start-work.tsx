@@ -22,8 +22,8 @@ export function StartWork({ again = false }: { again?: boolean }) {
     if (!pos.ok) {
       setBusy(false);
       setError(pos.denied
-        ? t("Location is blocked for this app. Open your phone's settings, allow location for this site (or browser), then press the button again.")
-        : t("Your phone's location is not available. Turn on location (GPS) and press the button again."));
+        ? t("Location is blocked. Allow it in your phone's settings.")
+        : t("Turn on location (GPS)."));
       return;
     }
     const res = await startWork({ lat: pos.lat, lng: pos.lng, accuracy: pos.accuracy, device: courierDeviceId() });

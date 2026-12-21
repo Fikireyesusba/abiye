@@ -34,7 +34,7 @@ export function KbHome({ app, lang, items, q, hits, labels, compact }: {
         <h1 className={compact ? "flex items-center gap-2 text-xl font-semibold" : "flex items-center gap-3 text-2xl font-semibold tracking-tight sm:text-3xl"}>
           <BookOpen className="size-6 text-primary" aria-hidden />{labels.title}
         </h1>
-        <p className="text-muted-foreground">{labels.intro}</p>
+        {labels.intro && <p className="text-muted-foreground">{labels.intro}</p>}
       </header>
       <form role="search" action={KB_BASE[app]} className="flex gap-2">
         <label className="relative flex-1">
@@ -117,7 +117,7 @@ export function KbArticleView({ app, lang, article, related, placeholders, label
           <ul className="space-y-1.5">{related.map((r) => <li key={r.id}><Link href={kbHref(app, r.slug)} className="text-primary hover:underline">{pick(r.title_en, r.title_am, lang)}</Link></li>)}</ul>
         </aside>
       )}
-      <p className="text-sm text-muted-foreground">{labels.askFikir}</p>
+      {labels.askFikir && <p className="text-sm text-muted-foreground">{labels.askFikir}</p>}
     </article>
   );
 }

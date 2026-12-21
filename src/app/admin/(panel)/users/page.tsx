@@ -43,7 +43,7 @@ export default async function UsersPage({ searchParams }: PageProps<"/admin/user
 
   return (
     <>
-      <PageHeader title="Signed-in users" description="Who is signed in right now, when everyone last signed in, and who installed the app. Each person is shown with their User ID." />
+      <PageHeader title="Signed-in users" />
       <SubTabs base="/admin/users" tabs={tabsAll} active={tab} />
       {tab === "now" && <SignedInNow />}
       {tab === "last" && <LastSignIn />}
@@ -148,7 +148,6 @@ export default async function UsersPage({ searchParams }: PageProps<"/admin/user
           <StatCard label="By device" value={<span className="text-base">{Object.entries(byPlatform).map(([k, n]) => `${PLATFORM[k] ?? k} ${n}`).join(" · ") || "—"}</span>} />
         </div>
         <Search />
-        <p className="mb-3 text-sm text-muted-foreground">A device is counted the first time the installed app (home-screen shortcut) is opened on it. If nobody signed in on that device yet, it shows as “Not signed in”.</p>
         <Table scroll head={["User ID", "Device", "Installed (first opened)", "Last opened", "Opens"]} empty="Nobody has opened the installed app yet.">
           {rows.map((r) => (
             <tr key={r.device_id} data-row>

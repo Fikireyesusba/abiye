@@ -296,9 +296,6 @@ export function CheckoutForm({
                 aria-invalid={!!fieldErrors.phone} aria-describedby={fieldErrors.phone ? "phone-error" : undefined} />
               {fieldError("phone")}
             </div>
-            <p className="text-xs text-muted-foreground sm:col-span-2" data-testid="contact-note">
-              {defaults.fullName && defaults.phone ? t("checkout.fromAccount") : t("checkout.setOnce")}
-            </p>
           </CardContent>
         </Card>
 
@@ -338,9 +335,6 @@ export function CheckoutForm({
                 </label>
               )}
             </fieldset>
-            {view.shopItems && details.pickupEnabled && (
-              <p className="text-xs text-muted-foreground" data-testid="shop-items-note">{t("checkout.shopItemsDelivery")}</p>
-            )}
 
             {view.method === "delivery" ? (
               <>
@@ -374,7 +368,6 @@ export function CheckoutForm({
                 {view.collect.opening_hours && <p className="text-muted-foreground">{t("checkoutPage.openingHours")}: {view.collect.opening_hours}</p>}
                 <p><a href={`tel:${view.collect.phone}`} className="text-primary hover:underline">{view.collect.phone}</a>
                   {view.collect.map_url && <> · <a href={view.collect.map_url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">{t("checkoutPage.openMap")}</a></>}</p>
-                <p className="pt-1 text-xs text-muted-foreground">{t("checkoutPage.collectInfo")}</p>
               </div>
             ) : view.method === "partner" ? (
               <div className="space-y-2">
@@ -384,7 +377,6 @@ export function CheckoutForm({
                     {locating ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <LocateFixed className="size-4" aria-hidden />} {t("checkoutPage.nearMe")}
                   </Button>
                 </div>
-                <p className="text-xs text-muted-foreground">{myPos ? t("checkoutPage.nearMeSorted") : t("checkoutPage.nearMeHint")}</p>
                 {locError && <p role="alert" className="text-xs text-destructive" data-testid="near-me-error">{t(locError === "denied" ? "checkoutPage.nearMeDenied" : "checkoutPage.nearMeUnavailable")}</p>}
                 <select id="partnerShop" value={view.shop?.id ?? ""} onChange={(e) => updatePrefs({ ...prefs, method: "partner", partnerShopId: e.target.value || null })}
                   aria-invalid={error === "invalid_pickup_point"} data-testid="pickup-shop-select"
@@ -405,7 +397,6 @@ export function CheckoutForm({
                     {view.shop.opening_hours && <p className="text-muted-foreground">{t("checkoutPage.openingHours")}: {view.shop.opening_hours}</p>}
                     <p><a href={`tel:${view.shop.phone}`} className="text-primary hover:underline">{view.shop.phone}</a>
                       {view.shop.map_url && <> · <a href={view.shop.map_url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">{t("checkoutPage.openMap")}</a></>}</p>
-                    <p className="pt-1 text-xs text-muted-foreground">{t("checkoutPage.partnerInfo")}</p>
                   </div>
                 )}
               </div>
@@ -533,9 +524,8 @@ export function CheckoutForm({
               </label>
             </fieldset>
           )}
-          <p className="text-xs text-muted-foreground">
-            {t("checkoutPage.nextStep")}{" "}
-            <Link href="/kb/paying" target="_blank" className="text-primary underline">{t("kb.howToPay")}</Link>
+          <p className="text-xs">
+            <Link href="/kb/paying" target="_blank" rel="noopener" className="text-primary underline">{t("kb.howToPay")}</Link>
           </p>
           <label className="flex items-start gap-2 text-sm">
             <input type="checkbox" checked={acceptTerms} onChange={(e) => setAcceptTerms(e.target.checked)} required

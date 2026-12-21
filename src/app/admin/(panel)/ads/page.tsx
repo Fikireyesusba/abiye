@@ -47,8 +47,7 @@ export default async function AdsPage({ searchParams }: PageProps<"/admin/ads">)
 
   return (
     <>
-      <PageHeader title="Advertisements"
-        description="Pictures, GIFs and videos shown on the right side of the home page's top banner (visitors who are not signed in). One ad shows at a time, by priority: priority 1 first. When it ends, priority 2 takes over, and so on. A visitor can close the ad; two minutes later the next one by priority appears. Videos play muted until the visitor taps the sound button. Times are Warsaw time." />
+      <PageHeader title="Advertisements" />
       <SubTabs base="/admin/ads" tabs={TABS} active={tab} />
 
       {tab === "new" && <Panel title="Add advertisement"><AdForm nextPriority={nextPriority} /></Panel>}

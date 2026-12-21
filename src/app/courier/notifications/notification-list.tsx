@@ -42,7 +42,6 @@ export function NotificationList({ rows: initial }: { rows: CourierNotification[
           <button type="button" className="rounded-md border px-3 py-1" onClick={() => setConfirming(true)} data-testid="clear-all">{t("Clear all")}</button>
         )}
       </div>
-      <p className="text-xs text-muted-foreground">{t("Swipe a notification left to delete it.")}</p>
       <ul className="divide-y overflow-hidden rounded-xl border bg-card" data-testid="courier-notifications">
         {rows.map((n) => <Row key={n.id} n={n} onDelete={() => remove(n.id)} />)}
       </ul>

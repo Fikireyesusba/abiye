@@ -39,7 +39,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/admin/s
 
   return (
     <>
-      <PageHeader title="Settings" description="Changes go live on the website immediately." />
+      <PageHeader title="Settings" />
       <SubTabs base="/admin/settings" tabs={tabs.map((t) => ({ key: t.k, label: t.l }))} active={tab} />
 
       {tab === "general" && (
@@ -65,8 +65,8 @@ export default async function SettingsPage({ searchParams }: PageProps<"/admin/s
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Phone"><Input name="phone" defaultValue={s.contact.phone} maxLength={30} /></Field>
                 <Field label="Email (e.g. yourshop@gmail.com)"><Input name="email" type="email" defaultValue={s.contact.email ?? ""} maxLength={254} /></Field>
-                <Field label="Telegram username" hint="Without @"><Input name="telegram" defaultValue={s.contact.telegram ?? ""} maxLength={100} /></Field>
-                <Field label="WhatsApp number" hint="Ethiopian mobile number, e.g. 0911 22 33 44"><Input name="whatsapp" defaultValue={s.contact.whatsapp ?? ""} maxLength={30} /></Field>
+                <Field label="Telegram username"><Input name="telegram" defaultValue={s.contact.telegram ?? ""} maxLength={100} /></Field>
+                <Field label="WhatsApp number"><Input name="whatsapp" defaultValue={s.contact.whatsapp ?? ""} maxLength={30} /></Field>
               </div>
               <Bilingual name="address" label="Address" en={s.contact.address.en} am={s.contact.address.am} />
               <Field label="Map link (https)"><Input name="map_url" type="url" defaultValue={s.contact.map_url ?? ""} /></Field>
@@ -106,7 +106,6 @@ export default async function SettingsPage({ searchParams }: PageProps<"/admin/s
                 <Bilingual key={i} name={`why_${i}`} label={`Point ${i + 1}`} en={s.homepage.why_us[i]?.en} am={s.homepage.why_us[i]?.am} />
               ))}
             </ActionForm>
-            <p className="text-xs text-muted-foreground">Featured products: tick “Feature on homepage” on a product. Sale products appear under Special offers automatically.</p>
           </div>
         </Panel>
       )}
@@ -121,7 +120,6 @@ export default async function SettingsPage({ searchParams }: PageProps<"/admin/s
               <code className="rounded bg-muted px-1">## </code> (e.g. <code className="rounded bg-muted px-1">## Our story</code>); leave a blank line between paragraphs.
               <code className="rounded bg-muted px-1">{"{name}"}</code> is replaced with your business name. Leave the text empty to show the standard description.
             </p>
-            <p className="text-sm text-muted-foreground">Amharic boxes are optional: empty = the English text is shown in Amharic mode.</p>
             <div className="grid gap-3 lg:grid-cols-2">
               <Field label="Page title (English, optional — default “About us”)"><Input name="title_en" defaultValue={s.about.title.en} maxLength={120} /></Field>
               <Field label="Page title (Amharic, optional)"><Input name="title_am" defaultValue={amOnly(s.about.title.en, s.about.title.am)} maxLength={120} lang="am" /></Field>
@@ -182,7 +180,7 @@ function BankFields({ b }: { b?: Bank }) {
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Instructions (English)"><Textarea name="instructions_en" rows={2} defaultValue={b?.instructions_en} maxLength={1000} /></Field>
-        <Field label="Instructions (Amharic)" hint="Optional. Empty = the English text is shown in Amharic mode."><Textarea name="instructions_am" rows={2} defaultValue={amOnly(b?.instructions_en, b?.instructions_am)} maxLength={1000} lang="am" /></Field>
+        <Field label="Instructions (Amharic)"><Textarea name="instructions_am" rows={2} defaultValue={amOnly(b?.instructions_en, b?.instructions_am)} maxLength={1000} lang="am" /></Field>
       </div>
       <div className="flex flex-wrap items-end gap-4">
         <Field label="Order shown"><Input name="sort_order" type="number" min={0} max={100} defaultValue={b?.sort_order ?? 0} className="w-24" /></Field>

@@ -16,11 +16,9 @@ export async function PersonHr({ profileId, hr }: { profileId: string; hr: HrDet
     <div className="grid items-start gap-6 xl:grid-cols-2" data-testid="person-hr">
       <Panel title="HR details">
         {left && <p className="mb-3 rounded-md bg-amber-100 p-2 text-sm text-amber-900" data-testid="hr-left">Left on {hr?.end_date}{hr?.end_reason ? ` — ${hr.end_reason}` : ""}. No more expiry alerts for this person.</p>}
-        <p className="mb-3 text-sm text-muted-foreground">Only HR (and the Super Admin) see this. ID numbers are kept here only — never in the Activity log or Telegram.</p>
         <HrForm profileId={profileId} hr={hr} />
       </Panel>
       <Panel title="Documents" className="min-w-0">
-        <p className="mb-3 text-sm text-muted-foreground">Fayda, passport, driving licence, contract, CV… With an expiry date, HR gets a ticket 30 days before.</p>
         <DocumentList supabase={supabase} docs={docs ?? []} target={{ profileId }} kinds={STAFF_KINDS} />
       </Panel>
     </div>

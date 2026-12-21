@@ -47,7 +47,7 @@ export default async function PerformancePage({ searchParams }: PageProps<"/admi
 
   return (
     <>
-      <PageHeader title="Staff performance" description="KPIs per staff member for the chosen dates (Warsaw time), compared with the targets you set. Counts come from what each person did in the system." />
+      <PageHeader title="Staff performance" />
       <SubTabs base="/admin/performance" tabs={TABS} active={tab} keep={{ from, to }} />
       <form method="get" className="mb-4 flex flex-wrap items-end gap-2">
         <input type="hidden" name="tab" value={tab} />
@@ -116,7 +116,6 @@ export default async function PerformancePage({ searchParams }: PageProps<"/admi
                     {staff.map((s) => <option key={s.user_id} value={s.user_id}>{s.member_id}</option>)}
                   </select>
                 </label>
-                <p className="text-xs text-muted-foreground">Counts are scaled to the dates you view (e.g. 20 per week shows as 40 for two weeks). Times (resolution, first reply, payment review) are a maximum. A target for one person replaces the “every staff member” target for them. Saving the same KPI for the same person changes it.</p>
               </ActionForm>
             </Panel>
           ) : <p className="text-sm text-muted-foreground">Only the Super Admin sets targets.</p>}

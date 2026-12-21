@@ -79,7 +79,6 @@ export function ReviewBox({ productId }: { productId: string }) {
         </div>
       </fieldset>
       <Textarea value={body} onChange={(e) => setBody(e.target.value)} maxLength={1000} rows={3} placeholder={t("placeholder")} aria-label={t("comment")} />
-      <p className="text-xs text-muted-foreground">{t("moderated")}</p>
       <div className="flex gap-2">
         <Button type="submit" disabled={pending}>{t("submit")}</Button>
         {editing && <Button type="button" variant="ghost" onClick={() => setEditing(false)}>{t("cancel")}</Button>}

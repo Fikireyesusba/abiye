@@ -136,7 +136,7 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
 
   return (
     <>
-      <PageHeader title="Notifications" description="Staff alerts go to your private Telegram chat; customers get emails and (if they turn them on) phone notifications. Orders are never affected if a service is down." />
+      <PageHeader title="Notifications" />
       <SubTabs base="/admin/notifications" tabs={TABS} active={tab} />
       {tab === "customers" && (
       <div className="mb-6 grid gap-4 md:grid-cols-2">
@@ -178,7 +178,6 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
           {archive && (
             <ActionForm action={saveReceiptArchive} submitLabel="Save address" size="sm" className="space-y-2">
               <Input type="email" name="email" defaultValue={archive.email ?? ""} placeholder="receipts@example.com" maxLength={254} aria-label="Archive email address" />
-              <p className="text-xs text-muted-foreground">Only a Super Admin can change this. The old address gets a notice when it changes, and the change is in the Activity log. Leave empty to turn archiving off.</p>
             </ActionForm>
           )}
           {archive?.email && <div className="mt-3"><ActionForm action={sendArchiveTest} submitLabel="Send test email" variant="outline" size="sm" /></div>}
@@ -200,7 +199,6 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
                     <label className="text-sm">Decided from<input type="date" name="from" required defaultValue="2026-01-01" max={today} className={`${fieldClass} mt-1 block`} /></label>
                     <label className="text-sm">To<input type="date" name="to" required defaultValue={today} max={today} className={`${fieldClass} mt-1 block`} /></label>
                   </ActionForm>
-                  <p className="mt-1 text-xs text-muted-foreground">For receipts verified or rejected before the archive was set up. Receipts already archived are never sent twice.</p>
                 </details>
               )}
             </>
@@ -247,7 +245,6 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
                     {b.lastError && <li className="text-destructive">Last Telegram error{b.lastErrorAt ? ` (${formatDateTime(b.lastErrorAt, "en")})` : ""}: {b.lastError}</li>}
                   </ul>
                 )}
-                <p className="text-xs text-muted-foreground">Shop owners choose a Telegram @username in the Business app (Shop settings → Telegram); that person taps Start in this bot once and then gets every paid order of the shop.</p>
                 {b.configured && <ActionForm action={reconnectShopsBot} submitLabel="Connect the bot to this site again" variant="outline" size="sm" locked={false} />}
               </div>
             );
@@ -323,7 +320,6 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
               <label className="text-sm">From<input type="date" name="from" required defaultValue={monthAgo} max={today} className={`${fieldClass} mt-1 block`} /></label>
               <label className="text-sm">To<input type="date" name="to" required defaultValue={today} max={today} className={`${fieldClass} mt-1 block`} /></label>
             </div>
-            <p className="text-xs text-muted-foreground">Any dates. Messages still waiting to be sent are kept. The clearing is recorded in the Activity log.</p>
           </ActionForm>
         </div>
       </details>

@@ -834,7 +834,8 @@
       "4": "P4 · ጥያቄ"
     },
     "subjectRequired": "አጭር ርዕስ ይጻፉ (ቢያንስ 3 ፊደላት)።",
-    "more": "ተጨማሪ"
+    "more": "ተጨማሪ",
+    "helpCenter": "የእገዛ ማዕከል"
   },
   "drawer": {
     "siteNav": "ድረ-ገጽ",

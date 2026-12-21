@@ -81,7 +81,7 @@ export default async function SecurityPage({ searchParams }: PageProps<"/admin/s
   );
   return (
     <>
-      <PageHeader title="Security & health" description="Suspicious sign-ins (with the email that was used), risky customer behaviour, blocked emails and the health of the website." />
+      <PageHeader title="Security & health" />
       <SubTabs base="/admin/security" tabs={tabs} active={tab} />
       {tab === "alerts" && <Alerts />}
       {tab === "overview" && <Overview />}
@@ -215,7 +215,6 @@ export default async function SecurityPage({ searchParams }: PageProps<"/admin/s
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-xs text-muted-foreground">Scheduled jobs run once a day on the current Vercel plan; a job not seen for 36 hours is flagged.</p>
         </Panel>
         {canBlock && <Panel title="Block an email"><BlockForm /></Panel>}
       </div>
@@ -328,7 +327,6 @@ export default async function SecurityPage({ searchParams }: PageProps<"/admin/s
     const ACCOUNT: Record<string, string> = { customer: "Customer", courier: "Courier", shop: "Shop user", staff: "Staff", unknown: "No account" };
     return (
       <div className="space-y-4">
-        <p className="text-sm text-muted-foreground">Three wrong passwords in a row lock any account (customers, couriers, shop users and staff) — even the right password is refused. The person unlocks it with the “Forgot password” email, or you unlock it here after checking who they are. Each lock is sent to the security Telegram group.</p>
         <Table scroll head={["Account", "Type", "Wrong passwords", "Locked", "Where", ""]} empty="No locked accounts." >
           {locked.map((r) => (
             <tr key={r.email} className="align-top" data-testid="locked-row">

@@ -33,7 +33,7 @@ export default async function TermsAdminPage({ searchParams }: PageProps<"/admin
   const accepted = (v: number) => Number((counts ?? []).find((c) => c.app === app && c.version === v)?.accepted ?? 0);
   return (
     <>
-      <PageHeader title="Terms & agreements" description="The rules and agreement of each app. People must accept the current version to use the app; every change you publish asks everyone again. Use “## Heading” lines for sections." />
+      <PageHeader title="Terms & agreements" />
       <SubTabs base="/admin/terms" tabs={tabs} active={app} />
       <div className="grid gap-4 xl:grid-cols-2">
         <Panel title={current ? `Change — becomes version ${current.version + 1}` : "Write the first version"}>

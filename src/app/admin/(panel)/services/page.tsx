@@ -27,7 +27,7 @@ export default async function ManageServicesPage() {
   const offCount = SERVICE_KEYS.filter((k) => !services[k]).length;
   return (
     <>
-      <PageHeader title="Manage services" description="Pause a service the shop is not offering right now. Customers see it as temporarily unavailable (a switched-off Online shop also disappears from the customer menu, home page, About us, the knowledge base and the app shortcut); the database refuses it, so it cannot be used by mistake. Takes effect immediately." />
+      <PageHeader title="Manage services" />
       <Panel title={offCount ? `${offCount} service${offCount === 1 ? "" : "s"} paused` : "All services are on"} className="max-w-3xl">
         <ActionForm action={saveSettings} hidden={{ key: "services" }} submitLabel="Save" className="space-y-4"
           confirm="Save the service switches? Paused services become unavailable for customers immediately.">
@@ -48,10 +48,10 @@ export default async function ManageServicesPage() {
             ))}
           </ul>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Message to customers (optional)" htmlFor="note_en" hint="Shown with “temporarily unavailable”, e.g. “Back on Monday.”">
+            <Field label="Message to customers (optional)" htmlFor="note_en">
               <input id="note_en" name="note_en" maxLength={300} defaultValue={services.note.en} className={fieldClass} />
             </Field>
-            <Field label="Message to customers (Amharic, optional)" htmlFor="note_am" hint="Empty = the English message is shown in Amharic mode.">
+            <Field label="Message to customers (Amharic, optional)" htmlFor="note_am">
               <input id="note_am" name="note_am" maxLength={300} defaultValue={amOnly(services.note.en, services.note.am)} lang="am" className={fieldClass} />
             </Field>
           </div>
@@ -61,10 +61,6 @@ export default async function ManageServicesPage() {
         </p>
       </Panel>
       <Panel title="Amharic version" className="mt-6 max-w-3xl">
-        <p className="mb-3 text-sm text-muted-foreground">
-          One switch for all apps. Off: English only, no language switch. On: customers, couriers and shops can switch between English
-          and Amharic (each phone remembers the choice; English stays the default). Turning it off puts everyone back to English.
-        </p>
         <div data-testid="amharic-switches">
           <ActionForm action={saveSettings} hidden={{ key: "languages" }} submitLabel="Save" className="space-y-4">
             <div className="flex items-start gap-3 rounded-lg border p-4">

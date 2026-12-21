@@ -187,7 +187,6 @@ export default async function SupportTicketAdminPage({ params }: PageProps<"/adm
           {system ? (
             <Panel title="Automatic ticket">
               <p className="text-sm" data-testid="system-ticket-note">Opened by Abiye because a document expires. {aboutLine}</p>
-              <p className="mt-2 text-xs text-muted-foreground">Upload the renewed document and save the new expiry date — the ticket then resolves itself. Notes here stay internal.</p>
             </Panel>
           ) : (
           <Panel title={SOURCE[k.source]}>

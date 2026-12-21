@@ -125,7 +125,6 @@ export default async function PartnerShopPage({ params, searchParams }: PageProp
               ))}
             </ul>
           )}
-          <p className="mt-2 text-xs text-muted-foreground">The owner asks for new agents in the Business app (they come to Courier &amp; shop requests) and switches agents off there (up to 10 people). The owner always adds products; agents only with product rights.</p>
         </Panel>
         <Panel title="Shop details">
           <ShopForm shop={{ ...s, handling_fee_etb: s.handling_fee_etb === null ? 0 : Number(s.handling_fee_etb) }}
@@ -144,7 +143,6 @@ export default async function PartnerShopPage({ params, searchParams }: PageProp
         <Panel title="Business licence & owner" actions={can("documents.manage")
           ? <Link href={`/admin/partners/${id}?tab=documents`} className="text-sm text-primary hover:underline" data-testid="shop-documents-link">Documents</Link> : undefined}>
           <ShopLegalForm shopId={id} legal={legal} />
-          <p className="mt-2 text-xs text-muted-foreground">The owner&apos;s and agents&apos; own ID details are on their accounts (Users → Shop users → the person → HR details & documents).</p>
         </Panel>
         </div>
       </div>
@@ -199,7 +197,6 @@ export default async function PartnerShopPage({ params, searchParams }: PageProp
               <dt className="text-muted-foreground">Business licence</dt><dd>{legal?.business_licence_number ?? "—"} · expires <ExpiryBadge date={legal?.licence_expiry ?? null} /></dd>
               <dt className="text-muted-foreground">Owner</dt><dd>{legal?.owner_full_name ?? "—"}{legal?.owner_id_type ? ` · ${legal.owner_id_type === "fayda" ? "Fayda" : "Passport"} expires ` : ""}{legal?.owner_id_type && <ExpiryBadge date={legal.owner_id_expiry} />}</dd>
             </dl>
-            <p className="mt-2 text-xs text-muted-foreground">Licence number, TIN and the owner&apos;s details are edited on the Overview tab.</p>
           </Panel>
           <Panel title="Documents" className="max-w-4xl">
             <DocumentList supabase={supabase} docs={docs} target={{ shopId: id }} kinds={SHOP_KINDS} />

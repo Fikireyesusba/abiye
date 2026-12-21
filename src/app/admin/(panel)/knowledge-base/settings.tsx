@@ -70,7 +70,6 @@ export async function FikirSettingsTab() {
         </div>
       </Panel>
       <Panel title="Search index">
-        <p className="mb-3 text-sm text-muted-foreground">New, changed, archived and deleted articles are picked up automatically on the next question. Use this only if an answer looks out of date.</p>
         <ActionForm action={rebuildFikirIndex} submitLabel="Rebuild search index" variant="outline" size="sm" className="space-y-0" />
       </Panel>
     </div>

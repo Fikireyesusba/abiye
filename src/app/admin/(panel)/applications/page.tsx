@@ -54,7 +54,7 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/adm
 
   return (
     <>
-      <PageHeader title="Applications" description="People who applied on the website (Become a partner / Become a courier). Call them, then set the status. Approving here does not create an account — add the shop under Partner shops or the courier under Couriers & delivery." />
+      <PageHeader title="Applications" />
       {kinds.length > 1 && (
         <SubTabs base="/admin/applications" param="kind" active={kind} keep={{ status: status === "new" ? undefined : status }}
           tabs={kinds.map((k, i) => ({ ...k, count: counts[i] }))} />

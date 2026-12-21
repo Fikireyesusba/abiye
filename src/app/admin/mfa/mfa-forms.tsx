@@ -30,7 +30,6 @@ export function MfaVerifyForm({ next }: { next: string }) {
       <Button type="submit" className="w-full" size="lg" disabled={pending}>
         {pending ? <Loader2 className="animate-spin" /> : <ShieldCheck />} Verify
       </Button>
-      <p className="text-xs text-muted-foreground">Lost your phone? Ask a Super Admin to reset your two-step login (Admin → Staff).</p>
     </form>
   );
 }

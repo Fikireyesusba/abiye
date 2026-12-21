@@ -13,7 +13,6 @@ export function CourierInstallCard() {
       <Smartphone className="size-6 shrink-0 text-primary" aria-hidden />
       <div className="min-w-0 flex-1">
         <p className="font-medium">{t("Install the courier app")}</p>
-        <p className="text-sm text-muted-foreground">{t("Open your deliveries from the home screen, full screen, like any app.")}</p>
       </div>
       <InstallAppButton variant="default" className="w-full sm:w-auto" />
     </div>

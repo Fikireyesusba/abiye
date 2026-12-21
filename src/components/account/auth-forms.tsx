@@ -237,9 +237,6 @@ export function ProfileForm({ details, zones }: { details: ProfileDetails; zones
           <div><dt className="text-muted-foreground">{t("deliveryCity")}</dt><dd className="font-medium">{zoneName || notSet}</dd></div>
           <div className="sm:col-span-2"><dt className="text-muted-foreground">{t("deliveryAddress")}</dt><dd className="font-medium">{saved.address || notSet}</dd></div>
         </dl>
-        <p className="rounded-md bg-muted p-3 text-xs text-muted-foreground">
-          {t("detailsLocked")} <Link href="/contact" className="font-medium text-primary underline underline-offset-2">{t("contactUs")}</Link>
-        </p>
         <Button type="button" variant="outline" onClick={() => setEditing(true)}><Pencil /> {t("changeDetails")}</Button>
       </div>
     );
@@ -281,14 +278,12 @@ export function ProfileForm({ details, zones }: { details: ProfileDetails; zones
             <option value="">—</option>
             {zones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
           </select>
-          <p className="text-xs text-muted-foreground">{t("cityHint")}</p>
         </div>
         <div className="space-y-2">
           <Label htmlFor="address">{t("deliveryAddress")}</Label>
           <Input id="address" name="address" autoComplete="street-address" maxLength={300} defaultValue={saved.address} placeholder={t("addressHint")} />
         </div>
       </div>
-      <p className="text-xs text-muted-foreground">{t("emailHint")}</p>
       <ErrorMsg state={state} />
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={pending}>{pending && <Loader2 className="animate-spin" />} {t("save")}</Button>

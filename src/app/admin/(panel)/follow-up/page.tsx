@@ -61,7 +61,7 @@ export default async function FollowUpPage({ searchParams }: PageProps<"/admin/f
 
   return (
     <>
-      <PageHeader title="Stalled checkouts" description={`Customers who started but have not moved forward for more than ${hours} hours. Contact them to help finish.`} />
+      <PageHeader title="Stalled checkouts" description={`Over ${hours} hours`} />
       <nav aria-label="Waiting time" className="mb-6 flex flex-wrap gap-2">
         {HOURS.map((x) => (
           <Link key={x} href={`/admin/follow-up?hours=${x}&tab=${tab}`} aria-current={x === hours ? "page" : undefined}
@@ -74,7 +74,6 @@ export default async function FollowUpPage({ searchParams }: PageProps<"/admin/f
 
       {tab === "orders" && <section className="mb-8 space-y-3">
         <h2 className="text-base font-semibold">Orders not paid ({orders.length})</h2>
-        <p className="text-sm text-muted-foreground">Order placed, but no payment receipt submitted (or the receipt was rejected). Unpaid orders expire automatically at the payment deadline.</p>
         <Table scroll head={["Customer", "Order", "Total", "Status", "Waiting"]} empty="None.">
           {orders.map((r) => (
             <tr key={`o-${r.entity_id}`} className="align-top">
@@ -91,7 +90,6 @@ export default async function FollowUpPage({ searchParams }: PageProps<"/admin/f
 
       {tab === "baskets" && <section className="mb-8 space-y-3">
         <h2 className="text-base font-semibold">Carts not checked out ({baskets.length})</h2>
-        <p className="text-sm text-muted-foreground">Signed-in customers with items in their cart who have not placed an order (last 30 days). Values use today’s prices.</p>
         <Table scroll head={["Customer", "Cart", "Value", "Waiting"]} empty="None.">
           {baskets.map((r) => {
             const items = Array.isArray(r.items) ? (r.items as { name: string; quantity: number }[]) : [];

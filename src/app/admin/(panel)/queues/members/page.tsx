@@ -24,8 +24,7 @@ export default async function QueueMembersPage() {
   return (
     <>
       <Link href="/admin/queues" className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> Ticket queues</Link>
-      <PageHeader title="Queue members"
-        description="Only members of a queue receive its tickets. A member switches “Available for tickets” on in the top bar; each new L1–L3 ticket goes to the available member idle the longest. With nobody available, tickets wait in the queue. HR and Finance tickets are never given out automatically: they wait in their queue until a member takes them. People can only join a level they have the permission for (L1: support or queue L1; L2: queue L2; L3: queue L3; HR: queue HR; Finance: queue Finance — set under Permissions)." />
+      <PageHeader title="Queue members" />
       <p className="mb-3 flex flex-wrap gap-2 text-sm" data-testid="queue-available-now">
         {QUEUE_LEVELS.map((l) => <Badge key={l} variant={availableIn(l) > 0 ? "success" : "secondary"}>{LEVEL[l]}: {availableIn(l)} available now</Badge>)}
       </p>

@@ -45,7 +45,6 @@ export function VapidKeyGenerator({ suggestedSubject }: { suggestedSubject: stri
               </div>
             ))}
           </dl>
-          <p className="text-xs text-muted-foreground">VAPID_SUBJECT is a contact address for the push services; change it to your email if you prefer (format: mailto:you@yourdomain.com).</p>
         </>
       )}
     </div>

@@ -27,7 +27,6 @@ export default async function MyOffersPage() {
           <Card id="offers" className="scroll-mt-24 border-accent/50 bg-accent/5">
             <CardHeader>
               <CardTitle className="flex items-center gap-2"><Tag className="size-5" aria-hidden /> {t("account.offers")}</CardTitle>
-              <p className="text-sm text-muted-foreground">{t("account.offersHint")}</p>
             </CardHeader>
             <CardContent>
               <ul className="grid gap-3 sm:grid-cols-2">

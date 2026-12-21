@@ -85,7 +85,7 @@ export default async function StaffPage({ searchParams }: PageProps<"/admin/staf
 
   return (
     <>
-      <PageHeader title="Staff" description="Internal staff (Engineering, Operations, Sales…) who sign in to this dashboard. Permissions: Permissions section. Couriers and shop users: App users." />
+      <PageHeader title="Staff" />
       <SubTabs base="/admin/staff" tabs={TABS} active={tab} />
       {tab === "team" && (() => {
         const staffRow = (p: (typeof current)[number]) => {
@@ -145,7 +145,6 @@ export default async function StaffPage({ searchParams }: PageProps<"/admin/staf
           // Departments: click one to see its members.
           return (
             <div className="space-y-4" data-testid="team-overview">
-              <p className="text-sm text-muted-foreground">Open a department to see its members. What someone can do comes from their permission set (Permissions section). Couriers and shop users are managed under App users.</p>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {groups.map((g) => (
                   <Link key={g.id} href={`/admin/staff?tab=team&team=${g.id}`} data-team-card={g.name}
@@ -227,7 +226,6 @@ export default async function StaffPage({ searchParams }: PageProps<"/admin/staf
             <ul className="space-y-1 text-sm text-muted-foreground">
               {removed.map((p) => <li key={p.id} className="break-words"><UserIdLink id={memberId.get(p.id)} /> · deleted {formatDateTime(p.removed_at!, "en")}</li>)}
             </ul>
-            <p className="mt-2 text-xs text-muted-foreground">Kept only so the history shows who did what. Their email address cannot be used for a new account.</p>
           </Panel>
       )}
       {tab === "add" && (
@@ -235,10 +233,10 @@ export default async function StaffPage({ searchParams }: PageProps<"/admin/staf
             <ActionForm action={inviteStaff} submitLabel="Create account" keepSuccess resetOnSuccess>
               <Field label="Full name"><Input name="fullName" required maxLength={120} /></Field>
               <Field label="Email"><Input name="email" type="email" required maxLength={254} /></Field>
-              <Field label="Permission set" hint="Couriers and shop users: Users → Couriers / Shop users → Add new.">
+              <Field label="Permission set">
                 <select name="role" defaultValue="staff" className={fieldClass}>{ROLES.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}</select>
               </Field>
-              <Field label="Manager" hint="Someone with the Manager or Super Admin permission set. Managers ask for access for their team.">
+              <Field label="Manager">
                 <select name="managerId" defaultValue={ctx.userId} className={fieldClass} data-testid="new-staff-manager">
                   <option value="">No manager</option>
                   {managers.map((m) => <option key={m.id} value={m.id}>{m.full_name}</option>)}

@@ -36,7 +36,7 @@ export default async function PartnersPage({ searchParams }: PageProps<"/admin/p
 
   return (
     <>
-      <PageHeader title="Shops" description="Partner and marketplace shops. Open a shop to manage everything about it: details, marketplace, team, payments, billing (commission & licences) and documents." />
+      <PageHeader title="Shops" />
       <SubTabs base="/admin/partners" tabs={TABS} active={tab} />
       <p className="mb-4 text-sm text-muted-foreground" data-testid="shop-users-moved">
         Shop users (who sign in to the Abiye Business app{appUrl ? <> at <span className="font-mono">{appUrl}</span></> : null}) are added, linked to their shop and managed under{" "}

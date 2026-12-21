@@ -21,12 +21,10 @@ export function TelegramConnect({ status, owner, bot }: { status: TelegramStatus
           : status.waiting ? <span className="ml-auto text-xs text-warning" data-testid="telegram-waiting">{t("Waiting for")} @{status.username}</span>
           : <span className="ml-auto text-xs text-muted-foreground">{t("Not connected")}</span>}
       </div>
-      <p className="text-xs text-muted-foreground">{t("Get a Telegram message for every paid order with your products: the products, prices, Abiye fee and what you receive.")}</p>
       {status.waiting && (
         <div className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs" data-testid="telegram-waiting-help">
-          <b>@{status.username}</b> {t("must open the Abiye shop bot in Telegram and tap Start once. Orders go to them from then on.")}
+          <b>@{status.username}</b> {t("must open the bot and tap Start.")}
           {bot && <a href={`https://t.me/${bot}`} target="_blank" rel="noopener noreferrer" className="mt-2 flex w-fit" data-testid="telegram-open-bot"><Button type="button" size="sm">{t("Open the Abiye shop bot")}</Button></a>}
-          <span className="mt-2 block text-muted-foreground">{t("Share this button only with that person. The bot answers nobody else.")}</span>
         </div>
       )}
       {owner ? (
@@ -37,7 +35,6 @@ export function TelegramConnect({ status, owner, bot }: { status: TelegramStatus
               <input name="username" required maxLength={60} autoComplete="off" autoCapitalize="none" spellCheck={false}
                 defaultValue={status.username ? `@${status.username}` : ""} placeholder="@username" className={fieldClass} data-testid="telegram-username" />
             </label>
-            <p className="text-xs text-muted-foreground">{t("The person who should get the orders, e.g. you or your shop manager. They need a Telegram username (Telegram → Settings → Username).")}</p>
           </ActionForm>
           {(status.linked || status.waiting) && (
             <div className="flex flex-wrap gap-2">

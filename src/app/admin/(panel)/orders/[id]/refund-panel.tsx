@@ -73,7 +73,6 @@ export function RefundPanel({ orderId, total, refunded, refunds, hasAccount, sho
                   <Field label="Amount to take back from the shop (ETB)">
                     <input name="shopAmount" type="number" min={0.01} step="0.01" className={fieldClass} placeholder="e.g. the shop's price for the item" />
                   </Field>
-                  <p className="text-xs text-muted-foreground">Deducted from the shop&apos;s next payout and shown in its earnings with this reason.</p>
                 </div>
               )}
             </ActionForm>

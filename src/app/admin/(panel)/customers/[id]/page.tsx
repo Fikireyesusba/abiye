@@ -230,7 +230,6 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
                     </div>
                     <input name="note" maxLength={300} placeholder="Personal message (optional), e.g. Thank you for your loyalty!" aria-label="Personal message" className={`${fieldClass} h-8`} />
                     <label className="flex items-center gap-2 text-xs"><input type="checkbox" name="notify" defaultChecked className="size-4 accent-[var(--primary)]" /> Send it to the customer (email + phone notification)</label>
-                    <p className="text-xs text-muted-foreground">A unique code (e.g. NAME-7K2Q) that only this customer can use, once.</p>
                   </ActionForm>
                 </details>
                 {giveable.length > 0 && (

@@ -241,7 +241,7 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     await toast(o, "Owner set");
     await s.goto(`${B}/business/shop`);
     check(await s.locator("[data-testid=team-link]").count() === 1, "owner: Team link on My shop");
-    check((await s.locator("[data-testid=shop-page-link]").innerText()).includes("/sellers/"), "My shop: link to the public shop page");
+    check(((await s.locator("[data-testid=shop-page-link]").getAttribute("href")) ?? "").includes("/sellers/"), "My shop: link to the public shop page");
     await s.goto(`${B}/business/team`);
     const agentEmail = `agent${RUN}@gmail.com`;
     await s.fill("[data-testid=agent-request] input[name=first_name]", "Agent");
