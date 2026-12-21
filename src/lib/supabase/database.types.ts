@@ -233,14 +233,14 @@ isOneToOne: false
                   ]
                 },"courier_offers": {
                   Row: {
-                    "answered_at": string | null,"courier_id": string,"expires_at": string,"id": string,"offered_at": string,"order_id": string,"reason": string | null,"round": number,"status": string
+                    "answered_at": string | null,"courier_id": string,"distance_km": number | null,"expires_at": string,"id": string,"offered_at": string,"order_id": string,"reason": string | null,"round": number,"status": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "answered_at"?: string | null,"courier_id": string,"expires_at": string,"id"?: string,"offered_at"?: string,"order_id": string,"reason"?: string | null,"round"?: number,"status"?: string
+                    "answered_at"?: string | null,"courier_id": string,"distance_km"?: number | null,"expires_at": string,"id"?: string,"offered_at"?: string,"order_id": string,"reason"?: string | null,"round"?: number,"status"?: string
                   }
                   Update: {
-                    "answered_at"?: string | null,"courier_id"?: string,"expires_at"?: string,"id"?: string,"offered_at"?: string,"order_id"?: string,"reason"?: string | null,"round"?: number,"status"?: string
+                    "answered_at"?: string | null,"courier_id"?: string,"distance_km"?: number | null,"expires_at"?: string,"id"?: string,"offered_at"?: string,"order_id"?: string,"reason"?: string | null,"round"?: number,"status"?: string
                   }
                   Relationships: [
                     {
@@ -279,14 +279,14 @@ isOneToOne: false
                   ]
                 },"courier_profiles": {
                   Row: {
-                    "available_zone_ids": (string)[],"created_at": string,"fee_override_etb": number | null,"insurance_company": string | null,"insurance_expiry": string | null,"insurance_policy": string | null,"licence_expiry": string | null,"licence_number": string | null,"on_duty": boolean,"on_duty_since": string | null,"phone": string | null,"plate_number": string | null,"profile_id": string,"updated_at": string,"vehicle": string | null,"vehicle_make": string | null,"vehicle_model": string | null
+                    "available_zone_ids": (string)[],"created_at": string,"fee_override_etb": number | null,"insurance_company": string | null,"insurance_expiry": string | null,"insurance_policy": string | null,"last_accuracy_m": number | null,"last_lat": number | null,"last_lng": number | null,"last_located_at": string | null,"licence_expiry": string | null,"licence_number": string | null,"on_duty": boolean,"on_duty_since": string | null,"phone": string | null,"plate_number": string | null,"profile_id": string,"updated_at": string,"vehicle": string | null,"vehicle_make": string | null,"vehicle_model": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "available_zone_ids"?: (string)[],"created_at"?: string,"fee_override_etb"?: number | null,"insurance_company"?: string | null,"insurance_expiry"?: string | null,"insurance_policy"?: string | null,"licence_expiry"?: string | null,"licence_number"?: string | null,"on_duty"?: boolean,"on_duty_since"?: string | null,"phone"?: string | null,"plate_number"?: string | null,"profile_id": string,"updated_at"?: string,"vehicle"?: string | null,"vehicle_make"?: string | null,"vehicle_model"?: string | null
+                    "available_zone_ids"?: (string)[],"created_at"?: string,"fee_override_etb"?: number | null,"insurance_company"?: string | null,"insurance_expiry"?: string | null,"insurance_policy"?: string | null,"last_accuracy_m"?: number | null,"last_lat"?: number | null,"last_lng"?: number | null,"last_located_at"?: string | null,"licence_expiry"?: string | null,"licence_number"?: string | null,"on_duty"?: boolean,"on_duty_since"?: string | null,"phone"?: string | null,"plate_number"?: string | null,"profile_id": string,"updated_at"?: string,"vehicle"?: string | null,"vehicle_make"?: string | null,"vehicle_model"?: string | null
                   }
                   Update: {
-                    "available_zone_ids"?: (string)[],"created_at"?: string,"fee_override_etb"?: number | null,"insurance_company"?: string | null,"insurance_expiry"?: string | null,"insurance_policy"?: string | null,"licence_expiry"?: string | null,"licence_number"?: string | null,"on_duty"?: boolean,"on_duty_since"?: string | null,"phone"?: string | null,"plate_number"?: string | null,"profile_id"?: string,"updated_at"?: string,"vehicle"?: string | null,"vehicle_make"?: string | null,"vehicle_model"?: string | null
+                    "available_zone_ids"?: (string)[],"created_at"?: string,"fee_override_etb"?: number | null,"insurance_company"?: string | null,"insurance_expiry"?: string | null,"insurance_policy"?: string | null,"last_accuracy_m"?: number | null,"last_lat"?: number | null,"last_lng"?: number | null,"last_located_at"?: string | null,"licence_expiry"?: string | null,"licence_number"?: string | null,"on_duty"?: boolean,"on_duty_since"?: string | null,"phone"?: string | null,"plate_number"?: string | null,"profile_id"?: string,"updated_at"?: string,"vehicle"?: string | null,"vehicle_make"?: string | null,"vehicle_model"?: string | null
                   }
                   Relationships: [
                     {
@@ -1089,17 +1089,23 @@ isOneToOne: false
                   ]
                 },"partner_shops": {
                   Row: {
-                    "address_line": string,"commission_pct": number | null,"created_at": string,"handling_fee_etb": number,"id": string,"is_active": boolean,"is_house": boolean,"is_pickup": boolean,"landmark": string | null,"map_url": string | null,"name": string,"opening_hours": string | null,"phone": string,"sells": boolean,"slug": string,"updated_at": string,"zone_id": string | null
+                    "address_line": string,"commission_pct": number | null,"created_at": string,"handling_fee_etb": number,"id": string,"is_active": boolean,"is_house": boolean,"is_pickup": boolean,"landmark": string | null,"lat": number | null,"lng": number | null,"location_label": string | null,"location_set_at": string | null,"location_set_by": string | null,"map_url": string | null,"name": string,"opening_hours": string | null,"phone": string,"sells": boolean,"slug": string,"updated_at": string,"zone_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "address_line": string,"commission_pct"?: number | null,"created_at"?: string,"handling_fee_etb"?: number,"id"?: string,"is_active"?: boolean,"is_house"?: boolean,"is_pickup"?: boolean,"landmark"?: string | null,"map_url"?: string | null,"name": string,"opening_hours"?: string | null,"phone": string,"sells"?: boolean,"slug": string,"updated_at"?: string,"zone_id"?: string | null
+                    "address_line": string,"commission_pct"?: number | null,"created_at"?: string,"handling_fee_etb"?: number,"id"?: string,"is_active"?: boolean,"is_house"?: boolean,"is_pickup"?: boolean,"landmark"?: string | null,"lat"?: number | null,"lng"?: number | null,"location_label"?: string | null,"location_set_at"?: string | null,"location_set_by"?: string | null,"map_url"?: string | null,"name": string,"opening_hours"?: string | null,"phone": string,"sells"?: boolean,"slug": string,"updated_at"?: string,"zone_id"?: string | null
                   }
                   Update: {
-                    "address_line"?: string,"commission_pct"?: number | null,"created_at"?: string,"handling_fee_etb"?: number,"id"?: string,"is_active"?: boolean,"is_house"?: boolean,"is_pickup"?: boolean,"landmark"?: string | null,"map_url"?: string | null,"name"?: string,"opening_hours"?: string | null,"phone"?: string,"sells"?: boolean,"slug"?: string,"updated_at"?: string,"zone_id"?: string | null
+                    "address_line"?: string,"commission_pct"?: number | null,"created_at"?: string,"handling_fee_etb"?: number,"id"?: string,"is_active"?: boolean,"is_house"?: boolean,"is_pickup"?: boolean,"landmark"?: string | null,"lat"?: number | null,"lng"?: number | null,"location_label"?: string | null,"location_set_at"?: string | null,"location_set_by"?: string | null,"map_url"?: string | null,"name"?: string,"opening_hours"?: string | null,"phone"?: string,"sells"?: boolean,"slug"?: string,"updated_at"?: string,"zone_id"?: string | null
                   }
                   Relationships: [
                     {
+      foreignKeyName: "partner_shops_location_set_by_fkey"
+      columns: ["location_set_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "partner_shops_zone_id_fkey"
       columns: ["zone_id"]
 isOneToOne: false
@@ -1919,6 +1925,11 @@ isOneToOne: false
 "admin_clear_tickets":
 { Args: { "p_from": string,"p_to": string }; Returns: number
                            },
+"admin_courier_locations":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "accuracy_m": number,"active": number,"courier_id": string,"fresh": boolean,"full_name": string,"idle_since": string,"lat": number,"lng": number,"located_at": string,"member_id": string
+            }[]
+                           },
 "admin_courier_orders":
 { Args: { "p_courier"?: string,"p_from": string,"p_to": string }; Returns: {
               "assigned_at": string,"city": string,"courier_earned_etb": number,"courier_name": string,"courier_user_id": string,"delivered_at": string,"delivery_attempts": number,"delivery_fee_etb": number,"delivery_fee_full_etb": number,"fail_reason": string,"order_number": string,"order_total_etb": number,"paid_out_at": string,"picked_up_at": string,"status": string
@@ -2298,6 +2309,9 @@ isOneToOne: false
 "admin_set_auto_assign":
 { Args: { "p_on": boolean }; Returns: undefined
                            },
+"admin_set_courier_dispatch":
+{ Args: { "p_fresh_minutes": number,"p_idle_minutes": number }; Returns: undefined
+                           },
 "admin_set_courier_fee":
 { Args: { "p_fee": number }; Returns: undefined
                            },
@@ -2356,6 +2370,9 @@ isOneToOne: false
                            },
 "admin_set_receipt_archive":
 { Args: { "p_email": string }; Returns: undefined
+                           },
+"admin_set_shop_location":
+{ Args: { "p_label"?: string,"p_lat": number,"p_lng": number,"p_shop": string }; Returns: undefined
                            },
 "admin_set_shop_marketplace":
 { Args: { "p_commission_pct": number,"p_id": string,"p_is_pickup": boolean,"p_sells": boolean }; Returns: undefined
@@ -2687,7 +2704,7 @@ isOneToOne: false
                            },
 "courier_offers_me":
 { Args: Record<PropertyKey, never>; Returns: {
-              "city": string,"expires_at": string,"offer_id": string,"order_id": string,"order_number": string,"partner_shop": string,"pay_etb": number,"seconds_left": number,"shops": number
+              "city": string,"distance_km": number,"expires_at": string,"offer_id": string,"order_id": string,"order_number": string,"partner_shop": string,"pay_etb": number,"seconds_left": number,"shops": number
             }[]
                            },
 "courier_payouts_history":
@@ -2701,6 +2718,9 @@ isOneToOne: false
                            },
 "courier_set_duty":
 { Args: { "p_on": boolean,"p_zone_ids"?: (string)[] }; Returns: undefined
+                           },
+"courier_set_location":
+{ Args: { "p_accuracy"?: number,"p_lat": number,"p_lng": number }; Returns: boolean
                            },
 "courier_shop_stops":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -2864,6 +2884,9 @@ isOneToOne: false
                            },
 "merchant_set_product_state":
 { Args: { "p_id": string,"p_state": string }; Returns: undefined
+                           },
+"merchant_set_shop_location":
+{ Args: { "p_label"?: string,"p_lat": number,"p_lng": number }; Returns: undefined
                            },
 "merchant_set_stock":
 { Args: { "p_id": string,"p_quantity": number }; Returns: undefined

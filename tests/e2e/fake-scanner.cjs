@@ -21,6 +21,18 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, { "content-type": "application/json" });
     return res.end(JSON.stringify(stats));
   }
+  // Fake address search (Nominatim-compatible) for shop locations: start Next with GEOCODER_URL=http://127.0.0.1:4610
+  if (req.method === "GET" && (req.url.startsWith("/search?") || req.url.startsWith("/reverse?"))) {
+    const u = new URL(req.url, "http://x");
+    stats.geo = (stats.geo ?? 0) + 1;
+    res.writeHead(200, { "content-type": "application/json" });
+    if (u.pathname === "/reverse") return res.end(JSON.stringify({ display_name: "Near Bole Medhanialem, Addis Ababa", lat: u.searchParams.get("lat"), lon: u.searchParams.get("lon") }));
+    const q = (u.searchParams.get("q") ?? "").toLowerCase();
+    return res.end(JSON.stringify(q.includes("bole") ? [
+      { display_name: "Bole Medhanialem, Bole, Addis Ababa, Ethiopia", lat: "8.99600", lon: "38.78700" },
+      { display_name: "Bole Road, Addis Ababa, Ethiopia", lat: "9.00500", lon: "38.76900" },
+    ] : []));
+  }
   if (req.method !== "POST" || req.url !== "/virus/scan/file/advanced") {
     res.writeHead(404);
     return res.end();

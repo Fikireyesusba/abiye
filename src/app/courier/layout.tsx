@@ -15,6 +15,7 @@ import { signOut } from "@/lib/auth/actions";
 import { requireAdmin } from "@/lib/auth/guards";
 import { deliveryMonitorSoon } from "@/lib/telegram/dispatch";
 import { setDuty } from "@/lib/courier/actions";
+import { LocationTracker } from "@/components/courier/location-tracker";
 import { staffAppMetadata } from "@/lib/security/app-meta";
 import { IDLE_MINUTES } from "@/lib/security/idle";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -69,6 +70,12 @@ export default async function CourierLayout({ children }: { children: React.Reac
           <Button type="submit" variant="ghost" size="icon" aria-label={t("Sign out")}><LogOut className="size-4" /></Button>
         </form>
       </header>
+      {onDuty && <LocationTracker text={{
+        on: t("Location on — you get the deliveries closest to you."),
+        denied: t("Location is blocked. Allow location for this app so you get nearby deliveries."),
+        off: t("Your location is not available. Turn on location so you get nearby deliveries."),
+        allow: t("Try again"),
+      }} />}
       <IdentityBanner me={identity} href="/courier/verification" text={{ blocked: t("Verify your identity to go on duty and take deliveries."), action: t("Verify now") }} />
       <main className="mx-auto w-full max-w-xl p-4">{children}</main>
       <CourierNav unread={Number(me.unread ?? 0)} tickets={Number(ticketsUnread ?? 0)} />

@@ -59,6 +59,9 @@ export default async function CourierPage({ searchParams }: PageProps<"/courier"
           </div>
           <p className="text-sm">{o.city}{o.partner_shop ? ` · ${t("to partner shop {shop}", { shop: o.partner_shop })}` : ""}
             {Number(o.shops) > 0 && ` · ${t("collect from {n} shop(s)", { n: String(o.shops) })}`}</p>
+          {o.distance_km !== null && o.distance_km !== undefined && (
+            <p className="text-sm" data-testid="offer-distance">{t("{km} km from you to the shop", { km: Number(o.distance_km).toLocaleString("en", { maximumFractionDigits: 1 }) })}</p>
+          )}
           <p className="text-sm font-medium">{t("you earn {amount}", { amount: formatETB(toSantim(Number(o.pay_etb)), lang) })}</p>
           <div className="grid grid-cols-2 gap-2">
             <ActionForm action={acceptOffer} hidden={{ offerId: o.offer_id }} submitLabel="Accept" className="space-y-1 [&_button]:w-full" />

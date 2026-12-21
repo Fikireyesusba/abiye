@@ -6,7 +6,7 @@ import { UserIdLink } from "@/components/admin/user-id";
 import { DeliverySettings } from "@/components/admin/delivery-settings";
 import { Badge } from "@/components/ui/badge";
 import { saveTripPay, setAutoAssign, uploadRingtone } from "@/lib/admin/courier-admin-actions";
-import { saveOrderFlow } from "@/lib/admin/order-actions";
+import { saveCourierDispatch, saveOrderFlow } from "@/lib/admin/order-actions";
 import { assignCourier } from "@/lib/admin/order-actions";
 import { requirePermission } from "@/lib/auth/guards";
 import { formatDateTime } from "@/lib/datetime";
@@ -27,13 +27,15 @@ export default async function CouriersPage({ searchParams }: PageProps<"/admin/c
   const canDispatch = ctx.permissions.has("orders.manage");
   const canManage = ctx.permissions.has("couriers.manage");
   const supabase = await createSupabaseServerClient();
-  const [{ data: couriers }, { data: waiting }, { data: setting }, { data: flowData }] = await Promise.all([
+  const [{ data: couriers }, { data: waiting }, { data: setting }, { data: flowData }, { data: locs }] = await Promise.all([
     supabase.rpc("admin_couriers"),
     canDispatch ? supabase.rpc("admin_dispatch_orders") : Promise.resolve({ data: [] }),
     canManage ? supabase.from("website_settings").select("value").eq("key", "courier").maybeSingle() : Promise.resolve({ data: null }),
     supabase.rpc("order_flow_settings"),
+    canManage ? supabase.rpc("admin_courier_locations") : Promise.resolve({ data: [] }),
   ]);
-  const flow = (flowData ?? {}) as { ring_minutes?: number; shop_accept_hours?: number };
+  const flow = (flowData ?? {}) as { ring_minutes?: number; shop_accept_hours?: number; idle_priority_minutes?: number; location_fresh_minutes?: number };
+  const locOf = new Map((locs ?? []).map((l) => [l.courier_id, l]));
   const list = couriers ?? [];
   const active = list.filter((c) => c.is_active);
   const online = active.filter((c) => c.on_duty);
@@ -63,6 +65,14 @@ export default async function CouriersPage({ searchParams }: PageProps<"/admin/c
                 <span className="font-medium">● {c.full_name}</span> <span className="font-mono text-xs text-muted-foreground">{c.member_id}</span>
                 <span className="block text-xs text-muted-foreground">{VEHICLE[c.vehicle ?? ""] ?? "no vehicle"} · {c.active_deliveries} active · {c.cities || "no city"}</span>
                 {c.on_duty_since && <span className="block text-xs text-muted-foreground">since {formatDateTime(c.on_duty_since, "en")}</span>}
+                {canManage && (() => {
+                  const l = locOf.get(c.id);
+                  return l?.lat != null && l.lng != null ? (
+                    <a href={`https://www.google.com/maps/search/?api=1&query=${l.lat},${l.lng}`} target="_blank" rel="noopener noreferrer"
+                      className={`block text-xs hover:underline ${l.fresh ? "text-primary" : "text-muted-foreground"}`} data-testid="courier-location">
+                      📍 {l.fresh ? "location" : "old location"} · {formatDateTime(l.located_at ?? "", "en")}</a>
+                  ) : <span className="block text-xs text-warning" data-testid="courier-no-location">no location (app closed or location off)</span>;
+                })()}
               </li>
             ))}
           </ul>
@@ -77,7 +87,7 @@ export default async function CouriersPage({ searchParams }: PageProps<"/admin/c
             size="sm" variant={autoAssign ? "outline" : "default"} className="space-y-0" />
         ) : undefined}>
           <p className="mb-2 text-sm" data-testid="auto-assign-note">{autoAssign
-            ? "Once every shop has accepted a paid order, couriers on duty for the order's city are rung one by one (free and longest-idle first); a courier who declines or does not answer in time is skipped. Orders listed here have no courier yet — when nobody accepts, couriers for that city also see them in their app and can take them."
+            ? "Once every shop has accepted a paid order, couriers on duty for the order's city are rung one by one: free couriers first, then any courier idle too long, then the nearest to the shop (from the courier app's location); a courier who declines or does not answer in time is skipped. Orders listed here have no courier yet — when nobody accepts, couriers for that city also see them in their app and can take them."
             : "Automatic assignment is off: give each paid order to a courier here."}</p>
           <p className="mb-3 text-sm text-muted-foreground">Paid delivery orders without a courier (or back after “couldn’t deliver” / declined). For each order, couriers on duty for that city are listed first (●).</p>
           {(waiting ?? []).length === 0 ? <p className="text-sm text-muted-foreground">Nothing waiting — every paid delivery order has a courier.</p> : (
@@ -121,6 +131,19 @@ export default async function CouriersPage({ searchParams }: PageProps<"/admin/c
             </label>
           </ActionForm>
           <p className="mt-2 text-xs text-muted-foreground">Each courier is rung this long before the next one is rung. A shop that has not accepted in time is reported to the Operations Telegram group (order, shop and customer details).</p>
+        </Panel>
+      )}
+      {tab === "dispatch" && canDispatch && (
+        <Panel title="Which courier is rung first" className="mt-5">
+          <ActionForm action={saveCourierDispatch} submitLabel="Save" className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+            <label className="text-sm">Idle too long after (minutes, 0 = off)
+              <input name="idleMinutes" type="number" min={0} max={600} required defaultValue={flow.idle_priority_minutes ?? 45} className={`${fieldClass} mt-1`} data-testid="idle-minutes" />
+            </label>
+            <label className="text-sm">A courier&apos;s location counts for (minutes)
+              <input name="freshMinutes" type="number" min={1} max={120} required defaultValue={flow.location_fresh_minutes ?? 10} className={`${fieldClass} mt-1`} data-testid="fresh-minutes" />
+            </label>
+          </ActionForm>
+          <p className="mt-2 text-xs text-muted-foreground">Order: free couriers first; then couriers who have had no delivery for longer than the idle time (longest waiting first); then the nearest to the shop, in a straight line from the courier&apos;s last location (the courier app sends it while on duty). Couriers whose location is older than the second number count as &ldquo;far&rdquo;. Shops set their location in the Business app (Shop settings), or you set it under Partner shops.</p>
         </Panel>
       )}
 

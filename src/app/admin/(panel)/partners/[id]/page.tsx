@@ -16,6 +16,8 @@ import { formatETB, toSantim } from "@/lib/money";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { ShopLegalForm } from "@/components/admin/shop-legal-form";
 import { ShopForm } from "../shop-form";
+import { ShopLocationPicker } from "@/components/geo/shop-location-picker";
+import { adminSaveShopLocation, adminSearchShopPlace } from "@/lib/geo/location-actions";
 
 export const metadata: Metadata = { title: "Shop" };
 const etb = (n: number | string | null | undefined) => formatETB(toSantim(Number(n ?? 0)));
@@ -41,7 +43,7 @@ export default async function PartnerShopPage({ params, searchParams }: PageProp
     supabase.from("orders").select("id, order_number, status, at_shop_at").eq("partner_shop_id", id).eq("payment_status", "verified")
       .in("status", ["confirmed", "processing", "out_for_delivery", "ready_for_pickup"]).order("created_at"),
     supabase.from("delivery_zones").select("id, name_en, is_active, fee_etb").order("is_active", { ascending: false }).order("name_en"),
-    supabase.from("partner_shops").select("sells, is_pickup, commission_pct").eq("id", id).maybeSingle(),
+    supabase.from("partner_shops").select("sells, is_pickup, commission_pct, lat, lng, location_label").eq("id", id).maybeSingle(),
     supabase.from("website_settings").select("value").eq("key", "marketplace").maybeSingle(),
     supabase.from("products").select("id", { count: "exact", head: true }).eq("shop_id", id).eq("status", "active"),
     supabase.rpc("admin_partner_staff"),
@@ -129,6 +131,16 @@ export default async function PartnerShopPage({ params, searchParams }: PageProp
           <ShopForm shop={{ ...s, handling_fee_etb: s.handling_fee_etb === null ? 0 : Number(s.handling_fee_etb) }}
             zones={(zones ?? []).map((z) => ({ ...z, fee_etb: Number(z.fee_etb) }))} />
         </Panel>
+        <ShopLocationPicker
+          current={market?.lat != null && market.lng != null ? { lat: market.lat, lng: market.lng, label: market.location_label } : null}
+          search={adminSearchShopPlace} save={adminSaveShopLocation.bind(null, id)}
+          text={{
+            title: "Shop location", help: "Couriers are rung by their distance to this place. The shop owner can also set it in the Business app.",
+            none: "Not set — couriers for this shop are rung without distance.", search: "Search the address (street, area, landmark)", searchButton: "Search",
+            useGps: "Use my current location", locating: "Finding your location…", gpsDenied: "Location is blocked in this browser. Search the address instead.",
+            gpsMissing: "Your location is not available. Search the address instead.", here: "Your current location", save: "Save shop location", saving: "Saving…",
+            saved: "Shop location saved.", change: "Change location", cancel: "Cancel", openMap: "Open map", noResults: "Nothing found. Try a nearby street or landmark.",
+          }} />
         <Panel title="Business licence & owner" actions={can("documents.manage")
           ? <Link href={`/admin/partners/${id}?tab=documents`} className="text-sm text-primary hover:underline" data-testid="shop-documents-link">Documents</Link> : undefined}>
           <ShopLegalForm shopId={id} legal={legal} />

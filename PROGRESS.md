@@ -5,6 +5,15 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## Couriers rung by distance to the shop (+ idle too long first) — migration 0154 (waiting for the owner)
+
+- **Courier location:** while on duty the courier app (`LocationTracker` in `src/app/courier/layout.tsx`) sends the phone's position about once a minute (sooner after moving 150 m, never faster than 20 s; the database ignores updates within 15 s) through `reportCourierLocation` → `courier_set_location`. Stored on `courier_profiles.last_lat/last_lng/last_accuracy_m/last_located_at`, readable only by the courier and `couriers.manage`; removed when the courier goes off duty (trigger `courier_profiles_clear_location`). A bar shows "Location on" or asks to allow location. Phones stop sending when the app is closed.
+- **Shop location (fixed, never tracked):** `partner_shops.lat/lng/location_label/location_set_at/location_set_by`. The owner sets it in Business app → Shop settings (`ShopLocationPicker`): search the address (OpenStreetMap Nominatim via `src/lib/geo/geocode.ts`, server-side, rate-limited, only the typed text is sent; `GEOCODER_URL` overrides) or "Use my current location", check it on the map, save (`merchant_set_shop_location`, owner only; agents see it). Admin → Partner shops → a shop can set it too (`admin_set_shop_location`, `partners.manage`). Saving also sets the checkout map link; logged as `shop_location_set`.
+- **Ringing order** (`private.offer_next_courier`): free couriers first → couriers idle longer than `courier.idle_priority_minutes` (default 45, 0 = off), longest idle first → nearest to the order's shop(s) (`private.courier_shop_km`, straight-line km from a location fresher than `location_fresh_minutes`, default 10) → no fresh location last. `courier_offers.distance_km` is stored and shown on the courier's ring ("2.4 km from you to the shop") and on the admin order page.
+- **Admin → Couriers → Dispatch:** "Which courier is rung first" (idle minutes, location freshness; `admin_set_courier_dispatch`, `orders.manage`); "Online now" shows each courier's last location (`admin_courier_locations`, `couriers.manage`). Permissions-Policy now allows `geolocation=(self)`.
+- Tests: db `99zzzzzzzzzzzzzzzzzzzzzz_courier_distance_test.sql` (29), e2e `courier-distance` 14/14 (needs `GEOCODER_URL=http://127.0.0.1:4610`, fake in `fake-scanner.cjs`), courier 99/99, partner 57/57, identity 47/47, collect-shop 26/26, checkout, admin, languages.
+- Owner: paste `supabase/migrations/20261231000154_courier_distance_dispatch.sql` in the Supabase SQL Editor. No Vercel change needed.
+
 ## Order page: the order-number remark line is back; smaller category boxes (no migration)
 
 - "Pay by bank transfer" shows one highlighted line again: "Write your order number **ET-…** as the reason / remark." (`order.stepRemark` with `<b>`, testid `pay-remark`); the numbered list stays removed.

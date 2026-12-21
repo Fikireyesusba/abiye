@@ -55,7 +55,7 @@ export default async function OrderDetailPage({ params, searchParams }: PageProp
     supabase.rpc("admin_order_parts", { p_order: id }),
     delivery ? supabase.rpc("admin_order_offers", { p_order: id }) : Promise.resolve({ data: [] }),
   ]);
-  type Offer = { courier: string; status: string; round: number; offered_at: string; expires_at: string; answered_at: string | null; reason: string | null };
+  type Offer = { courier: string; status: string; round: number; offered_at: string; expires_at: string; answered_at: string | null; reason: string | null; distance_km?: number | null };
   const offers = (offersData ?? []) as unknown as Offer[];
   const OFFER_LABEL: Record<string, string> = { ringing: "Ringing now", accepted: "Accepted", declined: "Declined", expired: "No answer", cancelled: "Stopped" };
   type Part = { id: string; shop: string; shop_id: string; phone: string | null; status: string; subtotal_etb: number; discount_etb?: number; commission_pct: number;
@@ -202,7 +202,8 @@ export default async function OrderDetailPage({ params, searchParams }: PageProp
               {offers.map((f, i) => (
                 <li key={i} className="flex flex-wrap items-center gap-2 py-1.5">
                   <span className="font-medium">{f.courier}</span>
-                  <span className="text-xs text-muted-foreground">round {f.round} · {formatDateTime(f.offered_at, "en")}</span>
+                  <span className="text-xs text-muted-foreground">round {f.round} · {formatDateTime(f.offered_at, "en")}
+                    {f.distance_km != null ? <span data-testid="offer-km"> · {Number(f.distance_km)} km from the shop</span> : " · distance unknown"}</span>
                   <span className={`ml-auto text-xs ${f.status === "accepted" ? "text-success" : f.status === "ringing" ? "text-primary" : "text-muted-foreground"}`}>
                     {OFFER_LABEL[f.status] ?? f.status}{f.reason ? ` — ${f.reason}` : ""}</span>
                 </li>

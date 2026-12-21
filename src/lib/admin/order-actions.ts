@@ -232,3 +232,14 @@ export async function saveOrderFlow(_prev: ActionResult | null, fd: FormData): P
   revalidatePath("/admin", "layout");
   return ok("Saved.");
 }
+
+/** Which courier is rung first: couriers idle longer than N minutes (0 = off), then the nearest to the shop. */
+export async function saveCourierDispatch(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  await requireEdit("orders.manage");
+  const v = z.object({ idleMinutes: z.coerce.number().int().min(0).max(600), freshMinutes: z.coerce.number().int().min(1).max(120) }).safeParse(formObject(fd));
+  if (!v.success) return fail("Idle time is 0–600 minutes; a location counts for 1–120 minutes.");
+  const { error } = await (await createSupabaseServerClient()).rpc("admin_set_courier_dispatch", { p_idle_minutes: v.data.idleMinutes, p_fresh_minutes: v.data.freshMinutes });
+  if (error) return dbError(error);
+  revalidatePath("/admin", "layout");
+  return ok("Saved.");
+}

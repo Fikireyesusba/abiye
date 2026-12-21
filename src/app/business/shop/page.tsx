@@ -8,6 +8,8 @@ import { surfaceUrl } from "@/lib/security/hosts";
 import { ensureShopsWebhook, shopsBotUsername } from "@/lib/telegram/shops";
 import { formatETB, toSantim } from "@/lib/money";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { ShopLocationPicker } from "@/components/geo/shop-location-picker";
+import { saveMyShopLocation, searchMyShopPlace } from "@/lib/geo/location-actions";
 
 export const metadata: Metadata = { title: "Shop settings" };
 
@@ -34,6 +36,20 @@ export default async function BusinessShopPage() {
         ))}
       </dl>
       <p className="text-xs text-muted-foreground">{t("Customers see these details at checkout. To change them, contact the Abiye office.")}</p>
+      <ShopLocationPicker
+        current={m.lat !== null && m.lat !== undefined && m.lng !== null && m.lng !== undefined ? { lat: Number(m.lat), lng: Number(m.lng), label: (m.location_label as string | null) ?? null } : null}
+        search={searchMyShopPlace} save={saveMyShopLocation} canEdit={(m.is_owner as unknown as boolean) === true}
+        text={{
+          title: t("Shop location"),
+          help: t("Couriers are chosen by how far they are from this place. Save it once; change it only if the shop moves."),
+          none: t("Not set yet. The shop owner sets it."),
+          search: t("Search the shop's address (street, area, landmark)"), searchButton: t("Search"),
+          useGps: t("Use my current location (stand in the shop)"), locating: t("Finding your location…"),
+          gpsDenied: t("Location is blocked. Allow location for this site, or search the address."),
+          gpsMissing: t("Your location is not available. Search the address instead."),
+          here: t("Your current location"), save: t("Save shop location"), saving: t("Saving…"), saved: t("Shop location saved."),
+          change: t("Change location"), cancel: t("Cancel"), openMap: t("Open map"), noResults: t("Nothing found. Try a nearby street or landmark."),
+        }} />
       {(m.sells as unknown as boolean) && (
         <TelegramConnect owner={(m.is_owner as unknown as boolean) === true}
           bot={bot} status={(tg as TelegramStatus | null) ?? { linked: false, chat_title: null, linked_at: null }} />
