@@ -144,6 +144,28 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     await o.goto(`${B}/admin/products/${ownId}/edit`);
     check(await o.locator("[data-testid=product-read-only]").count() === 0 && await o.locator("input[name=name_en]").count() === 1, "admin: Abiye shop product can be edited");
 
+    // ---- Admin → Shops → the shop: Products and Promotions tabs; Abiye removes a live product, then puts it back (0164)
+    await o.goto(`${B}/admin/partners/${shop}?tab=products`);
+    const row = o.locator(`[data-testid=shop-product]:has-text("Leather case ${RUN}")`);
+    check(await row.count() === 1 && (await row.locator("[data-testid=shop-product-state]").innerText()) === "Live", "admin shop page: Products tab lists the shop's product as Live");
+    await row.locator("[data-testid=product-takedown] summary").click();
+    await row.locator("textarea[name=note]").fill("Counterfeit brand reported");
+    await row.locator("button:has-text('Remove now')").click();
+    await toast(o, "Removed from the website");
+    check(sql(`select status || '/' || review_status || '/' || (taken_down_at is not null) from products where id = '${pid}'`) === "draft/rejected/true", "removed: off the website, marked removed by Abiye");
+    await anon.goto(`${B}/products/${slug}`);
+    check(!(await anon.locator("body").innerText()).includes(`Leather case ${RUN}`), "store: removed product is gone");
+    await s.goto(`${B}/business/products/${pid}`);
+    check((await s.locator("[data-testid=product-state]").innerText()).includes("removed by Abiye") && (await s.locator("[data-testid=review-note]").innerText()).includes("Counterfeit brand reported"),
+      "Business app: the shop sees it was removed by Abiye, and why");
+    await o.goto(`${B}/admin/products/${pid}/edit`);
+    check(await o.locator("[data-testid=product-taken-down]").count() === 1, "admin product page: shows removed by Abiye");
+    await o.locator("[data-testid=product-restore] button").click();
+    await toast(o, "Back on the website");
+    check(sql(`select status || '/' || review_status || '/' || (taken_down_at is null) from products where id = '${pid}'`) === "active/approved/true", "put back: live again");
+    await o.goto(`${B}/admin/partners/${shop}?tab=promotions`);
+    check((await o.locator("body").innerText()).includes("No shop promotions yet"), "admin shop page: Promotions tab (none yet for this shop)");
+
     // ---- phase 2: a customer buys it → the shop packs → the courier collects with a code → admin sees the shop part
     const cust = await ensureCustomer(`buyer-${RUN}@example.com`, "BuyerE2E2026x");
     const courierEmail = `mkcourier-${RUN}@example.com`;

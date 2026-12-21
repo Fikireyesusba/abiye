@@ -282,7 +282,8 @@
    "src/app/admin/(panel)/partners",
    "src/app/admin/(panel)/billing",
    "src/components/admin/shop-billing-tab.tsx",
-   "src/components/admin/shop-legal-form.tsx"
+   "src/components/admin/shop-legal-form.tsx",
+   "src/components/admin/product-takedown.tsx"
   ],
   "shots": [
    {
@@ -293,6 +294,12 @@
     "name": "shops-detail",
     "path": "/admin/partners",
     "click": "a[href^=\"/admin/partners/\"] >> nth=0"
+   },
+   {
+    "name": "shops-products",
+    "path": "/admin/partners",
+    "click": "a[href^=\"/admin/partners/\"] >> nth=0",
+    "then": "a[href*=\"tab=products\"]"
    }
   ]
  },
@@ -393,7 +400,8 @@
   "sources": [
    "src/app/admin/(panel)/products",
    "src/components/admin/product-form.tsx",
-   "src/components/admin/image-manager.tsx"
+   "src/components/admin/image-manager.tsx",
+   "src/components/admin/product-takedown.tsx"
   ],
   "shots": [
    {

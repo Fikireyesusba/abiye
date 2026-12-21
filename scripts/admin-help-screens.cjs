@@ -32,6 +32,12 @@ const only = new Set(process.argv.slice(2));
         if (!ok) console.warn(`  ${s.name}: could not click ${s.click} (no entry in the local data?)`);
         else await page.waitForLoadState("networkidle").catch(() => null);
       }
+      if (s.then) {
+        // Then a tab on that page (e.g. a shop's Products tab).
+        const ok = await page.click(s.then, { timeout: 5000 }).then(() => true, () => false);
+        if (!ok) console.warn(`  ${s.name}: could not click ${s.then}`);
+        else await page.waitForLoadState("networkidle").catch(() => null);
+      }
       await page.waitForTimeout(400);
       // No toasts or the install prompt in the pictures.
       await page.addStyleTag({ content: "[data-sonner-toaster]{display:none!important}" }).catch(() => null);

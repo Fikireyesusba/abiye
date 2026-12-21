@@ -47,3 +47,27 @@ export async function reviewProductChange(_prev: ActionResult | null, fd: FormDa
   revalidatePath("/admin", "layout");
   return ok(v.decision === "approve" ? "Change approved and applied." : "Change rejected — the live version stays.");
 }
+
+/** Remove a shop's product from the website at any time (even after approval). The shop sees the reason. */
+export async function takeDownProduct(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  await requireEdit("products.approve");
+  const v = z.object({ id: z.guid(), note: z.string().trim().min(3).max(500) }).safeParse(formObject(fd));
+  if (!v.success) return fail("Write the reason for the shop (at least 3 characters).");
+  const { error } = await (await createSupabaseServerClient()).rpc("admin_take_down_product", { p_id: v.data.id, p_reason: v.data.note });
+  if (error) return dbError(error);
+  revalidatePath("/admin", "layout");
+  revalidatePath("/", "layout");
+  return ok("Removed from the website. The shop sees your reason.");
+}
+
+/** Put a product Abiye removed back on the website. */
+export async function restoreProduct(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  await requireEdit("products.approve");
+  const id = z.guid().safeParse(fd.get("id"));
+  if (!id.success) return fail("Invalid request.");
+  const { error } = await (await createSupabaseServerClient()).rpc("admin_restore_product", { p_id: id.data });
+  if (error) return dbError(error);
+  revalidatePath("/admin", "layout");
+  revalidatePath("/", "layout");
+  return ok("Back on the website.");
+}

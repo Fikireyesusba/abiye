@@ -24,4 +24,6 @@ Every product in the store — Abiye's own and partner shops' products.
 
 > Prices are always read from the database when an order is placed. A changed price applies to new orders only.
 
-Shop products added or changed in the Business app wait in [Product approvals](help:product-approvals).
+## Partner shop products
+
+Staff cannot edit a partner shop's product — the shop changes it in the Business app, and changes wait in [Product approvals](help:product-approvals). With **Approve products** rights you can still **Remove from website** (with a reason the shop sees) or **Put back on the website**, also from the shop's **Products** tab (see [Shops](help:shops)).

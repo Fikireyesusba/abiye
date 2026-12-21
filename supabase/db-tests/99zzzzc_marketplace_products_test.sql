@@ -119,6 +119,38 @@ select public.admin_review_change(:'req2'::uuid, true);
 reset role;
 select pg_temp.ok((select name_en = 'Premium leather case' and price_etb = 350 from public.products where id = :'pid'::uuid), 'approved change applied');
 
+-- 0164: Abiye takes a live, approved product off the website; the shop sees why and cannot list it again
+select pg_temp.login(:staff);
+select public.merchant_update_product(:'pid'::uuid, jsonb_build_object('name_en', 'Premium leather case v2', 'price_etb', '360', 'category_id', :'cat'));
+select pg_temp.throws(format($$select public.admin_take_down_product(%L, 'Fake brand')$$, :'pid'), 'forbidden%', 'shop staff cannot take products down');
+reset role;
+select pg_temp.login(:super);
+select pg_temp.throws(format($$select public.admin_take_down_product(%L, '')$$, :'pid'), 'invalid_request%', 'take-down needs a reason');
+select pg_temp.throws(format($$select public.admin_take_down_product(%L, 'House product')$$, :charger), 'not_found%', 'own-store products are not taken down this way');
+select public.admin_take_down_product(:'pid'::uuid, 'Counterfeit brand reported');
+select pg_temp.ok((select (x ->> 'taken_down_at') is not null and (x ->> 'sold')::int >= 0 from jsonb_array_elements(public.admin_shop_products(:'shop'::uuid)) x where x ->> 'id' = :'pid'),
+  'admin shop products list shows it removed');
+reset role;
+select pg_temp.ok((select status = 'draft' and review_status = 'rejected' and review_note = 'Removed by Abiye: Counterfeit brand reported' from public.products where id = :'pid'::uuid)
+  and not exists (select 1 from public.product_change_requests where product_id = :'pid'::uuid and status = 'pending'), 'taken down: hidden, reason recorded, waiting change closed');
+set role anon;
+select pg_temp.ok((select count(*) from public.products where id = :'pid'::uuid) = 0, 'taken down: gone from the website');
+reset role;
+select pg_temp.login(:staff);
+select pg_temp.ok((select (x ->> 'taken_down')::boolean from (select public.merchant_products() -> 0 x) y), 'the shop sees "removed by Abiye"');
+select pg_temp.throws(format($$select public.merchant_set_product_state(%L, 'listed')$$, :'pid'), 'invalid_request%', 'the shop cannot list it again by itself');
+reset role;
+select pg_temp.login(:super);
+select pg_temp.throws(format($$select public.admin_take_down_product(%L, 'Again')$$, :'pid'), 'invalid_transition%', 'already removed');
+select public.admin_restore_product(:'pid'::uuid);
+reset role;
+select pg_temp.ok((select status = 'active' and review_status = 'approved' and taken_down_at is null from public.products where id = :'pid'::uuid), 'put back: live again');
+select pg_temp.ok(exists (select 1 from public.audit_logs where action = 'product_taken_down' and entity_id = :'pid')
+  and exists (select 1 from public.audit_logs where action = 'product_restored' and entity_id = :'pid'), 'take-down and put-back are in the activity log');
+select pg_temp.login(:staff);
+select pg_temp.throws(format($$select public.admin_shop_products(%L)$$, :'shop'), 'forbidden%', 'shop staff cannot read the admin shop list');
+reset role;
+
 -- hide / remove; audit
 select pg_temp.login(:staff);
 select public.merchant_set_product_state(:'pid'::uuid, 'hidden');

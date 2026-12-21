@@ -7,6 +7,8 @@ import { ImageManager } from "@/components/admin/image-manager";
 import { ProductForm } from "@/components/admin/product-form";
 import { PageHeader, Panel, SubTabs, pickTab } from "@/components/admin/ui";
 import { deleteProduct, setProductStatus } from "@/lib/admin/catalog-actions";
+import { ProductTakeDown } from "@/components/admin/product-takedown";
+import { canEdit } from "@/lib/auth/permissions";
 import { requirePermission } from "@/lib/auth/guards";
 import { first } from "@/lib/catalog/search";
 import { formatETB, toSantim } from "@/lib/money";
@@ -57,6 +59,12 @@ export default async function EditProductPage({ params, searchParams }: PageProp
             </dl>
             {product.description_en && <p className="mt-3 whitespace-pre-line text-sm text-muted-foreground">{product.description_en}</p>}
           </Panel>
+          {canEdit(ctx, "products.approve") && product.status !== "archived" && (product.taken_down_at || product.review_status === "approved") && (
+            <Panel title="On the website" className="lg:col-span-2">
+              {product.taken_down_at && <p className="mb-2 text-sm" data-testid="product-taken-down">Removed by Abiye. {product.review_note}</p>}
+              <ProductTakeDown id={product.id} takenDown={!!product.taken_down_at} />
+            </Panel>
+          )}
           <Panel title="Images">
             {photosOpen ? (
               <div data-testid="partner-photos-open">

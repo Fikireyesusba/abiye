@@ -89,6 +89,9 @@ const inTen = new Date(Date.now() + 10 * 86400000).toISOString().slice(0, 10);
     await toast(o, "Approved");
     await o.reload();
     check((await ar.locator("[data-testid=admin-shop-promo-status]").innerText()) === "Live", "approved: Live");
+    await o.goto(`${B}/admin/partners/${shop}?tab=promotions`);
+    check((await o.locator(`[data-testid=admin-shop-promo][data-code="${CODE}"] [data-testid=admin-shop-promo-status]`).innerText()) === "Live",
+      "Shops → the shop → Promotions tab: the shop's code, Live");
 
     // ---- customer uses the code: 15% off 1000 = 150, paid by the shop
     const p = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();

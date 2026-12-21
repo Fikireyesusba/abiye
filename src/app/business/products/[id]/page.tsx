@@ -50,7 +50,7 @@ export default async function BusinessProductPage({ params, searchParams }: Page
       {added && <p className="rounded-md bg-success/10 p-3 text-sm" role="status">{t("Sent for approval. Add photos below.")}</p>}
       {p.review_status === "rejected" && p.review_note && (
         <p className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm" data-testid="review-note">
-          <span className="font-medium">{t("Not approved:")}</span> {p.review_note}<span className="block text-xs text-muted-foreground">{t("Fix it and save to send it again.")}</span>
+          <span className="font-medium">{p.taken_down ? t("Removed by Abiye:") : t("Not approved:")}</span> {p.review_note.replace(/^Removed by Abiye: /, "")}<span className="block text-xs text-muted-foreground">{t("Fix it and save to send it again.")}</span>
         </p>
       )}
       {p.change && (

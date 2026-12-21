@@ -553,6 +553,8 @@ export const AM: Record<string, string> = {
   "must open the Abiye shop bot in Telegram and tap Start once. Orders go to them from then on.": "በቴሌግራም የአቢዬ ሱቅ ቦትን ከፍቶ አንድ ጊዜ Start መጫን አለበት። ከዚያ በኋላ ትዕዛዞች ወደ እሱ/እሷ ይሄዳሉ።",
   "no courier yet": "እስካሁን መልእክተኛ የለም",
   "not approved": "አልጸደቀም",
+  "removed by Abiye": "በአቢዬ ተወግዷል",
+  "Removed by Abiye:": "በአቢዬ ተወግዷል፦",
   "not set yet": "እስካሁን አልተቀመጠም",
   "not signed in yet": "እስካሁን አልገባም",
   "off": "ጠፍቷል",

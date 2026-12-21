@@ -1281,14 +1281,14 @@ isOneToOne: false
                   ]
                 },"products": {
                   Row: {
-                    "approved_at": string | null,"archived_at": string | null,"audience": string | null,"brand": string | null,"category_id": string,"created_at": string,"created_by": string | null,"description_am": string,"description_en": string,"effective_price_etb": number | null,"id": string,"is_featured": boolean,"low_stock_threshold": number,"name_am": string,"name_en": string,"price_etb": number,"rating_avg": number | null,"rating_count": number,"review_note": string | null,"review_status": string,"reviewed_by": string | null,"sale_price_etb": number | null,"shop_id": string,"sku": string,"slug": string,"status": Database["public"]['Enums']["product_status"],"stock_quantity": number,"submitted_at": string | null,"track_inventory": boolean,"updated_at": string,"updated_by": string | null
+                    "approved_at": string | null,"archived_at": string | null,"audience": string | null,"brand": string | null,"category_id": string,"created_at": string,"created_by": string | null,"description_am": string,"description_en": string,"effective_price_etb": number | null,"id": string,"is_featured": boolean,"low_stock_threshold": number,"name_am": string,"name_en": string,"price_etb": number,"rating_avg": number | null,"rating_count": number,"review_note": string | null,"review_status": string,"reviewed_by": string | null,"sale_price_etb": number | null,"shop_id": string,"sku": string,"slug": string,"status": Database["public"]['Enums']["product_status"],"stock_quantity": number,"submitted_at": string | null,"taken_down_at": string | null,"taken_down_by": string | null,"track_inventory": boolean,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "approved_at"?: string | null,"archived_at"?: string | null,"audience"?: string | null,"brand"?: string | null,"category_id": string,"created_at"?: string,"created_by"?: string | null,"description_am"?: string,"description_en"?: string,"effective_price_etb"?: never,"id"?: string,"is_featured"?: boolean,"low_stock_threshold"?: number,"name_am": string,"name_en": string,"price_etb": number,"rating_avg"?: number | null,"rating_count"?: number,"review_note"?: string | null,"review_status"?: string,"reviewed_by"?: string | null,"sale_price_etb"?: number | null,"shop_id"?: string,"sku": string,"slug": string,"status"?: Database["public"]['Enums']["product_status"],"stock_quantity"?: number,"submitted_at"?: string | null,"track_inventory"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                    "approved_at"?: string | null,"archived_at"?: string | null,"audience"?: string | null,"brand"?: string | null,"category_id": string,"created_at"?: string,"created_by"?: string | null,"description_am"?: string,"description_en"?: string,"effective_price_etb"?: never,"id"?: string,"is_featured"?: boolean,"low_stock_threshold"?: number,"name_am": string,"name_en": string,"price_etb": number,"rating_avg"?: number | null,"rating_count"?: number,"review_note"?: string | null,"review_status"?: string,"reviewed_by"?: string | null,"sale_price_etb"?: number | null,"shop_id"?: string,"sku": string,"slug": string,"status"?: Database["public"]['Enums']["product_status"],"stock_quantity"?: number,"submitted_at"?: string | null,"taken_down_at"?: string | null,"taken_down_by"?: string | null,"track_inventory"?: boolean,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "approved_at"?: string | null,"archived_at"?: string | null,"audience"?: string | null,"brand"?: string | null,"category_id"?: string,"created_at"?: string,"created_by"?: string | null,"description_am"?: string,"description_en"?: string,"effective_price_etb"?: never,"id"?: string,"is_featured"?: boolean,"low_stock_threshold"?: number,"name_am"?: string,"name_en"?: string,"price_etb"?: number,"rating_avg"?: number | null,"rating_count"?: number,"review_note"?: string | null,"review_status"?: string,"reviewed_by"?: string | null,"sale_price_etb"?: number | null,"shop_id"?: string,"sku"?: string,"slug"?: string,"status"?: Database["public"]['Enums']["product_status"],"stock_quantity"?: number,"submitted_at"?: string | null,"track_inventory"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                    "approved_at"?: string | null,"archived_at"?: string | null,"audience"?: string | null,"brand"?: string | null,"category_id"?: string,"created_at"?: string,"created_by"?: string | null,"description_am"?: string,"description_en"?: string,"effective_price_etb"?: never,"id"?: string,"is_featured"?: boolean,"low_stock_threshold"?: number,"name_am"?: string,"name_en"?: string,"price_etb"?: number,"rating_avg"?: number | null,"rating_count"?: number,"review_note"?: string | null,"review_status"?: string,"reviewed_by"?: string | null,"sale_price_etb"?: number | null,"shop_id"?: string,"sku"?: string,"slug"?: string,"status"?: Database["public"]['Enums']["product_status"],"stock_quantity"?: number,"submitted_at"?: string | null,"taken_down_at"?: string | null,"taken_down_by"?: string | null,"track_inventory"?: boolean,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -2265,6 +2265,9 @@ isOneToOne: false
 "admin_resolve_online_payment":
 { Args: { "p_decision": string,"p_note": string,"p_tx_id": string }; Returns: string
                            },
+"admin_restore_product":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
 "admin_retry_notification":
 { Args: { "p_id": number }; Returns: undefined
                            },
@@ -2432,6 +2435,9 @@ isOneToOne: false
 "admin_shop_billing":
 { Args: { "p_shop": string }; Returns: Json
                            },
+"admin_shop_products":
+{ Args: { "p_shop": string }; Returns: Json
+                           },
 "admin_shop_promotions":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -2476,6 +2482,9 @@ isOneToOne: false
                            },
 "admin_system_health":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_take_down_product":
+{ Args: { "p_id": string,"p_reason": string }; Returns: undefined
                            },
 "admin_telegram_feed":
 { Args: Record<PropertyKey, never>; Returns: Json

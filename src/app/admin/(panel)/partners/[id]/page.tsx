@@ -17,6 +17,10 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { ShopLegalForm } from "@/components/admin/shop-legal-form";
 import { ShopForm } from "../shop-form";
 import { ShopLocationPicker } from "@/components/geo/shop-location-picker";
+import { ProductTakeDown } from "@/components/admin/product-takedown";
+import { ShopPromotions, type AdminShopPromo } from "../../promotions/shop-promotions";
+import { canEdit } from "@/lib/auth/permissions";
+import { publicImageUrl } from "@/lib/storage";
 import { adminSaveShopLocation, adminSearchShopPlace } from "@/lib/geo/location-actions";
 
 export const metadata: Metadata = { title: "Shop" };
@@ -54,6 +58,8 @@ export default async function PartnerShopPage({ params, searchParams }: PageProp
   const unpaid = (earnings ?? []).filter((e) => !e.payout_id);
   const TABS = [
     { key: "overview", label: "Overview" },
+    { key: "products", label: "Products", count: liveProducts ?? 0 },
+    ...(can("promotions.manage") ? [{ key: "promotions", label: "Promotions" }] : []),
     { key: "payments", label: "Payments", ...(unpaid.length ? { count: unpaid.length } : {}) },
     ...(can("billing.manage") ? [{ key: "billing", label: "Billing (commission & licences)" }] : []),
     ...(can("documents.manage") ? [{ key: "documents", label: "Documents" }] : []),
@@ -65,6 +71,18 @@ export default async function PartnerShopPage({ params, searchParams }: PageProp
   const docs = tab === "documents"
     ? (await supabase.from("documents").select("id, kind, title, file_path, mime, size_bytes, issued_on, expires_on, notes, created_at").eq("shop_id", id).order("created_at", { ascending: false })).data ?? []
     : [];
+  // Products tab: everything the shop sees in the Business app (every state), plus what sold; Abiye can remove any of them.
+  type ShopProduct = { id: string; sku: string; slug: string; name_en: string; category: string | null; price_etb: number; sale_price_etb: number | null;
+    stock_quantity: number; status: string; review_status: string; review_note: string | null; created_at: string; approved_at: string | null;
+    taken_down_at: string | null; change_waiting: boolean; sold: number; image: string | null };
+  const products = tab === "products" ? ((await supabase.rpc("admin_shop_products", { p_shop: id })).data ?? []) as unknown as ShopProduct[] : [];
+  const shopPromos = tab === "promotions"
+    ? (((await supabase.rpc("admin_shop_promotions")).data ?? []) as unknown as AdminShopPromo[]).filter((p) => p.shop_id === id) : [];
+  const canRemove = canEdit(ctx, "products.approve");
+  const productState = (p: ShopProduct): [string, "success" | "warning" | "destructive" | "secondary" | "info"] =>
+    p.taken_down_at ? ["Removed by Abiye", "destructive"] : p.status === "archived" ? ["Deleted by the shop", "secondary"]
+      : p.review_status === "pending" ? ["Waiting for approval", "warning"] : p.review_status === "rejected" ? ["Not approved", "destructive"]
+      : p.status === "active" ? ["Live", "success"] : ["Hidden by the shop", "secondary"];
   const STAGE: Record<string, string> = { confirmed: "paid", processing: "being prepared", out_for_delivery: "courier on the way", ready_for_pickup: "at the shop" };
   return (
     <>
@@ -147,6 +165,41 @@ export default async function PartnerShopPage({ params, searchParams }: PageProp
         </div>
       </div>
       )}
+      {tab === "products" && (
+        <Panel title="Products this shop listed">
+          {products.length === 0 ? <p className="text-sm text-muted-foreground">No products yet.</p> : (
+            <ul className="divide-y text-sm" data-testid="shop-products">
+              {products.map((p) => {
+                const [label, variant] = productState(p);
+                const img = p.image ? publicImageUrl("product-images", p.image) : null;
+                return (
+                  <li key={p.id} className="flex flex-wrap items-start gap-3 py-3" data-testid="shop-product" data-sku={p.sku} data-state={label}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    {img ? <img src={img} alt="" className="size-14 shrink-0 rounded-md border object-cover" /> : <span className="size-14 shrink-0 rounded-md bg-muted" />}
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link href={`/admin/products/${p.id}/edit`} className="font-medium hover:underline">{p.name_en}</Link>
+                        <Badge variant={variant} data-testid="shop-product-state">{label}</Badge>
+                        {p.change_waiting && <Badge variant="outline">change waiting</Badge>}
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        SKU {p.sku}{p.category ? ` · ${p.category}` : ""} · {etb(p.sale_price_etb ?? p.price_etb)}{p.sale_price_etb !== null && ` (was ${etb(p.price_etb)})`}
+                        {" · "}{p.stock_quantity} in stock · {Number(p.sold)} sold · added {formatDateTime(p.created_at, "en")}
+                      </p>
+                      {p.review_note && p.review_status === "rejected" && <p className="text-xs">{p.review_note}</p>}
+                    </div>
+                    <div className="flex shrink-0 flex-col items-end gap-2">
+                      {p.status === "active" && <Link href={`/products/${p.slug}`} target="_blank" className="text-xs text-primary hover:underline">View on website</Link>}
+                      {canRemove && p.status !== "archived" && (p.taken_down_at || p.review_status === "approved") && <ProductTakeDown id={p.id} takenDown={!!p.taken_down_at} compact />}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Panel>
+      )}
+      {tab === "promotions" && can("promotions.manage") && <ShopPromotions list={shopPromos} canEdit={canEdit(ctx, "promotions.manage")} />}
       {tab === "payments" && (
         <div className="space-y-6" data-testid="shop-payments">
           {payee && finance && (
