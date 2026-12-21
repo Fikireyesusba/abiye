@@ -12,6 +12,18 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
+
+## 0163 — Working hours: Break / Meeting / Lunch status, daily log + Excel; no security alert for duty
+
+Owner: paste `supabase/migrations/20261231000163_staff_work_status.sql` into the Supabase SQL Editor (the check at the end should return true). No Vercel change.
+
+- **Security alert fix:** going on / off duty changed `profiles`, and every profile change was sent to the Telegram security group as "Admin action". `private.audit_row_change` now ignores changes to only `on_duty`, `on_duty_since`, `last_auto_assigned_at`, `work_status`, `work_status_since` (and `last_active_at`); duty keeps its own activity entries (`staff_duty_on/off`, `work_status_set`).
+- **Status:** `profiles.work_status` (available / break / meeting / lunch; empty when off duty) + `work_status_since`; `staff_set_work_status(status)` (off duty → starts the duty in that status in one step; back to Available picks up waiting work). `pick_on_duty_staff` gives new orders / tickets only to Available staff.
+- **Log:** `public.staff_work_log` (RLS: own rows, or staff.duty_manage; no writes from the API), filled by a trigger on profiles (one row per period: on_duty / break / meeting / lunch, set by self / manager / system). Staff already on duty start a period when 0163 runs.
+- **Report:** `staff_work_report(from, to, user, status)` (days in the site time zone, max 1 year; others' hours need staff.duty_manage). `admin_log_export` accepts `work_hours`.
+- **App:** header status menu (`DutyToggle`): Available (on duty), Break, Meeting, Lunch, Off duty, My working hours, Log out; shows time in the current status and today's totals. `/admin/account/hours` (own hours). Duty board: status badges (Break / Meeting / Lunch + since) and a **Working hours** tab with filters (dates, person, team, status), totals, per-day lines and every status change; **Download Excel** (Super Admin): sheets "Per day" and "Every status change" with filters (`/admin/duty/hours-export`).
+- Help: duty (+ new screenshot), my-account, system-overview. Tests: db `…_work_status_test.sql` (22), e2e staff-duty 20/20, screen-lock, exports-tickets, monitoring.
+
 ## Home: category Back buttons, no sub-category counts, banner never covered (no SQL)
 
 - Owner: the page sliding over the banner hid it → the banner scrolls normally again; its background picture/video stays still behind it on computers/tablets (fixed layer clipped to the banner).

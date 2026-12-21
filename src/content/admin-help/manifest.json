@@ -653,15 +653,22 @@
   "title": "Duty board",
   "group": "Staff tools",
   "route": "/admin/duty",
-  "summary": "Who is working now.",
+  "summary": "Who is working now, statuses (Break, Meeting, Lunch) and working hours with Excel.",
   "sources": [
    "src/app/admin/(panel)/duty",
-   "src/components/admin/duty-toggle.tsx"
+   "src/components/admin/duty-toggle.tsx",
+   "src/components/admin/work-hours-view.tsx",
+   "src/lib/admin/work-hours.ts",
+   "src/app/admin/(panel)/account/hours"
   ],
   "shots": [
    {
     "name": "duty",
     "path": "/admin/duty"
+   },
+   {
+    "name": "duty-hours",
+    "path": "/admin/duty?tab=hours"
    }
   ]
  },

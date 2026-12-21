@@ -42,6 +42,8 @@ function paidOrder(customerId) {
     const t = s.locator("[data-testid=duty-toggle]");
     check((await t.innerText()).includes("Off duty"), "header shows the Off duty switch");
     await t.click();
+    check(await s.locator("[data-testid=duty-menu] [data-testid^=work-status-]").count() === 6, "duty menu: Available, Break, Meeting, Lunch, Off duty, Log out");
+    await s.click("[data-testid=work-status-available]");
     await toast(s, "You are on duty");
     check(sql(`select on_duty from profiles where id = '${uid}'`) === "t" && sql(`select assigned_to from orders where id = '${waiting}'`) === uid,
       "going on duty: the waiting order is given to them");
@@ -49,6 +51,25 @@ function paidOrder(customerId) {
     check(sql(`select assigned_to from orders where id = '${next}'`) === uid, "a new paid order is given automatically");
     await s.reload();
     check((await s.locator("[data-testid=duty-toggle]").innerText()).includes("On duty"), "the switch stays On after reloading");
+    // Working hours: Break → not given new work; the period is logged; back to Available
+    await s.click("[data-testid=duty-toggle]");
+    await s.click("[data-testid=work-status-break]");
+    await toast(s, "Status: Break");
+    await s.waitForSelector("[data-testid=duty-toggle][data-status=break]");
+    const onBreak = paidOrder(buyer);
+    check(sql(`select coalesce(assigned_to::text, 'none') from orders where id = '${onBreak}'`) === "none", "on a break: new orders are not given to them");
+    check(sql(`select string_agg(status, ',' order by id) from staff_work_log where profile_id = '${uid}'`) === "on_duty,break", "log: on duty, then break");
+    check(sql(`select count(*) from notifications_outbox where event_type = 'admin_action' and payload->>'entity_type' = 'profiles' and payload->>'action' = 'update' and payload->>'subject_user_id' = (select member_id from customer_accounts where id = '${uid}')`) === "0",
+      "duty and status changes send no security-group alert");
+    await s.click("[data-testid=duty-toggle]");
+    await s.click("[data-testid=work-status-available]");
+    await toast(s, "You are on duty");
+    check(sql(`select assigned_to from orders where id = '${onBreak}'`) === uid, "back to Available: the order that waited is given to them");
+    await s.click("[data-testid=duty-toggle]");
+    await s.click("[data-testid=duty-my-hours]");
+    await s.waitForURL(/\/admin\/account\/hours/);
+    check(await s.locator("[data-testid=hours-period]").count() >= 3 && await s.locator("[data-testid=hours-day]").count() === 1, "My working hours: today's periods and one day line");
+    check(await s.locator("[data-testid=hours-excel]").count() === 0, "staff: no Excel download");
     await s.click("header button[aria-label='Sign out']");
     await s.waitForURL(/\/admin\/login/);
     check(sql(`select on_duty from profiles where id = '${uid}'`) === "f", "signing out ends the duty");
@@ -66,6 +87,22 @@ function paidOrder(customerId) {
     await toast(o, "Now on duty");
     check(sql(`select on_duty from profiles where id = '${uid}'`) === "t" && sql(`select assigned_to from orders where id = '${later}'`) === uid,
       "set on duty from the board: the waiting order is given to them");
+    // Working hours tab: filters + Excel (Super Admin)
+    await o.goto(`${B}/admin/duty?tab=hours`);
+    await o.selectOption("[data-testid=hours-person]", uid);
+    await o.selectOption("[data-testid=hours-status]", "break");
+    await o.click("[data-testid=hours-apply]");
+    await o.waitForURL(/status=break/);
+    check(await o.locator("[data-testid=hours-period]").count() === 1, "Working hours: filtered by person and Break");
+    const [dl] = await Promise.all([o.waitForEvent("download"), o.click("[data-testid=hours-excel]")]);
+    check(/working-hours-.*\.xlsx$/.test(dl.suggestedFilename()), "Working hours Excel downloads");
+    {
+      const ExcelJS = require("exceljs");
+      const wb = new ExcelJS.Workbook();
+      await wb.xlsx.readFile(await dl.path());
+      const per = wb.getWorksheet("Per day"), all = wb.getWorksheet("Every status change");
+      check(per && all && per.rowCount === 2 && all.getRow(2).getCell(6).value === "Break", "Excel: per-day sheet and every status change (filtered)");
+    }
     await o.goto(`${B}/admin/duty?tab=couriers`);
     check(await o.locator("h1:has-text('Duty board')").count() === 1, "couriers tab opens");
   } catch (err) {

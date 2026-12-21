@@ -1333,14 +1333,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "created_at": string,"created_by": string | null,"date_of_birth": string | null,"full_name": string,"id": string,"is_active": boolean,"last_active_at": string | null,"last_auto_assigned_at": string | null,"manager_id": string | null,"on_duty": boolean,"on_duty_since": string | null,"phone": string | null,"removed_at": string | null,"removed_by": string | null,"role_id": number,"screen_locked_session": string | null,"sex": string | null,"team_id": number | null,"updated_at": string
+                    "created_at": string,"created_by": string | null,"date_of_birth": string | null,"full_name": string,"id": string,"is_active": boolean,"last_active_at": string | null,"last_auto_assigned_at": string | null,"manager_id": string | null,"on_duty": boolean,"on_duty_since": string | null,"phone": string | null,"removed_at": string | null,"removed_by": string | null,"role_id": number,"screen_locked_session": string | null,"sex": string | null,"team_id": number | null,"updated_at": string,"work_status": string | null,"work_status_since": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by"?: string | null,"date_of_birth"?: string | null,"full_name": string,"id": string,"is_active"?: boolean,"last_active_at"?: string | null,"last_auto_assigned_at"?: string | null,"manager_id"?: string | null,"on_duty"?: boolean,"on_duty_since"?: string | null,"phone"?: string | null,"removed_at"?: string | null,"removed_by"?: string | null,"role_id": number,"screen_locked_session"?: string | null,"sex"?: string | null,"team_id"?: number | null,"updated_at"?: string
+                    "created_at"?: string,"created_by"?: string | null,"date_of_birth"?: string | null,"full_name": string,"id": string,"is_active"?: boolean,"last_active_at"?: string | null,"last_auto_assigned_at"?: string | null,"manager_id"?: string | null,"on_duty"?: boolean,"on_duty_since"?: string | null,"phone"?: string | null,"removed_at"?: string | null,"removed_by"?: string | null,"role_id": number,"screen_locked_session"?: string | null,"sex"?: string | null,"team_id"?: number | null,"updated_at"?: string,"work_status"?: string | null,"work_status_since"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string | null,"date_of_birth"?: string | null,"full_name"?: string,"id"?: string,"is_active"?: boolean,"last_active_at"?: string | null,"last_auto_assigned_at"?: string | null,"manager_id"?: string | null,"on_duty"?: boolean,"on_duty_since"?: string | null,"phone"?: string | null,"removed_at"?: string | null,"removed_by"?: string | null,"role_id"?: number,"screen_locked_session"?: string | null,"sex"?: string | null,"team_id"?: number | null,"updated_at"?: string
+                    "created_at"?: string,"created_by"?: string | null,"date_of_birth"?: string | null,"full_name"?: string,"id"?: string,"is_active"?: boolean,"last_active_at"?: string | null,"last_auto_assigned_at"?: string | null,"manager_id"?: string | null,"on_duty"?: boolean,"on_duty_since"?: string | null,"phone"?: string | null,"removed_at"?: string | null,"removed_by"?: string | null,"role_id"?: number,"screen_locked_session"?: string | null,"sex"?: string | null,"team_id"?: number | null,"updated_at"?: string,"work_status"?: string | null,"work_status_since"?: string | null
                   }
                   Relationships: [
                     {
@@ -1598,6 +1598,26 @@ isOneToOne: true
                   }
                   Relationships: [
                     
+                  ]
+                },"staff_work_log": {
+                  Row: {
+                    "ended_at": string | null,"id": number,"profile_id": string,"set_by": string,"started_at": string,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ended_at"?: string | null,"id"?: never,"profile_id": string,"set_by"?: string,"started_at"?: string,"status": string
+                  }
+                  Update: {
+                    "ended_at"?: string | null,"id"?: never,"profile_id"?: string,"set_by"?: string,"started_at"?: string,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "staff_work_log_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"stock_alerts": {
                   Row: {
@@ -3161,6 +3181,9 @@ isOneToOne: false
 "staff_set_ticket_available":
 { Args: { "p_on": boolean }; Returns: Json
                            },
+"staff_set_work_status":
+{ Args: { "p_status": string }; Returns: Json
+                           },
 "staff_ticket_reply":
 { Args: { "p_body": string,"p_ticket": string }; Returns: undefined
                            },
@@ -3174,6 +3197,11 @@ isOneToOne: false
                            },
 "staff_unlock_screen":
 { Args: { "p_pin": string }; Returns: Json
+                           },
+"staff_work_report":
+{ Args: { "p_from": string,"p_status"?: string,"p_to": string,"p_user"?: string }; Returns: {
+              "day": string,"ended_at": string,"full_name": string,"log_id": number,"minutes": number,"profile_id": string,"role_name": string,"set_by": string,"started_at": string,"status": string,"team": string,"user_id": string
+            }[]
                            },
 "storage_orphans":
 { Args: { "p_limit"?: number,"p_min_age"?: string }; Returns: {

@@ -18,6 +18,8 @@ import { IdleSignOut } from "@/components/security/idle-sign-out";
 import { IDLE_MINUTES } from "@/lib/security/idle";
 import { lockScreen } from "@/lib/admin/screen-lock-actions";
 import { DutyToggle } from "@/components/admin/duty-toggle";
+import { zoneDayStartIso, zoneToday } from "@/lib/datetime";
+import type { LogStatus, WorkStatus } from "@/lib/admin/work-hours";
 import { HelpButton } from "@/components/admin/help-button";
 import { helpRoutes } from "@/lib/admin/help/articles";
 import { TicketAvailability } from "@/components/admin/ticket-availability";
@@ -52,10 +54,21 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   const items: NavItem[] = ADMIN_ROUTES.filter((r) => r.anyOf.some((p) => ctx.permissions.has(p)) && (!SUPER_ADMIN_ONLY.includes(r.href) || ctx.role === "super_admin"))
     .map((r) => ({ href: r.href, label: r.label, group: r.group }));
   const supabase = await createSupabaseServerClient();
-  const [{ data: me }, { data: tq }] = await Promise.all([
-    supabase.from("profiles").select("on_duty").eq("id", ctx.userId).maybeSingle(),
+  const today = zoneToday();
+  const [{ data: me }, { data: tq }, { data: todayRows }] = await Promise.all([
+    supabase.from("profiles").select("on_duty, on_duty_since, work_status, work_status_since").eq("id", ctx.userId).maybeSingle(),
     supabase.rpc("my_ticket_queue"),
+    supabase.rpc("staff_work_report", { p_from: today, p_to: today, p_user: ctx.userId }),
   ]);
+  // Today's minutes per status (Working / Break / Meeting / Lunch) for the duty menu.
+  const todayMinutes: Record<LogStatus, number> = { on_duty: 0, break: 0, meeting: 0, lunch: 0 };
+  // Closed periods only; the open one is counted live in the menu from `openFrom` (today's part of it).
+  let openFrom: string | null = null;
+  for (const r of todayRows ?? []) {
+    if (!r.ended_at) { openFrom = r.started_at > zoneDayStartIso(today) ? r.started_at : zoneDayStartIso(today); continue; }
+    if (r.status in todayMinutes) todayMinutes[r.status as LogStatus] += Number(r.minutes) || 0;
+  }
+  const dutyState = (me?.on_duty ? (me.work_status ?? "available") : "off") as WorkStatus | "off";
   // Managers and Super Admins can switch duty too, but only other staff receive orders automatically.
   // Tickets go only to queue members who are "Available for tickets".
   const autoAssigned = !["manager", "super_admin"].includes(ctx.role) && ctx.permissions.has("orders.update_fulfillment");
@@ -81,7 +94,8 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
           </form>
           <div className="ml-auto flex items-center gap-2">
             {(queue.levels?.length ?? 0) > 0 && <TicketAvailability available={queue.available === true} levels={(queue.levels ?? []).filter((l) => l <= 3)} myOpen={Number(queue.my_open ?? 0)} />}
-            <DutyToggle onDuty={me?.on_duty === true} autoAssigned={autoAssigned} />
+            <DutyToggle status={dutyState} since={me?.work_status_since ?? me?.on_duty_since ?? null} today={todayMinutes} openFrom={openFrom}
+              autoAssigned={autoAssigned} signOut={signOut} hoursHref="/admin/account/hours" />
             <PendingPaymentsLink />
             <HelpButton routes={helpRoutes(ctx)} />
             <Link href="/admin/account" aria-label={`My account: ${ctx.fullName}`} className="flex items-center gap-2 rounded-md px-2 py-1 text-sm hover:bg-secondary">

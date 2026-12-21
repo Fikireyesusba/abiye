@@ -30,3 +30,16 @@ export async function setPersonDuty(_prev: ActionResult | null, fd: FormData): P
   const assigned = Number((data as { assigned?: number } | null)?.assigned ?? 0);
   return ok(on ? `Now on duty${assigned ? ` — ${assigned} waiting item(s) given to them` : ""}.` : "Now off duty.");
 }
+
+/** Own status while on duty: Available, Break, Meeting or Lunch (choosing one while off duty starts the duty). */
+export async function setMyWorkStatus(status: string): Promise<ActionResult> {
+  await requireAdmin();
+  if (!["available", "break", "meeting", "lunch"].includes(status)) return fail("Invalid request.");
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("staff_set_work_status", { p_status: status });
+  if (error) return dbError(error);
+  revalidatePath("/admin", "layout");
+  const assigned = Number((data as { assigned?: number } | null)?.assigned ?? 0);
+  if (status === "available") return ok(assigned > 0 ? `You are on duty — ${assigned} waiting item(s) given to you.` : "You are on duty — new work can be given to you.");
+  return ok(`Status: ${status[0].toUpperCase()}${status.slice(1)} — no new work is given to you until you are Available again.`);
+}

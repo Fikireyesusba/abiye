@@ -382,3 +382,7 @@ Both SQL functions refuse anyone but the Super Admin with two-step login (aal2),
 - Pages: `/admin/help` (index + search), `/admin/help/[slug]` (article, `notFound()` unless `canRead`), `/admin/help/screens/[name]` (route handler: `requireAdmin`, the screenshot's article must be readable, `private` cache, `nosniff`). Renderer: `src/components/admin/help-body.tsx` (small Markdown subset, links only to `/admin/…` and `help:slug`).
 - `canRead`: an article with `route` follows `ADMIN_ROUTES` anyOf + `SUPER_ADMIN_ONLY`; overviews use `anyOf` (any staff when missing). `helpRoutes(ctx)` gives the Help button `[address, slug]` pairs (route + `also`), longest first.
 - Keeping it current: `scripts/admin-help-sync.mjs` (hashes of the `sources` code and of the article; `npm run help:sync`, `--check`, `--force <slug>`) and `scripts/admin-help-screens.cjs` (Playwright, local server only, `click` opens the first entry for detail pages). `tests/unit/admin-help.test.ts` enforces coverage and freshness.
+
+## Working hours (0163)
+
+`profiles.work_status` (available/break/meeting/lunch) while on duty; trigger `profiles_work_log` writes `staff_work_log` periods (on_duty/break/meeting/lunch) — no API writes. `staff_set_work_status`, `staff_work_report` (site time zone days). Only Available staff are auto-assigned. Duty/status changes are not row-audited as profile changes (no security-group "Admin action"). UI: header `DutyToggle` menu, `/admin/account/hours`, Duty board → Working hours, Excel `/admin/duty/hours-export` (Super Admin).
