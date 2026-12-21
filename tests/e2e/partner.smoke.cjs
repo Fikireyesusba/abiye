@@ -302,7 +302,7 @@ const ZONE = "40000000-0000-0000-0000-000000000001";
     const offer = c.locator("[data-testid=delivery-offer]", { hasText: o2.order_number });
     check(/\d:\d\d/.test(await offer.locator("[data-testid=offer-countdown]").innerText()), "courier app: the ring shows the order and a countdown");
     await offer.locator("button:has-text('Accept')").click();
-    await toast(c, "It's yours");
+    for (let i = 0; i < 30 && sql(`select courier_id is not null from orders where id = '${o2.order_id}'`) !== "t"; i++) await c.waitForTimeout(500);
     check(sql(`select courier_id from orders where id = '${o2.order_id}'`) === courier.id, "courier accepts the ring → assigned to the order");
     await m.goto(`${U("ocs")}/admin/orders/${o2.order_id}`);
     check((await m.locator("[data-testid=delivery-stage]").innerText()).includes("courier assigned"), "admin order page: the stage the courier app also shows (courier assigned)");

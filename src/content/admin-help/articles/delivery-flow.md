@@ -31,7 +31,7 @@ Change these numbers in Couriers & delivery → Dispatch ([how](help:couriers-de
 
 ## Collect and hand over
 
-- Once a courier accepts, the courier app's Home shows the route to the next shop to collect from (then to the pick-up shop) and a **Navigate** button that opens Google Maps.
+- Once a courier accepts, Google Maps opens by itself with directions to the shop. Back in the app, Home shows the route to the next shop to collect from (then to the pick-up shop) and a **Navigate** button to open Google Maps again.
 
 - At each selling shop, the courier tells the shop a 4-digit code.
 - At the pick-up shop, the courier and the shop enter each other's PIN.

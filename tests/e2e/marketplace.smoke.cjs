@@ -177,6 +177,18 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
       && ((await c.locator("[data-testid=navigate]").getAttribute("href")) ?? "").startsWith("https://www.google.com/maps/dir/?api=1&destination=9.0123,38.7612")
       && await c.locator("[data-testid=courier-home-map][data-nav=on]").count() === 1,
       "courier Home: the map routes to the packed shop, Navigate opens Google Maps");
+    {
+      // Just accepted (Home with ?go=1): Google Maps opens by itself, once.
+      let opened = "";
+      await c.route("https://www.google.com/maps/**", (r) => { opened = r.request().url(); return r.fulfill({ status: 200, contentType: "text/html", body: "<p>maps</p>" }); });
+      await c.goto(`${B}/courier?go=1`);
+      for (let i = 0; i < 20 && !opened; i++) await c.waitForTimeout(250);
+      check(opened.startsWith("https://www.google.com/maps/dir/?api=1&destination=9.0123,38.7612"), "after accepting: Google Maps opens with directions to the shop");
+      await c.goBack().catch(() => {});
+      await c.waitForTimeout(500);
+      check(new URL(c.url()).search === "", "back in the app: the address no longer opens Maps again");
+      await c.unroute("https://www.google.com/maps/**");
+    }
     const stop = c.locator("[data-testid=shop-stop]").first();
     check((await stop.innerText()).includes(shopName), "courier app: shop stop to collect from");
     const code = (await stop.locator("[data-testid=stop-code] p.font-mono").innerText()).trim();

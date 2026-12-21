@@ -9,6 +9,7 @@ import { CourierInstallCard } from "@/components/pwa/courier-install";
 import { requirePermission } from "@/lib/auth/guards";
 import { acceptOffer, couldNotDeliver, declineDelivery, declineOffer, deliver, handOffToShop, pickUp, setDuty, takeDelivery } from "@/lib/courier/actions";
 import { CourierHomeMap, type HomeNav, type HomeShop } from "@/components/courier/home-map";
+import { AutoNavigate } from "@/components/courier/auto-navigate";
 import { roadRoute } from "@/lib/geo/route";
 import { StartWork } from "@/components/courier/start-work";
 import { OfferCountdown } from "@/components/courier/offer-countdown";
@@ -24,7 +25,7 @@ const VEHICLE: Record<string, string> = { bicycle: "Bicycle", motorcycle: "Motor
  * Courier Home: the map with nearby shops, the big Start work button in the middle (Go off duty while working), then
  * offers and the courier's deliveries (only those assigned to them; customer details only while the delivery is open).
  */
-export default async function CourierPage() {
+export default async function CourierPage({ searchParams }: PageProps<"/courier">) {
   await requirePermission("deliveries.own");
   const lang = await getAppLang();
   const t = makeT(lang);
@@ -43,6 +44,7 @@ export default async function CourierPage() {
   const route = next && where.lat != null && where.lng != null ? await roadRoute({ lat: where.lat, lng: where.lng }, { lat: next.lat, lng: next.lng }) : null;
   const nav: HomeNav | null = next ? { name: next.name, lat: next.lat, lng: next.lng, route: route?.points ?? null } : null;
   const directions = next ? `https://www.google.com/maps/dir/?api=1&destination=${next.lat},${next.lng}&travelmode=driving` : "";
+  const justAccepted = (await searchParams).go === "1";
   const shops: HomeShop[] = (shopsData ?? []).map((x) => ({ id: x.id, name: x.name, lat: x.lat, lng: x.lng, address: x.address_line, landmark: x.landmark, sells: x.sells, pickup: x.is_pickup }));
   const offers = offersData ?? [];
   const stops = stopsData ?? [];
@@ -56,6 +58,7 @@ export default async function CourierPage() {
       <CourierHomeMap shops={shops} radiusKm={radius} nav={nav} />
       <div className="relative z-10 -mt-6 min-h-[50dvh] space-y-4 rounded-t-3xl bg-background px-4 pt-3 pb-6 shadow-[0_-8px_24px_rgba(0,0,0,0.08)]">
       <div className="mx-auto h-1.5 w-10 rounded-full bg-muted-foreground/25" aria-hidden />
+      {next && justAccepted && <AutoNavigate href={directions} />}
       {next && (
         <section className="space-y-3 rounded-2xl border-2 border-primary/40 bg-primary/5 p-4" data-testid="next-stop">
           <div className="flex items-start gap-3">

@@ -5,6 +5,13 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## ✅ Courier app: Google Maps opens by itself after accepting (no migration)
+
+No SQL and no Vercel change.
+
+- Accepting a ring or taking an open job now goes to Home with `?go=1`; when there is a next stop with a location, `AutoNavigate` (`src/components/courier/auto-navigate.tsx`) removes the flag from the address and opens Google Maps directions to the shop (the Google Maps app on phones that have it). Coming back to the app does not open Maps again; **Navigate** on Home opens it again.
+- Tests: e2e marketplace 65/65 (Maps opens once, not again on back), partner 57/57, courier 105/105.
+
 ## ✅ 0159 applied (check returned true) — Couriers rung only when the order is packed · courier Home routes to the shop · no User ID in the side menus · fewer texts in the courier app
 
 Applied in production by the owner (check returned true). No Vercel change.

@@ -1,6 +1,7 @@
 "use server";
 import { getAppT } from "@/lib/i18n/app-lang";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireEdit } from "@/lib/auth/guards";
 import { dbError, fail, formObject, ok, type ActionResult } from "@/lib/admin/result";
@@ -51,7 +52,8 @@ export async function takeDelivery(_prev: ActionResult | null, fd: FormData): Pr
   if (error) return error.message === "invalid_transition" ? fail("Another courier already took this delivery.") : dbError(error);
   dispatchSoon();
   revalidatePath("/courier", "layout");
-  return ok("It's yours — pick it up at the office.");
+  // Home with ?go=1 opens Google Maps to the shop straight away (when the shop's location is known).
+  redirect("/courier?go=1");
 }
 
 /** Partner shop order: the courier enters the PIN the shop shows them (the shop enters the courier's PIN too). */
@@ -190,7 +192,7 @@ export async function acceptOffer(_prev: ActionResult | null, fd: FormData): Pro
   if (error) return error.message === "offer_expired" ? fail("This offer has ended — it went to another courier.") : dbError(error);
   dispatchSoon();
   revalidatePath("/courier", "layout");
-  return ok("It's yours — collect the items from the shop.");
+  redirect("/courier?go=1");
 }
 
 /** Decline a ringing offer; the next courier is rung straight away. */
