@@ -16,7 +16,7 @@ Each address only opens its own part. A Super Admin cannot sign in at the staff 
 
 1. A **customer** places an order and pays by bank transfer (or online payment, or their wallet balance).
 2. **Staff** check the payment and verify it. Nothing is paid until a person with the right permission verifies it.
-3. Each **shop** whose products are in the order accepts it and packs the items.
+3. Each **shop** whose products are in the order is alerted with a sound in the Business app, accepts the order and packs the items.
 4. Once every shop has packed, a **courier** near the shop is rung, accepts, is routed to the shop in the app, collects from every shop, and brings the order to the customer's **pick-up shop**.
 5. The **customer** collects the order at the pick-up shop with their 4-digit PIN.
 6. Abiye keeps its **commission**; the shops and couriers are paid their share on pay day ([Payouts due](/admin/finance)).

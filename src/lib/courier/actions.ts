@@ -84,10 +84,9 @@ export async function couldNotDeliver(_prev: ActionResult | null, fd: FormData):
   return ok("Recorded — the office has been told and will arrange the next step.");
 }
 
-/** Off duty (no Telegram alert). Going on duty is startWork (with the phone's location). */
-export async function setDuty(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+/** Go off duty from the app (button with the going-offline sound). */
+export async function goOffDuty(): Promise<ActionResult> {
   await requireEdit("deliveries.own");
-  if (fd.get("on") === "true") return fail("Allow this phone's location to start work. Turn on location and try again.");
   const { error } = await (await createSupabaseServerClient()).rpc("courier_set_duty", { p_on: false });
   if (error) return dbError(error);
   revalidatePath("/courier", "layout");

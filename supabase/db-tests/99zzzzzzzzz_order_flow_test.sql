@@ -74,7 +74,10 @@ select pg_temp.login(:staff);
 select pg_temp.throws(format($$select public.merchant_part_ready(%L)$$, :'pa'), 'shop_not_accepted%', 'packing needs the order accepted first');
 select pg_temp.ok((select x ->> 'accepted_at' is null and x ->> 'accept_due_at' is not null from jsonb_array_elements(public.merchant_parts()) x where x ->> 'id' = :'pa'),
   'Business app shows the accept deadline');
+select (public.merchant_new_order_signal() ->> 'count')::int as sig_n \gset
+select pg_temp.ok(:sig_n >= 1 and public.merchant_new_order_signal() ->> 'latest' is not null, '0160: new order rings the shop (unaccepted order signal)');
 select public.merchant_part_accept(:'pa'::uuid);
+select pg_temp.ok((public.merchant_new_order_signal() ->> 'count')::int = :sig_n - 1, '0160: accepting stops that order ringing');
 select pg_temp.throws(format($$select public.merchant_part_accept(%L)$$, :'pb'), 'not_found%', 'a shop cannot accept another shop''s part');
 reset role;
 select pg_temp.ok(not exists (select 1 from public.courier_offers where order_id = :'o1'::uuid)

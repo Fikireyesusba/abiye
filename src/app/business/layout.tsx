@@ -22,6 +22,8 @@ import { IdentityBanner } from "@/components/identity/identity-banner";
 import { IdentityPanel } from "@/components/identity/identity-panel";
 import { identityAppText } from "@/lib/identity/app-text";
 import { getMyIdentity, myPhotoUrl } from "@/lib/identity/state";
+import { NewOrderRinger } from "@/components/business/new-order-ringer";
+import { publicImageUrl } from "@/lib/storage";
 
 const BASE_METADATA: Metadata = {
   title: { default: "Orders", template: "%s · Abiye Business" },
@@ -68,7 +70,9 @@ export default async function BusinessLayout({ children }: { children: React.Rea
     );
   }
   const supabase = await createSupabaseServerClient();
-  const [{ data, error }, { data: ticketsUnread }] = await Promise.all([supabase.rpc("partner_me"), supabase.rpc("partner_ticket_unread")]);
+  const [{ data, error }, { data: ticketsUnread }, { data: signalData }, { data: soundsData }] = await Promise.all([supabase.rpc("partner_me"), supabase.rpc("partner_ticket_unread"),
+    supabase.rpc("merchant_new_order_signal"), supabase.rpc("app_sounds")]);
+  const signal = (signalData ?? {}) as { latest?: number | null; count?: number };
   const me = (data ?? {}) as { shop?: string; city?: string; incoming?: number; at_shop?: number; sells?: boolean; products_pending?: number; to_prepare?: number;
     is_owner?: boolean; member_id?: string | null; full_name?: string | null };
   return (
@@ -93,6 +97,8 @@ export default async function BusinessLayout({ children }: { children: React.Rea
           </p>
         ) : children}
       </main>
+      {!error && me.sells && <NewOrderRinger latest={signal.latest ?? null} count={Number(signal.count ?? 0)}
+        soundUrl={publicImageUrl("app-sounds", (soundsData as { shop_new_order?: string | null } | null)?.shop_new_order)} />}
       <Toaster />
       <IdleSignOut minutes={IDLE_MINUTES.courier} kind="admin" warning={{ text: t("You will be signed out in 1 minute because of inactivity."), stay: t("Stay signed in") }} />
     </div>

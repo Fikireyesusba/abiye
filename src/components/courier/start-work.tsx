@@ -5,9 +5,11 @@ import { Loader2 } from "lucide-react";
 import { useT } from "@/components/app-lang/app-lang";
 import { startWork } from "@/lib/courier/actions";
 import { courierDeviceId, currentPosition } from "@/lib/courier/device";
+import { useAppSounds } from "@/components/app-sound/sounds";
+import { prepareSound } from "@/lib/app-sound/play";
 
 /**
- * "Start work": asks for this phone's location (required), then goes on duty. On Home it is the big round button in
+ * "Start work": asks for this phone's location (required), then goes on duty (going-online sound). On Home it is the big round button in
  * the middle (like ride apps). A new phone takes over by itself once it sends its location (no "changed phone" step).
  */
 export function StartWork() {
@@ -16,9 +18,11 @@ export function StartWork() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [, startTransition] = useTransition();
+  const { online } = useAppSounds();
 
   async function go() {
     setError(null);
+    const sound = prepareSound(online, "online"); // unlocked by this tap, played once online
     setBusy(true);
     const pos = await currentPosition();
     if (!pos.ok) {
@@ -31,6 +35,7 @@ export function StartWork() {
     const res = await startWork({ lat: pos.lat, lng: pos.lng, accuracy: pos.accuracy, device: courierDeviceId() });
     setBusy(false);
     if (!res.ok) { setError(t(res.error)); return; }
+    sound.play();
     // Show where the courier is on the Home map straight away.
     window.dispatchEvent(new CustomEvent("courier:position", { detail: { lat: pos.lat, lng: pos.lng, accuracy: pos.accuracy } }));
     startTransition(() => router.refresh());

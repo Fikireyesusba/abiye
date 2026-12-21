@@ -238,6 +238,7 @@ export const AM: Record<string, string> = {
   "New answer on your ticket": "በትኬትዎ ላይ አዲስ መልስ",
   "New bank": "አዲስ ባንክ",
   "New delivery!": "አዲስ ማድረስ!",
+  "New order!": "አዲስ ትዕዛዝ!",
   "New shop agent": "አዲስ የሱቅ ሠራተኛ",
   "New staff and product rights:": "አዲስ ሠራተኛ እና የምርት መብቶች፦",
   "New ticket": "አዲስ ትኬት",

@@ -91,6 +91,12 @@ select pg_temp.ok((select courier_earned_etb = 150 and paid_out_at is not null a
 select public.admin_log_export('courier_orders', '{"rows":1}');
 select pg_temp.throws($$select public.admin_set_courier_ringtone('../x.mp3')$$, 'invalid_request', 'only an uploaded ringtone path');
 select public.admin_set_courier_ringtone('ringtones/11111111-1111-1111-1111-111111111111.mp3');
+select pg_temp.throws($$select public.admin_set_app_sound('courier_online', 'sounds/x.mp3')$$, 'invalid_request', '0160: only an uploaded sound path');
+select pg_temp.throws($$select public.admin_set_app_sound('alarm', null)$$, 'invalid_request', '0160: only known sounds');
+select public.admin_set_app_sound('courier_online', 'sounds/22222222-2222-2222-2222-222222222222.mp3');
+select public.admin_set_app_sound('courier_offline', 'sounds/33333333-3333-3333-3333-333333333333.ogg');
+select public.admin_set_app_sound('courier_offline', null);
+select public.admin_set_app_sound('shop_new_order', 'sounds/44444444-4444-4444-4444-444444444444.wav');
 select public.admin_save_staff_hr(:staff2, '{"fayda_number":"123456789012","passport_number":"ep1234567","job_title":"Courier","emergency_name":"Mum","emergency_phone":"+251911000333","start_date":"2026-11-01"}');
 reset role;
 select pg_temp.ok((select passport_number = 'EP1234567' and fayda_number = '123456789012' from public.staff_hr where profile_id = :staff2), 'HR details saved (Fayda, passport)');
@@ -98,6 +104,9 @@ select pg_temp.ok((select count(*) from public.audit_logs where action = 'staff_
                   and (select count(*) from public.audit_logs where action = 'staff_hr_updated') = 1, 'HR change logged without the ID numbers');
 select pg_temp.login(:staff2);
 select pg_temp.ok(public.courier_me() ->> 'ringtone_path' = 'ringtones/11111111-1111-1111-1111-111111111111.mp3', 'courier app gets the ringtone');
+select pg_temp.ok(public.app_sounds() ->> 'courier_online' = 'sounds/22222222-2222-2222-2222-222222222222.mp3' and public.app_sounds() ->> 'courier_offline' is null
+                  and public.app_sounds() ->> 'shop_new_order' like 'sounds/4444%' and public.app_sounds() ->> 'courier_ring' like 'ringtones/1111%', '0160: apps get their sounds (removed = built-in)');
+select pg_temp.throws($$select public.admin_set_app_sound('courier_online', null)$$, 'forbidden', '0160: couriers cannot change sounds');
 select pg_temp.ok((select count(*) from public.staff_hr) = 0, 'staff cannot read HR details, not even their own (0122: HR only)');
 reset role;
 select pg_temp.login(:staff);

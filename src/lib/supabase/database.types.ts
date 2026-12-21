@@ -2323,6 +2323,9 @@ isOneToOne: false
 "admin_set_courier_fee":
 { Args: { "p_fee": number }; Returns: undefined
                            },
+"admin_set_app_sound":
+{ Args: { "p_kind": string,"p_path": string }; Returns: undefined
+                           },
 "admin_set_courier_ringtone":
 { Args: { "p_path": string }; Returns: undefined
                            },
@@ -2535,6 +2538,9 @@ isOneToOne: false
                            },
 "allow_phone_signup":
 { Args: { "p_email": string }; Returns: undefined
+                           },
+"app_sounds":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "approve_invited_customer":
 { Args: { "p_user_id": string }; Returns: undefined
@@ -2859,6 +2865,9 @@ isOneToOne: false
 { Args: { "p_id": string }; Returns: string
                            },
 "merchant_licence_price":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"merchant_new_order_signal":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "merchant_order_feedback":

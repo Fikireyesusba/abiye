@@ -5,6 +5,17 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+
+## 0160 — App sounds: courier going online / offline, Business app new-order sound, all managed in Admin → App sounds
+
+Owner: paste `supabase/migrations/20261231000160_app_sounds.sql` into the Supabase SQL Editor (the check at the end should return true). No Vercel change.
+
+- **Admin → App sounds** (System menu): Courier app new delivery (ringtone), Going online, Going offline, and Business app New order. Each uses a built-in sound until a file is uploaded (MP3 / OGG / WAV / M4A, max 2 MB, content-checked); **Use the built-in sound** removes it; **Play built-in sound** previews it. Courier sounds need the Couriers permission, the shop sound the Shops (partners) permission. The Ringtone tab on Couriers & delivery moved here (one place). Changes are logged as “App sound changed”.
+- **Courier app:** GO / Start work plays the going-online sound, Go off duty (Home and the location-off cover) the going-offline sound. Sound is unlocked by the tap itself so phones allow it.
+- **Business app:** a new paid order the shop has not accepted rings (repeating chime or the uploaded sound, vibration, “New order!” banner) — checked every 20 s while the app is open — until someone taps the banner or the order is accepted.
+- SQL: `admin_set_app_sound`, `app_sounds()`, `merchant_new_order_signal()`. Help: new article `app-sounds` (+ screenshot); couriers-delivery, delivery-flow and system-overview updated.
+- Tests: db (sounds + shop signal), e2e courier 112/112 (upload/refuse/remove, online + offline sounds), marketplace 67/67 (new-order alert, stops after tap), partner 57/57, courier-distance 23/23, collect-shop 26/26, exports-tickets 21/21; `npm run check` 263 unit tests.
+
 ## ✅ Courier app: going online reads the phone's current position (no migration)
 
 No SQL and no Vercel change.

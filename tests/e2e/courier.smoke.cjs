@@ -132,6 +132,21 @@ async function tryLogin(page, base, email, password) {
     check(sql(`select vehicle from courier_profiles where profile_id = '${courierId}'`) === "bicycle"
       && sql(`select count(*) from vehicles where assigned_to = '${courierId}' and kind = 'bicycle' and plate_number is null`) === "1",
       "Super Admin gives a bicycle (no details): it is the courier's vehicle");
+    // ---- Admin → App sounds: every app sound in one place; upload the going-online sound (real audio only)
+    await o.goto(`${U("ops")}/admin/app-sounds`);
+    check(await o.locator("[data-sound]").count() === 4 && await o.locator("[data-testid=sound-builtin-courier_online]").count() === 1,
+      "App sounds: courier ring, online, offline and Business new order (built-in until a file is uploaded)");
+    check(await o.locator("a[href='/admin/couriers?tab=ringtone']").count() === 0, "the ringtone is not on Couriers & delivery any more (one place)");
+    const online = o.locator("[data-sound=courier_online]");
+    await online.locator("input[type=file]").setInputFiles({ name: "fake.mp3", mimeType: "audio/mpeg", buffer: Buffer.from("not audio at all") });
+    await online.locator("button:has-text('Upload sound')").click();
+    await toast(o, "not an MP3");
+    await online.locator("input[type=file]").setInputFiles({ name: "online.mp3", mimeType: "audio/mpeg", buffer: Buffer.concat([Buffer.from("ID3"), Buffer.alloc(2000)]) });
+    await online.locator("button:has-text('Upload sound')").click();
+    await toast(o, "Going online: saved");
+    await o.waitForSelector("[data-testid=sound-player-courier_online]");
+    check(sql(`select value->>'courier_online' like 'sounds/%.mp3' from website_settings where key = 'app_sounds'`) === "t"
+      && sql(`select count(*) from audit_logs where action = 'app_sound_set' and created_at > now() - interval '5 minutes'`) !== "0", "uploaded sound saved and logged");
     await c.reload();
     check((await c.locator("[data-testid=my-vehicle]").innerText()).includes("Bicycle"), "courier app: “Your vehicle: Bicycle”");
     check(await c.locator("input[name=zone]").count() === 0 && (await c.locator("[data-testid=duty-panel] [data-testid=start-work]").innerText()).includes("Start work"),
@@ -150,6 +165,16 @@ async function tryLogin(page, base, email, password) {
       && !(await c.locator("body").innerText()).includes("Location on") && !panel.includes("Changed phone"),
       "location allowed: on duty — the middle shows You're online + Go off duty only (no explanation texts)");
     check(await c.locator("[data-testid=courier-home-map][data-me='9.0301,38.7401']").count() === 1, "going online reads the phone's current position and shows it on the map");
+    check(await c.evaluate(() => document.documentElement.dataset.lastSound) === "online:file", "going online plays the going-online sound (the file from Admin → App sounds)");
+    await c.click("[data-testid=go-off-duty]");
+    await c.waitForSelector("[data-testid=duty-panel] [data-testid=start-work]", { timeout: 15000 });
+    check(await c.evaluate(() => document.documentElement.dataset.lastSound) === "offline"
+      && sql(`select on_duty from courier_profiles where profile_id = '${courierId}'`) === "f", "Go off duty: off duty with the going-offline sound (built-in)");
+    await c.click("[data-testid=start-work]");
+    await c.waitForSelector("[data-testid=duty-panel] [data-testid=go-off-duty]", { timeout: 15000 });
+    await o.locator("[data-sound=courier_online] button:has-text('Use the built-in sound')").click();
+    await toast(o, "Going online: built-in sound");
+    check(sql(`select value ? 'courier_online' from website_settings where key = 'app_sounds'`) === "f", "App sounds: back to the built-in sound");
     check(sql(`select round(last_lat::numeric, 4) || ',' || (duty_device is not null) from courier_profiles where profile_id = '${courierId}'`) === "9.0301,true",
       "start work stores this phone's location and the phone");
     check(sql(`select count(*) from notifications_outbox where event_type = 'admin_action' and payload->>'action' = 'courier_on_duty' and created_at > now() - interval '5 minutes'`) === "0",

@@ -7,11 +7,12 @@ import { fieldClass } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/badge";
 import { CourierInstallCard } from "@/components/pwa/courier-install";
 import { requirePermission } from "@/lib/auth/guards";
-import { acceptOffer, couldNotDeliver, declineDelivery, declineOffer, deliver, handOffToShop, pickUp, setDuty, takeDelivery } from "@/lib/courier/actions";
+import { acceptOffer, couldNotDeliver, declineDelivery, declineOffer, deliver, handOffToShop, pickUp, takeDelivery } from "@/lib/courier/actions";
 import { CourierHomeMap, type HomeNav, type HomeShop } from "@/components/courier/home-map";
 import { AutoNavigate } from "@/components/courier/auto-navigate";
 import { roadRoute } from "@/lib/geo/route";
 import { StartWork } from "@/components/courier/start-work";
+import { GoOffDuty } from "@/components/courier/go-off-duty";
 import { OfferCountdown } from "@/components/courier/offer-countdown";
 import { formatETB, toSantim } from "@/lib/money";
 import { formatDateTime } from "@/lib/datetime";
@@ -80,7 +81,7 @@ export default async function CourierPage({ searchParams }: PageProps<"/courier"
         {onDuty ? (
           <>
             <p className="flex items-center gap-2 text-lg font-semibold text-success"><span className="size-2.5 animate-pulse rounded-full bg-success" aria-hidden />{t("You're online")}</p>
-            <ActionForm action={setDuty} hidden={{ on: "false" }} submitLabel="Go off duty" variant="outline" className="space-y-0 [&_button]:h-11 [&_button]:rounded-full [&_button]:px-8" />
+            <GoOffDuty className="h-11 rounded-full px-8" />
           </>
         ) : hasVehicle ? (
           <>

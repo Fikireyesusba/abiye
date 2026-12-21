@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { ActionForm } from "@/components/admin/action-form";
 import { CourierMenu } from "@/components/courier/courier-menu";
 import { CourierRinger } from "@/components/courier/ringer";
 import { publicImageUrl } from "@/lib/storage";
@@ -12,7 +11,8 @@ import { TermsGate, getPendingTerms } from "@/components/terms/terms-gate";
 import { signOut } from "@/lib/auth/actions";
 import { requireAdmin } from "@/lib/auth/guards";
 import { deliveryMonitorSoon } from "@/lib/telegram/dispatch";
-import { setDuty } from "@/lib/courier/actions";
+import { GoOffDuty } from "@/components/courier/go-off-duty";
+import { AppSoundsProvider } from "@/components/app-sound/sounds";
 import { LocationTracker } from "@/components/courier/location-tracker";
 import { staffAppMetadata } from "@/lib/security/app-meta";
 import { IDLE_MINUTES } from "@/lib/security/idle";
@@ -47,11 +47,13 @@ export default async function CourierLayout({ children }: { children: React.Reac
   const terms = ctx.role !== "super_admin" ? await getPendingTerms("courier") : null;
   if (terms) return <TermsGate app="courier" terms={terms.terms} accepted={terms.accepted} locale={lang} signOut={signOut} />;
   const supabase = await createSupabaseServerClient();
-  const [{ data }, { data: ticketsUnread }, identity] = await Promise.all([supabase.rpc("courier_me"), supabase.rpc("partner_ticket_unread"), getMyIdentity()]);
+  const [{ data }, { data: ticketsUnread }, identity, { data: soundsData }] = await Promise.all([supabase.rpc("courier_me"), supabase.rpc("partner_ticket_unread"), getMyIdentity(), supabase.rpc("app_sounds")]);
+  const sounds = (soundsData ?? {}) as { courier_online?: string | null; courier_offline?: string | null };
   const me = (data ?? {}) as { on_duty?: boolean; unread?: number; latest_unread_assigned?: number | null; ringtone_path?: string | null; member_id?: string | null; full_name?: string | null };
   const onDuty = !!me.on_duty;
   return (
     <AppLangProvider lang={lang}>
+    <AppSoundsProvider urls={{ online: publicImageUrl("app-sounds", sounds.courier_online), offline: publicImageUrl("app-sounds", sounds.courier_offline), newOrder: null }}>
     <div className="min-h-screen bg-muted/30">
       <AppOpenPing account={ctx.userId} />
       <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur">
@@ -65,13 +67,14 @@ export default async function CourierLayout({ children }: { children: React.Reac
         denied: t("Location is blocked. Allow it in your phone's settings."),
         off: t("Turn on location (GPS)."),
         allow: t("Try again"),
-      }} offDuty={<ActionForm action={setDuty} hidden={{ on: "false" }} submitLabel="Go off duty" variant="outline" className="space-y-0 [&_button]:w-full" />} />}
+      }} offDuty={<GoOffDuty className="w-full" />} />}
       <IdentityBanner me={identity} href="/courier/verification" text={{ blocked: t("Verify your identity to work."), action: t("Verify now") }} />
       <main className="mx-auto w-full max-w-xl p-4 pb-10">{children}</main>
       <CourierRinger latestAssigned={me.latest_unread_assigned ?? null} ringtoneUrl={publicImageUrl("app-sounds", me.ringtone_path)} />
       <Toaster />
       <IdleSignOut minutes={IDLE_MINUTES.courier} kind="admin" warning={{ text: t("You will be signed out in 1 minute because of inactivity."), stay: t("Stay signed in") }} />
     </div>
+    </AppSoundsProvider>
     </AppLangProvider>
   );
 }

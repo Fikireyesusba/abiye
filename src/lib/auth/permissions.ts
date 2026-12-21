@@ -199,6 +199,7 @@ export const ADMIN_ROUTES: ReadonlyArray<{ href: string; label: string; group: A
   { href: "/admin/settings", label: "Settings", group: "System", anyOf: ["settings.manage", "bank_accounts.manage"] },
   { href: "/admin/services", label: "Manage services", group: "System", anyOf: ["settings.manage"] },
   { href: "/admin/notifications", label: "Notifications", group: "System", anyOf: ["settings.manage"] },
+  { href: "/admin/app-sounds", label: "App sounds", group: "System", anyOf: ["couriers.manage", "partners.manage"] },
   { href: "/admin/terms", label: "Terms & agreements", group: "System", anyOf: ["settings.manage"] },
   { href: "/admin/data", label: "Export & reset", group: "System", anyOf: ["data.manage"] },
 ];

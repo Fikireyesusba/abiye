@@ -158,6 +158,15 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     check(sql(`select payout_etb || '/' || status from order_shop_parts where order_id = '${oid}'`) === "308.00/waiting", "order: shop part 350 − 12% = 308, waiting for payment");
     sql(`update orders set status = 'confirmed', payment_status = 'verified', payment_verified_at = now(), courier_id = '${courier}', courier_assigned_at = now() where id = '${oid}'`);
     await s.goto(`${B}/business`);
+    await s.evaluate(() => localStorage.removeItem("business:ack-new-order"));
+    await s.reload();
+    await s.waitForSelector("[data-testid=new-order-ringing]", { timeout: 10000 });
+    check((await s.locator("[data-testid=new-order-ringing]").innerText()).includes("New order!")
+      && await s.evaluate(() => document.documentElement.dataset.lastSound) === "chime", "Business app: a new order rings (built-in chime) with a New order! alert");
+    await s.click("[data-testid=new-order-ringing]");
+    await s.waitForSelector("[data-testid=new-order-ringing]", { state: "detached" });
+    await s.reload();
+    check(await s.locator("[data-testid=new-order-ringing]").count() === 0, "…tapping the alert stops it (it does not ring again for the same order)");
     const part = s.locator("[data-testid=shop-part]").first();
     check((await part.innerText()).includes("308.00"), "Business app: order to pack with the shop's payout");
     check(!(await part.innerText()).includes(`Buyer ${RUN}`), "Business app: no customer details");

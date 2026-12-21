@@ -14,7 +14,7 @@ Home delivery is switched off. At checkout the customer chooses a **pick-up shop
 
 ## Couriers
 
-1. A courier taps **Start work** in the courier app. The phone's location is required; without it they cannot work.
+1. A courier taps **Start work** in the courier app. The phone's location is required; without it they cannot work. The app plays the going-online sound; **Go off duty** plays the going-offline sound ([App sounds](help:app-sounds)).
 2. While on duty the phone sends its location about once a minute. If location is turned off, the app is blocked until it is back on.
 3. Changing phones: the new phone takes over as soon as it sends its location (the courier opens the app on it).
 
@@ -24,7 +24,7 @@ When **every shop has packed** its part (pressed **Packed** in the Business app)
 
 1. Only couriers on duty, with a fresh location, **within the ring distance** (default 10 km) of a shop the order is collected from.
 2. Free couriers first, then couriers idle for a long time, then the **nearest** to the shop.
-3. Each courier has a few minutes (ring time) to accept. Declined or not answered → the next courier.
+3. The courier's phone rings (the new-delivery ringtone). Each courier has a few minutes (ring time) to accept. Declined or not answered → the next courier.
 4. Nobody left → the order waits in **Waiting for a courier** (Couriers & delivery → Dispatch) and the delivery Telegram group is told.
 
 Change these numbers in Couriers & delivery → Dispatch ([how](help:couriers-delivery)).

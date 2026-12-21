@@ -23,9 +23,9 @@ Couriers on duty, shops, and each courier's road to the shop. Updates every 30 s
 
 Every courier with status (online, offline, deactivated), location (tracked / no location), vehicle, open deliveries, this month's deliveries and **To pay**. The name opens their pay page; **Account** opens their account.
 
-## Ringtone
+## Sounds
 
-**Upload ringtone** (MP3, OGG, WAV, M4A) — the sound couriers hear for a new delivery. **Remove** returns to the built-in ring.
+The courier app's sounds (new delivery ringtone, going online, going offline) are set in [App sounds](help:app-sounds).
 
 ## Trip pay (Super Admin)
 

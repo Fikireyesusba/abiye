@@ -363,6 +363,12 @@ Both SQL functions refuse anyone but the Super Admin with two-step login (aal2),
 - 0153: the same trigger also handles pending → rejected: `customer_identity_rejected` (payload part / note / app) and a courier notification with the reason.
 - `IdentityBanner` (shop header, courier and Business layouts) appears only when the person is blocked (days over, nothing waiting for review) and never on `/…/verification`; before that the profile circle says Verify. The document form's photo inputs are `DocFile` upload buttons.
 
+## App sounds (0160)
+
+- One admin page, `/admin/app-sounds` (System group; courier sounds need `couriers.manage`, the shop sound `partners.manage`), for every app sound. Kinds: `courier_ring` (stored as before in `website_settings.courier.ringtone_path`, read by `courier_me`), `courier_online`, `courier_offline`, `shop_new_order` (in `website_settings.app_sounds`). `admin_set_app_sound(kind, path)` checks the permission and the path (`^(ringtones|sounds)/<uuid>.(mp3|ogg|wav|m4a)$`) and audits `app_sound_set`. Files: public bucket `app-sounds`, uploaded by `uploadAppSound` (`src/lib/admin/app-sound-actions.ts`) with the secret key only after `requireEdit` and a magic-byte audio check (max 2 MB). The Couriers & delivery Ringtone tab was removed (one place).
+- Apps read `app_sounds()` (signed-in users). Courier: `AppSoundsProvider` in the layout; `StartWork` and `GoOffDuty` (`goOffDuty` action) unlock audio inside the tap (`prepareSound`, `src/lib/app-sound/play.ts`) and play the online / offline sound once the server answers; no file = built-in WebAudio tones (rising / falling).
+- Business app: `NewOrderRinger` (selling shops) refreshes every 20 s and rings (file or built-in chime, repeating, vibration, “New order!” banner) while `merchant_new_order_signal()` (newest unaccepted `preparing` part, payment time in epoch seconds) is newer than the last one acknowledged on this phone (`localStorage` `business:ack-new-order`); it stops when tapped or when the order is accepted. `document.documentElement.dataset.lastSound` records the last sound for e2e tests.
+
 ## Admin help (top-right “Help”)
 
 - Content lives in `src/content/admin-help/` (`manifest.json`, `articles/<slug>.md`, `screens/<name>.jpg`, `reviewed.json`) and is read from disk at request time (`src/lib/admin/help/articles.ts`, server only; `next.config.ts` `outputFileTracingIncludes` ships it with `/admin/help/**`).

@@ -7,13 +7,12 @@ import { DeliverySettings } from "@/components/admin/delivery-settings";
 import { CourierMap, type MapRoute } from "@/components/admin/courier-map";
 import { roadRoute } from "@/lib/geo/route";
 import { Badge } from "@/components/ui/badge";
-import { saveTripPay, setAutoAssign, uploadRingtone } from "@/lib/admin/courier-admin-actions";
+import { saveTripPay, setAutoAssign } from "@/lib/admin/courier-admin-actions";
 import { saveCourierDispatch, saveOrderFlow } from "@/lib/admin/order-actions";
 import { assignCourier } from "@/lib/admin/order-actions";
 import { requirePermission } from "@/lib/auth/guards";
 import { formatDateTime } from "@/lib/datetime";
 import { formatETB, toSantim } from "@/lib/money";
-import { publicImageUrl } from "@/lib/storage";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Couriers & delivery" };
@@ -22,7 +21,7 @@ const VEHICLE: Record<string, string> = { on_foot: "On foot", bicycle: "Bicycle"
 
 /**
  * Shop ↔ couriers: who is online now (and for which cities), Dispatch (paid delivery orders waiting,
- * couriers available for the order's city first), the couriers and the ringtone (courier orders Excel: Excel exports).
+ * couriers available for the order's city first), the couriers (sounds: App sounds; courier orders Excel: Excel exports).
  */
 export default async function CouriersPage({ searchParams }: PageProps<"/admin/couriers">) {
   const ctx = await requirePermission("couriers.manage", "orders.manage");
@@ -45,14 +44,11 @@ export default async function CouriersPage({ searchParams }: PageProps<"/admin/c
     ...(canDispatch ? [{ key: "dispatch", label: "Dispatch", count: (waiting ?? []).length, alert: true }] : []),
     ...(canManage ? [{ key: "map", label: "Map" }] : []),
     { key: "couriers", label: "Couriers" },
-    ...(canManage ? [{ key: "ringtone", label: "Ringtone" }] : []),
     ...(ctx.role === "super_admin" ? [{ key: "trips", label: "Trip pay" }] : []),
     ...(ctx.permissions.has("settings.manage") ? [{ key: "delivery", label: "Delivery settings" }] : []),
   ];
   const tab = pickTab(TABS, (await searchParams).tab);
-  const ringtone = (setting?.value as { ringtone_path?: string } | null)?.ringtone_path ?? null;
   const autoAssign = (setting?.value as { auto_assign?: boolean } | null)?.auto_assign !== false;
-  const ringUrl = ringtone ? publicImageUrl("app-sounds", ringtone) : null;
   const trip = ((setting?.value as { trip?: Record<string, unknown> } | null)?.trip ?? {}) as { enabled?: boolean; window_minutes?: number; same_city?: boolean; extra_pct?: number; min_extra_etb?: number };
 
   return (
@@ -182,19 +178,6 @@ export default async function CouriersPage({ searchParams }: PageProps<"/admin/c
         </Panel>
       )}
       {tab === "delivery" && ctx.permissions.has("settings.manage") && <DeliverySettings superAdmin={ctx.role === "super_admin"} />}
-      {tab === "ringtone" && canManage && (
-        <Panel title="Ringtone for new deliveries" className="max-w-lg">
-          {ringUrl ? (
-            <div className="mb-3 space-y-2">
-              <audio controls src={ringUrl} className="w-full" data-testid="ringtone-player" />
-              <ActionForm action={uploadRingtone} hidden={{ remove: "1" }} submitLabel="Remove (use the built-in ring)" variant="outline" size="sm" />
-            </div>
-          ) : <p className="mb-3 text-sm">Now: built-in ring.</p>}
-          <ActionForm action={uploadRingtone} submitLabel="Upload ringtone">
-            <input name="file" type="file" required accept="audio/mpeg,audio/ogg,audio/wav,audio/mp4,.mp3,.ogg,.wav,.m4a" aria-label="Ringtone file" className={fieldClass} />
-          </ActionForm>
-        </Panel>
-      )}
 
     </>
   );

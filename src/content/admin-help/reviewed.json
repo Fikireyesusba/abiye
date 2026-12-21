@@ -1,7 +1,7 @@
 {
   "system-overview": {
-    "code": "459296d734f4ea7a",
-    "article": "545f7093cf775b25"
+    "code": "25a9a3d00d7e8a5b",
+    "article": "eede06e478ba3375"
   },
   "order-lifecycle": {
     "code": "e3bd0e118bee613b",
@@ -12,11 +12,11 @@
     "article": "0c46431c7e35a2a8"
   },
   "delivery-flow": {
-    "code": "d7e96af7884ef6d0",
-    "article": "3b119ca9742c36ec"
+    "code": "98d115e8ed2ced43",
+    "article": "4aa3519fecb9fa00"
   },
   "permissions-model": {
-    "code": "bc81d8f2fb2c96b9",
+    "code": "ac96a59474ca6c0a",
     "article": "ed84d800134e97a6"
   },
   "my-account": {
@@ -112,8 +112,8 @@
     "article": "b452f18569bbaa5f"
   },
   "couriers-delivery": {
-    "code": "409f8b646a350e48",
-    "article": "5f9c934cb6c837af"
+    "code": "4e98fb9bc6c1c21c",
+    "article": "853d4b2b3059ca39"
   },
   "delivery-monitor": {
     "code": "3245bbcf7d7788b6",
@@ -198,6 +198,10 @@
   "notifications": {
     "code": "ad1763df866fb3ec",
     "article": "4d3cb521efba9a0a"
+  },
+  "app-sounds": {
+    "code": "f229c2f34fea9d31",
+    "article": "c02a286f5e01bb86"
   },
   "terms": {
     "code": "ed3859d052bda89b",

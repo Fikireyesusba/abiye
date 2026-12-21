@@ -47,6 +47,7 @@ const ACTION_LABELS: Record<string, string> = {
   courier_details_updated: "Courier details updated",
   courier_paid: "Courier paid",
   courier_ringtone_set: "Courier ringtone changed",
+  app_sound_set: "App sound changed",
   staff_hr_updated: "HR details updated",
   shop_legal_updated: "Shop licence / owner details updated",
   expiry_ticket_opened: "HR ticket opened automatically (document expiring)",

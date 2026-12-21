@@ -921,6 +921,26 @@
   ]
  },
  {
+  "slug": "app-sounds",
+  "title": "App sounds",
+  "group": "System",
+  "route": "/admin/app-sounds",
+  "summary": "Every sound the apps play: courier new delivery, going online and offline, and the Business app new order.",
+  "sources": [
+   "src/app/admin/(panel)/app-sounds",
+   "src/lib/admin/app-sound-actions.ts",
+   "src/lib/admin/app-sounds.ts",
+   "src/lib/app-sound",
+   "src/components/business/new-order-ringer.tsx"
+  ],
+  "shots": [
+   {
+    "name": "app-sounds",
+    "path": "/admin/app-sounds"
+   }
+  ]
+ },
+ {
   "slug": "terms",
   "title": "Terms & agreements",
   "group": "System",
