@@ -333,7 +333,8 @@ async function toast(page, text) {
   check(wide.length === 0, `no horizontal page overflow at 390px (${wide.join(", ")})`);
 
   // ---- Logout
-  await p.locator("button[aria-label='Sign out']").click();
+  await p.click("[data-testid=duty-toggle]"); // Log out lives in the status menu
+  await p.click("[data-testid=work-status-logout]");
   await p.waitForURL(/\/admin\/login/);
   check((await p.goto(`${B}/admin`)) && p.url().includes("/admin/login"), "signed out");
 

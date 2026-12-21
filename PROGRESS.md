@@ -13,6 +13,13 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
+
+## Admin: one Log out (in the status menu); home banner pinned, video fills it again (no SQL)
+
+- Admin header: the separate Sign out icon is removed; **Log out** is in the status menu (`work-status-logout`). e2e admin / staff-duty / ticket-queues sign out through the menu.
+- Home banner (owner feedback, 3rd round): on computers/tablets it is `md:sticky` right under the header (`--site-top`, `site-top-height.tsx`) with `z-30`, so the sections below scroll **beneath** it (never over it). Phones scroll normally. The picture/video layer is back to `absolute` (the fixed layer showed the video at the window's size, so part of it was missing).
+- Tests: storefront (pinned + never covered), staff-duty 20/20, ticket-queues 17/17, admin, check 264.
+
 ## ✅ 0163 applied (check returned true) — Working hours: Break / Meeting / Lunch status, daily log + Excel; no security alert for duty
 
 Applied in production by the owner (check returned true). No Vercel change.

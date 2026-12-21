@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { staffAppMetadata } from "@/lib/security/app-meta";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Lock, LogOut, Search, UserCircle } from "lucide-react";
+import { Lock, Search, UserCircle } from "lucide-react";
 import { AdminMobileNav, AdminSidebar, type NavItem } from "@/components/admin/admin-nav";
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
@@ -108,11 +108,6 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
             <form action={lockScreen}>
               <Button type="submit" variant="ghost" size="icon" aria-label="Lock screen" title="Lock screen (your duty status stays the same)" data-testid="lock-screen">
                 <Lock className="size-4" />
-              </Button>
-            </form>
-            <form action={signOut}>
-              <Button type="submit" variant="ghost" size="icon" aria-label="Sign out">
-                <LogOut className="size-4" />
               </Button>
             </form>
           </div>

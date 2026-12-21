@@ -175,11 +175,12 @@ function resetSampleStock() {
   await p.click('[data-testid=home-browse-back]');
   check(await p.locator('[data-testid=home-browse-panel]').count() === 0, 'Back in the open category returns to the category list');
   {
-    // The banner scrolls with the page and nothing slides over it (its picture stays still behind it on computers)
-    await p.evaluate(() => window.scrollTo(0, 150)); await p.waitForTimeout(400);
+    // Computers: the banner stays pinned under the header; the sections below scroll beneath it (never covered)
+    await p.evaluate(() => window.scrollTo(0, 500)); await p.waitForTimeout(400);
     const box = await p.locator('[data-testid=home-hero]').boundingBox();
-    const hit = await p.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('[data-testid=home-hero]'), [box.x + 20, box.y + box.height - 20]);
-    check(hit && box.y < 0, `home banner scrolls up normally and is never covered (${hit} ${Math.round(box.y)})`);
+    const top = await p.locator('[data-testid=site-top]').evaluate((e) => Math.round(e.getBoundingClientRect().height));
+    const hit = await p.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('[data-testid=home-hero]'), [box.x + box.width - 30, box.y + box.height - 20]);
+    check(hit && Math.abs(box.y - top) <= 1, `home banner stays pinned under the header and is never covered (${hit} ${Math.round(box.y)}/${top})`);
     await p.evaluate(() => window.scrollTo(0, 0));
   }
   await p.locator('[data-testid=home-category]', { hasText: 'Cosmetics' }).click();

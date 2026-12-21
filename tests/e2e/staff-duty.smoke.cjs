@@ -70,7 +70,8 @@ function paidOrder(customerId) {
     await s.waitForURL(/\/admin\/account\/hours/);
     check(await s.locator("[data-testid=hours-period]").count() >= 3 && await s.locator("[data-testid=hours-day]").count() === 1, "My working hours: today's periods and one day line");
     check(await s.locator("[data-testid=hours-excel]").count() === 0, "staff: no Excel download");
-    await s.click("header button[aria-label='Sign out']");
+    await s.click("[data-testid=duty-toggle]"); // Log out lives in the status menu
+    await s.click("[data-testid=work-status-logout]");
     await s.waitForURL(/\/admin\/login/);
     check(sql(`select on_duty from profiles where id = '${uid}'`) === "f", "signing out ends the duty");
     const later = paidOrder(buyer);

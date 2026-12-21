@@ -80,7 +80,8 @@ const owner = (id) => sql(`select coalesce(assigned_to::text, 'none') from suppo
     await s.locator("[data-testid=ticket-availability]").click();
     await toast(s, "waiting ticket(s) given to you");
     check(owner(t3) === uid, "available again: the waiting ticket is given to them");
-    await s.click("header button[aria-label='Sign out']");
+    await s.click("[data-testid=duty-toggle]"); // Log out lives in the status menu
+    await s.click("[data-testid=work-status-logout]");
     await s.waitForURL(/\/admin\/login/);
     check(sql(`select available from private.ticket_agents where profile_id = '${uid}'`) === "f", "signing out (off duty) ends availability");
 

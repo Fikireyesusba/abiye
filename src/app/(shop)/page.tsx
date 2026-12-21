@@ -77,10 +77,10 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
       {/* Hero (headline, message, Shop now, Sign in / Create account): only for visitors who are not signed in.
           Signed-in customers land straight on the categories and products. */}
       {viewer ? <h1 className="sr-only">{pick(s.homepage.hero_title)}</h1> : (
-      // The banner scrolls with the page (never covered); on computers / tablets its picture or video stays still
-      // behind it while it moves (fixed layer clipped to the banner).
-      <section className="relative overflow-hidden bg-sidebar text-sidebar-foreground [clip-path:inset(0)]" data-testid="home-hero">
-        <div className="absolute inset-0 md:fixed" data-testid="home-hero-backdrop" aria-hidden>
+      // Computers / tablets: the banner stays pinned below the header and the sections under it scroll beneath it
+      // (it is never covered). Phones: it scrolls with the page (it would fill most of a phone screen).
+      <section className="relative overflow-hidden bg-sidebar text-sidebar-foreground md:sticky md:top-[var(--site-top,0px)] md:z-30 md:shadow-lg" data-testid="home-hero">
+        <div className="absolute inset-0" data-testid="home-hero-backdrop" aria-hidden>
         {heroImage && <Image src={heroImage} alt="" fill priority sizes="100vw" className="object-cover opacity-35" />}
         {/* Short silent looping video (Admin → Settings → Homepage); the picture stays for slow loads and reduced motion. */}
         {heroVideo && (

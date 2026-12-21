@@ -13,6 +13,7 @@ import { SiteFooter } from "@/components/shop/site-footer";
 import { VisitorFiki } from "@/components/fikir/visitor-fiki";
 import { SiteHeader } from "@/components/shop/site-header";
 import { NavMemory } from "@/components/shop/nav-memory";
+import { SiteTopHeight } from "@/components/shop/site-top-height";
 import { Suspense } from "react";
 import { AnnouncementBar } from "@/components/shop/landing";
 import { Toaster } from "@/components/ui/sonner";
@@ -63,6 +64,7 @@ export default async function ShopLayout({ children }: LayoutProps<"/">) {
         <SiteHeader />
       </div>
       <Suspense><NavMemory /></Suspense>
+      <SiteTopHeight />
       {pending && (
         <div role="status" className="border-b border-warning/40 bg-warning/10 px-4 py-3 text-sm" data-testid="account-pending">
           <div className="mx-auto">
