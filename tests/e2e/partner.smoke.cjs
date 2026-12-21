@@ -326,8 +326,8 @@ const ZONE = "40000000-0000-0000-0000-000000000001";
     const amNav = await biz.locator("[data-testid=app-menu] nav").innerText();
     check(amNav.includes("ትዕዛዞች") && amNav.includes("ቅንብሮች"), "Business app in Amharic: the menu is in Amharic");
     await biz.keyboard.press("Escape");
-    check((await biz.locator("h1").first().innerText()).startsWith("ትዕዛዞች") && (await biz.locator("[data-testid=cancelled-order]").first().innerText()).includes("በአቢዬ ተሰርዟል"),
-      "Business app in Amharic: the orders page is in Amharic");
+    check((await biz.locator("h1").first().innerText()).startsWith("መነሻ") && (await biz.locator("[data-testid=cancelled-order]").first().innerText()).includes("በአቢዬ ተሰርዟል"),
+      "Business app in Amharic: Home (orders in progress) is in Amharic");
     await biz.goto(`${U("business")}/business/settings`);
     check((await biz.locator("h1").innerText()) === "ቅንብሮች", "Business app: Amharic stays on after opening another page");
     await openMenu(biz);

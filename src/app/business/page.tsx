@@ -8,13 +8,14 @@ import { ShopParts, type ShopPart } from "@/components/business/shop-parts";
 import { BusinessInstallCard } from "@/components/pwa/business-install";
 import { Badge } from "@/components/ui/badge";
 import { AppPageTitle } from "@/components/app-ui/details";
+import { cn } from "@/lib/utils";
 import { requirePermission } from "@/lib/auth/guards";
 import { handToCustomer, receiveFromCourier } from "@/lib/business/actions";
 import { formatDateTime } from "@/lib/datetime";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatEthiopianPhone } from "@/lib/validation/phone";
 
-export const metadata: Metadata = { title: "Orders" };
+export const metadata: Metadata = { title: "Home" };
 
 type Row = {
   order_id: string; order_number: string; stage: string; courier_name: string | null; courier_phone: string | null;
@@ -30,10 +31,10 @@ const pinInput = (label: string, aria: string) => (
 );
 
 /**
- * The shop's orders: coming with a courier (PINs both ways), waiting at the shop for the customer (customer's PIN),
- * expected (paid, not yet on the way) and collected in the last 7 days.
+ * Business app Home: only the orders in progress — numbers for them (to accept, to pack, packed, courier coming, ready
+ * for pickup, value in progress) and the orders themselves to act on. Finished orders are in Orders (history).
  */
-export default async function BusinessOrdersPage() {
+export default async function BusinessHomePage() {
   await requirePermission("partner.own");
   const lang = await getAppLang();
   const t = makeT(lang);
@@ -46,24 +47,48 @@ export default async function BusinessOrdersPage() {
   const sells = !!(me as { sells?: boolean } | null)?.sells;
   const pickup = (me as { is_pickup?: boolean } | null)?.is_pickup !== false;
   const by = (s: string) => rows.filter((r) => r.stage === s);
+  const open = parts.filter((x) => x.status === "preparing" || x.status === "ready");
+  const showParts = sells || open.length > 0;
+  const activeCount = open.length + (pickup ? by("incoming").length + by("at_shop").length + by("expected").length : 0);
+  const activeValue = open.reduce((a, x) => a + Number(x.payout_etb ?? 0), 0);
+  const etb = (n: number) => `${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${lang === "am" ? "ብር" : "ETB"}`;
+  const tiles = [
+    ...(showParts ? [
+      { id: "to-accept", anchor: "to-prepare", label: t("To accept"), n: open.filter((x) => x.status === "preparing" && !x.accepted_at).length, urgent: true },
+      { id: "to-pack", anchor: "to-prepare", label: t("To pack"), n: open.filter((x) => x.status === "preparing" && !!x.accepted_at).length, urgent: false },
+      { id: "packed", anchor: "to-prepare", label: t("Packed"), n: open.filter((x) => x.status === "ready").length, urgent: false },
+    ] : []),
+    ...(pickup ? [
+      { id: "courier-coming", anchor: "courier-coming", label: t("Courier coming"), n: by("incoming").length, urgent: false },
+      { id: "ready-pickup", anchor: "ready-pickup", label: t("Ready for pickup"), n: by("at_shop").length, urgent: false },
+      { id: "expected", anchor: "expected", label: t("Coming soon"), n: by("expected").length, urgent: false },
+    ] : []),
+  ];
   return (
     <div className="space-y-5">
       {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- full page load on purpose */}
-      <AppPageTitle title={t("Orders")} action={<a href="/business" aria-label={t("Refresh")} className="flex size-10 items-center justify-center rounded-full border bg-card hover:bg-secondary"><RefreshCw className="size-4" aria-hidden /></a>} />
+      <AppPageTitle title={t("Home")} action={<a href="/business" aria-label={t("Refresh")} className="flex size-10 items-center justify-center rounded-full border bg-card hover:bg-secondary"><RefreshCw className="size-4" aria-hidden /></a>} />
 
-      <nav aria-label={t("Orders")} className="grid auto-cols-fr grid-flow-col gap-2" data-testid="order-summary">
-        {[
-          ...(sells || parts.length > 0 ? [{ id: "to-prepare", label: t("To prepare"), n: parts.filter((x) => x.status === "preparing" || x.status === "ready").length }] : []),
-          ...(pickup ? [{ id: "courier-coming", label: t("Courier coming"), n: by("incoming").length }, { id: "ready-pickup", label: t("Ready for pickup"), n: by("at_shop").length }] : []),
-        ].map((c) => (
-          <a key={c.id} href={`#${c.id}`} className={`rounded-2xl border p-3 ${c.n ? "border-primary/40 bg-primary/5" : "bg-card"}`}>
-            <span className={`block text-2xl font-semibold tabular-nums ${c.n ? "text-primary" : "text-muted-foreground"}`}>{c.n}</span>
-            <span className="block text-xs leading-tight text-muted-foreground">{c.label}</span>
-          </a>
-        ))}
-      </nav>
+      <section aria-label={t("Orders in progress")} className="space-y-3" data-testid="active-stats">
+        {showParts && (
+          <div className="rounded-2xl border bg-card p-4" data-testid="active-value">
+            <p className="text-xs text-muted-foreground">{t("Orders in progress")}</p>
+            <p className="mt-1 flex items-baseline gap-2"><span className="text-3xl font-semibold tabular-nums">{activeCount}</span>
+              <span className="text-sm text-muted-foreground">· {etb(activeValue)} {t("your share")}</span></p>
+          </div>
+        )}
+        <nav className="grid grid-cols-3 gap-2" data-testid="order-summary">
+          {tiles.map((c) => (
+            <a key={c.id} href={`#${c.anchor}`} data-testid={`stat-${c.id}`}
+              className={cn("rounded-2xl border p-3", c.n ? (c.urgent ? "border-destructive/40 bg-destructive/5" : "border-primary/40 bg-primary/5") : "bg-card")}>
+              <span className={cn("block text-2xl font-semibold tabular-nums", c.n ? (c.urgent ? "text-destructive" : "text-primary") : "text-muted-foreground")}>{c.n}</span>
+              <span className="block text-xs leading-tight text-muted-foreground">{c.label}</span>
+            </a>
+          ))}
+        </nav>
+      </section>
 
-      {(sells || parts.length > 0) && <div id="to-prepare" className="scroll-mt-16"><ShopParts parts={parts} /></div>}
+      {showParts && <div id="to-prepare" className="scroll-mt-16"><ShopParts parts={open} /></div>}
 
       {pickup && by("cancelled").map((r) => (
         <article key={r.order_id} className="rounded-xl border-2 border-destructive/40 bg-destructive/5 p-4 text-sm" data-testid="cancelled-order">
@@ -130,7 +155,7 @@ export default async function BusinessOrdersPage() {
       </section>
 
       {by("expected").length > 0 && (
-        <section className="space-y-2">
+        <section id="expected" className="scroll-mt-16 space-y-2">
           <h2 className="text-sm font-medium text-muted-foreground">{t("Coming soon (paid, being prepared)")}</h2>
           <ul className="divide-y rounded-xl border bg-card text-sm">
             {by("expected").map((r) => (
@@ -145,19 +170,6 @@ export default async function BusinessOrdersPage() {
         </section>
       )}
 
-      {by("collected").length > 0 && (
-        <section className="space-y-2">
-          <h2 className="text-sm font-medium text-muted-foreground">{t("Collected in the last 7 days")}</h2>
-          <ul className="divide-y rounded-xl border bg-card text-sm" data-testid="collected-list">
-            {by("collected").map((r) => (
-              <li key={r.order_id} className="flex items-center gap-2 px-4 py-2">
-                <span className="font-mono">{r.order_number}</span>
-                <span className="ml-auto text-xs text-muted-foreground">{r.collected_at ? formatDateTime(r.collected_at, lang) : ""}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
       </>}
       <BusinessInstallCard />
     </div>

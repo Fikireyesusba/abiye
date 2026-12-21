@@ -2551,6 +2551,9 @@ isOneToOne: false
 "bootstrap_super_admin":
 { Args: { "p_full_name": string,"p_user_id": string }; Returns: undefined
                            },
+"business_order_history":
+{ Args: { "p_days"?: number }; Returns: Json
+                           },
 "cancel_stock_alert":
 { Args: { "p_product_id": string }; Returns: undefined
                            },

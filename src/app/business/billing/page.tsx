@@ -6,7 +6,7 @@ import { AppPageTitle } from "@/components/app-ui/details";
 import { requirePermission } from "@/lib/auth/guards";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Fees" };
+export const metadata: Metadata = { title: "Payments" };
 type MerchantBilling = { price_etb: number | null; commission_pct: number | null; people: LicencePerson[]; months: Statement[] };
 
 /** Abiye Business app → Billing (owner): Abiye's commission on sales, user licences and who uses them. */
@@ -14,8 +14,8 @@ export default async function BusinessBillingPage() {
   await requirePermission("partner.own");
   const t = makeT(await getAppLang());
   const { data, error } = await (await createSupabaseServerClient()).rpc("merchant_billing");
-  const back = <AppPageTitle title={t("Fees")} />;
-  if (error || !data) return <div className="space-y-4">{back}<p className="rounded-xl border bg-card p-6 text-center text-muted-foreground" data-testid="not-owner">{t("Only the shop owner can see Fees.")}</p></div>;
+  const back = <AppPageTitle title={t("Payments")} />;
+  if (error || !data) return <div className="space-y-4">{back}<p className="rounded-xl border bg-card p-6 text-center text-muted-foreground" data-testid="not-owner">{t("Only the shop owner can see Payments.")}</p></div>;
   const b = data as unknown as MerchantBilling;
   const price = b.price_etb === null ? null : Number(b.price_etb);
   return (

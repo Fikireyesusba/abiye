@@ -363,6 +363,11 @@ Both SQL functions refuse anyone but the Super Admin with two-step login (aal2),
 - 0153: the same trigger also handles pending → rejected: `customer_identity_rejected` (payload part / note / app) and a courier notification with the reason.
 - `IdentityBanner` (shop header, courier and Business layouts) appears only when the person is blocked (days over, nothing waiting for review) and never on `/…/verification`; before that the profile circle says Verify. The document form's photo inputs are `DocFile` upload buttons.
 
+## Business app Home / Orders (0161)
+
+- `/business` = Home: orders in progress only (`partner_orders` active stages + open `merchant_parts`), with numbers (in progress count + shop's share, to accept / to pack / packed / courier coming / ready for pickup / coming soon). `/business/orders` = history from `business_order_history(p_days)` (finished sold parts and pick-up orders, no customer details). Menu: Home, Orders, …, Payments (`/business/billing`, was “Fees”).
+- Courier menu: Home (house icon), Money, Help, Settings; Notifications are a row inside Settings (unread badge on Settings).
+
 ## App sounds (0160)
 
 - Sending: `uploadAppSound` calls `telegramSoon()` (the change is an admin_action for the Monitoring group). Safety net for any queued message: `/api/metrics` (Grafana, every minute) runs `dispatchSoon()` when `notifications_backlog` > 0 and fills the alert's details with the waiting kinds (`Telegram: admin action ×2`); an active alert's details are never empty ("–").

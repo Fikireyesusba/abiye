@@ -198,15 +198,19 @@ async function tryLogin(page, base, email, password) {
     {
       const dot = await c.locator("[data-testid=app-menu-dot]").count();
       await openMenu(c);
-      const badge = (await c.locator("[data-testid=menu-notifications-badge]").innerText()).trim();
-      check(badge === "1" && dot === 1, "courier: notification badge in the menu (1 unread) and a dot on ☰");
+      const badge = (await c.locator("[data-testid=menu-settings-badge]").innerText()).trim();
+      check(badge === "1" && dot === 1 && await c.locator("[data-testid=menu-notifications]").count() === 0
+        && await c.locator("[data-testid=menu-home] svg.lucide-house").count() === 1,
+        "courier: Notifications are in Settings (unread on Settings: 1, dot on ☰); Home has the house icon");
       if (badge !== "1" || dot !== 1) console.log("  badge", badge, "dot", dot);
       await c.keyboard.press("Escape");
     }
     await c.click("[data-testid=ringing]");
     await c.reload();
     check(await c.locator("[data-testid=ringing]").count() === 0, "tapping the banner stops the ringing");
-    await c.goto(`${U("courier")}/courier/notifications`);
+    await c.goto(`${U("courier")}/courier/settings`);
+    await c.click("[data-testid=settings-notifications]");
+    await c.waitForURL(/\/courier\/notifications/);
     check((await c.locator("[data-testid=courier-notifications]").innerText()).includes(`New delivery: ${order.order_number}`), "courier: “New delivery” notification");
     // delete one (bin / swipe left) and clear all
     const courierIdForNotes = sql(`select courier_id from orders where id = '${order.order_id}'`);

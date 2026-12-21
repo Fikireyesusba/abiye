@@ -275,4 +275,19 @@ select pg_temp.ok((select array_agg(rp.permission_key order by rp.permission_key
                      and bool_or(rp.permission_key = 'internal_tickets.create')
                      from public.role_permissions rp join public.admin_roles r on r.id = rp.role_id where r.key = 'operations'),
   'Operations can only view orders (and open tickets, e.g. a refund for Finance)');
+-- 0161: Business app order history (finished orders only; Home shows the ones in progress)
+select order_number as o1_number from public.orders where id = :'o1'::uuid \gset
+select pg_temp.login(:staff);
+select pg_temp.ok(not exists (select 1 from jsonb_array_elements(public.business_order_history()) x where x ->> 'order_number' = :'o1_number'),
+  '0161: an order in progress is not in the history');
+reset role;
+update public.order_shop_parts set status = 'collected', collected_at = now() where id = :'pa'::uuid;
+select pg_temp.login(:staff);
+select pg_temp.ok((select x ->> 'kind' = 'sold' and x ->> 'status' = 'collected' and (x ->> 'payout_etb')::numeric > 0 and (x ->> 'items')::int >= 1 and not x ? 'customer_name'
+                     from jsonb_array_elements(public.business_order_history(7)) x where x ->> 'order_number' = :'o1_number'),
+  '0161: a collected order is in the shop''s history with its share (no customer details)');
+reset role;
+select pg_temp.login(:customer);
+select pg_temp.throws($$select public.business_order_history()$$, '%', '0161: only shop users see a shop''s history');
+reset role;
 rollback;

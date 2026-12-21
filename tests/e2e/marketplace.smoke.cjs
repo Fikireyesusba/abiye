@@ -169,6 +169,8 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     check(await s.locator("[data-testid=new-order-ringing]").count() === 0, "…tapping the alert stops it (it does not ring again for the same order)");
     const part = s.locator("[data-testid=shop-part]").first();
     check((await part.innerText()).includes("308.00"), "Business app: order to pack with the shop's payout");
+    check((await s.locator("[data-testid=stat-to-accept]").innerText()).startsWith("1") && (await s.locator("[data-testid=active-value]").innerText()).includes("308.00"),
+      "Business Home: numbers for the orders in progress (1 to accept, value of the shop's share)");
     check(!(await part.innerText()).includes(`Buyer ${RUN}`), "Business app: no customer details");
     check(await part.locator("[data-testid=part-new]").count() === 1 && await part.locator("button:has-text('Packed')").count() === 0,
       "Business app: a new order must be accepted before packing");
@@ -210,6 +212,13 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     await s.locator("[data-testid=shop-part] button:has-text('Handed to courier')").click();
     await toast(s, "Handed to the courier");
     check(sql(`select status from order_shop_parts where order_id = '${oid}'`) === "collected", "shop enters the courier's code: collected");
+    check(await s.locator("[data-testid=shop-part]").count() === 0, "Business Home: a finished order leaves Home");
+    await s.goto(`${B}/business/orders?days=7`);
+    {
+      const row = s.locator("[data-testid=history-row]", { hasText: sql(`select order_number from orders where id = '${oid}'`) });
+      check(await row.count() === 1 && (await row.innerText()).includes("collected") && (await row.innerText()).includes("308.00"),
+        "Business Orders: the order history lists the collected order with the shop's share");
+    }
     await o.goto(`${B}/admin/orders/${oid}`);
     check((await o.locator("[data-testid=order-shop-parts]").innerText()).includes("Collected by courier"), "admin order page: shop part collected, with the shop's share");
     sql(`update orders set status = 'completed', delivered_at = now() where id = '${oid}'`);

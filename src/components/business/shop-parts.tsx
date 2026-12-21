@@ -22,14 +22,13 @@ export type ShopPart = {
 
 /**
  * Paid orders for this shop: accept (or cancel with a reason) before the deadline, pack the items, then give them to
- * the Abiye courier against the courier's code. Couriers are rung once every shop in the order has accepted.
+ * the Abiye courier against the courier's code. Couriers are rung once every shop has packed. Finished ones: Orders (history).
  */
 export async function ShopParts({ parts }: { parts: ShopPart[] }) {
   const lang = await getAppLang();
   const t = makeT(lang);
   const etb = (n: number) => `${Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${lang === "am" ? "ብር" : "ETB"}`;
   const open = parts.filter((p) => p.status === "preparing" || p.status === "ready");
-  const done = parts.filter((p) => p.status === "collected" || p.status === "cancelled");
   return (
     <section className="space-y-3" data-testid="shop-parts">
       <h2 className="text-sm font-medium">{t("Sold on Abiye — to prepare")} <span className="text-muted-foreground">({open.length})</span></h2>
@@ -106,19 +105,6 @@ export async function ShopParts({ parts }: { parts: ShopPart[] }) {
             ))}
         </article>
       ))}
-      {done.length > 0 && (
-        <ul className="divide-y rounded-xl border bg-card text-sm" data-testid="shop-parts-done">
-          {done.map((p) => (
-            <li key={p.id} className="flex flex-wrap items-center gap-2 px-4 py-2">
-              <span className="font-mono">{p.order_number}</span>
-              {p.status === "collected"
-                ? <span className="text-success">{t("collected")} · {etb(p.payout_etb)}{Number(p.refunded_etb ?? 0) > 0 && <span className="text-destructive"> · −{etb(Number(p.refunded_etb))} {t("refund")}</span>}</span>
-                : <span className="text-destructive">{t("cancelled")}{p.cancel_note ? ` — ${p.cancel_note}` : ""}</span>}
-              <span className="ml-auto text-xs text-muted-foreground">{p.collected_at ? formatDateTime(p.collected_at, lang) : ""}</span>
-            </li>
-          ))}
-        </ul>
-      )}
     </section>
   );
 }
