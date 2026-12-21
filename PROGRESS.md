@@ -8,9 +8,9 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
-## 0161 — Business app: Home (orders in progress + numbers) and Orders (history); Fees → Payments · Courier app: Notifications inside Settings, house icon for Home
+## ✅ 0161 applied (check returned true) — Business app: Home (orders in progress + numbers) and Orders (history); Fees → Payments · Courier app: Notifications inside Settings, house icon for Home
 
-Owner: paste `supabase/migrations/20261231000161_business_order_history.sql` into the Supabase SQL Editor (the check at the end should return true). No Vercel change.
+Applied in production by the owner (check returned true). No Vercel change.
 
 - **Business app Home** (`/business`, menu **Home** with the house icon and the waiting badge): only orders in progress — a card with the number of orders in progress and the shop's share of them, tiles To accept (red when waiting) / To pack / Packed / Courier coming / Ready for pickup / Coming soon (each jumps to its list), then the orders to act on. Finished orders are no longer on Home.
 - **Business app Orders** (`/business/orders`): order history for 7 days / 30 days / 90 days / 1 year — Orders, Collected, Cancelled, Your share, and each finished order (sold or pick-up, collected with the share and refunds, or cancelled with the reason). SQL `business_order_history(p_days)` (7–365, max 1,000 rows, no customer details).
