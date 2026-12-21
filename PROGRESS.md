@@ -13,9 +13,9 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
-## 0163 — Working hours: Break / Meeting / Lunch status, daily log + Excel; no security alert for duty
+## ✅ 0163 applied (check returned true) — Working hours: Break / Meeting / Lunch status, daily log + Excel; no security alert for duty
 
-Owner: paste `supabase/migrations/20261231000163_staff_work_status.sql` into the Supabase SQL Editor (the check at the end should return true). No Vercel change.
+Applied in production by the owner (check returned true). No Vercel change.
 
 - **Security alert fix:** going on / off duty changed `profiles`, and every profile change was sent to the Telegram security group as "Admin action". `private.audit_row_change` now ignores changes to only `on_duty`, `on_duty_since`, `last_auto_assigned_at`, `work_status`, `work_status_since` (and `last_active_at`); duty keeps its own activity entries (`staff_duty_on/off`, `work_status_set`).
 - **Status:** `profiles.work_status` (available / break / meeting / lunch; empty when off duty) + `work_status_since`; `staff_set_work_status(status)` (off duty → starts the duty in that status in one step; back to Available picks up waiting work). `pick_on_duty_staff` gives new orders / tickets only to Available staff.
