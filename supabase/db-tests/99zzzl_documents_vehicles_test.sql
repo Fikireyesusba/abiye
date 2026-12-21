@@ -6,6 +6,8 @@ select pg_temp.ok(not exists (select 1 from pg_tables where schemaname = 'public
 select pg_temp.ok(not exists (select 1 from information_schema.role_table_grants where grantee = 'anon' and table_schema = 'public' and privilege_type <> 'SELECT'),
   'visitors (anon) can only read, never write, any table');
 select pg_temp.ok((select not public from storage.buckets where id = 'staff-documents'), 'documents bucket is private');
+select pg_temp.ok((select public and file_size_limit = 31457280 and 'video/mp4' = any(allowed_mime_types) and 'image/png' = any(allowed_mime_types) from storage.buckets where id = 'site-assets'),
+  '0162: site-assets also takes short hero videos (MP4 / WebM, 30 MB)');
 
 select pg_temp.login(:super);
 select pg_temp.throws($$select public.admin_save_vehicle(null, '{"kind":"motorcycle"}')$$, 'invalid_request', 'motorcycle needs a plate number');

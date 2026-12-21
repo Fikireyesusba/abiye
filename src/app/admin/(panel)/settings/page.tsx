@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ActionForm } from "@/components/admin/action-form";
+import { HeroVideo } from "@/components/admin/hero-video";
 import { BrandImage } from "@/components/admin/brand-image";
 import { Field, PageHeader, Panel, SubTabs } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/badge";
@@ -98,6 +99,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/admin/s
         <Panel title="Homepage">
           <div className="space-y-5">
             <BrandImage slot="hero" label="Hero background image (optional)" url={publicImageUrl("site-assets", s.homepage.hero_image_path)} />
+            <HeroVideo url={publicImageUrl("site-assets", s.homepage.hero_video_path)} />
             <ActionForm action={saveSettings} hidden={{ key: "homepage" }} submitLabel="Save homepage">
               <Bilingual name="hero_title" label="Headline" en={s.homepage.hero_title.en} am={s.homepage.hero_title.am} />
               <Bilingual name="hero_subtitle" label="Sub-headline" en={s.homepage.hero_subtitle.en} am={s.homepage.hero_subtitle.am} area />

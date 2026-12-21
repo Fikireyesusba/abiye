@@ -4,6 +4,7 @@ import { z } from "zod";
 import { requireEdit } from "@/lib/auth/guards";
 import type { Json } from "@/lib/supabase/database.types";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { publicImageUrl } from "@/lib/storage";
 import { normalizeEthiopianPhone } from "@/lib/validation/phone";
 import { settingsSchemas, type SettingsKey } from "@/lib/validation/settings";
 import { PRODUCT_IMAGE_TYPES, validateUpload } from "@/lib/validation/upload";
@@ -50,7 +51,7 @@ function build(key: SettingsKey, f: Record<string, string>, current: Record<stri
       };
     case "homepage":
       return {
-        hero_title: pair(f, "hero_title"), hero_subtitle: pair(f, "hero_subtitle"), hero_image_path: current.hero_image_path ?? null,
+        hero_title: pair(f, "hero_title"), hero_subtitle: pair(f, "hero_subtitle"), hero_image_path: current.hero_image_path ?? null, hero_video_path: current.hero_video_path ?? null,
         why_us: [0, 1, 2].map((i) => pair(f, `why_${i}`)).filter((w) => w.en || w.am),
       };
     case "landing":
@@ -148,13 +149,16 @@ const SLOTS = {
   logo: { key: "business", field: "logo_path", done: "Logo updated." },
   appIcon: { key: "business", field: "app_icon_path", done: "App icon updated." },
   hero: { key: "homepage", field: "hero_image_path", done: "Homepage image updated." },
+  heroVideo: { key: "homepage", field: "hero_video_path", done: "Homepage video updated." },
 } as const;
-const slotSchema = z.enum(["logo", "appIcon", "hero"]);
+const slotSchema = z.enum(["logo", "appIcon", "hero", "heroVideo"]);
+const imageSlotSchema = z.enum(["logo", "appIcon", "hero"]);
+const HERO_VIDEO_MAX_BYTES = 30 * 1024 * 1024;
 
 /** Logo / app icon / hero image: browser uploads to site-assets/branding/<uuid>.<ext>; we verify content, then link it. */
 export async function setBrandImage(input: { slot: unknown; path: unknown }): Promise<ActionResult> {
   await requireEdit("settings.manage");
-  const slot = slotSchema.safeParse(input.slot);
+  const slot = imageSlotSchema.safeParse(input.slot);
   const path = typeof input.path === "string" ? input.path : "";
   const m = path.match(/^branding\/[0-9a-f-]{36}\.(jpg|png|webp)$/);
   if (!slot.success || !m) return fail("Invalid upload.");
@@ -178,6 +182,39 @@ export async function setBrandImage(input: { slot: unknown; path: unknown }): Pr
   return ok(done);
 }
 
+/**
+ * Hero background video: the browser uploads to site-assets/branding/<uuid>.(mp4|webm); here the first bytes and the
+ * size are checked (range request on the public file, no full download) before it is linked. A wrong file is deleted.
+ */
+export async function setHeroVideo(input: { path: unknown }): Promise<ActionResult> {
+  await requireEdit("settings.manage");
+  const path = typeof input.path === "string" ? input.path : "";
+  if (!/^branding\/[0-9a-f-]{36}\.(mp4|webm)$/.test(path)) return fail("Invalid upload.");
+  const supabase = await createSupabaseServerClient();
+  const bucket = supabase.storage.from("site-assets");
+  const bad = async (msg: string) => { await bucket.remove([path]); return fail(msg); };
+  const url = publicImageUrl("site-assets", path);
+  let head: Uint8Array | null = null;
+  let size = NaN;
+  try {
+    const res = url ? await fetch(url, { headers: { Range: "bytes=0-127" }, cache: "no-store" }) : null;
+    if (res?.ok) {
+      head = new Uint8Array(await res.arrayBuffer()).subarray(0, 128);
+      size = Number(res.headers.get("content-range")?.split("/")[1] ?? res.headers.get("content-length") ?? NaN);
+    }
+  } catch { /* checked below */ }
+  const check = head ? validateUpload(head, { allowed: ["video/mp4", "video/webm"], maxBytes: Infinity }) : null;
+  if (!check?.ok || !path.endsWith(`.${check.extension}`)) return bad("That file is not an MP4 or WebM video.");
+  if (!Number.isFinite(size) || size > HERO_VIDEO_MAX_BYTES) return bad("The video is too big (maximum 30 MB). Use a short clip.");
+  const { data: row } = await supabase.from("website_settings").select("value").eq("key", "homepage").single();
+  const old = (row?.value as { hero_video_path?: string | null } | null)?.hero_video_path;
+  const { error } = await supabase.from("website_settings").update({ value: { ...(row?.value as Record<string, Json>), hero_video_path: path } }).eq("key", "homepage");
+  if (error) return bad("Could not save. Please try again.");
+  if (old && old !== path) await bucket.remove([old]);
+  revalidatePath("/", "layout");
+  return ok("Homepage video updated.");
+}
+
 export async function clearBrandImage(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
   await requireEdit("settings.manage");
   const slot = slotSchema.safeParse(fd.get("slot"));
@@ -189,7 +226,7 @@ export async function clearBrandImage(_prev: ActionResult | null, fd: FormData):
   if (error) return dbError(error);
   revalidatePath("/", "layout");
   revalidatePath("/manifest.webmanifest");
-  return ok("Image removed.");
+  return ok(slot.data === "heroVideo" ? "Video removed." : "Image removed.");
 }
 
 // ---------------------------------------------------------------- bank accounts (Super Admin)

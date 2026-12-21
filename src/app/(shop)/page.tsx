@@ -49,6 +49,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   const viewer = await getCustomerUser();
   const pick = (v: { en: string; am: string }) => v[locale] || v.en;
   const heroImage = publicImageUrl("site-assets", s.homepage.hero_image_path);
+  const heroVideo = publicImageUrl("site-assets", s.homepage.hero_video_path);
   // Advertisements (Admin → Advertisements) on the right of the top banner, for visitors who are not signed in.
   const ads: HeroAd[] = viewer ? [] : (await getHomeAds()).flatMap((a) => {
     const src = publicImageUrl("site-ads", a.media_path);
@@ -78,6 +79,11 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
       {viewer ? <h1 className="sr-only">{pick(s.homepage.hero_title)}</h1> : (
       <section className="relative overflow-hidden bg-sidebar text-sidebar-foreground" data-testid="home-hero">
         {heroImage && <Image src={heroImage} alt="" fill priority sizes="100vw" className="object-cover opacity-35" />}
+        {/* Short silent looping video (Admin → Settings → Homepage); the picture stays for slow loads and reduced motion. */}
+        {heroVideo && (
+          <video src={heroVideo} poster={heroImage ?? undefined} autoPlay muted loop playsInline preload="metadata" aria-hidden
+            className="absolute inset-0 size-full object-cover opacity-45 motion-reduce:hidden" data-testid="home-hero-video" />
+        )}
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,oklch(0.8_0.12_82/0.25),transparent_60%)]" aria-hidden />
         <div className="absolute inset-0 bg-lines" aria-hidden />
         <div className="float-slow absolute -top-24 -left-24 size-72 rounded-full bg-accent/25 blur-3xl" aria-hidden />

@@ -75,6 +75,8 @@ export const settingsSchemas = {
     hero_title: localized,
     hero_subtitle: localized,
     hero_image_path: z.string().max(300).nullable(),
+    // Short muted looping background video (0162); the image stays as the poster and for reduced motion.
+    hero_video_path: z.string().max(300).nullable().default(null),
     why_us: z.array(localized).max(6),
   }),
   // Visitor homepage / advertising (Admin → Settings → Landing page). Shown to visitors who are not signed in,

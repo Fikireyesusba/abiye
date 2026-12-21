@@ -105,6 +105,24 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     check(await o.locator("[data-testid=terms-am]").count() === 1 && await o.locator("[data-testid=privacy-am]").count() === 1, "Settings: Amharic boxes for terms and privacy");
     await o.goto(`${B}/admin/settings?tab=homepage`);
     check(await o.locator("input[name=hero_title_am]").count() === 1, "Settings: Amharic box for the home page headline");
+    {
+      // Hero background video: a non-video is refused and deleted; a real MP4 header is linked and plays on the home page
+      const vid = o.locator("[data-testid=hero-video-setting] input[type=file]");
+      await vid.setInputFiles({ name: "fake.mp4", mimeType: "video/mp4", buffer: Buffer.from("this is not a video at all, really not") });
+      await toast(o, "not an MP4 or WebM");
+      const mp4 = Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from("ftypisom"), Buffer.alloc(2000)]);
+      await vid.setInputFiles({ name: "hero.mp4", mimeType: "video/mp4", buffer: mp4 });
+      await toast(o, "Homepage video updated");
+      check(sql("select value->>'hero_video_path' like 'branding/%.mp4' from website_settings where key = 'homepage'") === "t", "Settings: hero video uploaded, checked and linked");
+      const v = await o.context().browser().newPage();
+      await v.goto(`${B}/`);
+      check(await v.locator("[data-testid=home-hero-video][autoplay][muted][loop]").count() === 1, "home page: the hero plays the video silently on a loop");
+      await v.close();
+      await o.reload();
+      await o.locator("[data-testid=hero-video-setting] button:has-text('Remove video')").click();
+      await toast(o, "removed");
+      check(sql("select value->>'hero_video_path' is null from website_settings where key = 'homepage'") === "t", "Settings: hero video removed");
+    }
 
     // ---- the same switch turned the courier app on
     await k.reload();

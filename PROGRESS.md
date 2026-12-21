@@ -9,6 +9,15 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
+
+## 0162 — Home page top banner can play a short background video
+
+Owner: paste `supabase/migrations/20261231000162_hero_video.sql` into the Supabase SQL Editor (the check at the end should return true). No Vercel change.
+
+- **Admin → Settings → Homepage → Hero background video**: upload an MP4 or WebM (up to 30 MB; short clips under 10 MB load fastest). It plays silently on a loop behind the headline (`autoplay muted loop playsinline`); the hero image stays as the poster while it loads and for visitors who turned off motion. **Remove video** goes back to the image.
+- The browser uploads to `site-assets/branding/<uuid>.(mp4|webm)`; `setHeroVideo` checks the file's first bytes and size (range request, no full download) and deletes a wrong file; the old video is removed when replaced. SQL 0162 lets the site-assets bucket take MP4 / WebM up to 30 MB (pictures stay limited to 5 MB by the website's check).
+- Help: settings article + screenshot. Tests: db (bucket), e2e languages 24/24 (fake video refused, real header linked, plays on Home, removed).
+
 ## ✅ Home page: expandable Shop by category / Shop for, livelier visitor page (no migration)
 
 No SQL and no Vercel change.
