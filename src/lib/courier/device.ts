@@ -24,14 +24,14 @@ export function courierDeviceId(): string {
   }
 }
 
-/** The phone's position now (high accuracy), or the reason it is not available. */
+/** The phone's position now — a fresh GPS reading (high accuracy, never a cached one), or the reason it is not available. */
 export function currentPosition(): Promise<{ ok: true; lat: number; lng: number; accuracy: number } | { ok: false; denied: boolean }> {
   return new Promise((resolve) => {
     if (typeof navigator === "undefined" || !("geolocation" in navigator)) return resolve({ ok: false, denied: false });
     navigator.geolocation.getCurrentPosition(
       (p) => resolve({ ok: true, lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy }),
       (e) => resolve({ ok: false, denied: e.code === e.PERMISSION_DENIED }),
-      { enableHighAccuracy: true, maximumAge: 15_000, timeout: 25_000 },
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 25_000 },
     );
   });
 }

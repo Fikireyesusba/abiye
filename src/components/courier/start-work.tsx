@@ -31,6 +31,8 @@ export function StartWork() {
     const res = await startWork({ lat: pos.lat, lng: pos.lng, accuracy: pos.accuracy, device: courierDeviceId() });
     setBusy(false);
     if (!res.ok) { setError(t(res.error)); return; }
+    // Show where the courier is on the Home map straight away.
+    window.dispatchEvent(new CustomEvent("courier:position", { detail: { lat: pos.lat, lng: pos.lng, accuracy: pos.accuracy } }));
     startTransition(() => router.refresh());
   }
 

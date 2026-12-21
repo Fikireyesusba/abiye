@@ -5,6 +5,14 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Architecture & plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
+## ✅ Courier app: going online reads the phone's current position (no migration)
+
+No SQL and no Vercel change.
+
+- **GO / Start work** always takes a fresh GPS reading (`currentPosition`: `maximumAge: 0`, high accuracy, up to 25 s) and sends it with `courier_start_work`; a cached position is no longer accepted.
+- The Home map shows the courier at that position straight away (`courier:position` event from `StartWork` → `CourierHomeMap`).
+- Tests: e2e courier 106/106 (position on the map after going online), partner 57/57, courier-distance 23/23.
+
 ## ✅ Courier app: Google Maps opens by itself after accepting (no migration)
 
 No SQL and no Vercel change.

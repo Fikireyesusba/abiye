@@ -149,6 +149,7 @@ async function tryLogin(page, base, email, password) {
     check(panel.includes("You're online") && !panel.includes(" km") && await c.locator("[data-testid=duty-status]").count() === 0
       && !(await c.locator("body").innerText()).includes("Location on") && !panel.includes("Changed phone"),
       "location allowed: on duty — the middle shows You're online + Go off duty only (no explanation texts)");
+    check(await c.locator("[data-testid=courier-home-map][data-me='9.0301,38.7401']").count() === 1, "going online reads the phone's current position and shows it on the map");
     check(sql(`select round(last_lat::numeric, 4) || ',' || (duty_device is not null) from courier_profiles where profile_id = '${courierId}'`) === "9.0301,true",
       "start work stores this phone's location and the phone");
     check(sql(`select count(*) from notifications_outbox where event_type = 'admin_action' and payload->>'action' = 'courier_on_duty' and created_at > now() - interval '5 minutes'`) === "0",

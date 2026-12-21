@@ -34,6 +34,7 @@ export function CourierHomeMap({ shops, radiusKm, nav = null }: { shops: HomeSho
   const showMe = useCallback((lat: number, lng: number, accuracy: number) => {
     void import("leaflet").then((L) => {
       if (!map.current) return;
+      if (box.current) box.current.dataset.me = `${lat.toFixed(4)},${lng.toFixed(4)}`;
       me.current?.remove();
       me.current = L.layerGroup([
         ...(nav ? [] : [L.circle([lat, lng], { radius: radiusKm * 1000, color: "#16a34a", weight: 1, fillColor: "#16a34a", fillOpacity: 0.06, interactive: false })]),
@@ -83,6 +84,13 @@ export function CourierHomeMap({ shops, radiusKm, nav = null }: { shops: HomeSho
     });
     return () => { cancelled = true; layer?.remove(); };
   }, [shops, nav]);
+
+  // Going online (Start work) reads the phone's position: show it at once.
+  useEffect(() => {
+    const on = (e: Event) => { const d = (e as CustomEvent<{ lat: number; lng: number; accuracy: number }>).detail; if (d) showMe(d.lat, d.lng, d.accuracy); };
+    window.addEventListener("courier:position", on);
+    return () => window.removeEventListener("courier:position", on);
+  }, [showMe]);
 
   // Already allowed on this phone: show where the courier is straight away (no prompt).
   useEffect(() => {
