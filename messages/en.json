@@ -31,7 +31,9 @@
     "terms": "Terms",
     "kb": "Knowledge base",
     "support": "Help & support",
-    "news": "News"
+    "news": "News",
+    "careers": "Careers",
+    "explore": "Explore"
   },
   "cart": {
     "title": "Your cart",
@@ -323,7 +325,20 @@
     "hours": "Opening hours",
     "follow": "Follow us",
     "rights": "All rights reserved.",
-    "payments": "Payment by bank transfer, verified by our team."
+    "payments": "Payment by bank transfer, verified by our team.",
+    "tagline": "Cosmetics and electronics from trusted shops, delivered to a pick-up point near you.",
+    "reach": "Reach us",
+    "call": "Call",
+    "copy": "Copy",
+    "copied": "Copied",
+    "sendEmail": "Send email",
+    "openMap": "Open map",
+    "openTelegram": "Open Telegram",
+    "openWhatsApp": "Open WhatsApp",
+    "phone": "Phone",
+    "email": "Email",
+    "address": "Address",
+    "close": "Close"
   },
   "pages": {
     "aboutTitle": "About us",
@@ -872,7 +887,8 @@
     "userId": "User ID {id}",
     "verifyIdentity": "Verify identity",
     "verify": "Verify",
-    "news": "News"
+    "news": "News",
+    "careers": "Careers"
   },
   "profile": {
     "title": "Profile",
@@ -1142,5 +1158,40 @@
     "photos": "Photos",
     "pinned": "Pinned",
     "share": "Share"
+  },
+  "careers": {
+    "title": "Careers",
+    "eyebrow": "Careers at {name}",
+    "openRoles": "{count, plural, =0 {No open roles} one {# open role} other {# open roles}}",
+    "departments": "{count, plural, one {# department} other {# departments}}",
+    "searchLabel": "Search jobs",
+    "searchPlaceholder": "Job title, skill or keyword",
+    "allDepartments": "All departments",
+    "allLocations": "All locations",
+    "allTypes": "All job types",
+    "find": "Find jobs",
+    "results": "{count, plural, =0 {No jobs found} one {# job} other {# jobs}}",
+    "clear": "Clear filters",
+    "noJobs": "There are no open roles right now. Check back soon.",
+    "noMatch": "No jobs match your search. Try other words or clear the filters.",
+    "view": "View job",
+    "apply": "Apply now",
+    "back": "All jobs",
+    "aboutRole": "About the role",
+    "aboutUs": "About us",
+    "details": "Job details",
+    "department": "Department",
+    "location": "Location",
+    "type": "Job type",
+    "posted": "Posted",
+    "closes": "Applications close",
+    "applyHint": "Send your CV and a short note about yourself.",
+    "openPositions": "Open positions",
+    "types": {
+      "full_time": "Full-time",
+      "part_time": "Part-time",
+      "contract": "Contract",
+      "internship": "Internship"
+    }
   }
 }

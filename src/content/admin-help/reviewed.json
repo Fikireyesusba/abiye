@@ -1,7 +1,7 @@
 {
   "system-overview": {
-    "code": "4fcf055dbeabcb23",
-    "article": "2e64594a459157bf"
+    "code": "a73bebc953e6f4be",
+    "article": "1dcbed0037535a7e"
   },
   "order-lifecycle": {
     "code": "e3bd0e118bee613b",
@@ -16,8 +16,8 @@
     "article": "4fc05b82ad485faa"
   },
   "permissions-model": {
-    "code": "d63e654b6832ad27",
-    "article": "9f198f617c250072"
+    "code": "1ea7636a3e95869f",
+    "article": "e599ad49fb1013ce"
   },
   "my-account": {
     "code": "22a2b6e71a59301d",
@@ -98,6 +98,10 @@
   "news": {
     "code": "1b0fc524cd36f75b",
     "article": "58de83edbc3b1b83"
+  },
+  "careers": {
+    "code": "89d1d91f64c5e982",
+    "article": "da201a7c4e20b007"
   },
   "reviews": {
     "code": "922ec0228da78493",
@@ -193,7 +197,7 @@
   },
   "settings": {
     "code": "a08eaa7a8ffd73ee",
-    "article": "f769e9bdfb2bed5a"
+    "article": "9e69c9aedd0e49b9"
   },
   "services": {
     "code": "cc1e4c887980717b",

@@ -272,3 +272,14 @@
   background-color: oklch(1 0 0 / 0.08); border-color: oklch(1 0 0 / 0.28); color: white;
 }
 .admin-hero [data-slot=button]:not(.bg-primary, .bg-accent, .bg-destructive, .bg-secondary):hover { background-color: oklch(1 0 0 / 0.16); }
+
+/* Careers page: the moving green background used when no picture or video is uploaded (Admin → Careers → Careers page). */
+@keyframes careers-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(6%, -8%, 0) scale(1.15); }
+}
+.careers-blob { animation: careers-drift 14s ease-in-out infinite; will-change: transform; }
+.careers-blob-2 { animation-duration: 18s; animation-direction: reverse; }
+@media (prefers-reduced-motion: reduce) {
+  .careers-blob { animation: none; }
+}

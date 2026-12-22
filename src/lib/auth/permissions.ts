@@ -64,6 +64,7 @@ export const PERMISSIONS = [
   "fikir.conversations",
   "ads.manage",
   "news.manage",
+  "careers.manage",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -137,7 +138,7 @@ export const SUPER_ADMIN_ONLY: readonly string[] = ["/admin/exports", "/admin/te
 export const EXPORTS_ANY_OF: readonly Permission[] = ["orders.view_all", "payments.view", "customers.view", "products.view", "wallet.manage", "support.view",
   "audit.view", "settings.manage", "security.manage", "data.manage", "kpi.view", "promotions.manage", "couriers.manage", "finance.payouts", "partners.manage",
   "analytics.view", "refunds.manage", "reviews.manage", "staff.manage", "hr.manage", "app_users.manage", "customers.approve", "documents.manage",
-  "categories.manage", "inventory.manage", "ads.manage", "news.manage", "products.approve", "vehicles.manage", "internal_tickets.engineering", "kb.manage",
+  "categories.manage", "inventory.manage", "ads.manage", "news.manage", "careers.manage", "products.approve", "vehicles.manage", "internal_tickets.engineering", "kb.manage",
   "fikir.conversations", "bank_accounts.manage"];
 /** Who may download "everything about one account / shop" (the database checks the permission for that kind of account). */
 export const ACCOUNT_EXPORT_PERMS: readonly Permission[] = ["customers.view", "app_users.manage", "couriers.manage", "partners.manage", "staff.manage", "hr.manage"];
@@ -166,6 +167,7 @@ export const ADMIN_ROUTES: ReadonlyArray<{ href: string; label: string; group: A
   { href: "/admin/promotions", label: "Promotions", group: "Products", anyOf: ["promotions.manage"] },
   { href: "/admin/ads", label: "Advertisements", group: "Products", anyOf: ["ads.manage"] },
   { href: "/admin/news", label: "News", group: "Products", anyOf: ["news.manage"] },
+  { href: "/admin/careers", label: "Careers", group: "Products", anyOf: ["careers.manage"] },
   { href: "/admin/reviews", label: "Reviews", group: "Products", anyOf: ["reviews.manage"] },
 
   { href: "/admin/product-approvals", label: "Product approvals", group: "Shops & marketplace", anyOf: ["products.approve"] },

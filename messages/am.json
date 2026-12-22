@@ -31,7 +31,9 @@
     "terms": "ውሎች",
     "kb": "የእውቀት ማዕከል",
     "support": "እገዛ እና ድጋፍ",
-    "news": "ዜና"
+    "news": "ዜና",
+    "careers": "ሥራ",
+    "explore": "ያስሱ"
   },
   "cart": {
     "title": "የእርስዎ ቅርጫት",
@@ -323,7 +325,20 @@
     "hours": "የስራ ሰዓት",
     "follow": "ይከተሉን",
     "rights": "መብቱ በህግ የተጠበቀ ነው።",
-    "payments": "ክፍያ በባንክ ዝውውር፣ በቡድናችን የሚረጋገጥ።"
+    "payments": "ክፍያ በባንክ ዝውውር፣ በቡድናችን የሚረጋገጥ።",
+    "tagline": "ከታመኑ ሱቆች የመጡ የውበት እና የኤሌክትሮኒክስ ዕቃዎች፣ በአቅራቢያዎ ባለ የመረከቢያ ቦታ።",
+    "reach": "ያግኙን",
+    "call": "ይደውሉ",
+    "copy": "ቅዳ",
+    "copied": "ተቀድቷል",
+    "sendEmail": "ኢሜይል ይላኩ",
+    "openMap": "ካርታ ክፈት",
+    "openTelegram": "ቴሌግራም ክፈት",
+    "openWhatsApp": "ዋትስአፕ ክፈት",
+    "phone": "ስልክ",
+    "email": "ኢሜይል",
+    "address": "አድራሻ",
+    "close": "ዝጋ"
   },
   "pages": {
     "aboutTitle": "ስለ እኛ",
@@ -872,7 +887,8 @@
     "userId": "የተጠቃሚ መለያ ቁጥር {id}",
     "verifyIdentity": "ማንነት ያረጋግጡ",
     "verify": "ያረጋግጡ",
-    "news": "ዜና"
+    "news": "ዜና",
+    "careers": "ሥራ"
   },
   "profile": {
     "title": "መገለጫ",
@@ -1142,5 +1158,40 @@
     "photos": "ፎቶዎች",
     "pinned": "የተሰካ",
     "share": "አጋራ"
+  },
+  "careers": {
+    "title": "ሥራ",
+    "eyebrow": "በ{name} ይሥሩ",
+    "openRoles": "{count, plural, =0 {ክፍት የሥራ ቦታ የለም} one {# ክፍት የሥራ ቦታ} other {# ክፍት የሥራ ቦታዎች}}",
+    "departments": "{count, plural, one {# ክፍል} other {# ክፍሎች}}",
+    "searchLabel": "ሥራ ይፈልጉ",
+    "searchPlaceholder": "የሥራ መደብ፣ ክህሎት ወይም ቃል",
+    "allDepartments": "ሁሉም ክፍሎች",
+    "allLocations": "ሁሉም ቦታዎች",
+    "allTypes": "ሁሉም የሥራ ዓይነቶች",
+    "find": "ሥራ ፈልግ",
+    "results": "{count, plural, =0 {ምንም ሥራ አልተገኘም} one {# ሥራ} other {# ሥራዎች}}",
+    "clear": "ማጣሪያዎችን አጽዳ",
+    "noJobs": "አሁን ክፍት የሥራ ቦታ የለም። በቅርቡ ይመለሱ።",
+    "noMatch": "ፍለጋዎን የሚያሟላ ሥራ የለም። ሌላ ቃል ይሞክሩ ወይም ማጣሪያዎችን ያጽዱ።",
+    "view": "ሥራውን ይመልከቱ",
+    "apply": "አሁን ያመልክቱ",
+    "back": "ሁሉም ሥራዎች",
+    "aboutRole": "ስለ ሥራው",
+    "aboutUs": "ስለ እኛ",
+    "details": "የሥራ ዝርዝር",
+    "department": "ክፍል",
+    "location": "ቦታ",
+    "type": "የሥራ ዓይነት",
+    "posted": "የወጣበት",
+    "closes": "ማመልከቻ የሚዘጋበት",
+    "applyHint": "የሥራ ልምድ ማስረጃዎን (CV) እና ስለ ራስዎ አጭር መግለጫ ይላኩ።",
+    "openPositions": "ክፍት የሥራ ቦታዎች",
+    "types": {
+      "full_time": "ሙሉ ጊዜ",
+      "part_time": "የትርፍ ጊዜ",
+      "contract": "ኮንትራት",
+      "internship": "ልምምድ"
+    }
   }
 }

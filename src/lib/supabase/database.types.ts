@@ -141,6 +141,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"careers_page": {
+                  Row: {
+                    "heading": string,"hero_path": string | null,"hero_poster": string | null,"id": boolean,"intro": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "heading"?: string,"hero_path"?: string | null,"hero_poster"?: string | null,"id"?: boolean,"intro"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "heading"?: string,"hero_path"?: string | null,"hero_poster"?: string | null,"id"?: boolean,"intro"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"categories": {
                   Row: {
                     "created_at": string,"department": string,"description_am": string | null,"description_en": string | null,"id": string,"image_path": string | null,"is_active": boolean,"name_am": string,"name_en": string,"parent_id": string | null,"slug": string,"sort_order": number,"updated_at": string
@@ -700,6 +714,20 @@ isOneToOne: false
       referencedRelation: "products"
       referencedColumns: ["id"]
     }
+                  ]
+                },"job_posts": {
+                  Row: {
+                    "about_us": string | null,"apply_email": string | null,"apply_url": string | null,"closes_on": string | null,"created_at": string,"created_by": string | null,"department": string,"description": string,"employment_type": string,"id": string,"is_published": boolean,"location": string,"published_at": string,"slug": string,"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "about_us"?: string | null,"apply_email"?: string | null,"apply_url"?: string | null,"closes_on"?: string | null,"created_at"?: string,"created_by"?: string | null,"department": string,"description": string,"employment_type"?: string,"id"?: string,"is_published"?: boolean,"location": string,"published_at"?: string,"slug": string,"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "about_us"?: string | null,"apply_email"?: string | null,"apply_url"?: string | null,"closes_on"?: string | null,"created_at"?: string,"created_by"?: string | null,"department"?: string,"description"?: string,"employment_type"?: string,"id"?: string,"is_published"?: boolean,"location"?: string,"published_at"?: string,"slug"?: string,"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
                   ]
                 },"kb_articles": {
                   Row: {

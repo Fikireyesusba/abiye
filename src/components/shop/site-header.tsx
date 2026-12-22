@@ -81,7 +81,7 @@ export async function SiteHeader() {
         </div>
       </div>
       {!viewer && (
-        // Phones / tablets: the page links get their own full-width row (four equal parts);
+        // Phones / tablets: the page links get their own full-width row (five equal parts);
         // the language switch sits in the top row next to the basket, so nothing overlaps.
         <VisitorNav className="px-3 pb-2.5 sm:px-5 lg:hidden" />
       )}

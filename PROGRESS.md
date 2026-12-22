@@ -26,6 +26,14 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
+## Careers (0172) — Admin → Careers, Careers page, new footer
+
+- New **Admin → Careers** (permission `careers.manage`, Super Admin has it; menu group Products). Tabs: **Job openings** (Open / Scheduled / Closed / Draft, Publish/Hide, Delete, View, Edit), **Post a job** (title, department, location, job type, description with paragraphs and "-" lists, About us — prefilled from the latest job —, apply by email or https link (empty = shop contact email), closing day, publish time, Published), **Careers page** (heading, intro, background picture or looping video + optional still picture; files go straight to the public `site-careers` bucket and are checked server-side; replaced files are deleted).
+- Visitors: **Careers** in the top bar (now 5 items, fits 360 px in en/am), drawer, footer and sitemap. `/careers`: full-width hero (muted looping video, picture, or a moving green design), job search (words in title/department/location/type/description) + Department / Location / Job type filters, result count, empty states. `/careers/<address>`: hero with title and chips, About the role, About us, sticky Job details card, **Apply now** (mailto with the job title as subject, or the link in a new tab), JobPosting structured data. RLS hides drafts, future and closed jobs (404).
+- **Footer redesigned**: logo + tagline (Settings tagline, else a default), "Reach us" round icons only — phone, email, WhatsApp, Telegram, address, opening hours open a small card with the value and Call / Send email / Open WhatsApp / Open Telegram / Open map (+ Copy); Instagram / TikTok / Facebook open straight away. Columns Explore (News, Careers, Contact) and Information (About, Knowledge base, Privacy, Terms). Still hidden for signed-in customers and in the installed app.
+- Tests: db `99zzz…_careers_test.sql`, unit `tests/unit/careers.test.ts`, e2e `tests/e2e/careers.smoke.cjs` (29/29); landing e2e expects 5 links. Help: new `careers.md` (+3 screenshots); settings, permissions-model and system-overview updated.
+- Owner: paste `supabase/migrations/20261231000172_careers.sql` into the Supabase SQL Editor (check should return true). No Vercel change.
+
 ## Visitor menu redesign (Home / News / About us / Contact)
 
 - The signed-out top menu is now a segmented control: soft rounded track, an icon per link, the current page as a raised white pill in brand green. Phones: full-width row in four equal parts (icon above label, no sideways scroll; checked at 360 px in English and Amharic). Laptops: icon beside label in one pill. `VisitorNav` in `src/components/shop/header-client.tsx`. No database change.

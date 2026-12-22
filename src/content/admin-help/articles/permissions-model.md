@@ -10,6 +10,7 @@ Every staff member has one **permission set** (for example Manager, Operations, 
 - **Edit** — the person can also change things there.
 - **Personal permissions** — extra permissions for one person on top of their set.
 - **News** (`news.manage`) — writing, publishing and deleting the website's news posts. Super Admins have it; give it to others in their set.
+- **Careers** (`careers.manage`) — job openings and the Careers page background. Super Admins have it.
 
 ## Special roles
 
