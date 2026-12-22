@@ -62,7 +62,7 @@ export async function ChatsTab({ app, conv }: { app: FikirApp; conv: string }) {
   const who = await names([...new Set((rows ?? []).map((r) => r.user_id))]);
   return (
     <Panel title="Conversations (latest 200)">
-      <Table head={["Person", "Last message", "Messages", "Ticket", ""]} empty="No conversations yet.">
+      <Table scroll head={["Person", "Last message", "Messages", "Ticket", ""]} empty="No conversations yet.">
         {(rows ?? []).map((r) => (
           <tr key={r.id} data-testid="fikir-conv-row">
             <Td>{who.get(r.user_id) ?? "—"}</Td>
@@ -114,7 +114,7 @@ export async function UnansweredTab({ app, showChats }: { app: FikirApp; showCha
   }
   return (
     <Panel title={`Questions Fiki could not answer well (last ${DAYS} days)`}>
-      <Table head={["Question", "Times", "Marked unhelpful", "Last", ""]} empty="Nothing here — Fiki answered everything.">
+      <Table scroll head={["Question", "Times", "Marked unhelpful", "Last", ""]} empty="Nothing here — Fiki answered everything.">
         {[...groups.values()].sort((a, b) => b.n - a.n).map((g) => (
           <tr key={g.text} data-testid="fikir-unanswered-row">
             <Td className="max-w-lg">{g.text}</Td><Td>{g.n}</Td><Td>{g.unhelpful}</Td>
@@ -164,12 +164,12 @@ export async function InsightsTab({ app }: { app: FikirApp }) {
       </div>
       <div className="grid gap-4 xl:grid-cols-2">
         <Panel title="Most asked questions">
-          <Table head={["Question", "Times"]} empty="No questions yet." height="50vh">
+          <Table scroll head={["Question", "Times"]} empty="No questions yet." height="max-h-[50vh]">
             {[...faq.values()].sort((a, b) => b.n - a.n).slice(0, 50).map((f) => <tr key={f.text}><Td className="max-w-md">{f.text}</Td><Td>{f.n}</Td></tr>)}
           </Table>
         </Panel>
         <Panel title="Articles Fiki answered with">
-          <Table head={["Article", "Shown", "👍", "👎"]} empty="No answers yet." height="50vh">
+          <Table scroll head={["Article", "Shown", "👍", "👎"]} empty="No answers yet." height="max-h-[50vh]">
             {[...perArticle.entries()].sort((a, b) => b[1].shown - a[1].shown).map(([id, s]) => (
               <tr key={id}><Td>{title.get(id) ?? "(deleted article)"}</Td><Td>{s.shown}</Td><Td>{s.up}</Td><Td>{s.down}</Td></tr>
             ))}

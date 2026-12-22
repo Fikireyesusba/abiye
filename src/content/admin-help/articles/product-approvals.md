@@ -8,3 +8,7 @@ Products that partner shops add or change in the Business app wait here before c
 - **Reject** — needs a **Reason for the shop**; the shop sees it and can fix and resend.
 
 Turn approvals on or off per shop in [Marketplace](help:marketplace).
+
+## Search and filters
+
+**Search this list…** and the **Shop** dropdown narrow the products waiting.

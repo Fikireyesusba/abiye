@@ -9,3 +9,7 @@ Documents that expire soon: staff IDs and contracts, couriers' licences and insu
 ### Uploading a document
 
 Type, name, issued and expiry dates, the file (PDF, JPG, PNG or WEBP, up to 10 MB) and notes. Files are private: only staff with the permission can open them.
+
+## Search and filters
+
+**Search this list…**, **What** (document, vehicle…) and **From / To** on the expiry date narrow the list.

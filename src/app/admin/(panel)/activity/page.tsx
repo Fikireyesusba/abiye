@@ -114,7 +114,7 @@ export default async function ActivityPage({ searchParams }: PageProps<"/admin/a
         <Button type="submit" variant="outline">Search</Button>
         {(q || fromDay || toDay) && <Button variant="ghost" asChild><Link href={`/admin/activity${cat ? `?cat=${cat}` : ""}`}>Clear search</Link></Button>}
       </form>
-      <Table scroll head={["When", "Who", "What", "Item", "Changes"]} empty="No activity found.">
+      <Table scroll dates={false} head={["When", "Who", "What", "Item", "Changes"]} empty="No activity found.">
         {(rows ?? []).map((r) => {
           const href = entityHref(r.entity_type, r.entity_type === "customer_account" && r.action === "customer_deleted" ? null : r.entity_id);
           const meta = (r.metadata ?? {}) as Record<string, unknown>;

@@ -1,3 +1,4 @@
+import { Searchable } from "@/components/admin/searchable";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Star } from "lucide-react";
@@ -34,9 +35,11 @@ export default async function ReviewsPage({ searchParams }: PageProps<"/admin/re
       <PageHeader title="Reviews" />
       <SubTabs base="/admin/reviews" param="status" tabs={TABS} active={status} />
       {(rows ?? []).length === 0 && <p className="rounded-xl border border-dashed py-12 text-center text-muted-foreground">No {status === "pending" ? "reviews waiting" : `${status} reviews`}.</p>}
+      <Searchable>
       <ul className="space-y-4">
         {(rows ?? []).map((r) => (
-          <li key={r.id} className="space-y-3 rounded-xl border bg-card p-4 text-sm shadow-xs">
+          <li key={r.id} className="space-y-3 rounded-xl border bg-card p-4 text-sm shadow-xs" data-row>
+            <span hidden data-facet="Stars" data-value={`${r.rating} ★`} />
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <Link href={`/products/${r.product_slug}#reviews`} className="font-semibold text-primary hover:underline" target="_blank">{r.product_name}</Link>
               <span className="text-xs text-muted-foreground">{formatDateTime(r.updated_at, "en")}</span>
@@ -65,6 +68,7 @@ export default async function ReviewsPage({ searchParams }: PageProps<"/admin/re
           </li>
         ))}
       </ul>
+      </Searchable>
     </>
   );
 }
@@ -89,9 +93,10 @@ async function OrderFeedbackList({ stars }: { stars: number }) {
         {list.length > 0 && <span className="ml-auto text-muted-foreground">{list.length} shown · average {avg.toFixed(1)} ★</span>}
       </p>
       {list.length === 0 && <p className="rounded-xl border border-dashed py-12 text-center text-muted-foreground">No order feedback{pick ? ` with ${pick} stars` : ""} yet.</p>}
+      <Searchable>
       <ul className="space-y-4">
         {list.map((r) => (
-          <li key={r.order_id} className="space-y-2 rounded-xl border bg-card p-4 text-sm shadow-xs" data-testid="order-feedback-row">
+          <li key={r.order_id} className="space-y-2 rounded-xl border bg-card p-4 text-sm shadow-xs" data-testid="order-feedback-row" data-row>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <Link href={`/admin/orders/${r.order_id}`} className="font-semibold text-primary hover:underline">{r.order_number}</Link>
               <span className="text-xs text-muted-foreground">{formatDateTime(r.updated_at, "en")}</span>
@@ -105,6 +110,7 @@ async function OrderFeedbackList({ stars }: { stars: number }) {
           </li>
         ))}
       </ul>
+      </Searchable>
     </>
   );
 }

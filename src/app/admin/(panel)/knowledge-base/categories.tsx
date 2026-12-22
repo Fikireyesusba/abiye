@@ -39,7 +39,7 @@ export async function CategoriesTab({ app, edit }: { app: FikirApp; edit: string
         )}
       </Panel>
       <Panel title={`Categories (${cats?.length ?? 0})`}>
-        <Table head={["Category", "Amharic", "Order", "Articles", ""]} empty="No categories yet.">
+        <Table scroll height="max-h-[60vh]" head={["Category", "Amharic", "Order", "Articles", ""]} empty="No categories yet.">
           {(cats ?? []).map((c) => (
             <tr key={c.id} data-testid="kb-category-row">
               <Td className="font-medium">{c.name_en}</Td>

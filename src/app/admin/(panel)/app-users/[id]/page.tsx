@@ -351,7 +351,7 @@ export default async function AppUserPage({ params, searchParams }: PageProps<"/
               <p className="text-sm text-muted-foreground">These are the shop&apos;s earnings. Pay the shop on its page: <Link href={`/admin/partners/${String(u.shop.id)}?tab=payments`} className="text-primary underline">Users → Shops → {String(u.shop.name ?? "the shop")} → Payments</Link>.</p>
             )}
             <Panel title={`To be paid: ${etb(u.unpaid_etb)}`}>
-              <Table scroll head={["Order / reason", "Amount", "Earned", "Paid"]} empty="No earnings yet." search={false}>
+              <Table scroll head={["Order / reason", "Amount", "Earned", "Paid"]} empty="No earnings yet." searchBox={false}>
                 {(u.earnings ?? []).map((e) => (
                   <tr key={String(e.id)}>
                     <Td className="text-xs">{e.kind === "adjustment" ? <><span className="font-medium">{Number(e.amount_etb) > 0 ? "Bonus" : "Deduction"}</span> · {String(e.reason ?? "")}</> : <span className="font-mono">{String(e.order_number)}</span>}</Td>
@@ -363,7 +363,7 @@ export default async function AppUserPage({ params, searchParams }: PageProps<"/
               </Table>
             </Panel>
             <Panel title="Payments">
-              <Table head={["Paid", "Amount", u.kind === "courier" ? "Deliveries" : "Orders", "Reference"]} empty="No payments yet." search={false}>
+              <Table scroll height="max-h-96" head={["Paid", "Amount", u.kind === "courier" ? "Deliveries" : "Orders", "Reference"]} empty="No payments yet.">
                 {(u.payouts ?? []).map((p, i) => (
                   <tr key={i}><Td className="text-xs">{when(String(p.paid_at))}</Td><Td className="tabular-nums">{etb(p.amount_etb as number)}</Td><Td>{String(p.deliveries ?? p.orders ?? "")}</Td><Td className="font-mono text-xs">{String(p.reference ?? "—")}</Td></tr>
                 ))}

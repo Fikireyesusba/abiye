@@ -16,3 +16,7 @@ Who must be paid this pay period: shops and couriers.
 3. On their page → **Payments**, record the payment. They see it in their app.
 
 See [Money](help:money-flow) for what each person earns.
+
+## Search and filters
+
+**Search this list…** (name or ID) and **Status** narrow the people shown.

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Searchable } from "@/components/admin/searchable";
 import Image from "next/image";
 import Link from "next/link";
 import { ExternalLink, Pin, PlayCircle } from "lucide-react";
@@ -40,12 +41,13 @@ export default async function NewsAdminPage({ searchParams }: PageProps<"/admin/
       {tab === "list" && (
         <section className="space-y-4" data-testid="news-list">
           {(posts ?? []).length === 0 && <p className="text-sm text-muted-foreground">No news yet. Use “Write news”.</p>}
+          <Searchable>
           <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {(posts ?? []).map((p) => {
               const cover = publicImageUrl("site-news", p.cover_path);
               const live = p.is_published && Date.parse(p.published_at) <= now;
               return (
-                <li key={p.id} className="overflow-hidden rounded-lg border bg-card" data-testid="news-row" data-status={live ? "live" : p.is_published ? "scheduled" : "draft"}>
+                <li key={p.id} className="overflow-hidden rounded-lg border bg-card" data-row data-testid="news-row" data-status={live ? "live" : p.is_published ? "scheduled" : "draft"}>
                   <div className="relative aspect-[16/9] bg-muted">
                     {cover && <Image src={cover} alt="" fill sizes="(min-width: 1280px) 30vw, (min-width: 768px) 45vw, 90vw" className="object-cover" />}
                     {(p.video_path || p.video_url) && <span className="absolute right-2 bottom-2 inline-flex items-center gap-1 rounded-full bg-black/70 px-2 py-0.5 text-xs text-white"><PlayCircle className="size-3.5" /> Video</span>}
@@ -78,6 +80,7 @@ export default async function NewsAdminPage({ searchParams }: PageProps<"/admin/
               );
             })}
           </ul>
+          </Searchable>
         </section>
       )}
     </>

@@ -67,7 +67,13 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     const c = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
     await c.goto(`${B}/`);
     check(await c.locator(`header a[href="/${KEY}"]`).count() === 0, "top bar has no department links (same as phones; departments are on the home page)");
-    check(await c.locator(`main a[href="/${KEY}"]`).count() >= 1, "home page shows the new department");
+    // Home shows departments as buttons; tapping one opens its categories and an "All of …" link to its page.
+    const dept = c.locator("main button[aria-controls=home-browse-panel]", { hasText: `Fashion ${RUN}` });
+    check(await dept.count() === 1, "home page shows the new department");
+    if (await dept.count()) {
+      await dept.click();
+      check(await c.locator(`[data-testid=home-browse-all][href="/${KEY}"]`).count() === 1, "tapping it links to the department page");
+    }
     const r = await c.goto(`${B}/${KEY}`);
     check(r.status() === 200 && (await c.locator("h1").first().innerText()).includes(`Fashion ${RUN}`) && (await c.locator("main").innerText()).includes("Clothes, shoes and bags."), "the department has its own page");
     check((await c.goto(`${B}/cosmetics`)).status() === 200 && (await c.locator("h1").first().innerText()).includes("Cosmetics"), "/cosmetics still works");

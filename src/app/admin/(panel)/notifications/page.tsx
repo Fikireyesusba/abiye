@@ -353,7 +353,7 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
       <section data-category={cat.key} className="space-y-2">
         <p className="text-xs text-muted-foreground">{cat.hint}{cat.key !== "customers" && ` · ${({ support: "Support group", orders: "Orders group", payments: "Payments group", exports: "Data export group", monitoring: "Security group", delivery: "Deliveries group", shops: "Each shop's Telegram" } as Record<string, string>)[cat.group]}`}
           {cat.waiting > 0 && <Badge variant="info" className="ml-2">{cat.waiting} waiting</Badge>}</p>
-        <Table scroll head={["#", "Event", "Via", "About", "Status", "Attempts", "Created", "Last error", ""]} empty="Nothing yet.">
+        <Table scroll dates={false} head={["#", "Event", "Via", "About", "Status", "Attempts", "Created", "Last error", ""]} empty="Nothing yet.">
           {cat.list.map((r) => (
             <tr key={r.id}>
               <Td className="text-xs text-muted-foreground tabular-nums">{r.id}</Td>

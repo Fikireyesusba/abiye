@@ -228,7 +228,7 @@ export default async function PartnerShopPage({ params, searchParams }: PageProp
           </Panel>
           {ctx.role === "super_admin" && ctx.permissions.has("refunds.manage") && <EarningAdjust party="partner" id={id} />}
           <Panel title="Payments">
-            <Table head={["Paid", "Amount", "Orders", "Reference", "Note"]} empty="No payments yet.">
+            <Table scroll height="max-h-96" head={["Paid", "Amount", "Orders", "Reference", "Note"]} empty="No payments yet.">
               {(payouts ?? []).map((p) => (
                 <tr key={p.id}>
                   <Td className="text-xs">{formatDateTime(p.paid_at, "en")}</Td>

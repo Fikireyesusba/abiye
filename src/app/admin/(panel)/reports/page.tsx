@@ -109,7 +109,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
       </div>
 
       <h3 className="mt-6 mb-2 font-semibold">By bank account</h3>
-      <Table scroll height="h-64" searchFrom={1} head={["Bank", "Account", "Orders", "Order payments", "Top-ups", "Top-up amount", "Total in"]} empty="No money received in this period.">
+      <Table scroll height="h-64" dates={false} head={["Bank", "Account", "Orders", "Order payments", "Top-ups", "Top-up amount", "Total in"]} empty="No money received in this period.">
         {r.by_bank.map((b) => (
           <tr key={`${b.bank}-${b.account}`}>
             <Td>{b.bank}</Td><Td className="font-mono text-xs">{b.account}</Td><Td className="tabular-nums">{b.orders}</Td>
@@ -122,7 +122,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
       {range.kind === "month" && (
         <>
           <h3 className="mt-6 mb-2 font-semibold">By day</h3>
-          <Table scroll height="h-96" searchFrom={1} head={["Day", "Placed", "Paid", "Sales", "Bank", "Online", "Balance", "Top-ups"]}>
+          <Table scroll height="h-96" dates={false} head={["Day", "Placed", "Paid", "Sales", "Bank", "Online", "Balance", "Top-ups"]}>
             {r.by_day.map((d) => (
               <tr key={d.day}>
                 <Td><Link href={`/admin/reports?kind=day&value=${d.day}`} className="text-primary hover:underline print:text-foreground">{formatDay(d.day)}</Link></Td>
@@ -137,7 +137,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
       <div className="mt-6 grid gap-4 lg:grid-cols-2 print:grid-cols-2">
         <div>
           <h3 className="mb-2 font-semibold">Payments verified by</h3>
-          <Table scroll height="h-72" searchFrom={1} head={["Staff member", "Payments", "Amount"]} empty="No bank payments verified.">
+          <Table scroll height="h-72" dates={false} head={["Staff member", "Payments", "Amount"]} empty="No bank payments verified.">
             {r.by_staff.map((s, i) => (
               <tr key={i}><Td>{s.name ?? "Unknown"}</Td><Td className="tabular-nums">{s.payments}</Td><Td className="tabular-nums">{etb(s.amount)}</Td></tr>
             ))}
@@ -145,7 +145,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
         </div>
         <div>
           <h3 className="mb-2 font-semibold">Top products</h3>
-          <Table scroll height="h-72" searchFrom={1} head={["Product", "Qty", "Amount"]} empty="No products sold.">
+          <Table scroll height="h-72" dates={false} head={["Product", "Qty", "Amount"]} empty="No products sold.">
             {r.top_products.map((p) => (
               <tr key={`${p.sku}-${p.name}`}><Td>{p.name}</Td><Td className="tabular-nums">{p.quantity}</Td><Td className="tabular-nums">{etb(p.amount)}</Td></tr>
             ))}
@@ -156,7 +156,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
       {r.cancelled_after_payment.length > 0 && (
         <>
           <h3 className="mt-6 mb-2 font-semibold">Cancelled after payment</h3>
-          <Table scroll height="h-64" searchFrom={1} head={["Order", "Customer", "Paid by", "Total", "Cancelled"]}>
+          <Table scroll height="h-64" dates={false} head={["Order", "Customer", "Paid by", "Total", "Cancelled"]}>
             {r.cancelled_after_payment.map((c) => (
               <tr key={c.order_number}>
                 <Td>{c.order_number}</Td><Td>{c.customer}</Td>

@@ -8,3 +8,7 @@ People who applied to become a partner shop or a courier (from the website's App
 - **Staff note (only staff see it)** — notes from calls and checks. **Save**.
 - After approving, create their account under Users → Couriers or [Shops](/admin/partners).
 - **Delete** — removes a spam or duplicate application.
+
+## Search and filters
+
+**Search this list…** (name, number, phone…), a **Status** dropdown and **From / To** dates narrow the applications shown.

@@ -66,7 +66,7 @@ export default async function PerformancePage({ searchParams }: PageProps<"/admi
             <StatCard label="Top-ups approved (team)" value={sum("topups_approved")} />
           </div>
           <p className="mb-2 text-xs text-muted-foreground">{rangeDays} day(s). Under each value: the target for these dates and the % reached (green = met). Times: lower is better.</p>
-          <Table scroll head={["User ID", ...KPI_METRICS.map((m) => m.label), "Other"]} empty="No staff members.">
+          <Table scroll dates={false} head={["User ID", ...KPI_METRICS.map((m) => m.label), "Other"]} empty="No staff members.">
             {staff.map((r) => (
               <tr key={r.user_id} className="align-top" data-row>
                 <Td><UserIdLink id={r.member_id} />{!r.is_active && <span className="block text-xs text-muted-foreground">deactivated</span>}</Td>

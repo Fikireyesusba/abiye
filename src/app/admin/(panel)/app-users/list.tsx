@@ -68,7 +68,7 @@ export async function AppUserList({ kind, sp }: { kind: AppUserKind; sp: SP }) {
           {kind === "shop" && (c.shop_unlinked ?? 0) > 0 && (
             <p role="status" className="mb-3 rounded-md bg-warning/10 p-3 text-sm">{c.shop_unlinked} shop user(s) are not linked to a shop yet — open them and choose their shop (they cannot use the Business app until then).</p>
           )}
-          <Table scroll head={["User ID", "Name", "Sign-in", "Phone", kind === "customer" ? "Orders" : kind === "courier" ? "Duty" : "Shop", "Status", "Last sign-in"]} empty="Nobody found." search={false}>
+          <Table scroll head={["User ID", "Name", "Sign-in", "Phone", kind === "customer" ? "Orders" : kind === "courier" ? "Duty" : "Shop", "Status", "Last sign-in"]} empty="Nobody found." searchBox={false}>
             {rows.map((r) => (
               <tr key={r.id} data-testid="app-user-row" className="hover:bg-muted/40">
                 <Td><Link href={`/admin/app-users/${r.id}`} className="font-mono font-medium text-primary hover:underline" data-testid="app-user-link">{r.member_id ?? "—"}</Link></Td>

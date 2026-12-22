@@ -93,7 +93,7 @@ export default async function PartnersPage({ searchParams }: PageProps<"/admin/p
         </form>
       )}
       {tab === "shops" && (
-        <Table scroll head={["Shop", "City", "Status", "Staff", "On the way", "At the shop", "This month", "To pay", "Last collected"]} empty={filtering ? "No shops match." : "No partner shops yet — Add shop."}>
+        <Table scroll filters={false} head={["Shop", "City", "Status", "Staff", "On the way", "At the shop", "This month", "To pay", "Last collected"]} empty={filtering ? "No shops match." : "No partner shops yet — Add shop."}>
           {shown.map((s) => (
             <tr key={s.id} data-testid="partner-row">
               <Td><Link href={`/admin/partners/${s.id}`} className="font-medium text-primary hover:underline">{s.name}</Link><span className="block text-xs text-muted-foreground">{s.address_line}</span></Td>

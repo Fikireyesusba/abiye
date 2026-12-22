@@ -28,3 +28,7 @@ Fiki's own sentences (**Before an answer**, **When several topics fit**, **When 
 - **Conversations** — the latest chats: answered or not, helpful or not, sent as ticket.
 - **Unanswered** — questions Fiki could not answer: write an article for them.
 - **Insights** — **Most asked questions** and **Articles Fiki answered with**.
+
+## Search and filters
+
+Every list here (articles, synonyms, intents, categories, chats, unanswered questions) has **Search this list…** and, where rows show them, **Status** / **App** dropdowns and **From / To** dates.

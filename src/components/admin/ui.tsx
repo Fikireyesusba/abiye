@@ -18,9 +18,9 @@ export function PageHeader({ title, description, actions }: { title: string; des
 }
 
 /** `scroll`: long content scrolls inside the panel (fixed height) instead of stretching the page. */
-export function Panel({ title, children, className, actions, scroll }: { title?: string; children: React.ReactNode; className?: string; actions?: React.ReactNode; scroll?: boolean }) {
+export function Panel({ title, children, className, actions, scroll, row }: { title?: string; children: React.ReactNode; className?: string; actions?: React.ReactNode; scroll?: boolean; /** One item of a searchable list (Searchable). */ row?: boolean }) {
   return (
-    <section className={cn("rounded-2xl border bg-card shadow-xs", className)}>
+    <section className={cn("rounded-2xl border bg-card shadow-xs", className)} data-row={row ? "" : undefined}>
       {(title || actions) && (
         <div className="flex items-center justify-between gap-3 rounded-t-2xl border-b bg-gradient-to-r from-primary/[0.06] via-transparent to-accent/[0.08] px-4 py-3">
           {title && <h2 className="flex items-center gap-2 font-semibold"><span aria-hidden className="h-4 w-1 shrink-0 rounded-full bg-gradient-to-b from-primary to-accent" />{title}</h2>}
@@ -85,7 +85,7 @@ export function Frame({ children, className, search }: { children: React.ReactNo
 }
 
 /** `scroll`: long lists stay in a box of fixed height that scrolls on its own, with the column titles kept visible. */
-export function Table({ head, children, empty, scroll, search = true, height, searchFrom = 1 }: { head: React.ReactNode[]; children: React.ReactNode; empty?: string; scroll?: boolean; search?: boolean; /** Scroll box height (default 65vh). */ height?: string; /** Show the search box from this many rows. */ searchFrom?: number }) {
+export function Table({ head, children, empty, scroll, search = true, height, dates = true, filters = true, searchBox = true }: { head: React.ReactNode[]; children: React.ReactNode; empty?: string; scroll?: boolean; search?: boolean; /** Scroll box height (default 65vh). */ height?: string; /** From / To filter on the dates shown in the rows (off where the page already filters by date). */ dates?: boolean; /** Dropdowns for columns such as Status, Type, City. */ filters?: boolean; /** Text search box (off where the page searches on the server). */ searchBox?: boolean }) {
   const rows = Array.isArray(children) ? children.filter(Boolean) : children ? [children] : [];
   const table = (
     // Focusable so keyboard users can scroll wide tables on small screens.
@@ -102,8 +102,8 @@ export function Table({ head, children, empty, scroll, search = true, height, se
       </table>
     </div>
   );
-  // Long lists: a search box above the scrolling box (only when there is something to search).
-  return scroll && search && rows.length >= searchFrom ? <Searchable className={height ? undefined : "admin-fill-wrap"}>{table}</Searchable> : table;
+  // Lists: search box (+ date and column filters) above the scrolling box — also while the list is empty, so it is always in the same place.
+  return scroll && search ? <Searchable dates={dates} filters={filters} box={searchBox} className={height ? undefined : "admin-fill-wrap"}>{table}</Searchable> : table;
 }
 
 export function Td({ children, className }: { children?: React.ReactNode; className?: string }) {

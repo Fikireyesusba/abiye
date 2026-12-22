@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Searchable } from "@/components/admin/searchable";
 import Image from "next/image";
 import { ActionForm } from "@/components/admin/action-form";
 import { BannerForm } from "@/components/admin/banner-form";
@@ -138,6 +139,7 @@ export default async function PromotionsPage({ searchParams }: PageProps<"/admin
       <section className="space-y-4">
         {(promos ?? []).length === 0 && <p className="text-sm text-muted-foreground">No promotions yet.</p>}
         <Frame search="Search promotions (title, code, customer)…" className="p-2">
+        <Searchable>
         <ul className="space-y-3">
           {((promos ?? []) as Promo[]).map((p) => (
             <li key={p.id} data-row className="rounded-lg border bg-card p-4">
@@ -211,6 +213,7 @@ export default async function PromotionsPage({ searchParams }: PageProps<"/admin
             </li>
           ))}
         </ul>
+        </Searchable>
         </Frame>
       </section>
       )}

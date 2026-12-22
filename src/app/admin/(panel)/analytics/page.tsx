@@ -175,7 +175,7 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/admin/
       )}
 
       {tab === "best" && (
-      <Table scroll head={a.money ? ["#", "Product", "Sold", "Revenue"] : ["#", "Product", "Sold"]} empty="No paid orders in this period.">
+      <Table scroll dates={false} head={a.money ? ["#", "Product", "Sold", "Revenue"] : ["#", "Product", "Sold"]} empty="No paid orders in this period.">
         {a.best_sellers.map((b, i) => (
           <tr key={b.product_id ?? i}>
             <Td className="text-muted-foreground">{i + 1}</Td>

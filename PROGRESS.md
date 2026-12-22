@@ -26,6 +26,13 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
+## Admin: search + filters on every list (search matches the start of words)
+
+- `src/components/admin/searchable.tsx` (`Searchable`, used by every `Table scroll` and by card lists marked `data-row`) now: matches words that START with the typed text (row text split on spaces and on punctuation, so `aby`, `aby-2026` and `0007` all find ABY-2026-0007); builds dropdowns from table columns named Status / Type / Category / Shop / City / Bank / Payment / App / Action / Priority / Team … (badge cells give one value per badge), from `[data-facet]` tags in card rows, or — for card rows without tags — from their badges ("Status"); adds **From / To** (DateInput, dd.mm.yyyy) when rows show a date (`data-date` or the first dd.mm.yyyy in the row); **Clear**; "x of y shown"; re-reads rows after server re-renders (MutationObserver). Search box shows even when the list is empty.
+- `Table` props: `dates={false}` where the page already filters by date on the server (activity, analytics, notifications, performance, security, support, users, reports), `filters={false}` (Shops: server filters), `searchBox={false}` where the page has its own server search (Users lists, Identity checks, KB articles, earnings, work hours). `Panel row` makes a panel one searchable row.
+- Newly searchable/filterable: Account approvals (Signed up with, Check, sign-up date), Applications, Product approvals (Shop), Ads, News, Careers, Reviews (Stars), Order feedback, Expiring documents (What, expiry date), Payouts due, Promotions, Identity checks, KB articles / synonyms / intents / categories / chats, courier / shop / user payment histories.
+- Test: `tests/e2e/list-tools.smoke.cjs`. No database change.
+
 ## Admin: fixed title and filters, list scrolls on its own; cart "Continue shopping" → Home
 
 - Laptop (lg+): the admin shell is one screen high — top bar and side menu stay, the page scrolls inside `[data-testid=admin-scroll]`, and a `Table scroll` that sits directly in the page (or in its `Searchable`) fills the rest of the screen and scrolls by itself (`.admin-main` / `.admin-fill` rules in `globals.css`), so the title, filters and column names stay in view. Tables with a set `height`, or inside panels/tabs, keep their 65vh box. `SubTabs` stick to the top of the scroll area (`lg:top-0`). Phones unchanged; printing unchanged.

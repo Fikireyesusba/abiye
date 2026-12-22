@@ -84,7 +84,7 @@ export async function WorkHoursView({ filter, self, base, excel, people }: {
         <StatCard label="Lunch" value={hm(sum("lunch"))} />
       </div>
       <Panel title="Per day">
-        <Table scroll search={false} head={["Day", ...(self ? [] : ["Person"]), "Started", "Ended", "Working", "Break", "Meeting", "Lunch", "Total"]} empty="No working time in these days.">
+        <Table scroll searchBox={false} dates={false} head={["Day", ...(self ? [] : ["Person"]), "Started", "Ended", "Working", "Break", "Meeting", "Lunch", "Total"]} empty="No working time in these days.">
           {days.map((d) => (
             <tr key={`${d.day}${d.profile_id}`} data-row data-testid="hours-day">
               <Td className="font-medium whitespace-nowrap">{formatDay(d.day)}</Td>

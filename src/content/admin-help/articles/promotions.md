@@ -23,3 +23,7 @@ Discounts that partner shops ask for in the Business app. **Approve**, **Reject*
 ## Homepage banners
 
 **New banner** — image, title, link, order. Shown at the top of the store homepage. **Delete banner** removes it.
+
+## Search and filters
+
+**Search this list…** (name or code), a **Status** dropdown and **From / To** dates narrow the promotions shown.

@@ -102,7 +102,7 @@ export async function ArticlesTab({ app, edit, status, search }: { app: FikirApp
             <Link key={k} href={`${base(app)}${k ? `&status=${k}` : ""}${term ? `&q=${encodeURIComponent(term)}` : ""}`} className={status === k ? "font-semibold text-foreground" : "text-primary hover:underline"}>{l}</Link>
           ))}
         </p>
-        <Table head={["Title", "Category", "Status", "Updated", ""]} empty={term ? `No articles match “${term}”.` : "No articles here yet."}>
+        <Table scroll searchBox={false} head={["Title", "Category", "Status", "Updated", ""]} empty={term ? `No articles match “${term}”.` : "No articles here yet."}>
           {(rows ?? []).map((r) => (
             <tr key={r.id} data-testid="kb-row">
               <Td><span className="font-medium">{r.title_en}</span><span className="block font-mono text-xs text-muted-foreground">/{r.slug}</span></Td>

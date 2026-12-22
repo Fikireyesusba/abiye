@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Searchable } from "@/components/admin/searchable";
 import Image from "next/image";
 import { ActionForm } from "@/components/admin/action-form";
 import { AdForm } from "@/components/admin/ad-form";
@@ -54,11 +55,12 @@ export default async function AdsPage({ searchParams }: PageProps<"/admin/ads">)
       {tab === "list" && (
         <section className="space-y-4" data-testid="ads-list">
           {(ads ?? []).length === 0 && <p className="text-sm text-muted-foreground">No advertisements yet. Use “Add advertisement”.</p>}
+          <Searchable>
           <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {(ads ?? []).map((a) => {
               const src = publicImageUrl("site-ads", a.media_path);
               return (
-                <li key={a.id} className="overflow-hidden rounded-lg border bg-card" data-testid="ad-row" data-status={a.id === firstLive ? "first" : live(a) ? "waiting" : "off"}>
+                <li key={a.id} className="overflow-hidden rounded-lg border bg-card" data-row data-testid="ad-row" data-status={a.id === firstLive ? "first" : live(a) ? "waiting" : "off"}>
                   <div className="relative aspect-[4/5] bg-muted">
                     {src && (a.kind === "video"
                       ? <video src={src} controls playsInline preload="metadata" className="absolute inset-0 size-full object-cover" />
@@ -86,6 +88,7 @@ export default async function AdsPage({ searchParams }: PageProps<"/admin/ads">)
               );
             })}
           </ul>
+          </Searchable>
         </section>
       )}
     </>

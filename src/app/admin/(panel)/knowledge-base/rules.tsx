@@ -25,7 +25,7 @@ export async function SynonymsTab({ edit }: { edit: string }) {
         {one && <Link href="/admin/knowledge-base?tab=synonyms" className="mt-2 inline-block text-sm text-primary hover:underline">Cancel</Link>}
       </Panel>
       <Panel title={`Synonyms (${rows?.length ?? 0})`}>
-        <Table head={["Word", "Means the same", "App", ""]} empty="No synonyms yet.">
+        <Table scroll height="max-h-[60vh]" head={["Word", "Means the same", "App", ""]} empty="No synonyms yet.">
           {(rows ?? []).map((r) => (
             <tr key={r.id}>
               <Td className="font-medium">{r.term}</Td><Td>{r.synonyms.join(", ")}</Td><Td>{APP[r.app ?? "all"]}</Td>
@@ -73,7 +73,7 @@ export async function IntentsTab({ app, edit }: { app: FikirApp; edit: string })
         {one && <Link href={base} className="mt-2 inline-block text-sm text-primary hover:underline">Cancel</Link>}
       </Panel>
       <Panel title={`Intents (${rows?.length ?? 0})`}>
-        <Table head={["Name", "Questions", "Answer", ""]} empty="No intents for this app yet.">
+        <Table scroll height="max-h-[60vh]" head={["Name", "Questions", "Answer", ""]} empty="No intents for this app yet.">
           {(rows ?? []).map((r) => (
             <tr key={r.id} className={r.is_active ? "" : "opacity-60"}>
               <Td className="font-medium">{r.name}{!r.is_active && <span className="block text-xs text-muted-foreground">off</span>}</Td>

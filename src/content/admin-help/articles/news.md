@@ -16,3 +16,7 @@ News posts for website visitors: text, pictures and videos.
 - **Video file** — MP4 or WebM, up to 50 MB. For longer videos paste a **YouTube link** instead (or as well); it plays inside the page.
 - **Publish time** — empty = now; a later time = the post appears by itself at that time.
 - **Published** — untick to keep it as a draft. **Pin to the top** — keeps it first.
+
+## Search and filters
+
+**Search this list…**, a **Status** dropdown (Published, Scheduled, Draft) and **From / To** dates narrow the posts shown.

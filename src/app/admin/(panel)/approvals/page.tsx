@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Searchable } from "@/components/admin/searchable";
 import { ActionForm } from "@/components/admin/action-form";
 import { PageHeader, fieldClass } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/badge";
@@ -27,9 +28,12 @@ export default async function ApprovalsPage() {
     <>
       <PageHeader title="Account approvals" />
       {rows.length === 0 && <p className="rounded-xl border bg-card p-6 text-center text-muted-foreground">No accounts waiting for approval.</p>}
+      <Searchable>
       <ul className="space-y-4">
         {rows.map((c) => (
-          <li key={c.id} className="space-y-3 rounded-xl border bg-card p-4" data-testid="pending-account">
+          <li key={c.id} className="space-y-3 rounded-xl border bg-card p-4" data-testid="pending-account" data-row data-date={c.created_at}>
+            <span hidden data-facet="Signed up with" data-value={isPhoneLogin(c.email) ? "Phone" : "Email"} />
+            <span hidden data-facet="Check" data-value={isPhoneLogin(c.email) ? (verifiedIds.has(c.id) ? "Phone verified by SMS" : "Phone not verified") : c.email_confirmed ? "Email confirmed" : "Email not confirmed"} />
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono text-lg font-semibold">{c.member_id ?? "—"}</span>
               <Badge variant="warning">Under verification</Badge>
@@ -57,6 +61,7 @@ export default async function ApprovalsPage() {
           </li>
         ))}
       </ul>
+      </Searchable>
     </>
   );
 }

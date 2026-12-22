@@ -24,3 +24,7 @@ Job openings for the website's Careers page, and the page's background picture o
 - **Heading** and **Intro** — the big text at the top of the Careers page.
 - **Background** — a picture (JPG, PNG, WebP up to 10 MB) or a short looping video (MP4/WebM up to 50 MB; it plays without sound). Wide (16:9) works best. For a video you can add a **still picture** that shows while the video loads and for visitors who prefer less motion.
 - **Remove the background** — the page uses the moving green design instead.
+
+## Search and filters
+
+**Search this list…**, a **Status** dropdown and **From / To** dates narrow the jobs shown.

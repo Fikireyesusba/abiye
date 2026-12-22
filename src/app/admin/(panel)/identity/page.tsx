@@ -53,7 +53,7 @@ export default async function IdentityChecksPage({ searchParams }: { searchParam
         <Button type="submit" variant="outline">Search</Button>
       </form>
       {tab === "missing" ? (
-        <Table head={["User ID", "Name", "Account", "Phone", "Verify by", "Selfie", "ID document"]} empty="Everyone is verified or waiting for review." search={false}>
+        <Table scroll searchBox={false} head={["User ID", "Name", "Account", "Phone", "Verify by", "Selfie", "ID document"]} empty="Everyone is verified or waiting for review.">
           {rows.map((r) => (
             <tr key={r.user_id} data-testid="identity-missing-row">
               <Td><Link href={`/admin/app-users/${r.user_id}`} className="font-mono font-medium text-primary hover:underline">{r.member_id ?? "—"}</Link></Td>
@@ -67,7 +67,7 @@ export default async function IdentityChecksPage({ searchParams }: { searchParam
           ))}
         </Table>
       ) : (
-        <Table head={["User ID", "Name", "Account", "What", "Sent", tab === "pending" ? "" : "Decided", tab === "rejected" ? "Reason" : ""]} empty="Nothing here." search={false}>
+        <Table scroll searchBox={false} head={["User ID", "Name", "Account", "What", "Sent", tab === "pending" ? "" : "Decided", tab === "rejected" ? "Reason" : ""]} empty="Nothing here.">
           {rows.map((r) => (
             <tr key={r.id} data-testid="identity-row" className="hover:bg-muted/40">
               <Td><Link href={`/admin/identity/${r.id}`} className="font-mono font-medium text-primary hover:underline" data-testid="identity-open">{r.member_id ?? "—"}</Link></Td>

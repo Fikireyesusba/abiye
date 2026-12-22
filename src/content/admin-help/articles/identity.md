@@ -21,3 +21,7 @@ Customers, couriers and shop users take a live selfie and add their Fayda or pas
 - Shop users cannot use the Business app.
 
 People who had an account before got 14 days to verify.
+
+## Search and filters
+
+Next to the search: dropdowns from the list and **From / To** dates narrow the rows shown.

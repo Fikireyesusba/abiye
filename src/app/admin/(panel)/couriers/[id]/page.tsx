@@ -55,7 +55,7 @@ export default async function CourierPage({ params }: PageProps<"/admin/couriers
           </Panel>
           {ctx.role === "super_admin" && ctx.permissions.has("refunds.manage") && <EarningAdjust party="courier" id={id} />}
           <Panel title="Payments">
-            <Table head={["Paid", "Amount", "Deliveries", "Reference", "Note"]} empty="No payments yet.">
+            <Table scroll height="max-h-96" head={["Paid", "Amount", "Deliveries", "Reference", "Note"]} empty="No payments yet.">
               {(payouts ?? []).map((p) => (
                 <tr key={p.id}><Td className="text-xs">{formatDateTime(p.paid_at, "en")}</Td><Td className="tabular-nums">{etb(p.amount_etb)}</Td><Td>{p.deliveries}</Td><Td className="font-mono text-xs">{p.reference ?? "—"}</Td><Td className="text-xs">{p.note ?? "—"}</Td></tr>
               ))}

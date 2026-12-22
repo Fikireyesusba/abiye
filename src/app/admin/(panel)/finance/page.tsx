@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Searchable } from "@/components/admin/searchable";
 import Link from "next/link";
 import { PageHeader, Panel, SubTabs, pickTab } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/badge";
@@ -87,17 +88,19 @@ export default async function FinancePage({ searchParams }: PageProps<"/admin/fi
           : <>Showing {list.length} of {all.length} {tab} with something to pay. <Link href={`/admin/finance?tab=${tab}&all=1${asked ? `&period=${asked}` : ""}`} className="text-primary hover:underline">Show everyone</Link></>}
       </p>
       {list.length === 0 && <p className="text-sm text-muted-foreground">Nothing to pay for this period.</p>}
+      <Searchable dates={false}>
       <div className="space-y-4">
         {list.map((p) => {
           const href = tab === "shops" ? `/admin/partners/${p.id}?tab=payments` : `/admin/app-users/${p.id}?tab=earnings`;
           return (
-            <Panel key={p.id} title={p.name}
+            <Panel key={p.id} row title={p.name}
               actions={<span className="flex items-center gap-2">{!p.is_active && <Badge variant="outline">inactive</Badge>}{p.member_id && <span className="font-mono text-xs text-muted-foreground">ID {p.member_id}</span>}<Link href={href} className="text-xs text-primary hover:underline">Open account</Link></span>}>
               <PayeeCard p={p} party={party} periodEnd={o.period_end} />
             </Panel>
           );
         })}
       </div>
+      </Searchable>
     </>
   );
 }

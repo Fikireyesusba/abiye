@@ -26,6 +26,7 @@ Read more: [An order from start to finish](help:order-lifecycle) · [Money](help
 ## The admin portal
 
 - **Menu (left)** — grouped by area. You only see the sections your permission set allows. Red numbers are things waiting for you (payments to verify, tickets, approvals).
+- **Search and filters on every list** — **Search this list…** finds rows with a word that *starts with* what you type (`fan` finds “Fantaf Shop”, `10051` finds ET-10051). Next to it: dropdowns for columns such as **Status**, **Type**, **City**, **Shop** or **Payment** (card lists such as Account approvals or Applications get them from their labels), and **From / To** dates when the rows show a date. **Clear** removes them all; “x of y shown” tells how many rows are left. These work on the rows already on the page; pages that search the whole database (Orders, Users, Activity log…) keep their own search and filters above.
 - **Scrolling (laptop)** — the top bar and the menu stay in place. On list pages (Orders, Products, Customers…) the title, filters and column names stay too: the list fills the rest of the screen and scrolls on its own. Other pages scroll below the top bar. The portal uses the full width of the screen. On phones the whole page scrolls as before.
 - **Search (top)** — finds pages, orders, products, people, shops and tickets — only what you may see.
 - **Help (top right)** — opens the help for the page you are on.

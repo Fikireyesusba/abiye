@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Searchable } from "@/components/admin/searchable";
 import { AUDIENCE_LABEL, type Audience } from "@/lib/catalog/audience";
 import Image from "next/image";
 import Link from "next/link";
@@ -67,10 +68,11 @@ export default async function ProductApprovalsPage({ searchParams }: PageProps<"
       <PageHeader title="Product approvals" />
       <SubTabs base="/admin/product-approvals" tabs={TABS} active={tab} />
       {tab === "new" && (
+        <Searchable>
         <div className="space-y-4" data-testid="approvals-new">
           {fresh.length === 0 && <p className="rounded-xl border bg-card p-6 text-center text-sm text-muted-foreground">Nothing waiting.</p>}
           {fresh.map((p) => (
-            <Panel key={p.id} title={p.name_en} actions={<Badge variant="secondary">{p.shop}</Badge>}>
+            <Panel key={p.id} row title={p.name_en} actions={<Badge variant="secondary" data-facet="Shop">{p.shop}</Badge>}>
               <div className="space-y-3 text-sm" data-product={p.id}>
                 <Photos paths={p.images} label="Photos" />
                 <dl className="grid gap-x-4 gap-y-1 sm:grid-cols-[10rem_1fr]">
@@ -89,14 +91,16 @@ export default async function ProductApprovalsPage({ searchParams }: PageProps<"
             </Panel>
           ))}
         </div>
+        </Searchable>
       )}
       {tab === "changes" && (
+        <Searchable>
         <div className="space-y-4" data-testid="approvals-changes">
           {changes.length === 0 && <p className="rounded-xl border bg-card p-6 text-center text-sm text-muted-foreground">Nothing waiting.</p>}
           {changes.map((c) => {
             const rows = LABELS.filter(([k]) => k in c.changes && String(c.changes[k] ?? "") !== String(c.current[k] ?? ""));
             return (
-              <Panel key={c.id} title={c.current.name_en ?? "Product"} actions={<Badge variant="secondary">{c.shop}</Badge>}>
+              <Panel key={c.id} row title={c.current.name_en ?? "Product"} actions={<Badge variant="secondary" data-facet="Shop">{c.shop}</Badge>}>
                 <div className="space-y-3 text-sm" data-change={c.id}>
                   <p className="text-xs text-muted-foreground">Sent {formatDateTime(c.created_at, "en")} · <Link href={`/products/${c.slug}`} target="_blank" className="text-primary hover:underline">live page</Link></p>
                   {rows.length > 0 && (
@@ -121,6 +125,7 @@ export default async function ProductApprovalsPage({ searchParams }: PageProps<"
             );
           })}
         </div>
+        </Searchable>
       )}
     </>
   );

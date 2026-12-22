@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Searchable } from "@/components/admin/searchable";
 import { ActionForm } from "@/components/admin/action-form";
 import { DatabaseUpdateNeeded, PageHeader, SubTabs, fieldClass } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/badge";
@@ -67,9 +68,10 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/adm
         <Input name="q" defaultValue={q} placeholder="Search: AP number, name, phone, city, business, email" aria-label="Search applications" className="max-w-md" />
       </form>
       {rows.length === 0 && <p className="rounded-xl border border-dashed py-12 text-center text-muted-foreground">No applications{status === "all" ? "" : ` with status “${STATUS_LABEL[status]}”`}{q ? " matching your search" : ""}.</p>}
+      <Searchable>
       <ul className="space-y-4">
         {rows.map((a) => (
-          <li key={a.id} className="space-y-3 rounded-xl border bg-card p-4 text-sm shadow-xs" data-testid="application" data-number={a.number}>
+          <li key={a.id} className="space-y-3 rounded-xl border bg-card p-4 text-sm shadow-xs" data-testid="application" data-number={a.number} data-row>
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono text-base font-semibold">{a.number}</span>
               <Badge variant={STATUS_BADGE[a.status as ApplicationStatus] ?? "secondary"}>{STATUS_LABEL[a.status as ApplicationStatus] ?? a.status}</Badge>
@@ -109,6 +111,7 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/adm
           </li>
         ))}
       </ul>
+      </Searchable>
     </>
   );
 }

@@ -10,3 +10,7 @@ Product reviews and order feedback from customers.
 ## Order feedback
 
 Ratings customers give after an order (delivery, courier, shop). Use it to find problems; it is not published.
+
+## Search and filters
+
+**Search this list…**, **Stars**, **Status** and **From / To** dates narrow the reviews and order feedback shown.

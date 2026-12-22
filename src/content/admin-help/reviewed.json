@@ -1,18 +1,18 @@
 {
   "system-overview": {
     "code": "2f6d753e5b1307c3",
-    "article": "f7bc4c282205afdb"
+    "article": "6fab2f17dd97b82d"
   },
   "order-lifecycle": {
     "code": "e3bd0e118bee613b",
     "article": "218970a9595c23b5"
   },
   "money-flow": {
-    "code": "758df1bbdc2ca041",
+    "code": "2536d8867d72e0c7",
     "article": "0c46431c7e35a2a8"
   },
   "delivery-flow": {
-    "code": "289b45a0195eaf9a",
+    "code": "e537fa345a732910",
     "article": "4fc05b82ad485faa"
   },
   "permissions-model": {
@@ -40,7 +40,7 @@
     "article": "ef878f5ceb6bae6c"
   },
   "customers": {
-    "code": "47810139a3a328a6",
+    "code": "9d4513b0d29c60f2",
     "article": "bed410d914c540ce"
   },
   "staff": {
@@ -52,7 +52,7 @@
     "article": "2caf67e197549fe1"
   },
   "shops": {
-    "code": "32350d3cbdfa7bae",
+    "code": "c8bf2458c5d9606d",
     "article": "9a6958a6cd8f5d04"
   },
   "shop-users": {
@@ -60,20 +60,20 @@
     "article": "e5bb6aae37d08af0"
   },
   "approvals": {
-    "code": "d7c41f3fbc0825b5",
-    "article": "a32b25977761cf35"
+    "code": "e2a5bc2309557382",
+    "article": "efb527a5f37c7ea4"
   },
   "finance": {
-    "code": "1d59b46ca57699cc",
-    "article": "e23d3cdfb6a07b02"
+    "code": "7653873fea19e3d3",
+    "article": "7e76db1491a02efc"
   },
   "documents": {
-    "code": "274562f25016a637",
-    "article": "eab6b0d91418d1a8"
+    "code": "0ca9b1ae59647747",
+    "article": "6a4081afe2b75e07"
   },
   "identity": {
-    "code": "1e9662d5e0608e10",
-    "article": "97972d7cd577bbb1"
+    "code": "a15ca0bfc9ca0600",
+    "article": "2ed6c522d58b8d91"
   },
   "products": {
     "code": "3a2713f8df56f3f4",
@@ -88,39 +88,39 @@
     "article": "845a226ad46c2dd7"
   },
   "promotions": {
-    "code": "b03c4dd937ac71a3",
-    "article": "7bf148fdff9451b6"
+    "code": "6f54b119fcf2d973",
+    "article": "eafaf1325dcc6b46"
   },
   "ads": {
-    "code": "d0296d14ad4acb44",
-    "article": "731d454cb94948d1"
+    "code": "35132eca6c895c6f",
+    "article": "656b79fa688752b6"
   },
   "news": {
-    "code": "1b0fc524cd36f75b",
-    "article": "58de83edbc3b1b83"
+    "code": "b46bb9cd621fbbf8",
+    "article": "7fe3886d8cb67a84"
   },
   "careers": {
-    "code": "89d1d91f64c5e982",
-    "article": "da201a7c4e20b007"
+    "code": "17e5f587aa2af427",
+    "article": "900f556d34a51a70"
   },
   "reviews": {
-    "code": "922ec0228da78493",
-    "article": "62ce97d83c92f561"
+    "code": "a718292ee2131eba",
+    "article": "8480d91bf45417b2"
   },
   "product-approvals": {
-    "code": "eeb146646eb88939",
-    "article": "431aecb6061c7229"
+    "code": "346b98a08372bc04",
+    "article": "0ba7001a8af86bf9"
   },
   "marketplace": {
     "code": "3ed47a240216d442",
     "article": "c296ab69960ac15e"
   },
   "applications": {
-    "code": "fa65f2a25c0c3d86",
-    "article": "b452f18569bbaa5f"
+    "code": "c3419449f3360059",
+    "article": "b9a47a73b03607e2"
   },
   "couriers-delivery": {
-    "code": "4e98fb9bc6c1c21c",
+    "code": "efbea17475158c8f",
     "article": "853d4b2b3059ca39"
   },
   "delivery-monitor": {
@@ -144,11 +144,11 @@
     "article": "f6c59b1322479e8c"
   },
   "duty": {
-    "code": "8f7a7fea9d43c92b",
+    "code": "f5631c21907b40c3",
     "article": "3aa43ee3b3290eff"
   },
   "performance": {
-    "code": "193f297b7dccbb06",
+    "code": "19eecc2fab3ba223",
     "article": "ec0cd43e50bbf6c5"
   },
   "queues": {
@@ -156,23 +156,23 @@
     "article": "586a7a972f5db22f"
   },
   "support": {
-    "code": "d420738dbc2f4b63",
+    "code": "7acdfa18b3416755",
     "article": "8c049eaae198d11f"
   },
   "knowledge-base": {
-    "code": "c909e2eb69ddae03",
-    "article": "1f9f638f531608d0"
+    "code": "3e00e2b18a40c491",
+    "article": "7eace02d2078f50f"
   },
   "internal-tickets": {
     "code": "c8fc156a42567a1b",
     "article": "c8b27bd2e2a36c97"
   },
   "analytics": {
-    "code": "572d7767ca417b56",
+    "code": "65ebc2a520322b87",
     "article": "080286cdfa100de7"
   },
   "reports": {
-    "code": "cd7a0e31ffe5c2b6",
+    "code": "c2f249aa281aa01d",
     "article": "aaf3f74c25bede38"
   },
   "exports": {
@@ -180,15 +180,15 @@
     "article": "d9c1a8187b01dc2d"
   },
   "security": {
-    "code": "87c0009147649ea4",
+    "code": "bead2a3e2b139133",
     "article": "17189fa3c3e71eee"
   },
   "activity": {
-    "code": "a6ae4db5f675a14d",
+    "code": "029c2ac00cc2f0f4",
     "article": "0f03379d64db92ed"
   },
   "users": {
-    "code": "3c0851c96ef34212",
+    "code": "18c4cf4a475fe42c",
     "article": "ec791e51fc2f3e3f"
   },
   "sms-verification": {
@@ -204,7 +204,7 @@
     "article": "2e323ad648d666e8"
   },
   "notifications": {
-    "code": "fa5a989034807abb",
+    "code": "713ea75a59656f6c",
     "article": "cdcc6c232e9b8216"
   },
   "app-sounds": {

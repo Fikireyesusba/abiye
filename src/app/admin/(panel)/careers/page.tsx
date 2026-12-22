@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Searchable } from "@/components/admin/searchable";
 import Image from "next/image";
 import Link from "next/link";
 import { Briefcase, Building2, ExternalLink, MapPin } from "lucide-react";
@@ -73,10 +74,11 @@ export default async function CareersAdminPage({ searchParams }: PageProps<"/adm
       )}
 
       {tab === "list" && (
+        <Searchable>
         <section className="space-y-3" data-testid="job-list">
           {all.length === 0 && <p className="text-sm text-muted-foreground">No job openings yet. Use “Post a job”.</p>}
           {all.map((j) => (
-            <article key={j.id} className="rounded-lg border bg-card p-4" data-testid="job-row" data-status={state(j)}>
+            <article key={j.id} className="rounded-lg border bg-card p-4" data-row data-testid="job-row" data-status={state(j)}>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 space-y-1">
                   <p className="flex flex-wrap items-center gap-2"><span className="font-medium" data-testid="job-row-title">{j.title}</span>{BADGE[state(j)]}</p>
@@ -104,6 +106,7 @@ export default async function CareersAdminPage({ searchParams }: PageProps<"/adm
             </article>
           ))}
         </section>
+        </Searchable>
       )}
     </>
   );

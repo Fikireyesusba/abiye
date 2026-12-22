@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Searchable } from "@/components/admin/searchable";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PageHeader, Panel, SubTabs, pickTab } from "@/components/admin/ui";
@@ -54,11 +55,13 @@ export default async function ExpiringDocumentsPage({ searchParams }: PageProps<
       <SubTabs base="/admin/documents" tabs={TABS} active={String(days)} param="days" />
       <Panel title={`${rows.length} expired or expiring${expired ? ` · ${expired} already expired` : ""}`}>
         {rows.length === 0 ? <p className="text-sm text-muted-foreground">Nothing expires in the next {days} days.</p> : (
+          <Searchable>
           <ul className="divide-y text-sm" data-testid="expiring-list">
             {rows.map((e) => {
               const to = href(e.item, e.ref_id);
               return (
-                <li key={`${e.item}-${e.ref_id}`} className="flex flex-wrap items-center gap-2 py-2" data-testid="expiring-row">
+                <li key={`${e.item}-${e.ref_id}`} className="flex flex-wrap items-center gap-2 py-2" data-testid="expiring-row" data-row data-date={e.expires_on}>
+                  <span hidden data-facet="What" data-value={e.item} />
                   <ExpiryBadge date={e.expires_on} />
                   {to ? <Link href={to} className="font-medium text-primary hover:underline">{e.label}</Link> : <span className="font-medium">{e.label}</span>}
                   <span className="text-muted-foreground">{ITEM[e.item] ?? e.item} · {e.who}</span>
@@ -66,6 +69,7 @@ export default async function ExpiringDocumentsPage({ searchParams }: PageProps<
               );
             })}
           </ul>
+          </Searchable>
         )}
       </Panel>
     </>

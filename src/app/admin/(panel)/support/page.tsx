@@ -56,7 +56,7 @@ export default async function SupportTicketsPage({ searchParams }: PageProps<"/a
         <Button type="submit" variant="outline">Show</Button>
         {(q || from || to) && <Button asChild variant="ghost"><Link href={`/admin/support?tab=${tab}`}>Clear</Link></Button>}
       </form>
-      <Table scroll head={["Ticket", "User ID", "Topic", "Status", "Assigned", "Last message", "Rating & feedback"]} empty="No tickets here.">
+      <Table scroll dates={false} head={["Ticket", "User ID", "Topic", "Status", "Assigned", "Last message", "Rating & feedback"]} empty="No tickets here.">
         {list.map((r) => (
           <tr key={r.id} data-row>
             <Td>
