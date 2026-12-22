@@ -21,6 +21,14 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
+
+## Cart kept until the checkout is paid; My orders rows fit on phones (no SQL)
+
+- No SQL and no Vercel change.
+- **Cart:** "Place order" no longer empties the cart. The checkout is remembered (`pendingCheckout` in `src/lib/cart/store.ts`, key `cart:checkout:v1`, holding the order id and the items). `CartCheckoutSync` on the order page takes those items out of the cart once the payment is in: receipt sent (pending verification), paid online, from the wallet, or accepted. Items added later stay. An expired or cancelled unpaid checkout just forgets the link, and the cart stays.
+- **My orders on phones:** each row now has the number and amount on the first line, the date and status under it, and Track on the right. Before, the parts were squeezed into one row and overlapped.
+- Tests: e2e checkout (basket kept while waiting, emptied once the receipt is sent), account, wallet 49/49, online-payment 28/28, partner 57/57, delivery-pricing 8/8. Check 267.
+
 ## Cart, checkout and support in the app look; pick-up points as tappable cards (no SQL)
 
 - No SQL and no Vercel change.

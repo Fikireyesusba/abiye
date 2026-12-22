@@ -90,7 +90,7 @@ function resetSampleStock() {
   check((await p.locator("text=1000000000000").count()) > 0, "bank account number shown");
   check((await p.locator("text=6,700 ETB").count()) > 0, "exact amount shown");
   check(!(await p.locator("main").innerText()).includes("Tracking code"), "no tracking code: tracking is by sign-in now");
-  check((await p.evaluate(() => localStorage.getItem("cart:v1"))) === "[]", "basket cleared after order");
+  check(JSON.parse(await p.evaluate(() => localStorage.getItem("cart:v1"))).length === 2, "basket kept while the checkout waits for payment");
   check(Number(sql(`select stock_quantity from products where id = '${PERFUME}'`)) === stockBefore - 2, "stock reserved in database");
   const dbTotal = sql(`select total_etb from orders where id = '${orderId}'`);
   check(dbTotal === "6700.00", `database total ${dbTotal}`);
@@ -114,6 +114,7 @@ function resetSampleStock() {
   await p.click("button:has-text('Submit payment proof')");
   await p.waitForSelector("text=We are verifying your payment", { timeout: 20000 });
   check(sql(`select status || '/' || payment_status from orders where id = '${orderId}'`) === "pending_verification/pending_verification", "order → pending verification");
+  await p.waitForFunction(() => localStorage.getItem("cart:v1") === "[]", null, { timeout: 15000 }).then(() => check(true, "basket emptied once the receipt is sent"), () => check(false, "basket emptied once the receipt is sent"));
   check(sql(`select count(*) from storage.objects where bucket_id = 'payment-receipts' and name like 'orders/${orderId}/%'`) === "1", "receipt stored in private bucket");
   check(sql(`select receipt_mime || ' ' || transaction_reference from payment_submissions where order_id = '${orderId}'`) === "image/png FT2611ABC123", "submission metadata recorded");
   check(sql(`select count(*) from notifications_outbox where event_type = 'new_order' and payload->>'order_id' = '${orderId}'`) === "1", "Finance (payments group) is told once while the payment waits for approval");

@@ -34,15 +34,19 @@ export default async function MyOrdersPage() {
   const waiting = (orders ?? []).filter((o) => ["awaiting_payment", "pending_verification"].includes(o.status));
   // Each order: number, date, total, status and a Track button (status timeline on the order page).
   const Row = ({ href, number, at, total, badge, pin }: { href: string; number: string; at: string; total: number | null; badge: React.ReactNode; pin?: string | null }) => (
-    <li className="flex flex-wrap items-center gap-3 px-4 py-3" data-testid="order-row">
-      <span className="min-w-0 flex-1">
-        <span className="block font-medium">{number}</span>
-        <span className="block text-xs text-muted-foreground">{formatDateTime(at, locale)}</span>
-        {pin && <span className="mt-1 inline-block rounded-md bg-primary/10 px-2 py-0.5 text-xs font-medium" data-testid="order-pin">{t("order.deliveryCodeTitle")}: <span className="font-mono text-sm font-bold tracking-widest">{pin}</span></span>}
+    <li className="flex items-center gap-3 px-4 py-3" data-testid="order-row">
+      <span className="min-w-0 flex-1 space-y-1">
+        <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+          <span className="font-medium break-all">{number}</span>
+          {total !== null && <span className="text-sm font-medium tabular-nums whitespace-nowrap">{formatETB(toSantim(total), locale)}</span>}
+        </span>
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="text-xs whitespace-nowrap text-muted-foreground">{formatDateTime(at, locale)}</span>
+          {badge}
+        </span>
+        {pin && <span className="inline-block rounded-md bg-primary/10 px-2 py-0.5 text-xs font-medium" data-testid="order-pin">{t("order.deliveryCodeTitle")}: <span className="font-mono text-sm font-bold tracking-widest">{pin}</span></span>}
       </span>
-      {total !== null && <span className="text-sm tabular-nums">{formatETB(toSantim(total), locale)}</span>}
-      {badge}
-      <Link href={href} className="inline-flex items-center gap-1 rounded-md border px-3 py-1.5 text-sm font-medium hover:bg-secondary" data-testid="track-button">
+      <Link href={href} className="inline-flex shrink-0 items-center gap-1 rounded-lg border bg-card px-3 py-1.5 text-sm font-medium hover:bg-secondary" data-testid="track-button">
         <PackageSearch className="size-4" aria-hidden /> {t("account.track")}
       </Link>
     </li>

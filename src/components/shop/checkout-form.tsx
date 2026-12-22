@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { cart, readFulfillmentPrefs, saveFulfillmentPrefs, type FulfillmentPrefs } from "@/lib/cart/store";
+import { cart, pendingCheckout, readFulfillmentPrefs, saveFulfillmentPrefs, type FulfillmentPrefs } from "@/lib/cart/store";
 import { useCartDetails } from "@/lib/cart/use-cart-details";
 import type { ServiceNotices } from "./cart-view";
 import type { AppErrorCode } from "@/lib/errors";
@@ -229,7 +229,8 @@ export function CheckoutForm({
       }).catch(() => ({ ok: false as const, error: "unexpected" as AppErrorCode }));
 
       if (result.ok) {
-        cart.clear();
+        // The cart is kept until this checkout is paid (the order page empties it then).
+        pendingCheckout.set(result.orderId);
         try {
           sessionStorage.removeItem(IDEM_KEY);
         } catch {}

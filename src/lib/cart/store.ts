@@ -111,6 +111,40 @@ export const cart = {
   },
 };
 
+/**
+ * The cart stays as it is after "Place order" until that checkout's payment is sent (receipt, online or wallet):
+ * checkout only remembers which checkout the cart was used for (and what was in it). The order page then empties
+ * the cart once the payment is in, or forgets the link when the checkout expired / was cancelled.
+ */
+const CHECKOUT_KEY = "cart:checkout:v1";
+type PendingCheckout = { orderId: string; items: CartItem[] };
+export const pendingCheckout = {
+  get(): PendingCheckout | null {
+    try {
+      const v = JSON.parse(window.localStorage.getItem(CHECKOUT_KEY) ?? "null");
+      return v && typeof v.orderId === "string" && Array.isArray(v.items) ? { orderId: v.orderId, items: sanitize(v.items) } : null;
+    } catch { return null; }
+  },
+  set(orderId: string) {
+    try { window.localStorage.setItem(CHECKOUT_KEY, JSON.stringify({ orderId, items: read() })); } catch {}
+  },
+  forget() {
+    try { window.localStorage.removeItem(CHECKOUT_KEY); } catch {}
+  },
+  /** Payment sent for this checkout: take its items out of the cart (anything added afterwards stays). */
+  paid(orderId: string) {
+    const p = pendingCheckout.get();
+    if (!p || p.orderId !== orderId) return;
+    const bought = new Map(p.items.map((i) => [i.productId, i.quantity]));
+    write(read().flatMap((i) => {
+      const q = bought.get(i.productId);
+      if (q === undefined) return [i];
+      return i.quantity > q ? [{ ...i, quantity: i.quantity - q }] : [];
+    }));
+    pendingCheckout.forget();
+  },
+};
+
 export function readFulfillmentPrefs(): FulfillmentPrefs {
   try {
     const v = JSON.parse(window.localStorage.getItem(PREFS_KEY) ?? "null");

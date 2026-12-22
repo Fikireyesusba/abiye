@@ -11,6 +11,7 @@ import { OrderFeedback, type MyOrderFeedback } from "@/components/shop/order-fee
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { PaymentForm } from "@/components/shop/payment-form";
 import { OnlinePay } from "@/components/shop/online-pay";
+import { CartCheckoutSync } from "@/components/shop/cart-checkout-sync";
 import { onlinePaymentForCustomer } from "@/lib/payments/online/service";
 import { ONLINE_PROVIDERS } from "@/lib/payments/online/providers";
 import { StatusBadge } from "@/components/status/status-badge";
@@ -100,8 +101,11 @@ export default async function OrderSuccessPage({ params, searchParams }: PagePro
   }
   // Reviews switched off (Admin → Manage services): no "Write a review" links.
   const reviewsOn = (await getSiteSettings()).services.reviews;
+  // The cart keeps this checkout's items until its payment is sent (receipt, online or wallet).
+  const cartState = canPay ? "waiting" : ["expired", "cancelled"].includes(order.status) || expired ? "gone" : "paid";
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-8">
+      <CartCheckoutSync orderId={order.id} state={cartState} />
       <header className="mb-6 space-y-2">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-xl font-semibold sm:text-2xl">{t("order.title", { number: order.order_number })}</h1>
