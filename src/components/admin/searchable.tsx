@@ -29,7 +29,7 @@ export function Searchable({ children, placeholder = "Search this list…", clas
           className="h-9 w-full rounded-md border border-input bg-card pr-3 pl-9 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50" />
       </label>
       {counts && <p className="text-xs text-muted-foreground" aria-live="polite">{counts.shown} of {counts.total} shown</p>}
-      <div ref={box}>{children}</div>
+      <div ref={box} className="admin-fill-inner">{children}</div>
     </div>
   );
 }

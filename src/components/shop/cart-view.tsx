@@ -48,7 +48,7 @@ export function CartView({ notices = {} }: { notices?: ServiceNotices }) {
         <ShoppingBag className="size-12 text-muted-foreground" aria-hidden />
         <p className="text-lg">{t("cart.empty")}</p>
         <Button asChild>
-          <Link href="/shop">{t("cartPage.continueShopping")}</Link>
+          <Link href="/">{t("cartPage.continueShopping")}</Link>
         </Button>
       </div>
       </>
@@ -176,7 +176,7 @@ export function CartView({ notices = {} }: { notices?: ServiceNotices }) {
             </Button>
           )}
           <Button variant="link" className="w-full" asChild>
-            <Link href="/shop">{t("cartPage.continueShopping")}</Link>
+            <Link href="/">{t("cartPage.continueShopping")}</Link>
           </Button>
         </CardContent>
       </Card>

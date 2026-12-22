@@ -26,6 +26,12 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
+## Admin: fixed title and filters, list scrolls on its own; cart "Continue shopping" → Home
+
+- Laptop (lg+): the admin shell is one screen high — top bar and side menu stay, the page scrolls inside `[data-testid=admin-scroll]`, and a `Table scroll` that sits directly in the page (or in its `Searchable`) fills the rest of the screen and scrolls by itself (`.admin-main` / `.admin-fill` rules in `globals.css`), so the title, filters and column names stay in view. Tables with a set `height`, or inside panels/tabs, keep their 65vh box. `SubTabs` stick to the top of the scroll area (`lg:top-0`). Phones unchanged; printing unchanged.
+- Empty cart / empty checkout: **Continue shopping** goes to the main Home page (`/`), not `/shop`.
+- No database change.
+
 ## Biometric login (fingerprint / face) — Courier and Business apps
 
 - Settings → **Biometric login** switch (courier `/courier/settings`, Business `/business/settings`; `src/components/app-ui/biometric-login.tsx`). On: the phone's own lock (fingerprint, face or phone PIN) is saved as a Supabase **WebAuthn MFA factor** (`supabase.auth.mfa.webauthn.register`, platform authenticator, user verification required). The phone remembers which key is its own (localStorage `abiye-bio:<userId>`); "Also on N other phones" → Remove (lost / old phone). Off deletes this phone's key.

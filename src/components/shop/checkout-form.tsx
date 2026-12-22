@@ -186,7 +186,7 @@ export function CheckoutForm({
       <div className="flex flex-col items-center gap-4 rounded-2xl border border-dashed bg-card/70 py-16 text-center">
         <p>{t("checkoutPage.empty")}</p>
         <Button asChild>
-          <Link href="/shop">{t("cartPage.continueShopping")}</Link>
+          <Link href="/">{t("cartPage.continueShopping")}</Link>
         </Button>
       </div>
     );

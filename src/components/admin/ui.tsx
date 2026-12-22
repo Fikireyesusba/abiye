@@ -55,7 +55,7 @@ export function SubTabs({ base, tabs, active, param = "tab", keep, level = 1 }: 
   return (
     <nav aria-label={level === 1 ? "Sections" : "Sub-sections"}
       className={cn("print:hidden", level === 1
-        ? "sticky top-16 z-20 -mx-4 mb-5 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6"
+        ? "sticky top-16 z-20 lg:top-0 -mx-4 mb-5 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6"
         : "mb-4")}>
       <ul className={cn("flex max-w-full gap-1 overflow-x-auto rounded-xl border p-1", level === 1 ? "w-fit bg-card/95 shadow-sm" : "w-fit bg-muted/60")}>
         {tabs.map((t) => (
@@ -89,7 +89,7 @@ export function Table({ head, children, empty, scroll, search = true, height }: 
   const rows = Array.isArray(children) ? children.filter(Boolean) : children ? [children] : [];
   const table = (
     // Focusable so keyboard users can scroll wide tables on small screens.
-    <div className={cn("overflow-x-auto rounded-2xl border bg-card focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none", scroll && "overflow-y-auto overscroll-contain", scroll && (height ?? "max-h-[65vh]"))} tabIndex={0}>
+    <div className={cn("overflow-x-auto rounded-2xl border bg-card focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none", scroll && "overflow-y-auto overscroll-contain", scroll && (height ?? "max-h-[65vh]"), scroll && !height && "admin-fill")} tabIndex={0}>
       <table className="w-full min-w-[640px] text-sm">
         <thead className={cn("text-left text-xs tracking-wide text-muted-foreground uppercase", scroll ? "sticky top-0 z-10 bg-muted shadow-[0_1px_0_var(--border)]" : "bg-muted/60")}>
           <tr>{head.map((h, i) => <th key={i} scope="col" className="px-4 py-2.5 font-medium">{h}</th>)}</tr>
@@ -103,7 +103,7 @@ export function Table({ head, children, empty, scroll, search = true, height }: 
     </div>
   );
   // Long lists: a search box above the scrolling box (only when there is something to search).
-  return scroll && search && rows.length > 5 ? <Searchable>{table}</Searchable> : table;
+  return scroll && search && rows.length > 5 ? <Searchable className={height ? undefined : "admin-fill-wrap"}>{table}</Searchable> : table;
 }
 
 export function Td({ children, className }: { children?: React.ReactNode; className?: string }) {

@@ -80,9 +80,9 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
     <AdminBadgesProvider feed={badges}>
     <ViewOnlyProvider routes={viewOnlyRoutes(ctx)}>
     <AppOpenPing account={ctx.userId} />
-    <div className="app-surface flex min-h-screen print:bg-white">
+    <div className="app-surface flex min-h-screen lg:h-dvh lg:min-h-0 lg:overflow-hidden print:block print:h-auto print:overflow-visible print:bg-white">
       <AdminSidebar items={items} />
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col lg:min-h-0">
         <header className="app-header sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-background/85 px-4 backdrop-blur-md print:hidden">
           <AdminMobileNav items={items} />
           {/* Searches everything the person may see: pages & features, orders, products, people, shops, tickets. */}
@@ -115,7 +115,11 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
             </form>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 print:max-w-none print:p-0"><ViewOnlyBanner />{children}</main>
+        {/* Laptop: the top bar and side menu stay; the page scrolls inside this box, and a long list (Table scroll) fills
+            the rest of the screen and scrolls on its own, so the title and filters stay in view (.admin-main in globals.css). */}
+        <div className="flex flex-1 flex-col lg:min-h-0 lg:overflow-y-auto print:overflow-visible" data-testid="admin-scroll">
+          <main className="admin-main mx-auto flex w-full max-w-7xl flex-1 flex-col p-4 sm:p-6 print:max-w-none print:p-0"><ViewOnlyBanner />{children}</main>
+        </div>
       </div>
       {ticketWorker && <TicketRinger userId={ctx.userId} initial={queue.latest ?? null} serverNow={Date.parse(queue.now ?? "") || 0} />}
       <Toaster />
