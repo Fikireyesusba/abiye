@@ -1,9 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
-import { ArrowUpRight, Clock, Mail, MapPin, Phone } from "lucide-react";
-import { FooterContact, type ContactItem } from "./footer-contact";
-import { socialLinks } from "./social-links";
+import { ArrowUpRight } from "lucide-react";
+import { contactItems } from "./contact-items";
+import { FooterContact } from "./footer-contact";
 import { getSiteSettings } from "@/lib/catalog/settings";
 import { getCustomerUser } from "@/lib/account/session";
 import { publicImageUrl } from "@/lib/storage";
@@ -13,24 +13,8 @@ export async function SiteFooter() {
   const [s, t, locale, viewer] = await Promise.all([getSiteSettings(), getTranslations(), getLocale() as Promise<Locale>, getCustomerUser()]);
   const name = s.business.name[locale] || s.business.name.en;
   const logo = publicImageUrl("site-assets", s.business.logo_path);
-  const address = s.contact.address[locale] || s.contact.address.en;
-  const hours = s.hours[locale] || s.hours.en;
 
-  // Contact: icons only. Phone, email, address, opening hours, Telegram and WhatsApp open a small card (number /
-  // address + Call, Send email, Open map …); Instagram, TikTok and Facebook open straight away.
-  const items: ContactItem[] = [];
-  for (const l of socialLinks(s)) {
-    if (l.key === "phone") items.push({ key: "phone", label: t("footer.phone"), icon: <Phone className="size-5" />, value: l.display, href: l.href, action: t("footer.call"), copy: true });
-    else if (l.key === "email") items.push({ key: "email", label: t("footer.email"), icon: <Mail className="size-5" />, value: l.display, href: l.href, action: t("footer.sendEmail"), copy: true });
-    else if (l.key === "telegram") items.push({ key: "telegram", label: "Telegram", icon: l.icon, value: l.display, href: l.href, action: t("footer.openTelegram"), external: true, copy: l.display.startsWith("@") });
-    else if (l.key === "whatsapp") items.push({ key: "whatsapp", label: "WhatsApp", icon: l.icon, value: l.display, href: l.href, action: t("footer.openWhatsApp"), external: true, copy: true });
-    else items.push({ key: l.key, label: l.label, icon: l.icon, href: l.href, external: true });
-  }
-  const at = items.findIndex((i) => !i.value);
-  const place: ContactItem[] = [];
-  if (address) place.push({ key: "address", label: t("footer.address"), icon: <MapPin className="size-5" />, value: address, href: s.contact.map_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`, action: t("footer.openMap"), external: true, copy: true });
-  if (hours) place.push({ key: "hours", label: t("footer.hours"), icon: <Clock className="size-5" />, value: hours });
-  items.splice(at < 0 ? items.length : at, 0, ...place);
+  const items = contactItems(s, locale, (k) => t(`footer.${k}`));
 
   const columns = [
     { title: t("nav.explore"), links: [["news", "/news"], ["careers", "/careers"], ["contact", "/contact"]] },

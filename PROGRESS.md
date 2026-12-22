@@ -26,6 +26,10 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
+## Contact page: icons with pop-up cards (like the footer)
+
+- `/contact` now shows the contact ways as big icon tiles with a label (Phone, Email, WhatsApp, Telegram, Address, Opening hours, then Instagram / TikTok / Facebook). Tapping one opens the same card as the footer (value + Call / Send email / Open WhatsApp / Open Telegram / Open map, and Copy); social networks open straight away. The card now sits right under the tapped icon (footer too). Shared list: `src/components/shop/contact-items.tsx`; `FooterContact` got `variant="tiles"`. account/admin e2e updated. No database change.
+
 ## ✅ 0172 applied (check returned true) — Careers: Admin → Careers, Careers page, new footer
 
 - New **Admin → Careers** (permission `careers.manage`, Super Admin has it; menu group Products). Tabs: **Job openings** (Open / Scheduled / Closed / Draft, Publish/Hide, Delete, View, Edit), **Post a job** (title, department, location, job type, description with paragraphs and "-" lists, About us — prefilled from the latest job —, apply by email or https link (empty = shop contact email), closing day, publish time, Published), **Careers page** (heading, intro, background picture or looping video + optional still picture; files go straight to the public `site-careers` bucket and are checked server-side; replaced files are deleted).

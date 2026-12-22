@@ -361,7 +361,8 @@
     "errorTitle": "Something went wrong",
     "errorText": "Please try again. If the problem continues, contact us.",
     "tryAgain": "Try again",
-    "goHome": "Go to homepage"
+    "goHome": "Go to homepage",
+    "contactHint": "Tap an icon to see our number, email or address."
   },
   "checkoutPage": {
     "contact": "Your details",

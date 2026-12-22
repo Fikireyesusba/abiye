@@ -286,7 +286,13 @@ async function emailLink(to, subjectPart) {
   await p.goto(`${B}/contact`);
   for (const [label, href] of [["Instagram", "https://instagram.com/abiyeshop"], ["TikTok", "https://www.tiktok.com/@abiyeshop"], ["Facebook", "https://facebook.com/abiyeshop"],
     ["Telegram", "https://t.me/abiyeshop"], ["Email", "mailto:abiyeshop@gmail.com"], ["WhatsApp", "https://wa.me/251911001122"], ["Phone", "tel:+251911001122"]]) {
-    check((await p.locator(`main a[href="${href}"]`).count()) === 1, `contact page links ${label}`);
+    // Instagram, TikTok and Facebook open straight away; phone, email, Telegram and WhatsApp open a card with the action.
+    const tile = p.locator(`[data-testid=contact-page] button[aria-label="${label}"]`);
+    if (await tile.count()) {
+      await tile.click();
+      check((await p.locator("[data-testid=footer-contact-card] [data-testid=footer-contact-action]").getAttribute("href")) === href, `contact page: ${label} icon opens a card with ${href}`);
+      await p.keyboard.press("Escape");
+    } else check((await p.locator(`main a[href="${href}"]`).count()) === 1, `contact page links ${label}`);
   }
   check((await p.locator("main:has-text('How to pay')").count()) === 0 && (await p.locator("main >> text=1000000000000").count()) === 0,
     "contact page: no How to pay / bank accounts (they are shown at checkout and on the top-up page)");

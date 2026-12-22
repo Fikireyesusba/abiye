@@ -249,7 +249,8 @@ async function toast(page, text) {
   await submitIn(p, hoursForm);
   await toast(p, "Settings saved");
   await shop.goto(`${B}/contact`);
-  check((await shop.locator(`text=${hours}`).count()) > 0, "opening hours change is live on the shop");
+  await shop.locator("[data-testid=contact-page] button[data-key=hours]").click();
+  check((await shop.locator("[data-testid=footer-contact-value]").innerText()) === hours, "opening hours change is live on the shop (Contact → clock icon)");
 
   await p.goto(`${B}/admin/couriers?tab=delivery`);
   const delForm = p.locator("form:has(input[name=payment_window_minutes])");
