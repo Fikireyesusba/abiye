@@ -4,6 +4,8 @@ import { Badge } from "@/components/ui/badge";
 import { deleteDocument, saveVehicle, uploadDocument } from "@/lib/admin/document-actions";
 import { formatDateTime } from "@/lib/datetime";
 import type { createSupabaseServerClient } from "@/lib/supabase/server";
+import { formatDay } from "@/lib/datetime";
+import { DateInput } from "@/components/ui/date-input";
 
 export const STAFF_KINDS: [string, string][] = [
   ["fayda", "Fayda (national ID)"], ["passport", "Passport"], ["contract", "Employment contract"], ["driving_licence", "Driving licence"],
@@ -25,9 +27,9 @@ export const daysLeft = (d: string | null) => (d ? Math.ceil((Date.parse(`${d}T0
 export function ExpiryBadge({ date }: { date: string | null }) {
   const n = daysLeft(date);
   if (n === null) return <span className="text-muted-foreground">—</span>;
-  if (n < 0) return <Badge variant="destructive">expired {date}</Badge>;
-  if (n <= 30) return <Badge variant="warning">{date} ({n} d)</Badge>;
-  return <span className="tabular-nums">{date}</span>;
+  if (n < 0) return <Badge variant="destructive">expired {formatDay(date)}</Badge>;
+  if (n <= 30) return <Badge variant="warning">{formatDay(date)} ({n} d)</Badge>;
+  return <span className="tabular-nums">{formatDay(date)}</span>;
 }
 
 type Doc = { id: string; kind: string; title: string; file_path: string; mime: string; size_bytes: number; issued_on: string | null; expires_on: string | null; notes: string | null; created_at: string };
@@ -45,7 +47,7 @@ export async function DocumentList({ supabase, docs, target, kinds }: {
             <li key={d.id} className="flex flex-wrap items-center gap-2 py-2">
               <span className="min-w-0 flex-1">
                 {links[i] ? <a href={links[i]!} target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline">{d.title}</a> : <span className="font-medium">{d.title}</span>}
-                <span className="block text-xs text-muted-foreground">{KIND_LABEL[d.kind] ?? d.kind} · {d.mime === "application/pdf" ? "PDF" : "image"} · {Math.ceil(d.size_bytes / 1024)} KB · added {formatDateTime(d.created_at, "en")}{d.issued_on ? ` · issued ${d.issued_on}` : ""}{d.notes ? ` · ${d.notes}` : ""}</span>
+                <span className="block text-xs text-muted-foreground">{KIND_LABEL[d.kind] ?? d.kind} · {d.mime === "application/pdf" ? "PDF" : "image"} · {Math.ceil(d.size_bytes / 1024)} KB · added {formatDateTime(d.created_at, "en")}{d.issued_on ? ` · issued ${formatDay(d.issued_on)}` : ""}{d.notes ? ` · ${d.notes}` : ""}</span>
               </span>
               <span className="text-xs">Expires: <ExpiryBadge date={d.expires_on} /></span>
               <ActionForm action={deleteDocument} hidden={{ documentId: d.id }} submitLabel="Delete" size="sm" variant="outline" className="space-y-0" confirm={`Delete “${d.title}”? The file is removed for good.`} />
@@ -56,8 +58,8 @@ export async function DocumentList({ supabase, docs, target, kinds }: {
       <ActionForm action={uploadDocument} hidden={{ profileId: target.profileId ?? "", vehicleId: target.vehicleId ?? "", shopId: target.shopId ?? "" }} submitLabel="Upload document" resetOnSuccess className="grid gap-3 rounded-lg border bg-muted/30 p-3 sm:grid-cols-2">
         <Field label="Type"><select name="kind" required defaultValue="" className={fieldClass}><option value="">Choose…</option>{kinds.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
         <Field label="Name"><input name="title" required maxLength={120} placeholder="e.g. Fayda card (front and back)" className={fieldClass} /></Field>
-        <Field label="Issued (optional)"><input name="issued_on" type="date" className={fieldClass} /></Field>
-        <Field label="Expires (optional)"><input name="expires_on" type="date" className={fieldClass} /></Field>
+        <Field label="Issued (optional)"><DateInput name="issued_on" className={fieldClass} /></Field>
+        <Field label="Expires (optional)"><DateInput name="expires_on" className={fieldClass} /></Field>
         <Field label="File (PDF, JPG, PNG or WEBP, max 10 MB)" className="sm:col-span-2"><input name="file" type="file" required accept="application/pdf,image/jpeg,image/png,image/webp" className={fieldClass} aria-label="Document file" /></Field>
         <Field label="Notes (optional)" className="sm:col-span-2"><input name="notes" maxLength={500} className={fieldClass} /></Field>
       </ActionForm>

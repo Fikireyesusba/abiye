@@ -1,7 +1,7 @@
 {
   "system-overview": {
     "code": "f9bce389442b56d1",
-    "article": "699a24bbc87b9ac7"
+    "article": "b572217371b01dd3"
   },
   "order-lifecycle": {
     "code": "e3bd0e118bee613b",
@@ -24,7 +24,7 @@
     "article": "c53e83421653bd2c"
   },
   "dashboard": {
-    "code": "c46a06e8793afe80",
+    "code": "d5b681b3f572e416",
     "article": "b7712b81259625f3"
   },
   "orders": {
@@ -40,11 +40,11 @@
     "article": "ef878f5ceb6bae6c"
   },
   "customers": {
-    "code": "285ce031ec9386c1",
+    "code": "47810139a3a328a6",
     "article": "bed410d914c540ce"
   },
   "staff": {
-    "code": "7fbaadf87d93d202",
+    "code": "baf797d4422f8617",
     "article": "bb5c3f717349747a"
   },
   "couriers": {
@@ -52,7 +52,7 @@
     "article": "2caf67e197549fe1"
   },
   "shops": {
-    "code": "112689106d80090d",
+    "code": "8664aeab4177e486",
     "article": "7f9e033ad41476e3"
   },
   "shop-users": {
@@ -64,11 +64,11 @@
     "article": "a32b25977761cf35"
   },
   "finance": {
-    "code": "ee44ef980fc17967",
+    "code": "1d59b46ca57699cc",
     "article": "e23d3cdfb6a07b02"
   },
   "documents": {
-    "code": "a38190bce59702f0",
+    "code": "274562f25016a637",
     "article": "eab6b0d91418d1a8"
   },
   "identity": {
@@ -88,11 +88,11 @@
     "article": "845a226ad46c2dd7"
   },
   "promotions": {
-    "code": "4cdd9489fe3ded12",
+    "code": "b03c4dd937ac71a3",
     "article": "7bf148fdff9451b6"
   },
   "ads": {
-    "code": "d88bebdc85cf22cc",
+    "code": "d0296d14ad4acb44",
     "article": "731d454cb94948d1"
   },
   "reviews": {
@@ -136,11 +136,11 @@
     "article": "f6c59b1322479e8c"
   },
   "duty": {
-    "code": "6acb8cfe8804ada4",
+    "code": "8f7a7fea9d43c92b",
     "article": "3aa43ee3b3290eff"
   },
   "performance": {
-    "code": "04c3536c8b34fbbd",
+    "code": "193f297b7dccbb06",
     "article": "ec0cd43e50bbf6c5"
   },
   "queues": {
@@ -148,7 +148,7 @@
     "article": "586a7a972f5db22f"
   },
   "support": {
-    "code": "6290398d939b901d",
+    "code": "d420738dbc2f4b63",
     "article": "47d938594cffac5e"
   },
   "knowledge-base": {
@@ -160,27 +160,27 @@
     "article": "c8b27bd2e2a36c97"
   },
   "analytics": {
-    "code": "b2bf2d7ed8fb3d65",
+    "code": "572d7767ca417b56",
     "article": "080286cdfa100de7"
   },
   "reports": {
-    "code": "4345d0824cfcf1fc",
+    "code": "a7163e14f6875b02",
     "article": "320631153564cabc"
   },
   "exports": {
-    "code": "4deeb2657883be3c",
+    "code": "2d8f2c82b5a85d1a",
     "article": "d9c1a8187b01dc2d"
   },
   "security": {
-    "code": "b857959b5b17bdd0",
+    "code": "87c0009147649ea4",
     "article": "e5280e69f691ae12"
   },
   "activity": {
-    "code": "597d6364b6a7d89c",
+    "code": "a6ae4db5f675a14d",
     "article": "0f03379d64db92ed"
   },
   "users": {
-    "code": "a087b5ebb49d50cd",
+    "code": "3c0851c96ef34212",
     "article": "ec791e51fc2f3e3f"
   },
   "sms-verification": {
@@ -196,7 +196,7 @@
     "article": "2e323ad648d666e8"
   },
   "notifications": {
-    "code": "ad1763df866fb3ec",
+    "code": "fa5a989034807abb",
     "article": "cdcc6c232e9b8216"
   },
   "app-sounds": {

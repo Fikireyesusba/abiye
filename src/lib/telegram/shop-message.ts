@@ -1,10 +1,11 @@
 /** Telegram messages to a partner shop's own chat (HTML parse mode). Pure: no server imports, unit-tested. */
+import { formatDateTime } from "@/lib/datetime";
 
 const esc = (v: unknown) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const etb = (n: unknown) => `${Number(n ?? 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ETB`;
 const when = (iso: unknown) =>
   typeof iso === "string"
-    ? new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Warsaw" })
+    ? formatDateTime(iso)
     : "";
 
 export type ShopOrderMessage = {

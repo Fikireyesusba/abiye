@@ -51,7 +51,7 @@ describe("monitoring alerts", () => {
     const row = (payload: Record<string, unknown>) => ({ id: 1, event_type: "monitoring_alert", attachment_bucket: null, attachment_path: null, payload });
     const fire = buildMessage(row({ alert: "sold_out", state: "firing", count: 1, ids: ["SMP-HC-001"], since: "2026-12-09T13:03:00Z", at: "2026-12-09T13:04:00Z",
       items: [{ at: "2026-12-09T13:03:00Z", what: "sold out", ref: "SMP-HC-001", reason: "stock 0" }] }), "https://ops.example").text;
-    for (const t of ["🚨 <b>PRODUCTS SOLD OUT</b>", "1 product(s) sold out — SKU: SMP-HC-001", "09 Dec 14:03 · SMP-HC-001 · sold out · stock 0",
+    for (const t of ["🚨 <b>PRODUCTS SOLD OUT</b>", "1 product(s) sold out — SKU: SMP-HC-001", "09.12.2026 14:03 · SMP-HC-001 · sold out · stock 0",
       "Admin → Inventory (restock).", "https://ops.example/admin/inventory?filter=low"]) expect(fire).toContain(t);
     const again = buildMessage(row({ alert: "late", state: "repeat", count: 2, ids: ["ET-1", "ET-2"], since: "2026-12-09T13:03:00Z" }), "https://x").text;
     expect(again).toContain("🔁 <b>STILL ACTIVE: LATE DELIVERIES</b>");
@@ -63,13 +63,13 @@ describe("monitoring alerts", () => {
 
 describe("alert details", () => {
   it("Warsaw time, item, user, who (role) and reason", () => {
-    expect(alertTime("2026-12-09T13:03:00Z")).toBe("09 Dec 14:03");
+    expect(alertTime("2026-12-09T13:03:00Z")).toBe("09.12.2026 14:03");
     expect(detailLabel("signin_staff", [{ at: "2026-12-09T13:03:00Z", what: "failed staff sign-in", ref: "network ab12cd", user: "361237", role: "Operations", reason: "wrong two-step code" }], 1))
-      .toBe("09 Dec 14:03 · network ab12cd · failed staff sign-in · user 361237 · (Operations) · wrong two-step code");
+      .toBe("09.12.2026 14:03 · network ab12cd · failed staff sign-in · user 361237 · (Operations) · wrong two-step code");
     expect(detailLabel("admin_changes", [{ at: "2026-12-09T13:05:00Z", what: "update:bank_accounts", user: "bank account", by: "100200", role: "Super Admin", reason: "changed: account_number" }], 1))
-      .toBe("09 Dec 14:05 · Changed — Bank account · user bank account · by 100200 (Super Admin) · changed: account_number");
+      .toBe("09.12.2026 14:05 · Changed — Bank account · user bank account · by 100200 (Super Admin) · changed: account_number");
     expect(detailLabel("late", [{ at: "2026-12-09T12:00:00Z", what: "Addis Ababa", ref: "ET-10013", user: "459631", by: "700800", role: "courier", reason: "delivery is late" }], 2))
-      .toBe("09 Dec 13:00 · ET-10013 · Addis Ababa · user 459631 · by 700800 (courier) · delivery is late\n… and 1 more");
+      .toBe("09.12.2026 13:00 · ET-10013 · Addis Ababa · user 459631 · by 700800 (courier) · delivery is late\n… and 1 more");
   });
   it("details are short and cannot carry markup or quotes", () => {
     const items = Array.from({ length: 9 }, () => ({ at: "2026-12-09T13:03:00Z", what: '<b>"x"</b>\n&', reason: "r".repeat(500) }));

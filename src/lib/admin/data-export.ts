@@ -1,4 +1,5 @@
 import ExcelJS from "exceljs";
+import { excelDates } from "./excel-dates";
 
 /** Sheet names for every exported area (Excel allows at most 31 characters). */
 export const EXPORT_AREAS: { area: string; sheet: string }[] = [
@@ -53,5 +54,5 @@ export async function buildFullExport(
     ws.getRow(1).font = { bold: true };
     ws.views = [{ state: "frozen", ySplit: 1 }];
   }
-  return Buffer.from(await wb.xlsx.writeBuffer());
+  return Buffer.from(await excelDates(wb).xlsx.writeBuffer());
 }

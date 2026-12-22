@@ -16,6 +16,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { securityTelegramConfig, telegramConfig } from "@/lib/telegram/dispatch";
 import { cn } from "@/lib/utils";
 import { HIGH_RISK, isCustomerAlert, isEmailAlert } from "@/lib/admin/security-alerts";
+import { DateInput } from "@/components/ui/date-input";
 
 export const metadata: Metadata = { title: "Security" };
 
@@ -371,8 +372,8 @@ export default async function SecurityPage({ searchParams }: PageProps<"/admin/s
           <select name="result" defaultValue={result} aria-label="Result" className={`${fieldClass} w-full max-w-[13rem]`}>
             <option value="">All results</option><option value="clean">Clean</option><option value="blocked">Blocked</option><option value="unavailable">Scanner unavailable</option>
           </select>
-          <label className="text-sm">From<input type="date" name="from" defaultValue={fromDay} className={`${fieldClass} mt-1 block w-auto`} /></label>
-          <label className="text-sm">To<input type="date" name="to" defaultValue={toDay} className={`${fieldClass} mt-1 block w-auto`} /></label>
+          <label className="text-sm">From<DateInput name="from" defaultValue={fromDay} className={`${fieldClass} mt-1 block w-auto`} /></label>
+          <label className="text-sm">To<DateInput name="to" defaultValue={toDay} className={`${fieldClass} mt-1 block w-auto`} /></label>
           <button type="submit" className="h-10 rounded-md border px-4 text-sm hover:bg-muted">Search</button>
           {(q || result || fromDay || toDay) && <Link href="/admin/security?tab=scans" className="pb-2 text-sm text-primary underline">Clear search</Link>}
         </form>
@@ -411,8 +412,8 @@ export default async function SecurityPage({ searchParams }: PageProps<"/admin/s
           <input type="hidden" name="tab" value={tab} />
           {email && <input type="hidden" name="email" value={email} />}
           <input name="q" defaultValue={q} placeholder="Email, event, device or network" maxLength={100} aria-label="Search events" className={`${fieldClass} max-w-xs`} />
-          <label className="text-sm">From<input type="date" name="from" defaultValue={fromDay} className={`${fieldClass} mt-1 block w-auto`} /></label>
-          <label className="text-sm">To<input type="date" name="to" defaultValue={toDay} className={`${fieldClass} mt-1 block w-auto`} /></label>
+          <label className="text-sm">From<DateInput name="from" defaultValue={fromDay} className={`${fieldClass} mt-1 block w-auto`} /></label>
+          <label className="text-sm">To<DateInput name="to" defaultValue={toDay} className={`${fieldClass} mt-1 block w-auto`} /></label>
           <button type="submit" className="h-10 rounded-md border px-4 text-sm hover:bg-muted">Search</button>
           {(q || fromDay || toDay) && <Link href={`/admin/security?tab=${tab}`} className="pb-2 text-sm text-primary underline">Clear search</Link>}
         </form>

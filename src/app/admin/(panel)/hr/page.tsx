@@ -9,6 +9,7 @@ import { first } from "@/lib/catalog/search";
 import { memberIds } from "@/lib/admin/member-ids";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { daysLeft, ExpiryBadge } from "../documents/doc-parts";
+import { formatDay } from "@/lib/datetime";
 
 export const metadata: Metadata = { title: "HR" };
 
@@ -80,7 +81,7 @@ export default async function HrPage({ searchParams }: PageProps<"/admin/hr">) {
               </Td>
               <Td className="text-xs">{h?.job_title ?? "—"}{s && <span className="block">{(s.shop as { name?: string } | null)?.name}{s.is_owner ? " (owner)" : ""}</span>}</Td>
               <Td className="text-xs whitespace-nowrap">{h?.start_date ?? "—"}</Td>
-              <Td className="text-xs whitespace-nowrap">{h?.end_date ? <><Badge variant={h.end_date <= today ? "secondary" : "warning"}>{h.end_date}</Badge>{h.end_reason && <span className="block text-muted-foreground">{h.end_reason}</span>}</> : "—"}</Td>
+              <Td className="text-xs whitespace-nowrap">{h?.end_date ? <><Badge variant={h.end_date <= today ? "secondary" : "warning"}>{formatDay(h.end_date)}</Badge>{h.end_reason && <span className="block text-muted-foreground">{h.end_reason}</span>}</> : "—"}</Td>
               <Td className="text-xs">
                 {missing(p.id) ? <Badge variant="destructive" data-testid="hr-missing-id">missing</Badge> : (
                   <>{h?.fayda_number && <span className="block">Fayda · <ExpiryBadge date={h.fayda_expiry ?? null} /></span>}

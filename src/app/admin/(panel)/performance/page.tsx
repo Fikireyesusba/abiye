@@ -12,6 +12,7 @@ import { zoneDayStartIso, zoneToday } from "@/lib/datetime";
 import { formatETB, toSantim } from "@/lib/money";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
+import { DateInput } from "@/components/ui/date-input";
 
 export const metadata: Metadata = { title: "Staff performance" };
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -51,8 +52,8 @@ export default async function PerformancePage({ searchParams }: PageProps<"/admi
       <SubTabs base="/admin/performance" tabs={TABS} active={tab} keep={{ from, to }} />
       <form method="get" className="mb-4 flex flex-wrap items-end gap-2">
         <input type="hidden" name="tab" value={tab} />
-        <label className="text-sm">From<input type="date" name="from" defaultValue={from} max={today} className={`${fieldClass} mt-1 block`} /></label>
-        <label className="text-sm">To<input type="date" name="to" defaultValue={to} max={today} className={`${fieldClass} mt-1 block`} /></label>
+        <label className="text-sm">From<DateInput name="from" defaultValue={from} max={today} className={`${fieldClass} mt-1 block`} /></label>
+        <label className="text-sm">To<DateInput name="to" defaultValue={to} max={today} className={`${fieldClass} mt-1 block`} /></label>
         <Button type="submit" variant="outline">Show</Button>
       </form>
 

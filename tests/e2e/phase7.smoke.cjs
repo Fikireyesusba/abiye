@@ -151,7 +151,7 @@ async function watchCsp(context) {
     await op.goto(`${B}/admin/analytics?range=12m`);
     check((await op.locator("h1").innerText()) === "Analytics", "12-month view loads");
     await op.goto(`${B}/admin/analytics?from=2026-01-01&to=2026-02-01&bucket=week`);
-    check((await op.locator("main").innerText()).includes("2026-01-01 to 2026-02-01"), "custom date range");
+    check((await op.locator("main").innerText()).includes("01.01.2026 to 01.02.2026"), "custom date range");
 
     const mctx = await b.newContext();
     const mp = await mctx.newPage();

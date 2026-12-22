@@ -5,7 +5,7 @@ import type { OrderBreakdown } from "@/lib/orders/breakdown";
  * name or note inject links/formatting into the staff chat.
  */
 import { actionLabel, entityLabel } from "@/lib/admin/activity";
-import { APP_TIME_LABEL, zoneStamp } from "@/lib/datetime";
+import { APP_TIME_LABEL, formatDateTime, formatDatesIn } from "@/lib/datetime";
 import { QUEUE_SHORT } from "@/lib/tickets/queues";
 import { ALERTS } from "@/lib/monitoring/alerts";
 import { detailLabel, idLabel, type AlertItem } from "@/lib/monitoring/metrics";
@@ -24,7 +24,7 @@ const phone = (p: unknown) => {
   const s = String(p ?? "");
   return /^\+251\d{9}$/.test(s) ? `+251 ${s.slice(4, 6)} ${s.slice(6, 9)} ${s.slice(9)}` : s;
 };
-const line = (label: string, value: unknown) => `${label}: ${esc(value)}`;
+const line = (label: string, value: unknown) => `${label}: ${esc(typeof value === "string" ? formatDatesIn(value) : value)}`;
 
 export interface OutboxRow {
   id: number;
@@ -278,7 +278,7 @@ export function describe(row: OutboxRow): [string, string] {
 }
 
 const addisTime = (iso: unknown) =>
-  typeof iso === "string" ? `${zoneStamp(iso)} (${APP_TIME_LABEL})` : "";
+  typeof iso === "string" && !Number.isNaN(Date.parse(iso)) ? `${formatDateTime(iso).replace(",", "")} (${APP_TIME_LABEL})` : "";
 const short = (v: unknown, n = 300) => {
   const s = typeof v === "string" ? v : v === null || v === undefined ? "" : JSON.stringify(v);
   return s.length > n ? `${s.slice(0, n - 1)}…` : s;

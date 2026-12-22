@@ -1,4 +1,5 @@
 /** Human-readable labels for activity/audit entries (admin UI is English-only). */
+import { formatDatesIn } from "@/lib/datetime";
 
 const ACTION_LABELS: Record<string, string> = {
   // Customer accounts (admin)
@@ -186,7 +187,7 @@ const HIDDEN_FIELDS = new Set(["updated_at", "created_at", "search_vector", "eff
 
 function show(v: unknown): string {
   if (v === null || v === undefined || v === "") return "—";
-  if (typeof v === "string") return v.length > 80 ? `${v.slice(0, 77)}…` : v;
+  if (typeof v === "string") { const d = formatDatesIn(v); return d.length > 80 ? `${d.slice(0, 77)}…` : d; }
   if (typeof v === "number" || typeof v === "boolean") return String(v);
   const s = JSON.stringify(v);
   return s.length > 80 ? `${s.slice(0, 77)}…` : s;

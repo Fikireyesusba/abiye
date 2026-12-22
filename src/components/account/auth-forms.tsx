@@ -5,7 +5,9 @@ import { useTranslations } from "next-intl";
 import { Building2, Cake, Loader2, Mail, MailCheck, MapPin, Pencil, Phone, UserRound, UsersRound } from "lucide-react";
 import { DetailGroup, DetailRow } from "@/components/app-ui/details";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Input, inputClass } from "@/components/ui/input";
+import { DateInput } from "@/components/ui/date-input";
+import { formatDay } from "@/lib/datetime";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { Label } from "@/components/ui/label";
 import { ageFrom, maxBirthDate } from "@/lib/age";
@@ -123,7 +125,7 @@ export function SignUpForm({ next }: { next: string }) {
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="dateOfBirth">{t("dateOfBirth")} <span className="font-normal text-muted-foreground">{t("optional")}</span></Label>
-            <Input id="dateOfBirth" name="dateOfBirth" type="date" min="1900-01-01" max={maxBirthDate(10)} autoComplete="bday" />
+            <DateInput id="dateOfBirth" name="dateOfBirth" min="1900-01-01" max={maxBirthDate(10)} autoComplete="bday" className={inputClass} />
           </div>
           <div className="space-y-2">
             <Label htmlFor="sex">{t("sex")} <span className="font-normal text-muted-foreground">{t("optional")}</span></Label>
@@ -231,7 +233,7 @@ export function ProfileForm({ details, zones }: { details: ProfileDetails; zones
         {state.ok === "saved" && <p role="status" className="rounded-md bg-success/10 p-2 text-sm text-success">{t("saved")}</p>}
         <DetailGroup title={t("groupAboutMe")} testId="details-about">
           <DetailRow icon={UserRound} label={t("fullName")} value={saved.fullName || notSet} />
-          <DetailRow icon={Cake} label={t("dateOfBirth")} value={saved.dateOfBirth ? `${saved.dateOfBirth} · ${t("age", { age: ageFrom(saved.dateOfBirth) ?? 0 })}` : notSet} />
+          <DetailRow icon={Cake} label={t("dateOfBirth")} value={saved.dateOfBirth ? `${formatDay(saved.dateOfBirth)} · ${t("age", { age: ageFrom(saved.dateOfBirth) ?? 0 })}` : notSet} />
           <DetailRow icon={UsersRound} label={t("sex")} value={saved.sex ? t(saved.sex === "female" ? "female" : "male") : notSet} />
         </DetailGroup>
         <DetailGroup title={t("groupContact")} testId="details-contact">
@@ -265,8 +267,8 @@ export function ProfileForm({ details, zones }: { details: ProfileDetails; zones
         <div className="space-y-2">
           <Label htmlFor="dateOfBirth">{t("dateOfBirth")}</Label>
           {saved.dateOfBirth
-            ? <p id="dateOfBirth" className="flex h-10 items-center rounded-md border bg-muted px-3 text-sm">{saved.dateOfBirth}</p>
-            : <Input id="dateOfBirth" name="dateOfBirth" type="date" min="1900-01-01" max={maxBirthDate(10)} autoComplete="bday" />}
+            ? <p id="dateOfBirth" className="flex h-10 items-center rounded-md border bg-muted px-3 text-sm">{formatDay(saved.dateOfBirth)}</p>
+            : <DateInput id="dateOfBirth" name="dateOfBirth" min="1900-01-01" max={maxBirthDate(10)} autoComplete="bday" className={inputClass} />}
         </div>
         <div className="space-y-2">
           <Label htmlFor="sex">{t("sex")}</Label>

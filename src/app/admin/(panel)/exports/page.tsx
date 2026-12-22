@@ -13,6 +13,7 @@ import { ACCOUNT_EXPORT_PERMS, EXPORTS_ANY_OF } from "@/lib/auth/permissions";
 import { zoneToday } from "@/lib/datetime";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { AccountExports } from "./account-exports";
+import { DateInput } from "@/components/ui/date-input";
 
 export const metadata: Metadata = { title: "Excel exports" };
 
@@ -72,12 +73,12 @@ export default async function ExportsPage() {
               <div className="space-y-2">
                 <form method="get" action={i.href} className="flex flex-wrap items-end gap-2">
                   <input type="hidden" name="kind" value="day" />
-                  <label className="text-xs">Day<input type="date" name="value" required defaultValue={today} max={today} className={`${fieldClass} mt-1 block h-9`} /></label>
+                  <label className="text-xs">Day<DateInput name="value" required defaultValue={today} max={today} className={`${fieldClass} mt-1 block h-9`} /></label>
                   <Button type="submit" size="sm" data-testid="export-Sales report-day"><Download /> Daily closing</Button>
                 </form>
                 <form method="get" action={i.href} className="flex flex-wrap items-end gap-2">
                   <input type="hidden" name="kind" value="month" />
-                  <label className="text-xs">Month<input type="month" name="value" required defaultValue={today.slice(0, 7)} max={today.slice(0, 7)} className={`${fieldClass} mt-1 block h-9`} /></label>
+                  <label className="text-xs">Month<DateInput kind="month" name="value" required defaultValue={today.slice(0, 7)} max={today.slice(0, 7)} className={`${fieldClass} mt-1 block h-9`} /></label>
                   <Button type="submit" size="sm" data-testid="export-Sales report"><Download /> Monthly statement</Button>
                 </form>
               </div>
@@ -102,8 +103,8 @@ export default async function ExportsPage() {
               )}
               {i.dated && (
                 <>
-                  <label className="text-xs">From<input type="date" name="from" required defaultValue={monthStart} max={today} className={`${fieldClass} mt-1 block h-9`} /></label>
-                  <label className="text-xs">To<input type="date" name="to" required defaultValue={today} max={today} className={`${fieldClass} mt-1 block h-9`} /></label>
+                  <label className="text-xs">From<DateInput name="from" required defaultValue={monthStart} max={today} className={`${fieldClass} mt-1 block h-9`} /></label>
+                  <label className="text-xs">To<DateInput name="to" required defaultValue={today} max={today} className={`${fieldClass} mt-1 block h-9`} /></label>
                 </>
               )}
               <Button type="submit" size="sm" data-testid={`export-${i.title}`}><Download /> Excel</Button>
@@ -113,8 +114,8 @@ export default async function ExportsPage() {
               <details className="mt-3 text-sm">
                 <summary className="cursor-pointer text-destructive">Clear closed tickets</summary>
                 <ActionForm action={clearTickets} submitLabel="Clear closed tickets" variant="destructive" size="sm" confirm="Permanently delete the closed tickets of these dates?" className="flex flex-wrap items-end gap-2 space-y-0">
-                  <label className="text-xs">From<input type="date" name="from" required max={today} className={`${fieldClass} mt-1 block h-9`} /></label>
-                  <label className="text-xs">To<input type="date" name="to" required max={today} className={`${fieldClass} mt-1 block h-9`} /></label>
+                  <label className="text-xs">From<DateInput name="from" required max={today} className={`${fieldClass} mt-1 block h-9`} /></label>
+                  <label className="text-xs">To<DateInput name="to" required max={today} className={`${fieldClass} mt-1 block h-9`} /></label>
                 </ActionForm>
               </details>
             )}

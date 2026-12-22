@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { formatDateTime, zoneToday } from "@/lib/datetime";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { dailyTotals, hm, LOG_LABEL, LOG_STATUSES, type LogStatus, type WorkRow } from "@/lib/admin/work-hours";
+import { formatDay } from "@/lib/datetime";
+import { DateInput } from "@/components/ui/date-input";
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const TONE: Record<LogStatus, "success" | "warning" | "secondary" | "outline"> = { on_duty: "success", break: "warning", meeting: "secondary", lunch: "outline" };
@@ -43,8 +45,8 @@ export async function WorkHoursView({ filter, self, base, excel, people }: {
     <div className="space-y-4" data-testid="work-hours">
       <form method="get" action={base} className="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-4">
         <input type="hidden" name="tab" value="hours" />
-        <label className="text-sm">From<input type="date" name="from" defaultValue={filter.from} className={`${fieldClass} mt-1 block w-40`} /></label>
-        <label className="text-sm">To<input type="date" name="to" defaultValue={filter.to} className={`${fieldClass} mt-1 block w-40`} /></label>
+        <label className="text-sm">From<DateInput name="from" defaultValue={filter.from} className={`${fieldClass} mt-1 block w-40`} /></label>
+        <label className="text-sm">To<DateInput name="to" defaultValue={filter.to} className={`${fieldClass} mt-1 block w-40`} /></label>
         {!self && people && (
           <label className="text-sm">Person
             <select name="user" defaultValue={filter.user} className={`${fieldClass} mt-1 block w-52`} data-testid="hours-person">
@@ -85,7 +87,7 @@ export async function WorkHoursView({ filter, self, base, excel, people }: {
         <Table scroll search={false} head={["Day", ...(self ? [] : ["Person"]), "Started", "Ended", "Working", "Break", "Meeting", "Lunch", "Total"]} empty="No working time in these days.">
           {days.map((d) => (
             <tr key={`${d.day}${d.profile_id}`} data-row data-testid="hours-day">
-              <Td className="font-medium whitespace-nowrap">{d.day}</Td>
+              <Td className="font-medium whitespace-nowrap">{formatDay(d.day)}</Td>
               {!self && <Td><span className="font-medium">{d.full_name}</span> <UserIdLink id={d.user_id} />{d.team && <span className="block text-xs text-muted-foreground">{d.team}</span>}</Td>}
               <Td className="text-xs whitespace-nowrap">{formatDateTime(d.first, "en")}</Td>
               <Td className="text-xs whitespace-nowrap">{d.open ? <Badge variant="success">● now</Badge> : d.last ? formatDateTime(d.last, "en") : "—"}</Td>

@@ -5,7 +5,7 @@ import { PageHeader, Panel, StatCard } from "@/components/admin/ui";
 import { NeedsAction } from "@/components/admin/needs-action";
 import { StatusBadge } from "@/components/status/status-badge";
 import { requirePermission } from "@/lib/auth/guards";
-import { APP_TIME_ZONE, formatDateTime } from "@/lib/datetime";
+import { APP_TIME_ZONE, formatDate, formatDateTime, formatDay } from "@/lib/datetime";
 import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
 import { formatETB, toSantim } from "@/lib/money";
@@ -71,7 +71,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/admin"
       {mfaEnabled && <p className="mb-4 rounded-md bg-success/10 p-3 text-sm text-success" role="status">Two-step login is on. From now on you sign in with your password and a code from your authenticator app.</p>}
       {passwordChanged && <p className="mb-4 rounded-md bg-success/10 p-3 text-sm text-success" role="status">Your password was changed.</p>}
       <PageHeader title={`Welcome, ${ctx.fullName.split(" ")[0]}`}
-        description={`${new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: APP_TIME_ZONE })} · ${ctx.roleName}`}
+        description={`${new Date().toLocaleDateString("en-GB", { weekday: "long", timeZone: APP_TIME_ZONE })}, ${formatDate(new Date().toISOString())} · ${ctx.roleName}`}
         actions={<>
           {s.pending_payments !== null && <Button asChild variant="accent" size="sm"><Link href="/admin/payments?status=pending">Payments to verify <ArrowRight /></Link></Button>}
           <Button asChild variant="outline" size="sm"><Link href="/admin/orders">Orders</Link></Button>
@@ -127,7 +127,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/admin"
             title={showRevenue ? "Revenue per day (by payment day, after refunds & cancellations), last 14 days" : "Orders per day, last 14 days"}
             data={s.daily.map((d) => ({
               label: dayLabel(d.day),
-              full: new Date(`${d.day}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }),
+              full: `${new Date(`${d.day}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" })} ${formatDay(d.day)}`,
               value: showRevenue ? Number(d.revenue) : d.orders,
               display: showRevenue ? etb(Number(d.revenue)) : `${d.orders} order${d.orders === 1 ? "" : "s"}`,
             }))}

@@ -3,6 +3,7 @@
  * order, ticket and top-up numbers / SKUs / plates it is about and a link to the admin page — never names, phones, emails
  * or order contents.
  */
+import { formatDateTime } from "@/lib/datetime";
 import { actionLabel, entityLabel } from "@/lib/admin/activity";
 
 type Snap = Record<string, unknown>;
@@ -49,11 +50,10 @@ export function idLabel(ids: string[]): string {
 export type AlertItem = { at?: string; what?: string; ref?: string; user?: string; by?: string; role?: string; reason?: string };
 const MAX_DETAIL_LINES = 5;
 const MAX_DETAILS = 1000;
-const warsaw = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Warsaw", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
-/** "09 Dec 14:03" in Warsaw time. */
+/** "09.12.2026 14:03" in Warsaw time. */
 export function alertTime(at: string | undefined): string {
   const d = at ? new Date(at) : null;
-  return d && !Number.isNaN(d.getTime()) ? warsaw.format(d).replace(",", "") : "";
+  return d && !Number.isNaN(d.getTime()) ? formatDateTime(d.toISOString()).replace(",", "") : "";
 }
 // Safe for a New Relic attribute and a Telegram HTML message: no markup, quotes or line breaks inside a value.
 const clean = (v: unknown, max = 120) => String(v ?? "").replace(/[<>&"\\\r\n\t]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);

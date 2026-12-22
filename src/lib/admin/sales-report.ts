@@ -1,6 +1,7 @@
 import ExcelJS from "exceljs";
 import { DATE, MONEY, styleSheet } from "./order-export";
-import { wallClock } from "@/lib/datetime";
+import { formatDay, formatMonth, wallClock } from "@/lib/datetime";
+import { excelDates } from "./excel-dates";
 
 export interface SalesReport {
   from: string;
@@ -37,8 +38,8 @@ export function reportRange(kind: string | undefined, value: string | undefined,
 }
 
 export function reportTitle(r: { kind: "day" | "month"; value: string }): string {
-  if (r.kind === "day") return `Daily closing — ${new Intl.DateTimeFormat("en-GB", { dateStyle: "full", timeZone: "UTC" }).format(new Date(`${r.value}T00:00:00Z`))}`;
-  return `Monthly statement — ${new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${r.value}-01T00:00:00Z`))}`;
+  if (r.kind === "day") return `Daily closing — ${new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "UTC" }).format(new Date(`${r.value}T00:00:00Z`))}, ${formatDay(r.value)}`;
+  return `Monthly statement — ${formatMonth(r.value)}`;
 }
 
 const n = (v: unknown) => Number(v ?? 0);
@@ -121,5 +122,5 @@ export async function buildSalesWorkbook(r: SalesReport, meta: { business: strin
     cx.addRow([c.order_number, c.customer, c.method === "wallet" ? "Balance (refunded)" : "Bank — refund due", n(c.total), wallClock(c.cancelled_at)!]);
   }
   styleSheet(cx, [4], [5]);
-  return Buffer.from(await wb.xlsx.writeBuffer());
+  return Buffer.from(await excelDates(wb).xlsx.writeBuffer());
 }

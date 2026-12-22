@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { Camera, CheckCircle2, FileUp, ImageUp, RotateCcw, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { submitIdentityDocument, submitIdentitySelfie } from "@/lib/identity/actions";
+import { DateInput } from "@/components/ui/date-input";
 
 export type IdentityFormText = {
   step1: string; selfieHelp: string; faceHint: string; tooDark: string; tooBright: string; blurry: string; openCamera: string; takePhoto: string; retake: string; cameraDenied: string; cameraMissing: string;
@@ -249,7 +250,7 @@ export function DocumentForm({ text }: { text: IdentityFormText }) {
           <input name="docNumber" required maxLength={30} autoComplete="off" className={FIELD} data-testid="identity-doc-number" />
         </label>
         <label className="block text-sm">{text.docExpiry}
-          <input name="docExpiry" type="date" className={`${FIELD} min-w-0 max-w-full appearance-none`} data-testid="identity-doc-expiry" />
+          <DateInput name="docExpiry" className={`${FIELD} min-w-0 max-w-full appearance-none`} data-testid="identity-doc-expiry" />
         </label>
         <p className="text-xs text-muted-foreground">{text.fileHelp}</p>
         <DocFile name="front" label={text.front} button={text.uploadFront} change={text.changeFile} required testid="identity-front" />

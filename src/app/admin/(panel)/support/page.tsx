@@ -9,6 +9,7 @@ import { first } from "@/lib/catalog/search";
 import { formatDateTime, zoneDayStartIso, zoneToday } from "@/lib/datetime";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { TICKET_LABEL, TICKET_TOPIC, TICKET_VARIANT } from "@/lib/admin/support";
+import { DateInput } from "@/components/ui/date-input";
 
 export const metadata: Metadata = { title: "Support tickets" };
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -50,8 +51,8 @@ export default async function SupportTicketsPage({ searchParams }: PageProps<"/a
       <form method="get" className="mb-4 flex flex-wrap items-end gap-2">
         <input type="hidden" name="tab" value={tab} />
         <label className="text-sm">Search<input name="q" defaultValue={q} placeholder="Ticket, User ID, name, email, order" maxLength={60} className={`${fieldClass} mt-1 block w-64`} /></label>
-        <label className="text-sm">From<input type="date" name="from" defaultValue={from} max={today} className={`${fieldClass} mt-1 block`} /></label>
-        <label className="text-sm">To<input type="date" name="to" defaultValue={to} max={today} className={`${fieldClass} mt-1 block`} /></label>
+        <label className="text-sm">From<DateInput name="from" defaultValue={from} max={today} className={`${fieldClass} mt-1 block`} /></label>
+        <label className="text-sm">To<DateInput name="to" defaultValue={to} max={today} className={`${fieldClass} mt-1 block`} /></label>
         <Button type="submit" variant="outline">Show</Button>
         {(q || from || to) && <Button asChild variant="ghost"><Link href={`/admin/support?tab=${tab}`}>Clear</Link></Button>}
       </form>

@@ -21,6 +21,7 @@ import { emailConfigured } from "@/lib/email/dispatch";
 import { pushConfigured, pushSetupProblems } from "@/lib/push/dispatch";
 import { getSiteSettings } from "@/lib/catalog/settings";
 import { VapidKeyGenerator } from "@/components/admin/vapid-keys";
+import { DateInput } from "@/components/ui/date-input";
 
 export const metadata: Metadata = { title: "Notifications" };
 export const maxDuration = 60; // "Send past receipts" keeps emailing for up to ~50 s
@@ -196,8 +197,8 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
                 <details className="mt-3">
                   <summary className="cursor-pointer text-sm font-medium">Send past receipts</summary>
                   <ActionForm action={archivePastReceipts} submitLabel="Send receipts" size="sm" variant="outline" className="mt-2 flex flex-wrap items-end gap-2">
-                    <label className="text-sm">Decided from<input type="date" name="from" required defaultValue="2026-01-01" max={today} className={`${fieldClass} mt-1 block`} /></label>
-                    <label className="text-sm">To<input type="date" name="to" required defaultValue={today} max={today} className={`${fieldClass} mt-1 block`} /></label>
+                    <label className="text-sm">Decided from<DateInput name="from" required defaultValue="2026-01-01" max={today} className={`${fieldClass} mt-1 block`} /></label>
+                    <label className="text-sm">To<DateInput name="to" required defaultValue={today} max={today} className={`${fieldClass} mt-1 block`} /></label>
                   </ActionForm>
                 </details>
               )}
@@ -317,8 +318,8 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
             confirm="Permanently remove the sent / failed notifications of these dates? (Allowed only after you downloaded their Excel export.)">
             <p className="text-sm font-medium">2. Clear (within 30 minutes of the export)</p>
             <div className="flex flex-wrap gap-3">
-              <label className="text-sm">From<input type="date" name="from" required defaultValue={monthAgo} max={today} className={`${fieldClass} mt-1 block`} /></label>
-              <label className="text-sm">To<input type="date" name="to" required defaultValue={today} max={today} className={`${fieldClass} mt-1 block`} /></label>
+              <label className="text-sm">From<DateInput name="from" required defaultValue={monthAgo} max={today} className={`${fieldClass} mt-1 block`} /></label>
+              <label className="text-sm">To<DateInput name="to" required defaultValue={today} max={today} className={`${fieldClass} mt-1 block`} /></label>
             </div>
           </ActionForm>
         </div>
@@ -342,8 +343,8 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
       <form method="get" className="mb-3 flex flex-wrap items-end gap-2" data-testid="notif-search">
         <input type="hidden" name="tab" value="messages" />
         <input name="q" defaultValue={nq} placeholder="Order / job number, email, event or error" maxLength={100} aria-label="Search notifications" className={`${fieldClass} max-w-xs`} />
-        <label className="text-sm">From<input type="date" name="from" defaultValue={nFrom} max={today} className={`${fieldClass} mt-1 block w-auto`} /></label>
-        <label className="text-sm">To<input type="date" name="to" defaultValue={nTo} max={today} className={`${fieldClass} mt-1 block w-auto`} /></label>
+        <label className="text-sm">From<DateInput name="from" defaultValue={nFrom} max={today} className={`${fieldClass} mt-1 block w-auto`} /></label>
+        <label className="text-sm">To<DateInput name="to" defaultValue={nTo} max={today} className={`${fieldClass} mt-1 block w-auto`} /></label>
         <Button type="submit" variant="outline">Search</Button>
         {searching && <Link href="/admin/notifications?tab=messages" className="pb-2 text-sm text-primary underline">Clear search</Link>}
       </form>

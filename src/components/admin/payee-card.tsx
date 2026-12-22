@@ -1,3 +1,4 @@
+import { formatDay } from "@/lib/datetime";
 import { ActionForm } from "@/components/admin/action-form";
 import { fieldClass } from "@/components/admin/ui";
 import { confirmFinancePayment, saveFinanceBank } from "@/lib/admin/finance-actions";
@@ -6,7 +7,7 @@ import { formatETB, toSantim } from "@/lib/money";
 
 const etb = (n: number | string | null | undefined) => formatETB(toSantim(Number(n ?? 0)));
 /** "2026-11-30" → "30 Nov 2026" (a calendar day, no time zone shift). */
-export const payDay = (d: string | null | undefined) => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "—");
+export const payDay = (d: string | null | undefined) => (d ? formatDay(d) : "—");
 const day = payDay;
 
 export type PayeeBank = { bank_name: string; account_holder: string; account_number: string; updated_at?: string; by_payee?: boolean } | null;

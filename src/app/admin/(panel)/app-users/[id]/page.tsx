@@ -28,6 +28,7 @@ import { formatETB, toSantim } from "@/lib/money";
 import { isGuid } from "@/lib/orders/access";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatEthiopianPhone } from "@/lib/validation/phone";
+import { DateInput } from "@/components/ui/date-input";
 
 export const metadata: Metadata = { title: "App user" };
 const etb = (n: number | string | null | undefined) => formatETB(toSantim(Number(n ?? 0)));
@@ -152,7 +153,7 @@ export default async function AppUserPage({ params, searchParams }: PageProps<"/
                   <label className="block text-sm">Phone<PhoneInput defaultValue={a.phone} className="mt-1" /></label>
                   <label className="block text-sm">Email (sign-in)<input name="email" type="email" required maxLength={254} defaultValue={u.email} className={`${fieldClass} mt-1`} /></label>
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <label className="block text-sm">Date of birth<input name="dateOfBirth" type="date" min="1900-01-01" max={maxBirthDate(10)} defaultValue={a.date_of_birth ?? ""} className={`${fieldClass} mt-1`} /></label>
+                    <label className="block text-sm">Date of birth<DateInput name="dateOfBirth" min="1900-01-01" max={maxBirthDate(10)} defaultValue={a.date_of_birth ?? ""} className={`${fieldClass} mt-1`} /></label>
                     <label className="block text-sm">Sex
                       <select name="sex" defaultValue={a.sex ?? ""} className={`${fieldClass} mt-1`}><option value="">—</option><option value="female">Female</option><option value="male">Male</option></select>
                     </label>
@@ -163,7 +164,7 @@ export default async function AppUserPage({ params, searchParams }: PageProps<"/
                   <label className="block text-sm">Full name<input name="fullName" required maxLength={120} defaultValue={a.full_name ?? ""} className={`${fieldClass} mt-1`} /></label>
                   <label className="block text-sm">Phone<input name="phone" type="tel" maxLength={20} defaultValue={a.phone ? `0${String(a.phone).slice(4)}` : ""} placeholder="0911 234 567" className={`${fieldClass} mt-1`} /></label>
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <label className="block text-sm">Date of birth<input name="dateOfBirth" type="date" min="1900-01-01" max={maxBirthDate(14)} defaultValue={a.date_of_birth ?? ""} className={`${fieldClass} mt-1`} /></label>
+                    <label className="block text-sm">Date of birth<DateInput name="dateOfBirth" min="1900-01-01" max={maxBirthDate(14)} defaultValue={a.date_of_birth ?? ""} className={`${fieldClass} mt-1`} /></label>
                     <label className="block text-sm">Sex
                       <select name="sex" defaultValue={a.sex ?? ""} className={`${fieldClass} mt-1`}><option value="">—</option><option value="female">Female</option><option value="male">Male</option></select>
                     </label>
@@ -424,7 +425,7 @@ export default async function AppUserPage({ params, searchParams }: PageProps<"/
                 <Field label="Phone (courier app)"><input name="phone" inputMode="tel" defaultValue={u.courier?.phone ? `0${String(u.courier.phone).slice(4)}` : ""} placeholder="0911223344" className={fieldClass} /></Field>
                 <div className="grid grid-cols-2 gap-2">
                   <Field label="Driving licence number"><input name="licence_number" maxLength={30} defaultValue={String(u.courier?.licence_number ?? "")} className={`${fieldClass} uppercase`} /></Field>
-                  <Field label="Licence valid until"><input name="licence_expiry" type="date" defaultValue={String(u.courier?.licence_expiry ?? "")} className={fieldClass} /></Field>
+                  <Field label="Licence valid until"><DateInput name="licence_expiry" defaultValue={String(u.courier?.licence_expiry ?? "")} className={fieldClass} /></Field>
                 </div>
               </ActionForm>
               {[["Insurance", u.courier?.insurance_expiry], ["Driving licence", u.courier?.licence_expiry]].map(([label, d]) => d && new Date(String(d)) < new Date()

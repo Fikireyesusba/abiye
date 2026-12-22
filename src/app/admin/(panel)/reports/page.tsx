@@ -11,6 +11,8 @@ import { formatDateTime, zoneToday } from "@/lib/datetime";
 import { formatETB, toSantim } from "@/lib/money";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
+import { formatDay } from "@/lib/datetime";
+import { DateInput } from "@/components/ui/date-input";
 
 export const metadata: Metadata = { title: "Sales reports" };
 
@@ -49,12 +51,12 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
         <div className="mb-6 flex flex-wrap items-end gap-3">
           <form method="get" className="flex flex-wrap items-end gap-2">
             <input type="hidden" name="kind" value="day" />
-            <label className="text-sm">Day<input type="date" name="value" defaultValue={range.kind === "day" ? range.value : today} max={today} className={`${fieldClass} mt-1 block`} /></label>
+            <label className="text-sm">Day<DateInput name="value" defaultValue={range.kind === "day" ? range.value : today} max={today} className={`${fieldClass} mt-1 block`} /></label>
             <Button type="submit" variant={range.kind === "day" ? "default" : "outline"}>Daily closing</Button>
           </form>
           <form method="get" className="flex flex-wrap items-end gap-2">
             <input type="hidden" name="kind" value="month" />
-            <label className="text-sm">Month<input type="month" name="value" defaultValue={range.kind === "month" ? range.value : today.slice(0, 7)} max={today.slice(0, 7)} className={`${fieldClass} mt-1 block`} /></label>
+            <label className="text-sm">Month<DateInput kind="month" name="value" defaultValue={range.kind === "month" ? range.value : today.slice(0, 7)} max={today.slice(0, 7)} className={`${fieldClass} mt-1 block`} /></label>
             <Button type="submit" variant={range.kind === "month" ? "default" : "outline"}>Monthly statement</Button>
           </form>
           <div className="ml-auto flex gap-2">
@@ -64,7 +66,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
       </div>
 
       <h2 className="mb-1 text-xl font-semibold">{title}</h2>
-      <p className="mb-5 text-sm text-muted-foreground">Period {r.from} to {r.to} (Warsaw time) · printed by {ctx.fullName} · {formatDateTime(new Date().toISOString(), "en")}</p>
+      <p className="mb-5 text-sm text-muted-foreground">Period {formatDay(r.from)} to {formatDay(r.to)} (Warsaw time) · printed by {ctx.fullName} · {formatDateTime(new Date().toISOString(), "en")}</p>
 
       <div className="grid gap-4 lg:grid-cols-2 print:grid-cols-2">
         <Panel title="Sales">

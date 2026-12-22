@@ -14,6 +14,7 @@ import { formatDateTime, toZoneInput } from "@/lib/datetime";
 import { formatETB, toSantim } from "@/lib/money";
 import { publicImageUrl } from "@/lib/storage";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { DateInput } from "@/components/ui/date-input";
 
 export const metadata: Metadata = { title: "Promotions" };
 
@@ -68,8 +69,8 @@ function PromotionFields({ p, categories, products }: { p?: Promo; categories: O
       </Field>
       <Field label="Minimum order (ETB)" htmlFor={`pmin-${id}`}><input id={`pmin-${id}`} name="min_order_etb" type="number" min={0} step="0.01" defaultValue={p?.min_order_etb ?? 0} className={fieldClass} /></Field>
       <Field label="Usage limit (optional)" htmlFor={`pmax-${id}`}><input id={`pmax-${id}`} name="max_redemptions" type="number" min={1} defaultValue={p?.max_redemptions ?? ""} className={fieldClass} /></Field>
-      <Field label="Starts (optional)" htmlFor={`pst-${id}`}><input id={`pst-${id}`} name="starts_at" type="datetime-local" defaultValue={toZoneInput(p?.starts_at)} className={fieldClass} /></Field>
-      <Field label="Ends (optional)" htmlFor={`pen-${id}`}><input id={`pen-${id}`} name="ends_at" type="datetime-local" defaultValue={toZoneInput(p?.ends_at)} className={fieldClass} /></Field>
+      <Field label="Starts (optional)" htmlFor={`pst-${id}`}><DateInput kind="datetime" id={`pst-${id}`} name="starts_at" defaultValue={toZoneInput(p?.starts_at)} className={fieldClass} /></Field>
+      <Field label="Ends (optional)" htmlFor={`pen-${id}`}><DateInput kind="datetime" id={`pen-${id}`} name="ends_at" defaultValue={toZoneInput(p?.ends_at)} className={fieldClass} /></Field>
       <div className="space-y-2 text-sm sm:col-span-2 lg:col-span-3">
         <label className="flex items-center gap-2"><input type="checkbox" name="is_active" defaultChecked={p?.is_active ?? true} className="size-4 accent-[var(--primary)]" /> Active</label>
         <label className="flex items-center gap-2"><input type="checkbox" name="show_on_homepage" defaultChecked={p?.show_on_homepage ?? false} className="size-4 accent-[var(--primary)]" /> Show on the homepage (makes the code public; not for personal codes)</label>

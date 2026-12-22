@@ -11,7 +11,7 @@ describe("sales report ranges", () => {
     expect(reportRange("month", "2026-11", "2026-11-20").to).toBe("2026-11-20"); // current month: up to today
     expect(reportRange("month", "2027-01", "2026-11-20").value).toBe("2026-11");
     expect(reportRange(undefined, undefined, "2026-11-20").kind).toBe("day");
-    expect(reportTitle({ kind: "month", value: "2026-11" })).toBe("Monthly statement — November 2026");
+    expect(reportTitle({ kind: "month", value: "2026-11" })).toBe("Monthly statement — 11.2026");
   });
 });
 

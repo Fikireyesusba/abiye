@@ -9,7 +9,8 @@ import { first } from "@/lib/catalog/search";
 import { formatETB, toSantim } from "@/lib/money";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
-import { zoneToday } from "@/lib/datetime";
+import { formatDay, formatMonth, zoneToday } from "@/lib/datetime";
+import { DateInput } from "@/components/ui/date-input";
 
 export const metadata: Metadata = { title: "Analytics" };
 
@@ -43,9 +44,9 @@ const etb = (n: number | null) => (n === null ? "—" : formatETB(toSantim(n)));
 
 function bucketLabel(day: string, bucket: Analytics["bucket"], full = false) {
   const d = new Date(`${day}T12:00:00Z`);
-  if (bucket === "month") return d.toLocaleDateString("en-GB", { month: full ? "long" : "short", year: full ? "numeric" : undefined, timeZone: "UTC" });
-  if (bucket === "week") return `${full ? "Week of " : ""}${d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}`;
-  return full ? d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }) : String(d.getUTCDate());
+  if (bucket === "month") return full ? formatMonth(day) : formatMonth(day).slice(0, 2);
+  if (bucket === "week") return full ? `Week of ${formatDay(day)}` : formatDay(day).slice(0, 5);
+  return full ? `${d.toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" })} ${formatDay(day)}` : String(d.getUTCDate());
 }
 
 export default async function AnalyticsPage({ searchParams }: PageProps<"/admin/analytics">) {
@@ -82,7 +83,7 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/admin/
 
   return (
     <>
-      <PageHeader title="Analytics" description={`${from} to ${to}`} />
+      <PageHeader title="Analytics" description={`${formatDay(from)} to ${formatDay(to)}`} />
       <div className="mb-6 flex flex-wrap items-end gap-2">
         <nav aria-label="Period" className="flex flex-wrap gap-2">
           {RANGES.map((r) => (
@@ -93,8 +94,8 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/admin/
           ))}
         </nav>
         <form method="get" className="flex flex-wrap items-end gap-2">
-          <label className="text-xs">From<input type="date" name="from" defaultValue={from} max={today} className={`${fieldClass} mt-1 h-9`} /></label>
-          <label className="text-xs">To<input type="date" name="to" defaultValue={to} max={today} className={`${fieldClass} mt-1 h-9`} /></label>
+          <label className="text-xs">From<DateInput name="from" defaultValue={from} max={today} className={`${fieldClass} mt-1 h-9`} /></label>
+          <label className="text-xs">To<DateInput name="to" defaultValue={to} max={today} className={`${fieldClass} mt-1 h-9`} /></label>
           <label className="text-xs">Group by
             <select name="bucket" defaultValue={bucket} className={`${fieldClass} mt-1 h-9`}>
               <option value="day">Day</option><option value="week">Week</option><option value="month">Month</option>

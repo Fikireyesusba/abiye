@@ -46,18 +46,47 @@ export function zoneDayStartIso(day: string): string {
   return fromWall(`${day}T00:00:00`);
 }
 
-/** Dates are always shown in Warsaw time, in the active language. */
-export function formatDateTime(iso: string, locale: "en" | "am"): string {
-  return new Intl.DateTimeFormat(locale === "am" ? "am-ET" : "en-GB", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: APP_TIME_ZONE,
-  }).format(new Date(iso));
+const dmyParts = new Intl.DateTimeFormat("en-GB", {
+  timeZone: APP_TIME_ZONE, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
+});
+function zoneParts(iso: string | Date) {
+  const p = Object.fromEntries(dmyParts.formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
+  return { d: p.day, m: p.month, y: p.year, hh: p.hour === "24" ? "00" : p.hour, mm: p.minute };
 }
 
-/** Date only (no time), Warsaw time, in the active language. */
-export function formatDate(iso: string, locale: "en" | "am"): string {
-  return new Intl.DateTimeFormat(locale === "am" ? "am-ET" : "en-GB", { dateStyle: "medium", timeZone: APP_TIME_ZONE }).format(new Date(iso));
+/**
+ * Every date in all apps, emails, Telegram and exports is written dd.mm.yyyy (e.g. 22.09.2026), times 24 h (14:05),
+ * in Warsaw time, the same in English and Amharic. The `locale` parameters are kept for callers but do not change it.
+ */
+export function formatDateTime(iso: string, locale?: "en" | "am"): string {
+  void locale;
+  const p = zoneParts(iso);
+  return `${p.d}.${p.m}.${p.y}, ${p.hh}:${p.mm}`;
+}
+
+/** Date only (no time), Warsaw time: 22.09.2026. */
+export function formatDate(iso: string, locale?: "en" | "am"): string {
+  void locale;
+  const p = zoneParts(iso);
+  return `${p.d}.${p.m}.${p.y}`;
+}
+
+/** A calendar day "2026-09-22" (no time zone) → "22.09.2026". Anything else is returned as it is. */
+export function formatDay(day: string | null | undefined): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(day ?? "");
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : (day ?? "");
+}
+
+/** A month "2026-09" → "09.2026". */
+export function formatMonth(month: string): string {
+  const m = /^(\d{4})-(\d{2})/.exec(month);
+  return m ? `${m[2]}.${m[1]}` : month;
+}
+
+/** Time only, Warsaw time, 24 h: 14:05. */
+export function formatTime(iso: string): string {
+  const p = zoneParts(iso);
+  return `${p.hh}:${p.mm}`;
 }
 
 /** ISO timestamp → value for <input type="datetime-local"> in Warsaw time. */
@@ -71,4 +100,11 @@ export function fromZoneInput(value: string | null | undefined): string | null {
   if (!value || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
   const iso = fromWall(value);
   return Number.isNaN(Date.parse(iso)) ? null : iso;
+}
+
+/** Rewrites dates inside free text (activity details, notes): ISO timestamps → 22.09.2026, 14:05; days → 22.09.2026. */
+export function formatDatesIn(text: string): string {
+  return text
+    .replace(/\b\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}(?::?\d{2})?)\b/g, (m) => (Number.isNaN(Date.parse(m.replace(" ", "T"))) ? m : formatDateTime(m.replace(" ", "T"))))
+    .replace(/(?<![\w-])(\d{4})-(\d{2})-(\d{2})(?![\w-])/g, "$3.$2.$1");
 }

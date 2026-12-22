@@ -10,6 +10,7 @@ import { requirePermission } from "@/lib/auth/guards";
 import { first } from "@/lib/catalog/search";
 import { formatDateTime, zoneDayStartIso, zoneToday } from "@/lib/datetime";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { DateInput } from "@/components/ui/date-input";
 
 export const metadata: Metadata = { title: "Signed-in users" };
 
@@ -116,9 +117,9 @@ export default async function UsersPage({ searchParams }: PageProps<"/admin/user
     return (
       <>
         <Search extra={<>
-          <label className="text-sm">From<input type="date" name="from" defaultValue={from} max={today} className={`${fieldClass} mt-1 block`} /></label>
-          <label className="text-sm">To<input type="date" name="to" defaultValue={to} max={today} className={`${fieldClass} mt-1 block`} /></label>
-          <label className="text-sm">Or: not signed in since<input type="date" name="before" defaultValue={before} max={today} className={`${fieldClass} mt-1 block`} /></label>
+          <label className="text-sm">From<DateInput name="from" defaultValue={from} max={today} className={`${fieldClass} mt-1 block`} /></label>
+          <label className="text-sm">To<DateInput name="to" defaultValue={to} max={today} className={`${fieldClass} mt-1 block`} /></label>
+          <label className="text-sm">Or: not signed in since<DateInput name="before" defaultValue={before} max={today} className={`${fieldClass} mt-1 block`} /></label>
         </>} />
         <p className="mb-2 text-sm text-muted-foreground" data-testid="last-count">{rows.length} account(s){from || to ? ` signed in ${from || "…"} to ${to || "…"}` : ""}{before ? ` not signed in since ${before}` : ""}.</p>
         <Table scroll head={["User ID", "Last sign-in", "Account created", "Now"]} empty="No accounts match.">

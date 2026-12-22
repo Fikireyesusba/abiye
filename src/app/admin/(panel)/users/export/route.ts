@@ -7,6 +7,7 @@ import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { sendExportCopy } from "@/lib/telegram/export-copy";
 import { inBatches } from "@/lib/supabase/in-batches";
+import { excelDates } from "@/lib/admin/excel-dates";
 
 export const maxDuration = 60;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -89,7 +90,7 @@ export async function GET(request: Request) {
   ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: common.length + extra.length } };
 
   await supabase.rpc("admin_log_export", { p_kind: "users", p_metadata: { list: tab, q, from, to, before, rows: rows.length } });
-  const file = await wb.xlsx.writeBuffer();
+  const file = await excelDates(wb).xlsx.writeBuffer();
   const name = `users-${tab}-${new Date().toISOString().slice(0, 10)}.xlsx`;
   sendExportCopy(file as ArrayBuffer | Uint8Array, name, `Users — ${title}`, ctx.userId, rows.length);
   return new NextResponse(new Uint8Array(file as ArrayBuffer), {

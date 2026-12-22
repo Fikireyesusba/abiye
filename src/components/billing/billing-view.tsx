@@ -1,11 +1,12 @@
+import { formatDay, formatMonth } from "@/lib/datetime";
 import { Badge } from "@/components/ui/badge";
 import { formatETB, toSantim } from "@/lib/money";
 import { englishT, type T } from "@/lib/i18n/app-text";
 
 export const etb = (n: number | string | null | undefined) => formatETB(toSantim(Number(n ?? 0)));
 /** "2026-11-30" → "30 Nov 2026" (a calendar day, no time zone shift). */
-export const day = (d: string | null | undefined) => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "—");
-export const monthName = (m: string) => new Date(`${m}-01T12:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+export const day = (d: string | null | undefined) => (d ? formatDay(d) : "—");
+export const monthName = (m: string) => formatMonth(m);
 
 export type LicencePerson = { id: number; user_id: string; name: string; kind: "free" | "paid"; starts_on: string; ends_on: string | null; is_owner: boolean; note: string | null };
 export type LicenceLine = { user_id: string; name: string; kind: "free" | "paid"; from: string; to: string; days: number; amount_etb: number };

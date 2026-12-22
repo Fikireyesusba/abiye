@@ -1,6 +1,7 @@
 import "server-only";
 import ExcelJS from "exceljs";
 import { wallClock } from "@/lib/datetime";
+import { excelDates } from "./excel-dates";
 
 export type Sheet = { name: string; columns: { header: string; width: number }[]; rows: unknown[][] };
 
@@ -52,7 +53,7 @@ export async function buildWorkbook(sheets: Sheet[], creator: string): Promise<{
     ws.views = [{ state: "frozen", ySplit: 1 }];
     ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: sh.columns.length } };
   }
-  return { file: new Uint8Array((await wb.xlsx.writeBuffer()) as ArrayBuffer), rows: total };
+  return { file: new Uint8Array((await excelDates(wb).xlsx.writeBuffer()) as ArrayBuffer), rows: total };
 }
 
 export const XLSX_HEADERS = (name: string) => ({

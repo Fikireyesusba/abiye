@@ -2,6 +2,7 @@ import { Panel } from "@/components/admin/ui";
 import { HrForm, type HrDetails } from "@/components/admin/hr-form";
 import { DocumentList, STAFF_KINDS } from "@/app/admin/(panel)/documents/doc-parts";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { formatDay } from "@/lib/datetime";
 
 /**
  * HR details + documents of one person (staff member, courier, shop owner or agent), side by side.
@@ -15,7 +16,7 @@ export async function PersonHr({ profileId, hr }: { profileId: string; hr: HrDet
   return (
     <div className="grid items-start gap-6 xl:grid-cols-2" data-testid="person-hr">
       <Panel title="HR details">
-        {left && <p className="mb-3 rounded-md bg-amber-100 p-2 text-sm text-amber-900" data-testid="hr-left">Left on {hr?.end_date}{hr?.end_reason ? ` — ${hr.end_reason}` : ""}. No more expiry alerts for this person.</p>}
+        {left && <p className="mb-3 rounded-md bg-amber-100 p-2 text-sm text-amber-900" data-testid="hr-left">Left on {formatDay(hr?.end_date)}{hr?.end_reason ? ` — ${hr.end_reason}` : ""}. No more expiry alerts for this person.</p>}
         <HrForm profileId={profileId} hr={hr} />
       </Panel>
       <Panel title="Documents" className="min-w-0">

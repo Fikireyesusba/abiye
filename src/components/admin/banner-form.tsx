@@ -5,6 +5,7 @@ import { amOnly } from "@/lib/admin/am-only";
 import { saveBanner } from "@/lib/admin/promotion-actions";
 import type { ActionResult } from "@/lib/admin/result";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
+import { DateInput } from "@/components/ui/date-input";
 
 const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
@@ -47,8 +48,8 @@ export function BannerForm({ b }: { b?: BannerValues }) {
         <Field label="Subtitle (Amharic)" htmlFor={`bs-am-${id}`}><input id={`bs-am-${id}`} name="subtitle_am" maxLength={240} defaultValue={amOnly(b?.subtitle_en, b?.subtitle_am)} lang="am" className={fieldClass} /></Field>
         <Field label="Link (optional)" htmlFor={`bl-${id}`}><input id={`bl-${id}`} name="link_href" maxLength={200} defaultValue={b?.link_href ?? ""} placeholder="/cosmetics" className={fieldClass} /></Field>
         <Field label="Order" htmlFor={`bo-${id}`}><input id={`bo-${id}`} name="sort_order" type="number" min={0} max={1000} defaultValue={b?.sort_order ?? 0} className={fieldClass} /></Field>
-        <Field label="Show from (optional)" htmlFor={`bf-${id}`}><input id={`bf-${id}`} name="starts_at" type="datetime-local" defaultValue={b?.starts} className={fieldClass} /></Field>
-        <Field label="Show until (optional)" htmlFor={`bu-${id}`}><input id={`bu-${id}`} name="ends_at" type="datetime-local" defaultValue={b?.ends} className={fieldClass} /></Field>
+        <Field label="Show from (optional)" htmlFor={`bf-${id}`}><DateInput kind="datetime" id={`bf-${id}`} name="starts_at" defaultValue={b?.starts} className={fieldClass} /></Field>
+        <Field label="Show until (optional)" htmlFor={`bu-${id}`}><DateInput kind="datetime" id={`bu-${id}`} name="ends_at" defaultValue={b?.ends} className={fieldClass} /></Field>
         <Field label={b ? "Replace image (optional)" : "Image"} htmlFor={`bi-${id}`}>
           <input id={`bi-${id}`} name="image" type="file" accept="image/jpeg,image/png,image/webp" required={!b} className="text-sm" />
         </Field>

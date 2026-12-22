@@ -11,6 +11,7 @@ import { getAppLang } from "@/lib/i18n/app-lang";
 import { makeT } from "@/lib/i18n/app-text";
 import { formatETB, toSantim } from "@/lib/money";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { DateInput } from "@/components/ui/date-input";
 
 export const metadata: Metadata = { title: "Promotions" };
 
@@ -48,9 +49,9 @@ function PromoFields({ t, products, p }: { t: T; products: { id: string; name_en
           {products.map((x) => <option key={x.id} value={x.id}>{x.name_en}</option>)}
         </select></label>
       <label className="space-y-1 text-sm"><span className="font-medium">{t("Starts (optional)")}</span>
-        <input name="starts_on" type="date" defaultValue={day(p?.starts_at)} className={fieldClass} /></label>
+        <DateInput name="starts_on" defaultValue={day(p?.starts_at)} className={fieldClass} /></label>
       <label className="space-y-1 text-sm"><span className="font-medium">{t("Ends")}</span>
-        <input name="ends_on" type="date" required defaultValue={day(p?.ends_at)} className={fieldClass} /></label>
+        <DateInput name="ends_on" required defaultValue={day(p?.ends_at)} className={fieldClass} /></label>
       <label className="space-y-1 text-sm"><span className="font-medium">{t("Minimum order (ETB, optional)")}</span>
         <input name="min_order_etb" type="number" min={0} step="0.01" defaultValue={p && Number(p.min_order_etb) > 0 ? p.min_order_etb : ""} className={fieldClass} /></label>
       <label className="space-y-1 text-sm"><span className="font-medium">{t("Maximum uses (optional)")}</span>

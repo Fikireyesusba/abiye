@@ -1,4 +1,4 @@
-import { formatDateTime } from "@/lib/datetime";
+import { formatDateTime, formatDay } from "@/lib/datetime";
 import { formatETB, toSantim } from "@/lib/money";
 import { makeT, type AppLang } from "@/lib/i18n/app-text";
 
@@ -11,7 +11,7 @@ export type PaymentHistoryData = { bank_on_file: PayBank; current_period_end: st
 export function PaymentHistory({ data, payee, missingBank, lang = "en", showBank = true }: { data: PaymentHistoryData; payee: string; missingBank: string; lang?: AppLang; showBank?: boolean }) {
   const t = makeT(lang);
   const etb = (n: number | string | null | undefined) => formatETB(toSantim(Number(n ?? 0)), lang);
-  const day = (d: string | null | undefined) => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString(lang === "am" ? "am-ET" : "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : "");
+  const day = (d: string | null | undefined) => (d ? formatDay(d) : "");
   const total = data.payments.reduce((a, p) => a + Number(p.amount_etb), 0);
   return (
     <>

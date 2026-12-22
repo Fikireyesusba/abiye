@@ -1,5 +1,6 @@
 import ExcelJS from "exceljs";
 import { wallClock } from "@/lib/datetime";
+import { excelDates } from "./excel-dates";
 
 export interface ExportOrder {
   order_number: string;
@@ -31,7 +32,7 @@ export interface ExportMeta {
 }
 
 export const MONEY = '#,##0.00 "ETB"';
-export const DATE = "yyyy-mm-dd hh:mm";
+export const DATE = "dd.mm.yyyy hh:mm";
 export const label = (s: string) => s.replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase());
 
 /** Excel shows the stored clock time: store the Warsaw wall-clock time. */
@@ -119,5 +120,5 @@ export async function buildOrdersWorkbook(orders: ExportOrder[], meta: ExportMet
   }
   styleSheet(it, [7, 9], [2]);
 
-  return Buffer.from(await wb.xlsx.writeBuffer());
+  return Buffer.from(await excelDates(wb).xlsx.writeBuffer());
 }

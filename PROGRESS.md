@@ -19,6 +19,17 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
+
+## 0167 — Dates are dd.mm.yyyy everywhere (22.09.2026)
+
+- Owner: paste `supabase/migrations/20261231000167_dates_dd_mm_yyyy.sql` into the Supabase SQL Editor (check returns true). No Vercel change.
+- `src/lib/datetime.ts`: `formatDateTime` gives "22.09.2026, 14:05" and `formatDate` "22.09.2026" (Warsaw time, the same in English and Amharic). New helpers `formatDay` (yyyy-mm-dd → dd.mm.yyyy), `formatMonth` (09.2026), `formatTime` and `formatDatesIn` (rewrites dates inside free text). Every own `toLocaleDateString` / `Intl` date (admin dashboard, analytics, billing, payouts, earnings, sales report titles, shop Telegram, emails, monitoring alerts) now uses them. Raw yyyy-mm-dd values are formatted in Working hours, HR, documents, reports and the activity details.
+- Date boxes: new `src/components/ui/date-input.tsx` (`DateInput`, kinds date / datetime / month) replaces all 63 native date/datetime/month inputs (admin, Business promotions, customer date of birth / ID). It shows and accepts 22.09.2026 (also 22/09/2026 or 2026-09-22) and has a calendar button that opens the native picker. Through the form `formdata` event it still sends 2026-09-22 / 2026-09-22T14:05 / 2026-09, so server code and URLs are unchanged. Layout classes go on the wrapper.
+- Excel: `excelDates(wb)` (`src/lib/admin/excel-dates.ts`) runs before every workbook is written. Date cells get the format dd.mm.yyyy (hh:mm); text cells holding a plain day become real dates.
+- Telegram: `line()` and the time stamps format dates. SQL 0167 changes the database texts: alert details, courier/shop payout notice, the shop licence bill line (MM.YYYY) and the automatic HR expiry tickets.
+- Checked by crawling 400 admin pages, the courier app, the Business app (en + am) and the customer account pages: no "22 Dec", "December 2026" or 2026-12-22 is left. Texts saved before (old notifications/tickets) stay as they were.
+- Tests: new unit test date-format. Updated monitoring, receipt-archive, telegram-format, sales-report, e2e phase7 and reports. Many e2e suites pass (export, personal-promo, reports, instore-clear, exports-tickets, payments-export, kpi, hr-identity, search-permissions, staff-duty, documents, shop-promotions, account, courier, identity, marketplace, phase7, promo-send, telegram-feed, users-section, partner, admin, languages). Check 267. All 66 help screenshots retaken; system-overview has a "Dates" section.
+
 ## 0166 — On duty = available for tickets; shift timer in the top bar; My working hours without the status list
 
 - Owner: paste `supabase/migrations/20261231000166_duty_means_ticket_available.sql` into the Supabase SQL Editor (check returns true). No Vercel change.

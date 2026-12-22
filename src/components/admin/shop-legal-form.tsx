@@ -1,6 +1,7 @@
 import { ActionForm } from "@/components/admin/action-form";
 import { Field, fieldClass } from "@/components/admin/ui";
 import { saveShopLegal } from "@/lib/admin/shop-legal-actions";
+import { DateInput } from "@/components/ui/date-input";
 
 const local = (p: string | null | undefined) => (p ? `0${p.slice(4)}` : "");
 
@@ -19,13 +20,13 @@ export function ShopLegalForm({ shopId, legal }: { shopId: string; legal: ShopLe
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Registered (trade) name"><input name="trade_name" maxLength={120} defaultValue={v.trade_name ?? ""} className={fieldClass} /></Field>
         <Field label="Business licence number"><input name="business_licence_number" maxLength={40} defaultValue={v.business_licence_number ?? ""} className={`${fieldClass} font-mono uppercase`} data-testid="licence-number" /></Field>
-        <Field label="Licence issued"><input name="licence_issued_on" type="date" defaultValue={v.licence_issued_on ?? ""} className={fieldClass} /></Field>
-        <Field label="Licence expires"><input name="licence_expiry" type="date" defaultValue={v.licence_expiry ?? ""} className={fieldClass} data-testid="licence-expiry" /></Field>
+        <Field label="Licence issued"><DateInput name="licence_issued_on" defaultValue={v.licence_issued_on ?? ""} className={fieldClass} /></Field>
+        <Field label="Licence expires"><DateInput name="licence_expiry" defaultValue={v.licence_expiry ?? ""} className={fieldClass} data-testid="licence-expiry" /></Field>
         <Field label="TIN"><input name="tin_number" inputMode="numeric" maxLength={15} defaultValue={v.tin_number ?? ""} className={`${fieldClass} font-mono`} /></Field>
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
-        <Field label="Partner since (start date)"><input name="start_date" type="date" defaultValue={v.start_date ?? ""} className={fieldClass} data-testid="shop-start" /></Field>
-        <Field label="End date (partnership ended)"><input name="end_date" type="date" defaultValue={v.end_date ?? ""} className={fieldClass} data-testid="shop-end" /></Field>
+        <Field label="Partner since (start date)"><DateInput name="start_date" defaultValue={v.start_date ?? ""} className={fieldClass} data-testid="shop-start" /></Field>
+        <Field label="End date (partnership ended)"><DateInput name="end_date" defaultValue={v.end_date ?? ""} className={fieldClass} data-testid="shop-end" /></Field>
         <Field label="Reason for ending"><input name="end_reason" maxLength={300} defaultValue={v.end_reason ?? ""} className={fieldClass} /></Field>
       </div>
       <p className="text-sm font-medium">Owner</p>
@@ -34,8 +35,8 @@ export function ShopLegalForm({ shopId, legal }: { shopId: string; legal: ShopLe
         <Field label="Phone"><input name="owner_phone" inputMode="tel" defaultValue={local(v.owner_phone)} placeholder="0911223344" className={fieldClass} /></Field>
         <Field label="ID type"><select name="owner_id_type" defaultValue={v.owner_id_type ?? ""} className={fieldClass}><option value="">—</option><option value="fayda">Fayda (national ID)</option><option value="passport">Passport</option></select></Field>
         <Field label="ID number"><input name="owner_id_number" maxLength={16} defaultValue={v.owner_id_number ?? ""} className={`${fieldClass} font-mono uppercase`} /></Field>
-        <Field label="ID expires"><input name="owner_id_expiry" type="date" defaultValue={v.owner_id_expiry ?? ""} className={fieldClass} /></Field>
-        <Field label="Date of birth"><input name="owner_date_of_birth" type="date" defaultValue={v.owner_date_of_birth ?? ""} className={fieldClass} /></Field>
+        <Field label="ID expires"><DateInput name="owner_id_expiry" defaultValue={v.owner_id_expiry ?? ""} className={fieldClass} /></Field>
+        <Field label="Date of birth"><DateInput name="owner_date_of_birth" defaultValue={v.owner_date_of_birth ?? ""} className={fieldClass} /></Field>
         <Field label="Address" className="sm:col-span-2"><input name="owner_address" maxLength={300} defaultValue={v.owner_address ?? ""} className={fieldClass} /></Field>
       </div>
       <Field label="Notes"><textarea name="notes" rows={2} maxLength={1000} defaultValue={v.notes ?? ""} className={fieldClass} /></Field>

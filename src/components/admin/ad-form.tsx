@@ -4,6 +4,7 @@ import { Field, fieldClass } from "@/components/admin/ui";
 import { saveAd } from "@/lib/admin/ad-actions";
 import type { ActionResult } from "@/lib/admin/result";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
+import { DateInput } from "@/components/ui/date-input";
 
 const EXT: Record<string, string> = {
   "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "video/mp4": "mp4", "video/webm": "webm",
@@ -50,8 +51,8 @@ export function AdForm({ a, nextPriority = 1 }: { a?: AdValues; nextPriority?: n
         <Field label="Priority" htmlFor={`ao-${id}`}>
           <input id={`ao-${id}`} name="sort_order" type="number" required min={1} max={1000} defaultValue={a?.sort_order || nextPriority} className={fieldClass} data-testid="ad-priority" />
         </Field>
-        <Field label="Show from (optional)" htmlFor={`af-${id}`}><input id={`af-${id}`} name="starts_at" type="datetime-local" defaultValue={a?.starts} className={fieldClass} /></Field>
-        <Field label="Show until (optional)" htmlFor={`au-${id}`}><input id={`au-${id}`} name="ends_at" type="datetime-local" defaultValue={a?.ends} className={fieldClass} /></Field>
+        <Field label="Show from (optional)" htmlFor={`af-${id}`}><DateInput kind="datetime" id={`af-${id}`} name="starts_at" defaultValue={a?.starts} className={fieldClass} /></Field>
+        <Field label="Show until (optional)" htmlFor={`au-${id}`}><DateInput kind="datetime" id={`au-${id}`} name="ends_at" defaultValue={a?.ends} className={fieldClass} /></Field>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="is_active" defaultChecked={a?.is_active ?? true} className="size-4 accent-[var(--primary)]" /> Show on the home page</label>
       </div>
     </ActionForm>

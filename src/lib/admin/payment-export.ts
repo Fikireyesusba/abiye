@@ -1,5 +1,6 @@
 import ExcelJS from "exceljs";
 import { DATE, MONEY, addis, label, styleSheet } from "./order-export";
+import { excelDates } from "./excel-dates";
 
 export interface ExportPayment {
   order_number: string;
@@ -122,5 +123,5 @@ export async function buildPaymentsWorkbook(payments: ExportPayment[], topups: E
     }
     styleSheet(tw, [8], [2, 12]);
   }
-  return Buffer.from(await wb.xlsx.writeBuffer());
+  return Buffer.from(await excelDates(wb).xlsx.writeBuffer());
 }

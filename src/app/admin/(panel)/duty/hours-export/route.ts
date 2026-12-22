@@ -7,6 +7,7 @@ import { wallClock } from "@/lib/datetime";
 import { rateLimit } from "@/lib/security/rate-limit";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { sendExportCopy } from "@/lib/telegram/export-copy";
+import { excelDates } from "@/lib/admin/excel-dates";
 
 export const maxDuration = 60;
 
@@ -44,7 +45,7 @@ export async function GET(request: Request) {
   for (const t of days) d.addRow([t.day, t.user_id, t.full_name, t.team ?? "", wallClock(t.first), t.open ? null : wallClock(t.last),
     h(t.minutes.on_duty), h(t.minutes.break), h(t.minutes.meeting), h(t.minutes.lunch), h(t.total), t.open ? "Yes" : ""]);
   style(d, 12);
-  for (const c of [5, 6]) d.getColumn(c).numFmt = "yyyy-mm-dd hh:mm";
+  for (const c of [5, 6]) d.getColumn(c).numFmt = "dd.mm.yyyy hh:mm";
   for (const c of [7, 8, 9, 10, 11]) d.getColumn(c).numFmt = "0.00";
 
   const p = wb.addWorksheet("Every status change");
@@ -55,11 +56,11 @@ export async function GET(request: Request) {
   for (const r of rows) p.addRow([r.day, r.user_id, r.full_name, r.role_name ?? "", r.team ?? "", LOG_LABEL[r.status as LogStatus] ?? r.status,
     wallClock(r.started_at), r.ended_at ? wallClock(r.ended_at) : null, Number(r.minutes), r.set_by === "self" ? "Themselves" : r.set_by === "manager" ? "Manager" : "Automatic"]);
   style(p, 10);
-  for (const c of [7, 8]) p.getColumn(c).numFmt = "yyyy-mm-dd hh:mm";
+  for (const c of [7, 8]) p.getColumn(c).numFmt = "dd.mm.yyyy hh:mm";
 
   await supabase.rpc("admin_log_export", { p_kind: "work_hours", p_metadata: { from: f.from, to: f.to, status: f.status || "all", team: f.team || "all", person: f.user ? "one" : "all", rows: rows.length } });
   const name = `working-hours-${f.from}_to_${f.to}.xlsx`;
-  const file = await wb.xlsx.writeBuffer();
+  const file = await excelDates(wb).xlsx.writeBuffer();
   sendExportCopy(file as ArrayBuffer | Uint8Array, name, "Working hours", ctx.userId, rows.length);
   return new NextResponse(new Uint8Array(file as ArrayBuffer), {
     headers: {

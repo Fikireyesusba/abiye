@@ -9,8 +9,9 @@ import { clearActivityLog } from "@/lib/admin/audit-actions";
 import { actionLabel, describeChanges, entityLabel } from "@/lib/admin/activity";
 import { requirePermission } from "@/lib/auth/guards";
 import { first } from "@/lib/catalog/search";
-import { formatDateTime, wallClock, zoneDayStartIso, zoneToday } from "@/lib/datetime";
+import { formatDateTime, formatDatesIn, wallClock, zoneDayStartIso, zoneToday } from "@/lib/datetime";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { DateInput } from "@/components/ui/date-input";
 
 export const metadata: Metadata = { title: "Activity log" };
 
@@ -77,8 +78,8 @@ export default async function ActivityPage({ searchParams }: PageProps<"/admin/a
               confirm="Permanently remove the activity entries of these dates? (Allowed only after you downloaded their Excel export.)">
               <p className="text-xs text-muted-foreground"><strong>Step 1:</strong> download the Activity log export on <Link href="/admin/exports" className="text-primary underline">Excel exports</Link> with the same dates. <strong>Step 2:</strong> clear here within 30 minutes. Any dates can be cleared; every clearing and every export is recorded permanently.</p>
               <div className="flex flex-wrap gap-3">
-                <label className="text-sm">From<input type="date" name="from" required max={today} defaultValue={monthAgo} className={`${fieldClass} mt-1 block w-auto`} /></label>
-                <label className="text-sm">To<input type="date" name="to" required max={today} defaultValue={today} className={`${fieldClass} mt-1 block w-auto`} /></label>
+                <label className="text-sm">From<DateInput name="from" required max={today} defaultValue={monthAgo} className={`${fieldClass} mt-1 block w-auto`} /></label>
+                <label className="text-sm">To<DateInput name="to" required max={today} defaultValue={today} className={`${fieldClass} mt-1 block w-auto`} /></label>
               </div>
             </ActionForm>
           </details>
@@ -108,8 +109,8 @@ export default async function ActivityPage({ searchParams }: PageProps<"/admin/a
       <form method="get" className="mb-4 flex flex-wrap gap-2">
         {cat && <input type="hidden" name="cat" value={cat} />}
         <input name="q" defaultValue={q} placeholder="User ID, action, ID or person" maxLength={60} className={`${fieldClass} max-w-xs`} aria-label="Search activity" />
-        <label className="flex items-center gap-1 text-sm">From<input type="date" name="from" defaultValue={fromDay} max={today} className={`${fieldClass} w-auto`} aria-label="From date" /></label>
-        <label className="flex items-center gap-1 text-sm">To<input type="date" name="to" defaultValue={toDay} max={today} className={`${fieldClass} w-auto`} aria-label="To date" /></label>
+        <label className="flex items-center gap-1 text-sm">From<DateInput name="from" defaultValue={fromDay} max={today} className={`${fieldClass} w-auto`} aria-label="From date" /></label>
+        <label className="flex items-center gap-1 text-sm">To<DateInput name="to" defaultValue={toDay} max={today} className={`${fieldClass} w-auto`} aria-label="To date" /></label>
         <Button type="submit" variant="outline">Search</Button>
         {(q || fromDay || toDay) && <Button variant="ghost" asChild><Link href={`/admin/activity${cat ? `?cat=${cat}` : ""}`}>Clear search</Link></Button>}
       </form>
@@ -120,7 +121,7 @@ export default async function ActivityPage({ searchParams }: PageProps<"/admin/a
           const changes = describeChanges(r.before_data, r.after_data);
           const notes = Object.entries(meta)
             .filter(([, v]) => typeof v === "string" || typeof v === "number")
-            .map(([k, v]) => `${k}: ${String(v)}`);
+            .map(([k, v]) => `${k}: ${formatDatesIn(String(v))}`);
           return (
             <tr key={r.id} className="align-top">
               <Td className="text-xs whitespace-nowrap text-muted-foreground">{formatDateTime(r.created_at, "en")}</Td>

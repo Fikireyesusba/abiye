@@ -40,3 +40,7 @@ Read more: [An order from start to finish](help:order-lifecycle) · [Money](help
 - Every important change is written to the [Activity log](/admin/activity) with who did it.
 - Super Admins sign in with a password and an authenticator code (two-step login).
 - Excel downloads are for the Super Admin only.
+
+## Dates
+
+Every date in Abiye — the admin portal, the customer website, the courier and Business apps, emails, Telegram and Excel — is written **day.month.year**, e.g. **22.09.2026** (with time **22.09.2026, 14:05**, Warsaw time). Date boxes accept 22.09.2026 (also 22/09/2026); the calendar button opens a calendar.

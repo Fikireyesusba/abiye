@@ -148,7 +148,7 @@ describe("Telegram activity feed", () => {
     expect(m.text).toContain("x&lt;y&gt;@example.com");
     expect(m.text).toContain("× 4");
     expect(m.text).toContain("Where: data_reset");
-    expect(m.text).toContain("2026-11-20 08:00 (Warsaw time)");
+    expect(m.text).toContain("20.11.2026 08:00 (Warsaw time)");
   });
   it("high-risk alert, admin action and notification copy", () => {
     const a = buildMessage(row("security_alert", { email: "bad@example.com", score: 9, is_staff: true, last_kind: "admin_login_failed" }), "");

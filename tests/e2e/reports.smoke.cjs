@@ -47,7 +47,7 @@ const etb = (n) => `${Number(n).toLocaleString("en-US", { maximumFractionDigits:
     check(await o.locator("table").first().locator("tr").count() >= 2, "by bank account table");
 
     // month
-    await o.fill("input[name=value][type=month]", today.slice(0, 7));
+    await o.fill("input[name=value][data-date-kind=month]", today.slice(0, 7));
     await o.click("button:has-text('Monthly statement')");
     await o.waitForSelector("text=Monthly statement —");
     const days = await o.locator(`a[href^='/admin/reports?kind=day&value=${today.slice(0, 7)}']`).count();

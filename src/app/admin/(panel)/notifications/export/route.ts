@@ -6,6 +6,7 @@ import { rateLimit } from "@/lib/security/rate-limit";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { describe } from "@/lib/telegram/format";
 import { sendExportCopy } from "@/lib/telegram/export-copy";
+import { excelDates } from "@/lib/admin/excel-dates";
 
 export const maxDuration = 60;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -49,11 +50,11 @@ export async function GET(request: Request) {
   head.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF14523F" } };
   ws.views = [{ state: "frozen", ySplit: 1 }];
   ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: 11 } };
-  for (const c of [1, 2]) ws.getColumn(c).numFmt = "yyyy-mm-dd hh:mm";
+  for (const c of [1, 2]) ws.getColumn(c).numFmt = "dd.mm.yyyy hh:mm";
   ws.getColumn(10).alignment = { wrapText: true, vertical: "top" };
 
   await supabase.rpc("admin_log_export", { p_kind: "notifications", p_metadata: { from, to, type: "all", rows: rows.length } });
-  const file = await wb.xlsx.writeBuffer();
+  const file = await excelDates(wb).xlsx.writeBuffer();
   sendExportCopy(file as ArrayBuffer | Uint8Array, `notifications-${from}_to_${to}.xlsx`, "Notifications", ctx.userId, rows.length); // copy to the receipts Telegram group
   return new NextResponse(new Uint8Array(file as ArrayBuffer), {
     headers: {

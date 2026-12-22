@@ -3,9 +3,9 @@ import { getAppLang } from "@/lib/i18n/app-lang";
 import { makeT } from "@/lib/i18n/app-text";
 import { AppPageTitle, StatGrid } from "@/components/app-ui/details";
 import { requirePermission } from "@/lib/auth/guards";
-import { formatDateTime } from "@/lib/datetime";
+import { formatDateTime, formatDay as fmtDay } from "@/lib/datetime";
 
-const formatDay = (d: string | undefined, lang: "en" | "am", fallback: string) => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString(lang === "am" ? "am-ET" : "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : fallback);
+const formatDay = (d: string | undefined, lang: "en" | "am", fallback: string) => (d ? (void lang, fmtDay(d)) : fallback);
 import { formatETB, toSantim } from "@/lib/money";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
