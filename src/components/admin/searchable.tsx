@@ -106,9 +106,10 @@ function matches(row: Row, words: string[], whole: string) {
  * nothing is reloaded. Adds a From / To date filter when the rows show dates, and a dropdown for columns such as
  * Status, Type, City or Shop (and for [data-facet] tags in card lists).
  */
-export function Searchable({ children, placeholder = "Search this list…", className, dates = true, filters = true, box: showBox = true }: {
+export function Searchable({ children, placeholder = "Search this list…", className, dates = true, filters = true, box: showBox = true, scroll = false }: {
   children: React.ReactNode; placeholder?: string; className?: string;
   /** Show the search box (off where the page has its own server search). */ box?: boolean;
+  /** Card list: on laptops it fills the rest of the screen and scrolls inside its own window. */ scroll?: boolean;
   /** Show the From / To date filter when rows have dates. */ dates?: boolean;
   /** Show dropdown filters. */ filters?: boolean;
 }) {
@@ -173,7 +174,7 @@ export function Searchable({ children, placeholder = "Search this list…", clas
 
   const field = "h-9 rounded-md border border-input bg-card px-2 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50";
   return (
-    <div className={cn("space-y-2", className)}>
+    <div className={cn("space-y-2", scroll && "admin-fill-wrap", className)}>
       <div ref={tools} className="flex flex-wrap items-center gap-2 print:hidden" data-testid="list-tools" data-ready={ready ? "" : undefined} onInput={apply} onChange={apply}>
         {showBox && <label className="relative block w-full max-w-sm sm:w-72">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
@@ -199,7 +200,7 @@ export function Searchable({ children, placeholder = "Search this list…", clas
         )}
         {counts && <span className="text-xs text-muted-foreground" aria-live="polite" data-testid="list-count">{counts.shown} of {counts.total} shown</span>}
       </div>
-      <div ref={box} className="admin-fill-inner">{children}</div>
+      <div ref={box} className={cn("admin-fill-inner", scroll && "lg:overflow-y-auto lg:overscroll-contain lg:rounded-2xl lg:border lg:bg-muted/30 lg:p-3 print:overflow-visible")} data-testid={scroll ? "list-window" : undefined}>{children}</div>
     </div>
   );
 }

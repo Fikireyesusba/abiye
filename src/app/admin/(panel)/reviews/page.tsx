@@ -35,7 +35,7 @@ export default async function ReviewsPage({ searchParams }: PageProps<"/admin/re
       <PageHeader title="Reviews" />
       <SubTabs base="/admin/reviews" param="status" tabs={TABS} active={status} />
       {(rows ?? []).length === 0 && <p className="rounded-xl border border-dashed py-12 text-center text-muted-foreground">No {status === "pending" ? "reviews waiting" : `${status} reviews`}.</p>}
-      <Searchable>
+      <Searchable scroll>
       <ul className="space-y-4">
         {(rows ?? []).map((r) => (
           <li key={r.id} className="space-y-3 rounded-xl border bg-card p-4 text-sm shadow-xs" data-row>
@@ -93,7 +93,7 @@ async function OrderFeedbackList({ stars }: { stars: number }) {
         {list.length > 0 && <span className="ml-auto text-muted-foreground">{list.length} shown · average {avg.toFixed(1)} ★</span>}
       </p>
       {list.length === 0 && <p className="rounded-xl border border-dashed py-12 text-center text-muted-foreground">No order feedback{pick ? ` with ${pick} stars` : ""} yet.</p>}
-      <Searchable>
+      <Searchable scroll>
       <ul className="space-y-4">
         {list.map((r) => (
           <li key={r.order_id} className="space-y-2 rounded-xl border bg-card p-4 text-sm shadow-xs" data-testid="order-feedback-row" data-row>

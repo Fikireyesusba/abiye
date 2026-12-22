@@ -11,4 +11,4 @@ Turn approvals on or off per shop in [Marketplace](help:marketplace).
 
 ## Search and filters
 
-**Search this list…** and the **Shop** dropdown narrow the products waiting.
+**Search this list…** and the **Shop** dropdown narrow the products waiting. On a laptop the title and filters stay in place and the list scrolls inside its own window.

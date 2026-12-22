@@ -68,7 +68,7 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/adm
         <Input name="q" defaultValue={q} placeholder="Search: AP number, name, phone, city, business, email" aria-label="Search applications" className="max-w-md" />
       </form>
       {rows.length === 0 && <p className="rounded-xl border border-dashed py-12 text-center text-muted-foreground">No applications{status === "all" ? "" : ` with status “${STATUS_LABEL[status]}”`}{q ? " matching your search" : ""}.</p>}
-      <Searchable>
+      <Searchable scroll>
       <ul className="space-y-4">
         {rows.map((a) => (
           <li key={a.id} className="space-y-3 rounded-xl border bg-card p-4 text-sm shadow-xs" data-testid="application" data-number={a.number} data-row>

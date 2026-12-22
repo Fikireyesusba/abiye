@@ -9,4 +9,4 @@ New customer accounts waiting for a decision (for example phone sign-ups when ap
 
 ## Search and filters
 
-**Search this list…** (User ID, name, phone or email — matches the start of words), **Signed up with** (Email / Phone), **Check** (phone verified by SMS, email confirmed…) and **From / To** sign-up date narrow the list.
+**Search this list…** (User ID, name, phone or email — matches the start of words), **Signed up with** (Email / Phone), **Check** (phone verified by SMS, email confirmed…) and **From / To** sign-up date narrow the list. On a laptop the title and filters stay in place and the accounts scroll inside their own window.

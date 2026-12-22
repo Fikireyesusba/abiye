@@ -68,7 +68,7 @@ export default async function ProductApprovalsPage({ searchParams }: PageProps<"
       <PageHeader title="Product approvals" />
       <SubTabs base="/admin/product-approvals" tabs={TABS} active={tab} />
       {tab === "new" && (
-        <Searchable>
+        <Searchable scroll>
         <div className="space-y-4" data-testid="approvals-new">
           {fresh.length === 0 && <p className="rounded-xl border bg-card p-6 text-center text-sm text-muted-foreground">Nothing waiting.</p>}
           {fresh.map((p) => (
@@ -94,7 +94,7 @@ export default async function ProductApprovalsPage({ searchParams }: PageProps<"
         </Searchable>
       )}
       {tab === "changes" && (
-        <Searchable>
+        <Searchable scroll>
         <div className="space-y-4" data-testid="approvals-changes">
           {changes.length === 0 && <p className="rounded-xl border bg-card p-6 text-center text-sm text-muted-foreground">Nothing waiting.</p>}
           {changes.map((c) => {

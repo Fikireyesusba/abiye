@@ -13,4 +13,4 @@ Ratings customers give after an order (delivery, courier, shop). Use it to find 
 
 ## Search and filters
 
-**Search this list…**, **Stars**, **Status** and **From / To** dates narrow the reviews and order feedback shown.
+**Search this list…**, **Stars**, **Status** and **From / To** dates narrow the reviews and order feedback shown. On a laptop the title and filters stay in place and the list scrolls inside its own window.

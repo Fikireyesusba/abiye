@@ -26,6 +26,10 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
+## Admin: card lists scroll in a fixed window
+
+- `Searchable scroll`: on laptops the card list fills the rest of the screen in a framed window (`admin-fill-wrap`, `[data-testid=list-window]`) and scrolls by itself; title, search and filters stay. Used on Account approvals, Applications, Product approvals, Reviews. Phones and print unchanged. No database change.
+
 ## Admin: visible "Choose file" button on every file field
 
 - `globals.css`: `.admin-main input[type=file]` (not `sr-only`) is a block with a dashed frame and a green **Choose file** button (`::file-selector-button`); `Field` labels with `htmlFor` are `block`, so the field sits under its label (Ads, News, Careers, Banners, Documents, App sounds). No database change.

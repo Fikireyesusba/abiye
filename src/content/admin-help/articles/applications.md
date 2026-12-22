@@ -11,4 +11,4 @@ People who applied to become a partner shop or a courier (from the website's App
 
 ## Search and filters
 
-**Search this list…** (name, number, phone…), a **Status** dropdown and **From / To** dates narrow the applications shown.
+**Search this list…** (name, number, phone…), a **Status** dropdown and **From / To** dates narrow the applications shown. On a laptop the title and filters stay in place and the list scrolls inside its own window.

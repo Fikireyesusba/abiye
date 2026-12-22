@@ -28,7 +28,7 @@ export default async function ApprovalsPage() {
     <>
       <PageHeader title="Account approvals" />
       {rows.length === 0 && <p className="rounded-xl border bg-card p-6 text-center text-muted-foreground">No accounts waiting for approval.</p>}
-      <Searchable>
+      <Searchable scroll>
       <ul className="space-y-4">
         {rows.map((c) => (
           <li key={c.id} className="space-y-3 rounded-xl border bg-card p-4" data-testid="pending-account" data-row data-date={c.created_at}>
