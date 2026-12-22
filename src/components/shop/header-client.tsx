@@ -47,21 +47,31 @@ export function VisitorNav({ className }: { className?: string }) {
   const t = useTranslations("drawer");
   const pathname = usePathname();
   const links = [
-    { href: "/", label: t("home") },
-    { href: "/news", label: t("news") },
-    { href: "/about", label: t("about") },
-    { href: "/contact", label: t("contact") },
+    { href: "/", label: t("home"), icon: House },
+    { href: "/news", label: t("news"), icon: Newspaper },
+    { href: "/about", label: t("about"), icon: Info },
+    { href: "/contact", label: t("contact"), icon: Mail },
   ];
+  // A segmented control: a soft track, the current page as a raised white pill in the brand colour.
+  // Phones: the full width in four equal parts (icon above the label); laptops: icon beside the label.
   return (
     <nav aria-label={t("siteNav")} className={className} data-testid="visitor-nav">
-      <ul className="flex w-max items-center gap-0.5 sm:gap-1">
+      <ul className="grid grid-cols-4 gap-1 rounded-2xl border border-border/60 bg-muted/60 p-1 shadow-inner shadow-black/[0.03] lg:flex lg:w-max lg:rounded-full">
         {links.map((l) => {
           const active = l.href === "/" ? pathname === "/" : pathname.startsWith(l.href);
+          const Icon = l.icon;
           return (
-            <li key={l.href} className="shrink-0">
+            <li key={l.href} className="min-w-0">
               <Link href={l.href} aria-current={active ? "page" : undefined}
-                className={cn("block rounded-full px-2.5 py-1.5 text-sm whitespace-nowrap hover:bg-secondary sm:px-3", active ? "bg-secondary font-medium text-foreground" : "text-muted-foreground")}>
-                {l.label}
+                className={cn(
+                  "group flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-xs leading-tight font-medium whitespace-nowrap transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-ring/60",
+                  "sm:flex-row sm:gap-1.5 sm:px-3 sm:py-2 sm:text-sm lg:rounded-full lg:px-4",
+                  active
+                    ? "bg-card text-primary shadow-sm ring-1 ring-border/70"
+                    : "text-muted-foreground hover:bg-card/60 hover:text-foreground",
+                )}>
+                <Icon className={cn("size-[18px] shrink-0 transition-transform duration-200 sm:size-4", active ? "text-primary" : "group-hover:scale-110")} aria-hidden strokeWidth={active ? 2.25 : 1.9} />
+                <span className="max-w-full truncate">{l.label}</span>
               </Link>
             </li>
           );

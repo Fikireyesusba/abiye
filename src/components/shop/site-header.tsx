@@ -81,9 +81,9 @@ export async function SiteHeader() {
         </div>
       </div>
       {!viewer && (
-        // Phones / tablets: the page links get their own row (it scrolls sideways if it does not fit);
+        // Phones / tablets: the page links get their own full-width row (four equal parts);
         // the language switch sits in the top row next to the basket, so nothing overlaps.
-        <VisitorNav className="overflow-x-auto px-3 pb-2 sm:px-5 lg:hidden" />
+        <VisitorNav className="px-3 pb-2.5 sm:px-5 lg:hidden" />
       )}
       {shopOn && (
         <div className="px-4 pb-3 md:hidden">

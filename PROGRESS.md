@@ -26,6 +26,10 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
+## Visitor menu redesign (Home / News / About us / Contact)
+
+- The signed-out top menu is now a segmented control: soft rounded track, an icon per link, the current page as a raised white pill in brand green. Phones: full-width row in four equal parts (icon above label, no sideways scroll; checked at 360 px in English and Amharic). Laptops: icon beside label in one pill. `VisitorNav` in `src/components/shop/header-client.tsx`. No database change.
+
 ## ✅ 0171 applied (check returned true) — News for website visitors, Admin → News
 
 - New **Admin → News** (permission `news.manage`, Super Admin has it; menu group Products): write posts with title, short summary and full text (each optionally in Amharic; English shown when the Amharic is empty), a cover picture (required), up to 12 photos, a video file (MP4/WebM ≤ 50 MB) and/or a YouTube link, publish time (later = scheduled), Published (draft when off) and Pin to top. List shows Published / Scheduled / Draft, with Publish/Hide, Pin/Unpin, Delete (removes the files) and Edit (remove single photos, replace cover/video).
