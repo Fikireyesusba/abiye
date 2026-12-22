@@ -24,9 +24,9 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
-## 0169 Re-apply 0165 (closed tickets hidden in the courier / Business apps)
+## ✅ 0169 applied (check returned true) — Re-apply 0165 (closed tickets hidden in the courier / Business apps)
 
-- Owner: paste `supabase/migrations/20261231000169_reapply_closed_tickets_hidden.sql` into the Supabase SQL Editor. No Vercel change.
+- Applied in production by the owner (check returned true). No Vercel change.
 - Production check showed `partner_tickets()` without the `status <> 'closed'` filter, so closed tickets stayed in the courier and Business apps. 0169 is 0165 unchanged (every statement can safely run again); its check now covers every part (both functions, the customer chat, the rating pop-up, the export and both policies).
 - Tests: db (all), bundle, check 267.
 
