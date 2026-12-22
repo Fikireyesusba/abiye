@@ -26,6 +26,10 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
+## Admin: visible "Choose file" button on every file field
+
+- `globals.css`: `.admin-main input[type=file]` (not `sr-only`) is a block with a dashed frame and a green **Choose file** button (`::file-selector-button`); `Field` labels with `htmlFor` are `block`, so the field sits under its label (Ads, News, Careers, Banners, Documents, App sounds). No database change.
+
 ## Admin: search + filters on every list (search matches the start of words)
 
 - `src/components/admin/searchable.tsx` (`Searchable`, used by every `Table scroll` and by card lists marked `data-row`) now: matches words that START with the typed text (row text split on spaces and on punctuation, so `aby`, `aby-2026` and `0007` all find ABY-2026-0007); builds dropdowns from table columns named Status / Type / Category / Shop / City / Bank / Payment / App / Action / Priority / Team … (badge cells give one value per badge), from `[data-facet]` tags in card rows, or — for card rows without tags — from their badges ("Status"); adds **From / To** (DateInput, dd.mm.yyyy) when rows show a date (`data-date` or the first dd.mm.yyyy in the row); **Clear**; "x of y shown"; re-reads rows after server re-renders (MutationObserver). Search box shows even when the list is empty.

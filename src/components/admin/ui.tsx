@@ -138,7 +138,7 @@ export function Field({ label, htmlFor, hint, children, className }: { label: st
     <div className={cn("space-y-1.5", className)}>
       {htmlFor ? (
         <>
-          <label htmlFor={htmlFor} className="text-sm font-medium">{label}</label>
+          <label htmlFor={htmlFor} className="block text-sm font-medium">{label}</label>
           {children}
         </>
       ) : (
