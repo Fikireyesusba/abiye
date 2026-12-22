@@ -15,7 +15,7 @@ Every ticket — from customers, couriers, shops and staff — sits in a queue. 
 
 ## Queue members
 
-Which staff members work each queue. A ticket moved to a queue alerts its members.
+Which staff members work each queue. A ticket moved to a queue alerts its members. A member who is on duty with status **Available** gets new L1–L3 tickets automatically (the one waiting longest gets the next); **Break**, **Meeting**, **Lunch** or **Off duty** stop new ones.
 
 ## Priority rules
 

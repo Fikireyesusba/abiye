@@ -22,7 +22,7 @@ import { zoneDayStartIso, zoneToday } from "@/lib/datetime";
 import type { LogStatus, WorkStatus } from "@/lib/admin/work-hours";
 import { HelpButton } from "@/components/admin/help-button";
 import { helpRoutes } from "@/lib/admin/help/articles";
-import { TicketAvailability } from "@/components/admin/ticket-availability";
+import { ShiftTimer } from "@/components/admin/shift-timer";
 import { TicketRinger } from "@/components/admin/ticket-ringer";
 import type { AssignedTicket } from "@/lib/admin/queue-actions";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -70,7 +70,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   }
   const dutyState = (me?.on_duty ? (me.work_status ?? "available") : "off") as WorkStatus | "off";
   // Managers and Super Admins can switch duty too, but only other staff receive orders automatically.
-  // Tickets go only to queue members who are "Available for tickets".
+  // Tickets go to queue members who are on duty with status Available (0166).
   const autoAssigned = !["manager", "super_admin"].includes(ctx.role) && ctx.permissions.has("orders.update_fulfillment");
   const queue = (tq ?? {}) as { levels?: number[]; available?: boolean; my_open?: number; latest?: AssignedTicket; now?: string };
   // Anyone who can be given tickets hears a sound when one is assigned to them.
@@ -86,14 +86,14 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
         <header className="app-header sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-background/85 px-4 backdrop-blur-md print:hidden">
           <AdminMobileNav items={items} />
           {/* Searches everything the person may see: pages & features, orders, products, people, shops, tickets. */}
-          <form action="/admin/search" method="get" role="search" className="relative max-w-md flex-1">
+          <form action="/admin/search" method="get" role="search" className="relative max-w-md min-w-0 flex-1">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
             <label htmlFor="admin-search" className="sr-only">Search everything</label>
             <input id="admin-search" name="q" type="search" maxLength={60} placeholder="Search pages, products, people, orders…"
               className="h-9 w-full rounded-md border border-input bg-card pr-3 pl-9 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50" />
           </form>
           <div className="ml-auto flex items-center gap-1 sm:gap-2">
-            {(queue.levels?.length ?? 0) > 0 && <TicketAvailability available={queue.available === true} levels={(queue.levels ?? []).filter((l) => l <= 3)} myOpen={Number(queue.my_open ?? 0)} />}
+            <ShiftTimer since={me?.on_duty ? (me.on_duty_since ?? null) : null} myOpen={Number(queue.my_open ?? 0)} />
             <DutyToggle status={dutyState} since={me?.work_status_since ?? me?.on_duty_since ?? null} today={todayMinutes} openFrom={openFrom}
               autoAssigned={autoAssigned} signOut={signOut} hoursHref="/admin/account/hours" />
             <PendingPaymentsLink />

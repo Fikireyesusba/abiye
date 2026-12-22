@@ -729,7 +729,7 @@
   "sources": [
    "src/app/admin/(panel)/support",
    "src/components/admin/move-ticket-form.tsx",
-   "src/components/admin/ticket-availability.tsx"
+   "src/components/admin/shift-timer.tsx"
   ],
   "shots": [
    {

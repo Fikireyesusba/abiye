@@ -18,6 +18,15 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
+
+## 0166 — On duty = available for tickets; shift timer in the top bar; My working hours without the status list
+
+- Owner: paste `supabase/migrations/20261231000166_duty_means_ticket_available.sql` into the Supabase SQL Editor (check returns true). No Vercel change.
+- The "L1 / L2 / L3 tickets: Available / Not available" switch is gone. A ticket-queue member who is on duty with status Available gets tickets automatically. Break, Meeting, Lunch and Off duty stop new tickets. This is done by the trigger `profiles_duty_off_tickets` (now on `on_duty, work_status`) and the new `ticket_queue_members_available` (added to a queue while working = available). The migration also syncs everyone now. `staff_set_ticket_available` is kept, but the app no longer calls it.
+- Top bar: `ShiftTimer` (`shift-timer.tsx`, testids `shift-timer` / `shift-time`) shows h:mm:ss since `on_duty_since` while on duty, plus the open-tickets badge. On phones it has no icon, and the search box has `min-w-0`.
+- My working hours (account/hours) no longer shows "Every status change". The managers' Working hours page and the Excel export still have it.
+- Tests: db queue_assign (+6). e2e: ticket-queues 18/18, staff-duty 21/21, admin, support-sessions, hr-identity, screen-lock, exports-tickets. Check 264. Help: duty, queues, system-overview (screenshots retaken).
+
 ## 0165 — Closed tickets leave all three apps at once; history kept and in Excel with every message
 
 - Owner: paste `supabase/migrations/20261231000165_closed_tickets_hidden.sql` into the Supabase SQL Editor (check returns true). No Vercel change.

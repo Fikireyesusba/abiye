@@ -98,11 +98,11 @@ export async function WorkHoursView({ filter, self, base, excel, people }: {
           ))}
         </Table>
       </Panel>
-      <Panel title="Every status change">
-        <Table scroll head={[...(self ? [] : ["Person"]), "Status", "From", "To", "Length", "Set by"]} empty="Nothing logged.">
+      {!self && <Panel title="Every status change">
+        <Table scroll head={["Person", "Status", "From", "To", "Length", "Set by"]} empty="Nothing logged.">
           {rows.map((r) => (
             <tr key={r.log_id} data-row data-testid="hours-period">
-              {!self && <Td><span className="font-medium">{r.full_name}</span> <UserIdLink id={r.user_id} /></Td>}
+              <Td><span className="font-medium">{r.full_name}</span> <UserIdLink id={r.user_id} /></Td>
               <Td><Badge variant={TONE[r.status as LogStatus] ?? "secondary"}>{LOG_LABEL[r.status as LogStatus] ?? r.status}</Badge></Td>
               <Td className="text-xs whitespace-nowrap">{formatDateTime(r.started_at, "en")}</Td>
               <Td className="text-xs whitespace-nowrap">{r.ended_at ? formatDateTime(r.ended_at, "en") : "now"}</Td>
@@ -111,7 +111,7 @@ export async function WorkHoursView({ filter, self, base, excel, people }: {
             </tr>
           ))}
         </Table>
-      </Panel>
+      </Panel>}
     </div>
   );
 }

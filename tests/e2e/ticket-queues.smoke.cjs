@@ -44,14 +44,18 @@ const owner = (id) => sql(`select coalesce(assigned_to::text, 'none') from suppo
     const t1 = ticket(buyer, `Waiting ${RUN}`);
     check(owner(t1) === "none", "nobody available: the ticket waits in L1");
 
-    // the agent switches "Available for tickets" on
+    // 0166: no "Available for tickets" switch — going on duty (Available) is enough; the top bar shows the shift timer
     const s = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
     await adminLogin(s, B, mail, "AgentE2E2026x");
-    const sw = s.locator("[data-testid=ticket-availability]");
-    check((await sw.innerText()).includes("Not available"), "header shows the ticket switch (Not available)");
-    await sw.click();
-    await toast(s, "Available for tickets");
-    check(owner(t1) === uid && sql(`select on_duty from profiles where id = '${uid}'`) === "t", "available: the waiting ticket is given to them, and they are on duty");
+    check(await s.locator("[data-testid=ticket-availability]").count() === 0, "no ticket switch in the top bar");
+    await s.click("[data-testid=duty-toggle]");
+    await s.click("[data-testid=work-status-available]");
+    await s.waitForSelector("[data-testid=shift-timer]", { timeout: 15000 });
+    const t0 = await s.locator("[data-testid=shift-time]").innerText();
+    await s.waitForTimeout(2200);
+    check(/^\d+:\d\d:\d\d$/.test(t0) && (await s.locator("[data-testid=shift-time]").innerText()) !== t0, `shift timer runs (${t0})`);
+    for (let i = 0; i < 20 && owner(t1) !== uid; i++) await s.waitForTimeout(500);
+    check(owner(t1) === uid && sql(`select on_duty from profiles where id = '${uid}'`) === "t", "on duty: the waiting ticket is given to them automatically");
     const t2 = ticket(buyer, `New ${RUN}`);
     check(owner(t2) === uid, "a new ticket goes to the available agent automatically");
     // sound alert: within 15 s the portal rings and shows a banner until the ticket is opened
@@ -64,8 +68,7 @@ const owner = (id) => sql(`select coalesce(assigned_to::text, 'none') from suppo
     check(await s.locator("[data-testid=ticket-ringing]").count() === 0, "opening the ticket stops the alert");
     await s.goto(`${B}/admin/queues`);
     await s.reload();
-    check((await s.locator("[data-testid=ticket-availability]").innerText()).includes("Available")
-      && (await s.locator("[data-testid=my-open-tickets]").innerText()).trim() === "2", "header: Available, 2 open tickets");
+    check((await s.locator("[data-testid=my-open-tickets]").innerText()).trim() === "2", "header: 2 open tickets");
     await s.click("[data-testid=my-open-tickets]");
     await s.waitForURL(/state=mine/);
     check(await s.locator("[data-testid=queue-ticket]").count() === 2, "Assigned to me lists their 2 tickets");
@@ -73,13 +76,15 @@ const owner = (id) => sql(`select coalesce(assigned_to::text, 'none') from suppo
     await o.reload();
     check((await o.locator(`[data-testid=queue-member][data-person="${mid}"] [data-testid=member-status]`).innerText()).includes("available"), "Super Admin sees the agent as available");
 
-    await s.locator("[data-testid=ticket-availability]").click();
-    await toast(s, "Not available");
+    await s.click("[data-testid=duty-toggle]");
+    await s.click("[data-testid=work-status-break]");
+    for (let i = 0; i < 20 && sql(`select available from private.ticket_agents where profile_id = '${uid}'`) !== "f"; i++) await s.waitForTimeout(500);
     const t3 = ticket(buyer, `Later ${RUN}`);
-    check(owner(t3) === "none", "not available: new tickets wait in the queue");
-    await s.locator("[data-testid=ticket-availability]").click();
-    await toast(s, "waiting ticket(s) given to you");
-    check(owner(t3) === uid, "available again: the waiting ticket is given to them");
+    check(owner(t3) === "none", "on a break: new tickets wait in the queue");
+    await s.click("[data-testid=duty-toggle]");
+    await s.click("[data-testid=work-status-available]");
+    for (let i = 0; i < 20 && owner(t3) !== uid; i++) await s.waitForTimeout(500);
+    check(owner(t3) === uid, "back to Available: the waiting ticket is given to them");
     await s.click("[data-testid=duty-toggle]"); // Log out lives in the status menu
     await s.click("[data-testid=work-status-logout]");
     await s.waitForURL(/\/admin\/login/);

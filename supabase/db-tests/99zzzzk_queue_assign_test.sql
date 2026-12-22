@@ -1,4 +1,4 @@
--- 0116: queue members, "Available for tickets", longest-idle assignment, waiting tickets, moves between levels.
+-- 0116: queue members, availability (0166: automatic while on duty), longest-idle assignment, waiting tickets, moves between levels.
 \ir _helpers.sql
 update public.profiles set on_duty = false;
 -- three L1 agents (support.manage), one engineer (L2), and a staff member without ticket access
@@ -53,10 +53,27 @@ select pg_temp.ok((select levels from public.admin_queue_members() where profile
                   and (select allowed from public.admin_queue_members() where profile_id = :eng) = '{2}'::smallint[], 'members list shows levels and allowed levels');
 reset role;
 
--- nobody available: tickets wait in the queue (even if a member is on duty)
+-- 0166: on duty (status Available) = available for tickets automatically; Break / off duty = not
 select pg_temp.login(:a1);
 select public.staff_set_duty(true);
+select pg_temp.ok((public.my_ticket_queue() ->> 'available')::boolean, 'on duty: available for tickets without a switch');
+select public.staff_set_work_status('break');
+select pg_temp.ok(not (public.my_ticket_queue() ->> 'available')::boolean, 'on a break: not available for tickets');
+select public.staff_set_work_status('available');
+select pg_temp.ok((public.my_ticket_queue() ->> 'available')::boolean, 'back from the break: available again');
+select public.staff_set_duty(false);
+select pg_temp.ok(not (public.my_ticket_queue() ->> 'available')::boolean, 'off duty: not available');
 reset role;
+-- added to a queue while already working: available at once
+insert into auth.users (id, email) values ('77777777-0000-0000-0000-0000000000a9', 'agent9@test.local');
+insert into public.profiles (id, full_name, role_id, on_duty, on_duty_since) values ('77777777-0000-0000-0000-0000000000a9', 'Agent Nine', (select id from public.admin_roles where key = 'staff'), true, now());
+insert into public.profile_permissions (profile_id, permission_key) values ('77777777-0000-0000-0000-0000000000a9', 'support.manage');
+select pg_temp.login(:super);
+select public.admin_queue_member_set('77777777-0000-0000-0000-0000000000a9', 1, true);
+reset role;
+select pg_temp.ok((select available from private.ticket_agents where profile_id = '77777777-0000-0000-0000-0000000000a9'), 'added to a queue while on duty: available at once');
+update public.profiles set on_duty = false where id = '77777777-0000-0000-0000-0000000000a9';
+select pg_temp.ok(not (select available from private.ticket_agents where profile_id = '77777777-0000-0000-0000-0000000000a9'), 'their shift ends: not available');
 select pg_temp.ticket('First question') as t1 \gset
 select pg_temp.ticket('Second question') as t2 \gset
 select pg_temp.ok(pg_temp.owner(:'t1') is null and pg_temp.owner(:'t2') is null, 'nobody available: tickets wait unassigned in L1');

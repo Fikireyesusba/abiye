@@ -68,7 +68,8 @@ function paidOrder(customerId) {
     await s.click("[data-testid=duty-toggle]");
     await s.click("[data-testid=duty-my-hours]");
     await s.waitForURL(/\/admin\/account\/hours/);
-    check(await s.locator("[data-testid=hours-period]").count() >= 3 && await s.locator("[data-testid=hours-day]").count() === 1, "My working hours: today's periods and one day line");
+    check(await s.locator("[data-testid=hours-period]").count() === 0 && await s.locator("[data-testid=hours-day]").count() === 1, "My working hours: one day line, no list of every status change");
+    check(/^\d+:\d\d:\d\d$/.test(await s.locator("[data-testid=shift-time]").innerText()), "top bar: shift timer while on duty");
     check(await s.locator("[data-testid=hours-excel]").count() === 0, "staff: no Excel download");
     await s.click("[data-testid=duty-toggle]"); // Log out lives in the status menu
     await s.click("[data-testid=work-status-logout]");

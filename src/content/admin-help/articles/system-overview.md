@@ -28,7 +28,7 @@ Read more: [An order from start to finish](help:order-lifecycle) · [Money](help
 - **Menu (left)** — grouped by area. You only see the sections your permission set allows. Red numbers are things waiting for you (payments to verify, tickets, approvals).
 - **Search (top)** — finds pages, orders, products, people, shops and tickets — only what you may see.
 - **Help (top right)** — opens the help for the page you are on.
-- **Status menu / Available for tickets (top right)** — staff who prepare orders or answer tickets choose **Available (on duty)** when they work, **Break**, **Meeting** or **Lunch** for a pause (nothing new is given to them meanwhile), **Off duty** at the end, or **Log out** (the only sign-out button in the portal). Their time is kept per day (Duty board → Working hours; Excel for the Super Admin).
+- **Shift timer and status menu (top right)** — the timer shows how long you have been on duty in this shift. In the status menu, staff who prepare orders or answer tickets choose **Available (on duty)** when they work, **Break**, **Meeting** or **Lunch** for a pause (nothing new is given to them meanwhile; ticket-queue members get tickets automatically while Available, there is no separate switch), **Off duty** at the end, or **Log out** (the only sign-out button in the portal). Their time is kept per day (Duty board → Working hours; Excel for the Super Admin).
 - **Lock screen** — hides the portal until you type your PIN. Your duty status stays as it is.
 - You are signed out automatically after a period without activity.
 
