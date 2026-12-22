@@ -1857,6 +1857,52 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"timesheet_adjustments": {
+                  Row: {
+                    "created_at": string,"day": string,"id": number,"minutes": number,"profile_id": string,"reason": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"day": string,"id"?: never,"minutes": number,"profile_id": string,"reason": string
+                  }
+                  Update: {
+                    "created_at"?: string,"day"?: string,"id"?: never,"minutes"?: number,"profile_id"?: string,"reason"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "timesheet_adjustments_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"timesheets": {
+                  Row: {
+                    "adjust_minutes": number | null,"break_minutes": number | null,"decided_at": string | null,"decided_by": string | null,"decision_note": string | null,"id": number,"note": string | null,"profile_id": string,"status": string,"submitted_at": string | null,"updated_at": string,"week_start": string,"worked_minutes": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "adjust_minutes"?: number | null,"break_minutes"?: number | null,"decided_at"?: string | null,"decided_by"?: string | null,"decision_note"?: string | null,"id"?: never,"note"?: string | null,"profile_id": string,"status"?: string,"submitted_at"?: string | null,"updated_at"?: string,"week_start": string,"worked_minutes"?: number | null
+                  }
+                  Update: {
+                    "adjust_minutes"?: number | null,"break_minutes"?: number | null,"decided_at"?: string | null,"decided_by"?: string | null,"decision_note"?: string | null,"id"?: never,"note"?: string | null,"profile_id"?: string,"status"?: string,"submitted_at"?: string | null,"updated_at"?: string,"week_start"?: string,"worked_minutes"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "timesheets_decided_by_fkey"
+      columns: ["decided_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "timesheets_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"upload_scans": {
                   Row: {
                     "created_at": string,"duration_ms": number | null,"file_type": string,"findings": string | null,"id": number,"member_id": string | null,"ref": string | null,"result": string,"scanner": string,"sha256": string,"size_bytes": number,"source": string,"user_id": string | null
@@ -3420,6 +3466,19 @@ isOneToOne: false
 "submit_wallet_topup":
 { Args: { "p_input": Json,"p_user_id": string }; Returns: Json
                            },
+"team_board":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "full_name": string,"is_active": boolean,"last_active_at": string,"on_duty": boolean,"open_tickets": number,"profile_id": string,"role_name": string,"status_since": string,"team": string,"today_minutes": number,"user_id": string,"waiting_timesheets": number,"work_status": string
+            }[]
+                           },
+"team_performance":
+{ Args: { "p_from": string,"p_to": string }; Returns: {
+              "full_name": string,"lunch": number,"meeting": number,"on_break": number,"orders_completed": number,"payments_reviewed": number,"profile_id": string,"rating": number,"replies": number,"tickets_resolved": number,"user_id": string,"worked": number
+            }[]
+                           },
+"team_set_status":
+{ Args: { "p_agent": string,"p_status": string }; Returns: undefined
+                           },
 "telegram_link_shop":
 { Args: { "p_bot_id": number,"p_chat_id": number,"p_chat_title": string,"p_code": string }; Returns: Json
                            },
@@ -3431,6 +3490,26 @@ isOneToOne: false
                            },
 "ticket_set_impact":
 { Args: { "p_impact": string,"p_ticket_id": string }; Returns: number
+                           },
+"timesheet_adjust":
+{ Args: { "p_day": string,"p_minutes": number,"p_reason": string }; Returns: number
+                           },
+"timesheet_decide":
+{ Args: { "p_approve": boolean,"p_note"?: string,"p_profile": string,"p_week": string }; Returns: undefined
+                           },
+"timesheet_list":
+{ Args: { "p_scope"?: string,"p_week": string }; Returns: {
+              "adjust": number,"decided_at": string,"full_name": string,"manager_name": string,"on_break": number,"profile_id": string,"status": string,"submitted_at": string,"team": string,"user_id": string,"worked": number
+            }[]
+                           },
+"timesheet_remove_adjustment":
+{ Args: { "p_id": number }; Returns: undefined
+                           },
+"timesheet_submit":
+{ Args: { "p_note"?: string,"p_week": string }; Returns: undefined
+                           },
+"timesheet_week":
+{ Args: { "p_profile": string,"p_week": string }; Returns: Json
                            },
 "verify_password":
 { Args: { "p_password": string,"p_user_id": string }; Returns: boolean

@@ -53,6 +53,8 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   // Excel exports are for the Super Admin only.
   const items: NavItem[] = ADMIN_ROUTES.filter((r) => r.anyOf.some((p) => ctx.permissions.has(p)) && (!SUPER_ADMIN_ONLY.includes(r.href) || ctx.role === "super_admin"))
     .map((r) => ({ href: r.href, label: r.label, group: r.group }));
+  // Managers (and the Super Admin) supervise their agents (0175).
+  if (ctx.role === "manager" || ctx.role === "super_admin") items.splice(1, 0, { href: "/admin/team", label: "My team", group: items[0]?.group });
   const supabase = await createSupabaseServerClient();
   const today = zoneToday();
   const [{ data: me }, { data: tq }, { data: todayRows }] = await Promise.all([

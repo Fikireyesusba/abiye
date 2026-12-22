@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { PageHeader, Panel } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/auth/guards";
@@ -14,6 +15,12 @@ export default async function AccountPage({ searchParams }: PageProps<"/admin/ac
     <>
       <PageHeader title="My account" description={ctx.permissions.has("staff.manage") ? `${ctx.fullName} · ${ctx.roleName}` : ctx.fullName} />
       <div className="grid gap-4 lg:grid-cols-2">
+        <Panel title="My time" className="max-w-lg">
+          <div className="flex flex-wrap gap-2 text-sm">
+            <Link href="/admin/account/timesheet" className="rounded-md border px-3 py-2 font-medium hover:bg-secondary" data-testid="account-timesheet">My timesheet</Link>
+            <Link href="/admin/account/hours" className="rounded-md border px-3 py-2 font-medium hover:bg-secondary">My working hours</Link>
+          </div>
+        </Panel>
         <Panel title="Password" className="max-w-lg">
           <PasswordForm needsCode={ctx.role === "super_admin"} />
         </Panel>

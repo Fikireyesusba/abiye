@@ -26,6 +26,14 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
+## Timesheets + My team (supervisors) (0175 — waiting for the owner to run the SQL)
+- Migration `20261231000175_timesheets_team.sql`: `timesheets` (one per person per Monday week; draft / submitted / approved / returned; minutes kept at submit) and `timesheet_adjustments` (+/− minutes per day with a reason). Week minutes come from `staff_work_log` (`private.ts_days`): worked = On duty + Meeting; Break / Lunch shown separately.
+- RPCs: `timesheet_week`, `timesheet_adjust`, `timesheet_remove_adjustment`, `timesheet_submit` (own), `timesheet_decide` (supervisor; send back needs a note), `timesheet_list` (team / all = hr.manage), `team_board`, `team_set_status`, `team_performance` (≤ 92 days).
+- Supervisor = role `manager` (Manager permission set) for profiles whose `manager_id` is them; Super Admin for everyone (`private.is_supervisor_of`). Supervisors may read their agents' `staff_work_log`.
+- HR manager (`employees.manager_id`) and Staff page manager (`profiles.manager_id`) are kept the same by triggers.
+- Pages: `/admin/account/timesheet` (everyone; also in the duty menu and My account), `/admin/team` (Team board / Timesheets / Performance) + `/admin/team/timesheet/[profile]`, HR `/hr/timesheets` (+ `/[profile]`, read only).
+- Tests: db `..._timesheets_team_test.sql`, e2e `timesheets.smoke.cjs` (21). Help: new `my-team`, updated my-account, duty, permissions-model, system-overview.
+
 ## HR portal (hr.abiye.site) — employees, onboarding / offboarding tickets, leave (0174 — applied in production)
 - New migration `20261231000174_hr_portal.sql`: `employees` (staff only; photo, title, level L1–L8, department = staff team, manager, type permanent/temporary/contract/intern, start/end, working hours, location, LinkedIn, about, status onboarding/active/on_leave/terminated), `employee_events` (history), `hr_ticket_templates` (onboarding / offboarding / leave / return; Super Admin edits; `{placeholders}`), private bucket `employee-photos`. Existing staff were copied in once.
 - RPCs (hr.manage): `hr_save_employee`, `hr_link_account`, `hr_change_status` (leave / return / terminate / cancel_termination), `hr_set_photo`; Super Admin: `admin_save_hr_ticket_template`. Each step writes an Engineering internal ticket (categories `onboarding` / `offboarding`) from the template.

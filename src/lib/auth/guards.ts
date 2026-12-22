@@ -75,3 +75,11 @@ export async function requireEdit(...anyOf: Permission[]): Promise<AdminContext>
   telegramSoon();
   return { ...ctx, permissions: ctx.editable };
 }
+
+/** "My team" (0175): the Manager permission set (for the agents they manage) and the Super Admin (everyone). */
+export async function requireSupervisor(): Promise<AdminContext> {
+  const ctx = await requireAdmin();
+  if (ctx.role !== "manager" && ctx.role !== "super_admin") notFound();
+  telegramSoon();
+  return ctx;
+}

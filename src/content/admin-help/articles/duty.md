@@ -10,6 +10,7 @@ Tap the status button next to the search box. It shows your status and how long 
 - **Break**, **Meeting**, **Lunch** — you stay on duty but **nothing new is given to you**. Choose **Available** when you are back: anything that waited meanwhile is given out again.
 - **Off duty** — you stop working; nothing new is given to you.
 - **My working hours** — your own time per day (working, break, meeting, lunch).
+- **My timesheet** — your week from that time, with corrections, submitted to your manager (see My account).
 - **Shift timer** (top bar) — how long you have been on duty in this shift (h:mm:ss).
 - **Log out** — signs you out and ends your duty.
 

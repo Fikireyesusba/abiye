@@ -8,8 +8,7 @@ import {
   Inbox,
   Receipt,
   BadgeCheck, ClipboardList, Smartphone, KeyRound, ToggleRight, Ticket, Power, LifeBuoy, UserCheck, Truck, Building2, Activity, FileText, Star, LineChart, DatabaseBackup, MonitorSmartphone, FileSpreadsheet, ScrollText, Target, BookOpen, Volume2,
-  BarChart3, Bell, Boxes, ShieldAlert, Wallet, Clock, History, Megaphone, CreditCard, FolderTree, LayoutDashboard, Menu, Package, Settings, ShoppingCart, UserCog, Users,
-} from "lucide-react";
+  BarChart3, Bell, Boxes, ShieldAlert, Wallet, Clock, History, Megaphone, CreditCard, FolderTree, LayoutDashboard, Menu, Package, Settings, ShoppingCart, UserCog, Users, UsersRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CountBadge, badgeTotal, useAdminBadges } from "./admin-badges";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetClose } from "@/components/ui/sheet";
@@ -25,6 +24,7 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   "/admin/inventory": Boxes,
   "/admin/customers": Users,
   "/admin/staff": UserCog,
+  "/admin/team": UsersRound,
   "/admin/app-users/customers": Users,
   "/admin/app-users/couriers": Truck,
   "/admin/app-users/shop-users": Smartphone,

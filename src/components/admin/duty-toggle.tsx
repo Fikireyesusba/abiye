@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { ChevronDown, Clock, Coffee, LogOut, Power, UtensilsCrossed, Users, CheckCircle2, type LucideIcon } from "lucide-react";
+import { ChevronDown, CalendarCheck, Clock, Coffee, LogOut, Power, UtensilsCrossed, Users, CheckCircle2, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { setMyDuty, setMyWorkStatus } from "@/lib/admin/duty-actions";
 import { hm, STATUS_LABEL, type LogStatus, type WorkStatus } from "@/lib/admin/work-hours";
@@ -99,6 +99,9 @@ export function DutyToggle({ status, since, today, openFrom, autoAssigned, signO
           <div className="border-t p-1.5">
             <Link href={hoursHref} onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm hover:bg-muted" data-testid="duty-my-hours">
               <Clock className="size-4 text-muted-foreground" aria-hidden /> My working hours
+            </Link>
+            <Link href="/admin/account/timesheet" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm hover:bg-muted" data-testid="duty-my-timesheet">
+              <CalendarCheck className="size-4 text-muted-foreground" aria-hidden /> My timesheet
             </Link>
             <form action={signOut}>
               <button type="submit" className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-destructive hover:bg-destructive/10" data-testid="work-status-logout">

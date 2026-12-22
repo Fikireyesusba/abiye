@@ -1,7 +1,7 @@
 {
   "system-overview": {
-    "code": "abeab4e18e1d1d28",
-    "article": "239ff15a16cb2c3b"
+    "code": "6f65ff2f4ecfc772",
+    "article": "8aea6678e81c7957"
   },
   "order-lifecycle": {
     "code": "e3bd0e118bee613b",
@@ -16,12 +16,16 @@
     "article": "4fc05b82ad485faa"
   },
   "permissions-model": {
-    "code": "4df49e6a6881dfca",
-    "article": "0a2aa941c14c8fa0"
+    "code": "5e756460b6212314",
+    "article": "69c87f0c31cfed1e"
   },
   "my-account": {
-    "code": "22a2b6e71a59301d",
-    "article": "c53e83421653bd2c"
+    "code": "8b64c84f110f88ba",
+    "article": "22f782e82b1abf8b"
+  },
+  "my-team": {
+    "code": "f5876d6e6f150fee",
+    "article": "9e45db89ecb44499"
   },
   "dashboard": {
     "code": "d5b681b3f572e416",
@@ -144,8 +148,8 @@
     "article": "f6c59b1322479e8c"
   },
   "duty": {
-    "code": "f5631c21907b40c3",
-    "article": "3aa43ee3b3290eff"
+    "code": "e44a5271a71dd033",
+    "article": "55552d3979f931c6"
   },
   "performance": {
     "code": "19eecc2fab3ba223",

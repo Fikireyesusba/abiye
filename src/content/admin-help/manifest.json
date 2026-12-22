@@ -110,14 +110,34 @@
   "also": [
    "/admin/account"
   ],
-  "summary": "Your own staff account: password and screen-lock PIN.",
+  "summary": "Your own staff account: timesheet, password and screen-lock PIN.",
   "sources": [
-   "src/app/admin/(panel)/account"
+   "src/app/admin/(panel)/account",
+   "src/components/timesheet",
+   "src/lib/timesheets"
   ],
   "shots": [
    {
     "name": "my-account",
     "path": "/admin/account"
+   }
+  ]
+ },
+ {
+  "slug": "my-team",
+  "title": "My team",
+  "group": "How it works",
+  "also": [
+   "/admin/team"
+  ],
+  "summary": "Managers: live board of their agents, changing their status, approving timesheets and performance.",
+  "sources": [
+   "src/app/admin/(panel)/team"
+  ],
+  "shots": [
+   {
+    "name": "my-team",
+    "path": "/admin/team"
    }
   ]
  },
