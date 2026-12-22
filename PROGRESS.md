@@ -29,7 +29,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 ## New app icon from the Abiye logo (no SQL)
 
 - No SQL and no Vercel change.
-- The built-in icons in `public/icons` are new: the logo's bold slanted "A" in cream, with the two gold swooshes, on a deep green gradient. Files: icon-192, icon-512, apple-touch-icon (full-bleed for iPhone), maskable-512 (inside Android's safe zone), favicon-32 and icon.svg. A white version (green "A") was made too and given to the owner as a 1024 px PNG to upload if preferred. This replaces the old icon, an "A" over a gold smile that looked too close to another well-known brand.
+- The built-in icons in `public/icons` are new: the logo's bold slanted green "A", with the two gold swooshes, on warm white (the owner chose the white version over the green one). Files: icon-192, icon-512, apple-touch-icon (full-bleed for iPhone), maskable-512 (inside Android's safe zone), favicon-32 and icon.svg. The green-background version was offered too and not chosen. This replaces the old icon, an "A" over a gold smile that looked too close to another well-known brand.
 - `/app-icon/[variant]` now uses the uploaded App icon (Admin → Settings), otherwise the built-in icon. It no longer draws the wide header logo on a white square. The 32 px tab icon uses favicon-32.
 - Tests: e2e pwa 19/19 (updated for the new fallback), check 267. Help: settings.
 
