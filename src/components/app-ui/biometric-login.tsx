@@ -51,7 +51,9 @@ export function BiometricLogin({ userId, ids }: { userId: string; ids: string[] 
       if (error || !id) {
         const cancelled = bioCancelled(error);
         if (!cancelled) console.warn("[biometric] register failed:", (error as { code?: string } | null)?.code ?? error?.message);
-        toast.error(cancelled ? t("Biometric login was not turned on.") : t("Could not turn on biometric login. Try again."));
+        // The reason code (e.g. not switched on in Supabase) helps the office; it is not personal data.
+        const reason = (error as { code?: string } | null)?.code ?? (error as { status?: number } | null)?.status;
+        toast.error(cancelled ? t("Biometric login was not turned on.") : `${t("Could not turn on biometric login. Try again.")}${reason ? ` (${reason})` : ""}`);
         return;
       }
       writeBioId(userId, id);
