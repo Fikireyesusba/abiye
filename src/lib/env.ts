@@ -73,6 +73,9 @@ const serverEnvSchema = z.object({
   VAPID_PUBLIC_KEY: z.string().regex(/^[A-Za-z0-9_-]{80,90}$/, "Invalid VAPID public key").optional(),
   VAPID_PRIVATE_KEY: z.string().regex(/^[A-Za-z0-9_-]{40,45}$/, "Invalid VAPID private key").optional(),
   VAPID_SUBJECT: z.string().regex(/^(mailto:[^\s@]+@[^\s@]+|https:\/\/\S+)$/, "VAPID_SUBJECT must be mailto:you@domain or an https URL").optional(),
+  // Courier / Business Settings → Biometric login. "on" only after WebAuthn MFA is switched on in Supabase Auth
+  // (otherwise turning it on fails with mfa_webauthn_enroll_not_enabled). Off / missing: the switch is hidden.
+  BIOMETRIC_LOGIN: z.enum(["on", "off"]).optional(),
   // Only for tests: send push messages to a local mock instead of the push service.
   PUSH_TEST_ENDPOINT_BASE: z
     .url()
@@ -90,7 +93,7 @@ export type ServerEnv = z.infer<typeof serverEnvSchema>;
 let cached: ServerEnv | undefined;
 
 const OPTIONAL = new Set([
-  "TELEGRAM_BOT_TOKEN", "TELEGRAM_ADMIN_CHAT_ID", "TELEGRAM_SECURITY_BOT_TOKEN", "TELEGRAM_SECURITY_CHAT_ID", "TELEGRAM_RECEIPTS_BOT_TOKEN", "TELEGRAM_RECEIPTS_CHAT_ID", "TELEGRAM_PAYMENTS_BOT_TOKEN", "TELEGRAM_PAYMENTS_CHAT_ID", "TELEGRAM_EXPORTS_BOT_TOKEN", "TELEGRAM_EXPORTS_CHAT_ID", "TELEGRAM_MONITORING_BOT_TOKEN", "TELEGRAM_MONITORING_CHAT_ID", "TELEGRAM_SUPPORT_BOT_TOKEN", "TELEGRAM_SUPPORT_CHAT_ID", "TELEGRAM_DELIVERY_BOT_TOKEN", "TELEGRAM_DELIVERY_CHAT_ID", "TELEGRAM_OPERATIONS_BOT_TOKEN", "TELEGRAM_OPERATIONS_CHAT_ID", "TELEGRAM_SHOPS_BOT_TOKEN", "CLOUDMERSIVE_API_KEY", "CLOUDMERSIVE_API_BASE", "CLOUDMERSIVE_MAX_MB", "NEW_RELIC_LICENSE_KEY", "NEW_RELIC_METRIC_API_URL", "RESEND_API_KEY", "EMAIL_FROM", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT",
+  "TELEGRAM_BOT_TOKEN", "TELEGRAM_ADMIN_CHAT_ID", "TELEGRAM_SECURITY_BOT_TOKEN", "TELEGRAM_SECURITY_CHAT_ID", "TELEGRAM_RECEIPTS_BOT_TOKEN", "TELEGRAM_RECEIPTS_CHAT_ID", "TELEGRAM_PAYMENTS_BOT_TOKEN", "TELEGRAM_PAYMENTS_CHAT_ID", "TELEGRAM_EXPORTS_BOT_TOKEN", "TELEGRAM_EXPORTS_CHAT_ID", "TELEGRAM_MONITORING_BOT_TOKEN", "TELEGRAM_MONITORING_CHAT_ID", "TELEGRAM_SUPPORT_BOT_TOKEN", "TELEGRAM_SUPPORT_CHAT_ID", "TELEGRAM_DELIVERY_BOT_TOKEN", "TELEGRAM_DELIVERY_CHAT_ID", "TELEGRAM_OPERATIONS_BOT_TOKEN", "TELEGRAM_OPERATIONS_CHAT_ID", "TELEGRAM_SHOPS_BOT_TOKEN", "CLOUDMERSIVE_API_KEY", "CLOUDMERSIVE_API_BASE", "CLOUDMERSIVE_MAX_MB", "NEW_RELIC_LICENSE_KEY", "NEW_RELIC_METRIC_API_URL", "RESEND_API_KEY", "EMAIL_FROM", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT", "BIOMETRIC_LOGIN",
 ]);
 const optionalProblems: Record<string, string> = {};
 
@@ -143,6 +146,7 @@ export function getServerEnv(): ServerEnv {
     VAPID_PRIVATE_KEY: process.env.VAPID_PRIVATE_KEY || undefined,
     VAPID_SUBJECT: process.env.VAPID_SUBJECT || undefined,
     PUSH_TEST_ENDPOINT_BASE: process.env.PUSH_TEST_ENDPOINT_BASE || undefined,
+    BIOMETRIC_LOGIN: process.env.BIOMETRIC_LOGIN?.toLowerCase() || undefined,
   };
   // Optional integrations: tolerate pasting slips (spaces, quotes), and never let a bad
   // value take the whole site down — that feature is switched off and reported instead.

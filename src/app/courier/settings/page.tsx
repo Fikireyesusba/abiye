@@ -31,7 +31,7 @@ export default async function CourierSettingsPage() {
       <MenuGroup title={t("Sign-in")}>
         <MenuRow href="/admin/password" icon={KeyRound} label={t("Change password")} />
       </MenuGroup>
-      {bio.userId && <BiometricLogin userId={bio.userId} ids={bio.biometricIds} />}
+      {bio.userId && getServerEnv().BIOMETRIC_LOGIN === "on" && <BiometricLogin userId={bio.userId} ids={bio.biometricIds} />}
     </div>
   );
 }

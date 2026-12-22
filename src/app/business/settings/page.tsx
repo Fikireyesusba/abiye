@@ -10,6 +10,7 @@ import { ensureShopsWebhook, shopsBotUsername } from "@/lib/telegram/shops";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { BiometricLogin } from "@/components/app-ui/biometric-login";
 import { getMfaState } from "@/lib/auth/mfa";
+import { getServerEnv } from "@/lib/env";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -32,7 +33,7 @@ export default async function BusinessSettingsPage() {
       <MenuGroup title={t("Sign-in")}>
         <MenuRow href="/admin/password" icon={KeyRound} label={t("Change my password")} />
       </MenuGroup>
-      {bio.userId && <BiometricLogin userId={bio.userId} ids={bio.biometricIds} />}
+      {bio.userId && getServerEnv().BIOMETRIC_LOGIN === "on" && <BiometricLogin userId={bio.userId} ids={bio.biometricIds} />}
     </div>
   );
 }

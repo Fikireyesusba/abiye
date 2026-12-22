@@ -1,6 +1,7 @@
 /**
  * Biometric login (fingerprint / face) in the Courier and Business apps, with Chrome's virtual fingerprint reader.
  * Settings → Biometric login saves a key on the phone; the next sign-in asks for it instead of the 6-digit code.
+ * The test server must run with BIOMETRIC_LOGIN=on (Vercel setting; without it the switch is hidden).
  *   NODE_PATH=$(npm root -g):$(pwd)/node_modules node --env-file=.env.local tests/e2e/biometric.smoke.cjs
  */
 const { chromium } = require("playwright");
