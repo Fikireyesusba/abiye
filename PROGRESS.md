@@ -24,6 +24,20 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
+
+## 0170 Fewer disk writes (Supabase "Disk IO budget" warning)
+
+- Owner: paste `supabase/migrations/20261231000170_fewer_disk_writes.sql` into the Supabase SQL Editor. No Vercel change.
+- Production statistics (pg_stat_statements / pg_stat_all_tables): almost no disk reads, so the budget goes on small, constant writes. The top ones were `rate_limits` (37.7k row writes), `private.monitoring` (17k), pg_net's heartbeat queue, `cron.job_run_details` (a row a minute), and auth sign-ins.
+- 0170 changes:
+  - `rate_limits` becomes an unlogged table (no WAL; after a crash the counters restart at zero).
+  - The heartbeat still runs the order / delivery timers every minute, but writes `last_heartbeat_at` at most every 2 minutes.
+  - `metrics_read_at` is written at most every 5 minutes.
+  - `monitoring_report` writes the push result and alerts only when they change (or every 5 minutes).
+  - A daily pg_cron job `abiye-cron-cleanup` keeps 2 days of `cron.job_run_details`. It is skipped where pg_cron is missing, as in the test databases.
+- Not changed: courier / Business refresh every 20 s (needed for new-order ringing) and the 15 s sign-in check, which only reads.
+- Tests: db `99zzz…_disk_writes_test.sql`; e2e monitoring 22/22; check 267.
+
 ## ✅ 0169 applied (check returned true) — Re-apply 0165 (closed tickets hidden in the courier / Business apps)
 
 - Applied in production by the owner (check returned true). No Vercel change.

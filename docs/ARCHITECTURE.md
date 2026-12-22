@@ -393,3 +393,4 @@ Both SQL functions refuse anyone but the Super Admin with two-step login (aal2),
 - Dates (0167): one format everywhere, dd.mm.yyyy (time 24 h, Warsaw). Display through `src/lib/datetime.ts` helpers only; form fields through `DateInput` (sends ISO values); Excel through `excelDates()`. Never `toLocaleDateString` with month names.
 
 - 0168: resolved support tickets close automatically 24 h after being resolved (`close_stale_tickets`); closed tickets are hidden from all three apps (0165).
+- 0170: `rate_limits` is UNLOGGED; monitoring bookkeeping writes only on change or every 2–5 minutes; pg_cron run history kept 2 days (`abiye-cron-cleanup`).
