@@ -25,9 +25,9 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
-## 0170 Fewer disk writes (Supabase "Disk IO budget" warning)
+## ✅ 0170 applied (check returned true) — Fewer disk writes (Supabase "Disk IO budget" warning)
 
-- Owner: paste `supabase/migrations/20261231000170_fewer_disk_writes.sql` into the Supabase SQL Editor. No Vercel change.
+- Applied in production by the owner (check returned true). No Vercel change.
 - Production statistics (pg_stat_statements / pg_stat_all_tables): almost no disk reads, so the budget goes on small, constant writes. The top ones were `rate_limits` (37.7k row writes), `private.monitoring` (17k), pg_net's heartbeat queue, `cron.job_run_details` (a row a minute), and auth sign-ins.
 - 0170 changes:
   - `rate_limits` becomes an unlogged table (no WAL; after a crash the counters restart at zero).
