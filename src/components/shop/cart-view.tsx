@@ -44,7 +44,7 @@ export function CartView({ notices = {} }: { notices?: ServiceNotices }) {
     return (
       <>
       {removedNotice}
-      <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed py-20 text-center">
+      <div className="flex flex-col items-center gap-4 rounded-2xl border border-dashed bg-card/70 py-20 text-center">
         <ShoppingBag className="size-12 text-muted-foreground" aria-hidden />
         <p className="text-lg">{t("cart.empty")}</p>
         <Button asChild>
@@ -88,7 +88,7 @@ export function CartView({ notices = {} }: { notices?: ServiceNotices }) {
     {serviceNotices}
     {removedNotice}
     <div className="grid items-start gap-6 lg:grid-cols-[1fr_22rem]">
-      <ul className="divide-y rounded-xl border bg-card">
+      <ul className="divide-y rounded-2xl border bg-card">
         {lines.map(({ item, product, unavailable, short }) => {
           const name = product ? localized(product, "name", locale) : "—";
           const max = product?.available ?? 100;
@@ -138,7 +138,7 @@ export function CartView({ notices = {} }: { notices?: ServiceNotices }) {
         })}
       </ul>
 
-      <Card className="lg:sticky lg:top-32">
+      <Card className="rounded-2xl lg:sticky lg:top-32">
         <CardHeader>
           <CardTitle>{t("cartPage.summary")}</CardTitle>
         </CardHeader>

@@ -72,7 +72,7 @@
     "branch": "ቅርንጫፍ",
     "fromAccount": "ስምዎ እና ስልክዎ ከመለያዎ የተወሰዱ ናቸው፤ እዚህ መቀየር አይቻልም። ለመቀየር ያግኙን (እገዛ እና ድጋፍ)።",
     "setOnce": "እዚህ የሚያስገቡት መረጃ በመለያዎ ይቀመጣል፤ በኋላ መቀየር አይቻልም።",
-    "partnerPickup": "በአቅራቢያዬ ካለ የመረከቢያ ሱቅ እወስዳለሁ",
+    "partnerPickup": "በአቅራቢያዬ ካለ የመረከቢያ ቦታ እወስዳለሁ",
     "shopItemsDelivery": "በአጋር ሱቆች የሚሸጡ እቃዎች በመልእክተኛችን ወደ መረከቢያ ሱቅ ይደርሳሉ፤ ስለዚህ ለዚህ ቅርጫት ከቢሯችን መውሰድ አይቻልም።",
     "collectAtShop": "ከ{shop} እራሴ እወስዳለሁ — ነጻ፣ ማድረስ የለም"
   },
@@ -367,8 +367,8 @@
     "promoRemove": "አስወግድ",
     "discount": "ቅናሽ",
     "promoMinOrder": "ለዚህ ኮድ ዝቅተኛው የትዕዛዝ መጠን፦ {amount}።",
-    "partnerShop": "የመውሰጃ ሱቅ",
-    "choosePartner": "ሱቅ ይምረጡ…",
+    "partnerShop": "የመረከቢያ ቦታ",
+    "choosePartner": "የመረከቢያ ቦታ የለም።",
     "landmark": "ምልክት",
     "openingHours": "የስራ ሰዓት",
     "openMap": "ካርታ ይክፈቱ",
@@ -380,7 +380,8 @@
     "nearMeDenied": "አካባቢ ታግዷል። በአሳሽዎ ለዚህ ድረ-ገጽ አካባቢን ይፍቀዱ፣ ወይም ከዝርዝሩ ሱቅ ይምረጡ።",
     "nearMeUnavailable": "አካባቢዎ አሁን አይገኝም። ከዝርዝሩ ሱቅ ይምረጡ።",
     "kmAway": "{km} ኪ.ሜ",
-    "deliveryDistance": "ከሻጩ ሱቅ ያለው የማድረሻ ርቀት፦ ወደ {km} ኪ.ሜ"
+    "deliveryDistance": "ከሻጩ ሱቅ ያለው የማድረሻ ርቀት፦ ወደ {km} ኪ.ሜ",
+    "nearest": "በጣም ቅርብ"
   },
   "order": {
     "title": "ትዕዛዝ {number}",

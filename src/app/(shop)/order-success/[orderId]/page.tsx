@@ -104,7 +104,7 @@ export default async function OrderSuccessPage({ params, searchParams }: PagePro
     <div className="mx-auto w-full max-w-5xl px-4 py-8">
       <header className="mb-6 space-y-2">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t("order.title", { number: order.order_number })}</h1>
+          <h1 className="text-xl font-semibold sm:text-2xl">{t("order.title", { number: order.order_number })}</h1>
           <StatusBadge kind="order" status={expired ? "expired" : order.status} />
         </div>
         <p className="text-muted-foreground">

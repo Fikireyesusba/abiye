@@ -20,6 +20,14 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
+
+## Cart, checkout and support in the app look; pick-up points as tappable cards (no SQL)
+
+- No SQL and no Vercel change.
+- **Same look as the account pages:** Cart, Checkout, Support (+ ticket page), Order confirmation and Track order now sit on the soft dotted `app-surface` background (new `layout.tsx` in each folder), with floating rounded-2xl cards and app-style titles. On Support, Help center, the ticket list (coloured ticket icons, status/priority under the title) and More use the `MenuGroup` / `MenuRow` rows; Report an issue / My tickets / More have small section headings.
+- **Pick-up point** (was "Pickup shop"): the drop-down is replaced by tappable cards (`pickup-points`, `pickup-point` with `data-value` / `data-selected`). Each card shows the name, city, distance (after "Use my current location") and delivery fee. The nearest card is marked **Nearest**, and the chosen card shows the address, hours, phone and map. Customer texts now say "pick-up point" (en + am).
+- Tests: e2e delivery-pricing 8/8, partner 57/57, checkout, collect-shop 26/26, support-sessions 36/36, fikir 67/67, storefront, languages 24/24, account, exports-tickets 23/23, marketplace 77/77. Check 267. Help: delivery-flow.
+
 ## ✅ 0167 applied (check returned true) — Dates are dd.mm.yyyy everywhere (22.09.2026)
 
 - Applied in production by the owner (check returned true). No Vercel change.

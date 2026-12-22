@@ -2,9 +2,9 @@ How an order gets from the shops to the customer: shop acceptance, courier ringi
 
 ![Couriers & delivery: orders waiting for a courier and couriers on duty](delivery-dispatch)
 
-## Customers choose a pick-up shop
+## Customers choose a pick-up point
 
-Home delivery is switched off. At checkout the customer chooses a **pick-up shop** (partner shops marked "Pickup point"). "Use my current location" sorts the shops by distance on the customer's phone (the location is never sent to us). Each shop shows its delivery price for that basket.
+Home delivery is switched off. At checkout the customer taps one of the **pick-up points** (partner shops marked "Pickup point"), shown as cards with the city, distance and delivery price; the chosen card opens its address, opening hours, phone and map link. "Use my current location" sorts the cards by distance on the customer's phone, marks the nearest and chooses it (the location is never sent to us).
 
 ## How the delivery price is calculated
 

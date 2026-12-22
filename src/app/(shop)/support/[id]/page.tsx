@@ -37,9 +37,9 @@ export default async function SupportTicketPage({ params }: PageProps<"/support/
   const [account] = await Promise.all([supabase.from("customer_accounts").select("full_name").eq("id", user.id).maybeSingle()]);
   const impact = ["critical", "high", "other", "info"].includes(k.impact) ? k.impact : "other";
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-8 sm:py-12">
+    <div className="mx-auto w-full max-w-3xl space-y-5 px-4 py-6 sm:py-10">
       <Link href="/support" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> {t("support.back")}</Link>
-      <h1 className="text-2xl font-semibold tracking-tight">{t("support.ticket", { number: k.ticket_number })}</h1>
+      <h1 className="text-xl font-semibold sm:text-2xl">{t("support.ticket", { number: k.ticket_number })}</h1>
       <TicketTemplate number={k.ticket_number} priority={k.priority} subject={k.subject} description={k.details}
         priorityText={t(`support.priorities.${String(k.priority ?? 3) as "1"}`)}
         status={<Badge variant={VARIANT[k.status] ?? "secondary"} data-testid="ticket-status">{t(`support.status.${k.status}`)}</Badge>}
@@ -55,7 +55,7 @@ export default async function SupportTicketPage({ params }: PageProps<"/support/
       {k.status === "waiting_customer" && <p className="rounded-md bg-warning/10 p-3 text-sm" data-testid="waiting-note">{t("support.waitingNote")}</p>}
       <CustomerTicketChat ticketId={k.id} initial={await signChatImages(chat as unknown as ChatState)} />
       {["resolved", "closed"].includes(k.status) && (
-        <div className="rounded-xl border bg-card p-5">
+        <div className="rounded-2xl border bg-card p-5">
           {k.rating ? <p className="text-sm font-medium" data-testid="my-rating">{t("support.yourRating", { count: k.rating })} {"★".repeat(k.rating)}</p> : (
             <>
               <h2 className="mb-2 font-semibold">{t("support.rateTitle")}</h2>

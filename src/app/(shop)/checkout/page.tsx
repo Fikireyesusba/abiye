@@ -18,8 +18,8 @@ export default async function CheckoutPage() {
   const user = await requireCustomer("/checkout");
   const [t, s, locale, account] = await Promise.all([getTranslations("checkout"), getSiteSettings(), getLocale() as Promise<Locale>, getCustomerAccount(user.id)]);
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-8">
-      <h1 className="mb-6 text-2xl font-semibold tracking-tight sm:text-3xl">{t("title")}</h1>
+    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:py-10">
+      <h1 className="mb-5 text-xl font-semibold sm:text-2xl">{t("title")}</h1>
       <CheckoutForm
         shopAddress={s.contact.address[locale] || s.contact.address.en}
         email={loginLabel(user.email)}

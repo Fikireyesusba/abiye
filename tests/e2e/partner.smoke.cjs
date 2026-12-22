@@ -121,14 +121,14 @@ const ZONE = "40000000-0000-0000-0000-000000000001";
     }, charger);
     await cu.goto(`${U("shop")}/checkout`);
     await cu.waitForSelector("text=Order summary");
-    await cu.check("label:has-text('pick-up shop near you') input[type=radio]");
+    await cu.check("label:has-text('pick-up point near you') input[type=radio]");
     await fillIfEditable(cu, "#fullName", "Abebe Kebede");
     await fillIfEditable(cu, "#phone", "0911223355");
     await cu.check("label:has-text('I agree') input[type=checkbox]");
     await cu.click("button[type=submit]");
-    await cu.waitForSelector("text=pickup shop is not available");
+    await cu.waitForSelector("text=pick-up point is not available");
     check(true, "partner pickup without a shop chosen is refused");
-    await cu.selectOption("#partnerShop", shopId);
+    await cu.click(`[data-testid=pickup-point][data-value="${shopId}"]`);
     const det = await cu.locator("[data-testid=partner-shop-details]").innerText();
     check(det.includes("Piassa, next to the post office, 2nd floor") && det.includes("Blue gate") && det.includes("Mon–Sat") && det.includes("+251462201122"),
       "checkout shows the shop's full address, landmark, hours and phone");

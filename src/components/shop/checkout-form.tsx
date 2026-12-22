@@ -183,7 +183,7 @@ export function CheckoutForm({
 
   if (items.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed py-16 text-center">
+      <div className="flex flex-col items-center gap-4 rounded-2xl border border-dashed bg-card/70 py-16 text-center">
         <p>{t("checkoutPage.empty")}</p>
         <Button asChild>
           <Link href="/shop">{t("cartPage.continueShopping")}</Link>
@@ -276,7 +276,7 @@ export function CheckoutForm({
             <AlertTriangle className="size-4 shrink-0" aria-hidden /> {t("cartPage.soldOutRemoved", { items: removed.filter(Boolean).join(", ") || "—" })}
           </p>
         )}
-        <Card>
+        <Card className="rounded-2xl">
           <CardHeader>
             <CardTitle>{t("checkoutPage.contact")}</CardTitle>
             <p className="text-sm text-muted-foreground">{t("account.orderAs", { email })}</p>
@@ -299,7 +299,7 @@ export function CheckoutForm({
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="rounded-2xl">
           <CardHeader>
             <CardTitle>{t("checkoutPage.delivery")}</CardTitle>
           </CardHeader>
@@ -307,28 +307,28 @@ export function CheckoutForm({
             <fieldset className="grid gap-2 sm:grid-cols-2">
               <legend className="sr-only">{t("checkout.fulfillment")}</legend>
               {details.deliveryEnabled && (
-                <label className="flex cursor-pointer items-center gap-2 rounded-md border p-3 text-sm has-[:checked]:border-primary has-[:checked]:bg-primary/5">
+                <label className="flex cursor-pointer items-center gap-2 rounded-xl border bg-card p-3 text-sm has-[:checked]:border-primary has-[:checked]:bg-primary/5 has-[:checked]:ring-1 has-[:checked]:ring-primary">
                   <input type="radio" name="method" className="accent-[var(--primary)]" checked={view.method === "delivery"}
                     onChange={() => updatePrefs({ ...prefs, method: "delivery" })} />
                   {t("checkout.delivery")}
                 </label>
               )}
               {view.collect && (
-                <label className="flex cursor-pointer items-center gap-2 rounded-md border p-3 text-sm has-[:checked]:border-primary has-[:checked]:bg-primary/5 sm:col-span-2" data-testid="collect-option">
+                <label className="flex cursor-pointer items-center gap-2 rounded-xl border bg-card p-3 text-sm has-[:checked]:border-primary has-[:checked]:bg-primary/5 has-[:checked]:ring-1 has-[:checked]:ring-primary sm:col-span-2" data-testid="collect-option">
                   <input type="radio" name="method" className="accent-[var(--primary)]" checked={view.method === "collect"}
                     onChange={() => updatePrefs({ ...prefs, method: "collect" })} />
                   {t("checkout.collectAtShop", { shop: view.collect.name })}
                 </label>
               )}
               {view.pickupOk && (
-                <label className="flex cursor-pointer items-center gap-2 rounded-md border p-3 text-sm has-[:checked]:border-primary has-[:checked]:bg-primary/5">
+                <label className="flex cursor-pointer items-center gap-2 rounded-xl border bg-card p-3 text-sm has-[:checked]:border-primary has-[:checked]:bg-primary/5 has-[:checked]:ring-1 has-[:checked]:ring-primary">
                   <input type="radio" name="method" className="accent-[var(--primary)]" checked={view.method === "pickup"}
                     onChange={() => updatePrefs({ ...prefs, method: "pickup" })} />
                   {t("checkout.pickup")}
                 </label>
               )}
               {details.partnerShops.length > 0 && (
-                <label className="flex cursor-pointer items-center gap-2 rounded-md border p-3 text-sm has-[:checked]:border-primary has-[:checked]:bg-primary/5 sm:col-span-2">
+                <label className="flex cursor-pointer items-center gap-2 rounded-xl border bg-card p-3 text-sm has-[:checked]:border-primary has-[:checked]:bg-primary/5 has-[:checked]:ring-1 has-[:checked]:ring-primary sm:col-span-2">
                   <input type="radio" name="method" className="accent-[var(--primary)]" checked={view.method === "partner"}
                     onChange={() => updatePrefs({ ...prefs, method: "partner" })} />
                   {t("checkout.partnerPickup")}
@@ -372,33 +372,52 @@ export function CheckoutForm({
             ) : view.method === "partner" ? (
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Label htmlFor="partnerShop">{t("checkoutPage.partnerShop")}</Label>
+                  <p id="partnerShop-label" className="text-sm font-medium">{t("checkoutPage.partnerShop")}</p>
                   <Button type="button" variant="outline" size="sm" onClick={findNearMe} disabled={locating} data-testid="near-me">
                     {locating ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <LocateFixed className="size-4" aria-hidden />} {t("checkoutPage.nearMe")}
                   </Button>
                 </div>
                 {locError && <p role="alert" className="text-xs text-destructive" data-testid="near-me-error">{t(locError === "denied" ? "checkoutPage.nearMeDenied" : "checkoutPage.nearMeUnavailable")}</p>}
-                <select id="partnerShop" value={view.shop?.id ?? ""} onChange={(e) => updatePrefs({ ...prefs, method: "partner", partnerShopId: e.target.value || null })}
-                  aria-invalid={error === "invalid_pickup_point"} data-testid="pickup-shop-select"
-                  className="h-10 w-full rounded-md border border-input bg-card px-3 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive">
-                  <option value="">{t("checkoutPage.choosePartner")}</option>
-                  {pickupShops.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.away != null ? `${t("checkoutPage.kmAway", { km: s.away < 10 ? s.away.toFixed(1) : Math.round(s.away) })} · ` : ""}{s.name} — {locale === "am" && s.city_am ? s.city_am : s.city} ({formatETB(toSantim(s.fee_etb), locale)})
-                    </option>
-                  ))}
-                </select>
-                {view.shop && (
-                  <div className="space-y-1 rounded-md bg-muted p-3 text-sm" data-testid="partner-shop-details">
-                    <p className="font-medium">{view.shop.name} · {locale === "am" && view.shop.city_am ? view.shop.city_am : view.shop.city}</p>
-                    {view.shop.km != null && <p className="text-muted-foreground" data-testid="pickup-distance">{t("checkoutPage.deliveryDistance", { km: view.shop.km })}</p>}
-                    <p>{view.shop.address_line}</p>
-                    {view.shop.landmark && <p className="text-muted-foreground">{t("checkoutPage.landmark")}: {view.shop.landmark}</p>}
-                    {view.shop.opening_hours && <p className="text-muted-foreground">{t("checkoutPage.openingHours")}: {view.shop.opening_hours}</p>}
-                    <p><a href={`tel:${view.shop.phone}`} className="text-primary hover:underline">{view.shop.phone}</a>
-                      {view.shop.map_url && <> · <a href={view.shop.map_url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">{t("checkoutPage.openMap")}</a></>}</p>
-                  </div>
-                )}
+                {/* Pick-up points as tappable cards (nearest first after "Use my current location"); the chosen one shows its details. */}
+                <div role="radiogroup" id="partnerShop" aria-labelledby="partnerShop-label" aria-invalid={error === "invalid_pickup_point"}
+                  className="max-h-[28rem] space-y-2 overflow-y-auto p-0.5" data-testid="pickup-points">
+                  {pickupShops.map((s, i) => {
+                    const on = view.shop?.id === s.id;
+                    const city = locale === "am" && s.city_am ? s.city_am : s.city;
+                    return (
+                      <label key={s.id} data-testid="pickup-point" data-value={s.id} data-selected={on || undefined}
+                        className={cn("block cursor-pointer rounded-xl border bg-card p-3 text-sm transition-colors hover:border-primary/50 has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50",
+                          on && "border-primary bg-primary/5 ring-1 ring-primary", error === "invalid_pickup_point" && !view.shop && "border-destructive")}>
+                        <span className="flex items-start gap-3">
+                          <input type="radio" name="partnerShop" value={s.id} checked={on} className="sr-only"
+                            onChange={() => updatePrefs({ ...prefs, method: "partner", partnerShopId: s.id })} />
+                          <span className={cn("mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border-2", on ? "border-primary" : "border-muted-foreground/40")} aria-hidden>
+                            {on && <span className="size-2.5 rounded-full bg-primary" />}
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                              <span className="font-medium">{s.name}</span>
+                              {myPos && i === 0 && s.away != null && <span className="rounded-full bg-success/15 px-2 py-0.5 text-[11px] font-medium text-success" data-testid="pickup-nearest">{t("checkoutPage.nearest")}</span>}
+                            </span>
+                            <span className="block text-muted-foreground">{city}{s.away != null && <> · <span data-testid="pickup-away">{t("checkoutPage.kmAway", { km: s.away < 10 ? s.away.toFixed(1) : Math.round(s.away) })}</span></>}</span>
+                          </span>
+                          <span className="shrink-0 font-medium tabular-nums" data-testid="pickup-fee">{formatETB(toSantim(s.fee_etb), locale)}</span>
+                        </span>
+                        {on && view.shop && (
+                          <span className="mt-2 block space-y-1 border-t pt-2 pl-8" data-testid="partner-shop-details">
+                            {view.shop.km != null && <span className="block text-muted-foreground" data-testid="pickup-distance">{t("checkoutPage.deliveryDistance", { km: view.shop.km })}</span>}
+                            <span className="block">{view.shop.address_line}</span>
+                            {view.shop.landmark && <span className="block text-muted-foreground">{t("checkoutPage.landmark")}: {view.shop.landmark}</span>}
+                            {view.shop.opening_hours && <span className="block text-muted-foreground">{t("checkoutPage.openingHours")}: {view.shop.opening_hours}</span>}
+                            <span className="block"><a href={`tel:${view.shop.phone}`} className="text-primary hover:underline">{view.shop.phone}</a>
+                              {view.shop.map_url && <> · <a href={view.shop.map_url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">{t("checkoutPage.openMap")}</a></>}</span>
+                          </span>
+                        )}
+                      </label>
+                    );
+                  })}
+                  {pickupShops.length === 0 && <p className="rounded-2xl border border-dashed bg-card/70 p-4 text-center text-sm text-muted-foreground">{t("checkoutPage.choosePartner")}</p>}
+                </div>
               </div>
             ) : (
               <p className="rounded-md bg-muted p-3 text-sm">{t("checkoutPage.pickupInfo", { address: shopAddress })}</p>
@@ -412,7 +431,7 @@ export function CheckoutForm({
         </Card>
       </div>
 
-      <Card className="lg:sticky lg:top-32">
+      <Card className="rounded-2xl lg:sticky lg:top-32">
         <CardHeader>
           <CardTitle>{t("checkoutPage.summary")}</CardTitle>
         </CardHeader>
