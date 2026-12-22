@@ -16,6 +16,24 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
+
+## Admin portal: same look as the website and apps; things moved to the right place (no SQL)
+
+- Shared pieces (`src/components/admin/ui.tsx`), so every admin page changes at once:
+  - `PageHeader` is a dark banner like the home banner (`admin-hero`, `bg-lines`, soft light; outline/ghost buttons see-through, links accent).
+  - `Panel` is rounded-2xl with a tinted title bar and accent marker.
+  - `SubTabs` are segmented pills (dark active pill at level 1).
+  - `StatCard` takes `strong` (dark tile) and tone dots; the link is the tile itself.
+  - Tables and frames are rounded-2xl.
+- Shell: `app-surface` background, frosted `app-header` with the brand line, initials avatar, divider between work controls and Help/account. Sidebar has lines + soft light, gradient logo and active item.
+- Dashboard: welcome banner with date, role and quick buttons (Payments to verify, Orders); stat tiles tinted with dark Revenue; **Needs your action** card beside **Recent orders**; chart below.
+- Fixes:
+  - `fieldClass` widths: `w-auto` / `w-40` were ignored (filters stacked full width, e.g. Orders). Now `admin-field` (width in the base layer), so page widths win.
+  - Missing "Needs your action" label for /admin/queues.
+  - "Off duty" no longer wraps on phones.
+  - Phone header no longer 5 px too wide.
+- Tests: check 264, e2e admin, admin-search (now picks an Abiye product), staff-duty, documents, ticket-queues, marketplace, shop-promotions, languages, storefront, long-lists, admin-help, staff-portal, reports, partner, screen-lock. All 66 help screenshots retaken; dashboard article updated.
+
 ## Home banner slides under the page again; phone category arrow no longer covers the name (no SQL)
 
 - Owner feedback: keep the banner (and its video) pinned under the header on computers/tablets, with the page sliding up **over** it. Hero `md:sticky md:z-0`; the rest of the page is `home-content` (`relative z-10 bg-background`, rounded top + shadow). The video/picture layer stays `absolute`, so it still fills the banner. Phones scroll normally.

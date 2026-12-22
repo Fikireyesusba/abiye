@@ -80,10 +80,10 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
     <AdminBadgesProvider feed={badges}>
     <ViewOnlyProvider routes={viewOnlyRoutes(ctx)}>
     <AppOpenPing account={ctx.userId} />
-    <div className="flex min-h-screen bg-muted/30 print:bg-white">
+    <div className="app-surface flex min-h-screen print:bg-white">
       <AdminSidebar items={items} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur print:hidden">
+        <header className="app-header sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-background/85 px-4 backdrop-blur-md print:hidden">
           <AdminMobileNav items={items} />
           {/* Searches everything the person may see: pages & features, orders, products, people, shops, tickets. */}
           <form action="/admin/search" method="get" role="search" className="relative max-w-md flex-1">
@@ -92,14 +92,17 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
             <input id="admin-search" name="q" type="search" maxLength={60} placeholder="Search pages, products, people, orders…"
               className="h-9 w-full rounded-md border border-input bg-card pr-3 pl-9 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50" />
           </form>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-1 sm:gap-2">
             {(queue.levels?.length ?? 0) > 0 && <TicketAvailability available={queue.available === true} levels={(queue.levels ?? []).filter((l) => l <= 3)} myOpen={Number(queue.my_open ?? 0)} />}
             <DutyToggle status={dutyState} since={me?.work_status_since ?? me?.on_duty_since ?? null} today={todayMinutes} openFrom={openFrom}
               autoAssigned={autoAssigned} signOut={signOut} hoursHref="/admin/account/hours" />
             <PendingPaymentsLink />
+            <span aria-hidden className="mx-1 hidden h-6 w-px bg-border sm:block" />
             <HelpButton routes={helpRoutes(ctx)} />
-            <Link href="/admin/account" aria-label={`My account: ${ctx.fullName}`} className="flex items-center gap-2 rounded-md px-2 py-1 text-sm hover:bg-secondary">
-              <UserCircle className="size-5 text-muted-foreground" aria-hidden />
+            <Link href="/admin/account" aria-label={`My account: ${ctx.fullName}`} className="flex items-center gap-2 rounded-md px-1 py-1 text-sm hover:bg-secondary sm:px-2">
+              <span aria-hidden className="flex size-7 items-center justify-center rounded-full bg-gradient-to-br sm:size-8 from-primary to-sidebar text-xs font-semibold text-white shadow-sm">
+                {ctx.fullName.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("") || <UserCircle className="size-4" />}
+              </span>
               <span className="hidden text-right leading-tight sm:block">
                 <span className="block font-medium">{ctx.fullName}</span>
                 {ctx.permissions.has("staff.manage") && <span className="block text-xs text-muted-foreground">{ctx.roleName}</span>}

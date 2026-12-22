@@ -41,7 +41,7 @@ const sql = (q) => execSync(`psql -Atq -v ON_ERROR_STOP=1 "${DB}"`, { input: q }
     check(await o.locator("[data-testid=search-places] a[href='/admin/settings?tab=banks']").count() === 1, "search: finds a feature (Bank accounts)");
 
     // ---- a product, with its shop
-    const sku = sql("select sku from products where status = 'active' order by sku limit 1");
+    const sku = sql("select sku from products where status = 'active' and shop_id = (select id from partner_shops where is_house) order by sku limit 1");
     await o.goto(`${B}/admin/search?q=${encodeURIComponent(sku)}`);
     const prod = await o.locator("[data-testid=search-products]").innerText();
     check(prod.includes(sku) && prod.includes("own store"), "search: product by SKU, shown with its shop");

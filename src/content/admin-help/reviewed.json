@@ -1,6 +1,6 @@
 {
   "system-overview": {
-    "code": "1ec4fb8000636461",
+    "code": "ee3da26832b1cbf4",
     "article": "929ea8c4888b9707"
   },
   "order-lifecycle": {
@@ -24,8 +24,8 @@
     "article": "c53e83421653bd2c"
   },
   "dashboard": {
-    "code": "8b99962fea3a9930",
-    "article": "f100d8850a25f523"
+    "code": "c46a06e8793afe80",
+    "article": "b7712b81259625f3"
   },
   "orders": {
     "code": "afe17231a6ee5a13",
@@ -136,7 +136,7 @@
     "article": "f6c59b1322479e8c"
   },
   "duty": {
-    "code": "485b52d2fcb30782",
+    "code": "af58ab58092ec21b",
     "article": "adb5e0bf30fa38cd"
   },
   "performance": {

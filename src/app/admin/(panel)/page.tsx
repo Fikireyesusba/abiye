@@ -5,7 +5,9 @@ import { PageHeader, Panel, StatCard } from "@/components/admin/ui";
 import { NeedsAction } from "@/components/admin/needs-action";
 import { StatusBadge } from "@/components/status/status-badge";
 import { requirePermission } from "@/lib/auth/guards";
-import { formatDateTime } from "@/lib/datetime";
+import { APP_TIME_ZONE, formatDateTime } from "@/lib/datetime";
+import { Button } from "@/components/ui/button";
+import { ArrowRight } from "lucide-react";
 import { formatETB, toSantim } from "@/lib/money";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -68,11 +70,15 @@ export default async function DashboardPage({ searchParams }: PageProps<"/admin"
     <>
       {mfaEnabled && <p className="mb-4 rounded-md bg-success/10 p-3 text-sm text-success" role="status">Two-step login is on. From now on you sign in with your password and a code from your authenticator app.</p>}
       {passwordChanged && <p className="mb-4 rounded-md bg-success/10 p-3 text-sm text-success" role="status">Your password was changed.</p>}
-      <PageHeader title={`Welcome, ${ctx.fullName.split(" ")[0]}`} />
-      <NeedsAction />
+      <PageHeader title={`Welcome, ${ctx.fullName.split(" ")[0]}`}
+        description={`${new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: APP_TIME_ZONE })} · ${ctx.roleName}`}
+        actions={<>
+          {s.pending_payments !== null && <Button asChild variant="accent" size="sm"><Link href="/admin/payments?status=pending">Payments to verify <ArrowRight /></Link></Button>}
+          <Button asChild variant="outline" size="sm"><Link href="/admin/orders">Orders</Link></Button>
+        </>} />
 
-      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4 [&>*]:min-w-0">
-        {showRevenue && <StatCard label="Revenue (after refunds & cancellations)" value={etb(Number(s.revenue_verified_total))} hint={revenueHint} />}
+      <div className="app-stats mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4 [&>*]:min-w-0">
+        {showRevenue && <StatCard strong label="Revenue (after refunds & cancellations)" value={etb(Number(s.revenue_verified_total))} hint={revenueHint} />}
         <StatCard label="Paid orders" value={s.orders_total}
           hint={`${s.orders_today} today${s.orders_cancelled_paid ? ` · ${s.orders_cancelled_paid} cancelled after payment (not counted)` : ""}`} href="/admin/orders" />
         {showRevenue && due > 0 && (
@@ -93,18 +99,9 @@ export default async function DashboardPage({ searchParams }: PageProps<"/admin"
         )}
       </div>
 
-      <div className="grid items-start gap-6 xl:grid-cols-[1.4fr_1fr] [&>*]:min-w-0">
-        <Panel title={showRevenue ? "Revenue — last 14 days (ETB, after refunds & cancellations)" : "Orders — last 14 days"}>
-          <BarChart
-            title={showRevenue ? "Revenue per day (by payment day, after refunds & cancellations), last 14 days" : "Orders per day, last 14 days"}
-            data={s.daily.map((d) => ({
-              label: dayLabel(d.day),
-              full: new Date(`${d.day}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }),
-              value: showRevenue ? Number(d.revenue) : d.orders,
-              display: showRevenue ? etb(Number(d.revenue)) : `${d.orders} order${d.orders === 1 ? "" : "s"}`,
-            }))}
-          />
-        </Panel>
+      {/* What needs doing now, next to the latest orders; the chart below. */}
+      <div className="mb-6 grid items-start gap-6 xl:grid-cols-2 [&>*]:min-w-0 [&>:only-child]:col-span-full">
+        <NeedsAction />
         <Panel title="Recent orders" actions={<Link href="/admin/orders" className="text-sm text-primary hover:underline">View all</Link>}>
           <ul className="divide-y">
             {(recent ?? []).map((o) => (
@@ -125,6 +122,17 @@ export default async function DashboardPage({ searchParams }: PageProps<"/admin"
           </ul>
         </Panel>
       </div>
+      <Panel title={showRevenue ? "Revenue — last 14 days (ETB, after refunds & cancellations)" : "Orders — last 14 days"}>
+          <BarChart
+            title={showRevenue ? "Revenue per day (by payment day, after refunds & cancellations), last 14 days" : "Orders per day, last 14 days"}
+            data={s.daily.map((d) => ({
+              label: dayLabel(d.day),
+              full: new Date(`${d.day}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }),
+              value: showRevenue ? Number(d.revenue) : d.orders,
+              display: showRevenue ? etb(Number(d.revenue)) : `${d.orders} order${d.orders === 1 ? "" : "s"}`,
+            }))}
+          />
+      </Panel>
     </>
   );
 }

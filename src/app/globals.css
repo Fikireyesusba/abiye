@@ -242,3 +242,33 @@
   0% { box-shadow: 0 12px 30px -8px var(--primary), 0 0 0 0 color-mix(in oklch, var(--primary) 35%, transparent); }
   70%, 100% { box-shadow: 0 12px 30px -8px var(--primary), 0 0 0 18px transparent; }
 }
+
+/* ---------- Admin portal: the same finish as the website and the apps ----------
+   Page title in a dark banner (like the visitor home banner), floating cards on the soft dotted background,
+   segmented tabs and tinted number tiles. */
+@layer base {
+  /* Form fields fill their space unless a page gives them a width (w-auto, w-40 …) — base layer, so utilities win. */
+  .admin-field { width: 100%; }
+}
+.admin-hero { position: relative; isolation: isolate; }
+.admin-hero::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(ellipse at 100% 0%, oklch(0.8 0.12 82 / 0.28), transparent 55%),
+    radial-gradient(ellipse at 0% 100%, color-mix(in oklch, var(--primary) 55%, transparent), transparent 60%);
+}
+/* Links and grey text inside the dark banner stay readable. */
+.admin-hero :where(.text-primary) { color: var(--accent); }
+.admin-hero :where(.text-muted-foreground) { color: color-mix(in oklch, var(--sidebar-foreground) 72%, transparent); }
+@media print {
+  .admin-hero { background: none !important; color: black !important; padding: 0 !important; box-shadow: none !important; }
+  .admin-hero::before, .admin-hero > [aria-hidden] { display: none; }
+}
+/* Strong (dark) number tile, e.g. the dashboard's revenue. */
+.admin-stat-strong { background-color: var(--sidebar); color: var(--sidebar-foreground); border-color: transparent; }
+.admin-stat-strong :where(.text-muted-foreground) { color: color-mix(in oklch, var(--sidebar-foreground) 70%, transparent); }
+/* Light outline / ghost buttons on the dark page banner: see-through, white text (like the home banner's Sign in). */
+.admin-hero [data-slot=button]:not(.bg-primary, .bg-accent, .bg-destructive, .bg-secondary) {
+  background-color: oklch(1 0 0 / 0.08); border-color: oklch(1 0 0 / 0.28); color: white;
+}
+.admin-hero [data-slot=button]:not(.bg-primary, .bg-accent, .bg-destructive, .bg-secondary):hover { background-color: oklch(1 0 0 / 0.16); }

@@ -90,6 +90,7 @@ const BADGE_LABEL: Record<string, string> = {
   "/admin/app-users/shop-users": "shop users not linked to a shop",
   "/admin/internal-tickets": "internal requests needing you (new answers, engineering queue, approvals)",
   "/admin/product-approvals": "shop products, changes or photos waiting for approval",
+  "/admin/queues": "tickets waiting in your queues",
 };
 export { BADGE_LABEL };
 
@@ -148,7 +149,7 @@ function Links({ items, onNavigate }: { items: NavItem[]; onNavigate?: boolean }
             className={cn(
               "flex items-center gap-3 rounded-md border-l-4 px-3 py-2 text-sm transition-colors",
               n > 0 ? "border-amber-400 bg-amber-400/10" : "border-transparent",
-              active ? "bg-sidebar-accent font-medium text-white" : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-white",
+              active ? "bg-gradient-to-r from-primary/70 to-sidebar-accent font-medium text-white shadow-sm" : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-white",
             )}
             title={n > 0 ? why : undefined}
             data-action-needed={n > 0 ? "true" : undefined}
@@ -170,13 +171,17 @@ function Links({ items, onNavigate }: { items: NavItem[]; onNavigate?: boolean }
 
 export function AdminSidebar({ items }: { items: NavItem[] }) {
   return (
-    <aside className="hidden w-60 shrink-0 bg-sidebar text-sidebar-foreground lg:block print:hidden">
+    <aside className="relative hidden w-60 shrink-0 overflow-hidden bg-sidebar text-sidebar-foreground lg:block print:hidden">
+      {/* Same soft light and lines as the website banner and the app menus. */}
+      <div aria-hidden className="pointer-events-none fixed top-0 left-0 h-screen w-60 bg-lines opacity-40" />
+      <div aria-hidden className="pointer-events-none fixed -top-20 -left-20 size-60 rounded-full bg-accent/15 blur-3xl" />
+      <div aria-hidden className="pointer-events-none fixed bottom-0 left-0 size-56 -translate-x-1/3 translate-y-1/3 rounded-full bg-primary/40 blur-3xl" />
       <div className="sticky top-0 flex h-screen flex-col">
-        <Link href="/admin" className="flex h-16 items-center gap-2 px-5 font-semibold">
-          <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">A</span>
+        <Link href="/admin" className="relative flex h-16 items-center gap-2 border-b border-white/10 px-5 font-semibold">
+          <span className="flex size-8 items-center justify-center rounded-lg bg-gradient-to-br from-accent to-primary text-primary-foreground shadow-md">A</span>
           Abiye Admin
         </Link>
-        <nav className="flex-1 overflow-y-auto px-3 py-2" aria-label="Admin">
+        <nav className="relative flex-1 overflow-y-auto px-3 py-3" aria-label="Admin">
           <Links items={items} />
         </nav>
       </div>

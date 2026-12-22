@@ -3,14 +3,16 @@ import { cn } from "@/lib/utils";
 import { Searchable } from "./searchable";
 
 /** Small presentational building blocks shared by admin pages. */
+/** Page title: a dark banner with soft light, like the website's home banner. Actions sit on the right. */
 export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: React.ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-        {description && <p className="text-sm text-muted-foreground">{description}</p>}
+    <div className="admin-hero mb-6 flex flex-wrap items-center justify-between gap-4 overflow-hidden rounded-2xl bg-sidebar px-5 py-5 text-sidebar-foreground shadow-lg sm:px-7 sm:py-6" data-testid="page-header">
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-lines opacity-60" />
+      <div className="min-w-0 space-y-1">
+        <h1 className="text-2xl font-semibold tracking-tight text-white">{title}</h1>
+        {description && <p className="max-w-4xl text-sm text-sidebar-foreground/75">{description}</p>}
       </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
   );
 }
@@ -18,10 +20,10 @@ export function PageHeader({ title, description, actions }: { title: string; des
 /** `scroll`: long content scrolls inside the panel (fixed height) instead of stretching the page. */
 export function Panel({ title, children, className, actions, scroll }: { title?: string; children: React.ReactNode; className?: string; actions?: React.ReactNode; scroll?: boolean }) {
   return (
-    <section className={cn("rounded-xl border bg-card shadow-xs", className)}>
+    <section className={cn("rounded-2xl border bg-card shadow-xs", className)}>
       {(title || actions) && (
-        <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
-          {title && <h2 className="font-semibold">{title}</h2>}
+        <div className="flex items-center justify-between gap-3 rounded-t-2xl border-b bg-gradient-to-r from-primary/[0.06] via-transparent to-accent/[0.08] px-4 py-3">
+          {title && <h2 className="flex items-center gap-2 font-semibold"><span aria-hidden className="h-4 w-1 shrink-0 rounded-full bg-gradient-to-b from-primary to-accent" />{title}</h2>}
           {actions}
         </div>
       )}
@@ -53,17 +55,19 @@ export function SubTabs({ base, tabs, active, param = "tab", keep, level = 1 }: 
   return (
     <nav aria-label={level === 1 ? "Sections" : "Sub-sections"}
       className={cn("print:hidden", level === 1
-        ? "sticky top-16 z-20 -mx-4 mb-5 border-b bg-background/95 px-4 backdrop-blur sm:-mx-6 sm:px-6"
-        : "mb-4 rounded-lg border bg-card px-1")}>
-      <ul className="flex gap-1 overflow-x-auto">
+        ? "sticky top-16 z-20 -mx-4 mb-5 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6"
+        : "mb-4")}>
+      <ul className={cn("flex max-w-full gap-1 overflow-x-auto rounded-xl border p-1", level === 1 ? "w-fit bg-card/95 shadow-sm" : "w-fit bg-muted/60")}>
         {tabs.map((t) => (
           <li key={t.key} className="shrink-0">
             <Link href={href(t.key)} aria-current={t.key === active ? "page" : undefined}
-              className={cn("-mb-px flex items-center gap-1.5 border-b-2 px-4 py-2.5 text-sm whitespace-nowrap",
-                t.key === active ? "border-primary font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>
+              className={cn("flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm whitespace-nowrap transition-colors",
+                t.key === active
+                  ? (level === 1 ? "bg-sidebar font-medium text-sidebar-foreground shadow-sm" : "bg-card font-medium text-foreground shadow-xs")
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
               {t.label}
               {t.count !== undefined && t.count > 0 && (
-                <span className={cn("rounded-full px-1.5 text-xs tabular-nums", t.alert ? "bg-destructive font-semibold text-white" : "bg-muted text-muted-foreground")}
+                <span className={cn("rounded-full px-1.5 text-xs tabular-nums", t.alert ? "bg-destructive font-semibold text-white" : t.key === active && level === 1 ? "bg-white/20 text-white" : "bg-muted text-muted-foreground")}
                   aria-label={t.alert ? `${t.count} active alert${t.count === 1 ? "" : "s"}` : undefined}>{t.count}</span>
               )}
             </Link>
@@ -76,7 +80,7 @@ export function SubTabs({ base, tabs, active, param = "tab", keep, level = 1 }: 
 
 /** A fixed-height box whose content scrolls inside it; with `search`, a filter box above (rows: <tr> or [data-row]). */
 export function Frame({ children, className, search }: { children: React.ReactNode; className?: string; search?: string }) {
-  const box = <div className={cn("max-h-[60vh] overflow-y-auto overscroll-contain rounded-xl border bg-card p-4", className)} tabIndex={0}>{children}</div>;
+  const box = <div className={cn("max-h-[60vh] overflow-y-auto overscroll-contain rounded-2xl border bg-card p-4", className)} tabIndex={0}>{children}</div>;
   return search ? <Searchable placeholder={search}>{box}</Searchable> : box;
 }
 
@@ -85,7 +89,7 @@ export function Table({ head, children, empty, scroll, search = true, height }: 
   const rows = Array.isArray(children) ? children.filter(Boolean) : children ? [children] : [];
   const table = (
     // Focusable so keyboard users can scroll wide tables on small screens.
-    <div className={cn("overflow-x-auto rounded-xl border bg-card focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none", scroll && "overflow-y-auto overscroll-contain", scroll && (height ?? "max-h-[65vh]"))} tabIndex={0}>
+    <div className={cn("overflow-x-auto rounded-2xl border bg-card focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none", scroll && "overflow-y-auto overscroll-contain", scroll && (height ?? "max-h-[65vh]"))} tabIndex={0}>
       <table className="w-full min-w-[640px] text-sm">
         <thead className={cn("text-left text-xs tracking-wide text-muted-foreground uppercase", scroll ? "sticky top-0 z-10 bg-muted shadow-[0_1px_0_var(--border)]" : "bg-muted/60")}>
           <tr>{head.map((h, i) => <th key={i} scope="col" className="px-4 py-2.5 font-medium">{h}</th>)}</tr>
@@ -106,20 +110,24 @@ export function Td({ children, className }: { children?: React.ReactNode; classN
   return <td className={cn("px-4 py-3 align-top", className)}>{children}</td>;
 }
 
-export function StatCard({ label, value, hint, href, tone }: { label: string; value: React.ReactNode; hint?: string; href?: string; tone?: "warning" | "danger" }) {
-  const body = (
-    <div className={cn("rounded-xl border bg-card p-4 shadow-xs transition-shadow", href && "hover:shadow-md",
-      tone === "warning" && "border-warning/50", tone === "danger" && "border-destructive/40")}>
-      <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{label}</p>
-      <p className="mt-1 truncate text-xl font-semibold tabular-nums sm:text-2xl">{value}</p>
+/** Number tile. Tiles in a grid with `admin-stats`/`app-stats` take turns through soft colours; `strong` = dark tile. */
+export function StatCard({ label, value, hint, href, tone, strong }: { label: string; value: React.ReactNode; hint?: string; href?: string; tone?: "warning" | "danger"; strong?: boolean }) {
+  // The link is the tile itself, so the grid's colour wash follows its rounded corners.
+  const cls = cn("block h-full rounded-2xl border bg-card p-4 shadow-xs transition-all", href && "hover:-translate-y-0.5 hover:shadow-md",
+    strong && "admin-stat-strong app-stat-strong", tone === "warning" && "border-warning/60", tone === "danger" && "border-destructive/50");
+  const inner = (
+    <>
+      <p className="flex items-center gap-1.5 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+        {tone && <span aria-hidden className={cn("size-2 shrink-0 rounded-full", tone === "danger" ? "bg-destructive" : "bg-warning")} />}{label}</p>
+      <p className={cn("mt-1 truncate text-xl font-semibold tabular-nums sm:text-2xl", strong && "text-white")}>{value}</p>
       {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
-    </div>
+    </>
   );
-  return href ? <Link href={href}>{body}</Link> : body;
+  return href ? <Link href={href} className={cls}>{inner}</Link> : <div className={cls}>{inner}</div>;
 }
 
 export const fieldClass =
-  "h-10 w-full rounded-md border border-input bg-card px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";
+  "admin-field h-10 rounded-md border border-input bg-card px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
 /**
  * Labelled form control. With `htmlFor` the label points at that id; without

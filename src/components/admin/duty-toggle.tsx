@@ -65,7 +65,7 @@ export function DutyToggle({ status, since, today, openFrom, autoAssigned, signO
     <div ref={box} className="relative">
       <button type="button" onClick={() => setOpen((o) => !o)} disabled={pending} aria-haspopup="menu" aria-expanded={open} data-testid="duty-toggle" data-status={state}
         title={state === "available" ? (autoAssigned ? "On duty: new orders can be given to you" : "On duty") : state === "off" ? "Off duty: nothing new is given to you" : "Paused: nothing new is given to you"}
-        className={cn("flex h-9 items-center gap-2 rounded-full border px-3 text-xs font-medium transition-colors", look.tone)}>
+        className={cn("flex h-9 items-center gap-2 rounded-full border px-3 text-xs font-medium whitespace-nowrap transition-colors", look.tone)}>
         <span className={cn("size-2 rounded-full", look.dot, state === "available" && "animate-pulse")} aria-hidden />
         <span>{STATUS_LABEL[state]}</span>
         {elapsed >= 1 && <span className="hidden tabular-nums opacity-75 sm:inline" data-testid="duty-elapsed" suppressHydrationWarning>· {hm(elapsed)}</span>}
