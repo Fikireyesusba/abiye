@@ -23,7 +23,7 @@ export async function SiteFooter() {
         <nav className="space-y-3 text-sm" aria-label={t("footer.info")}>
           <p className="font-semibold">{t("footer.info")}</p>
           <ul className="space-y-2 opacity-85">
-            {([["kb", "/kb"], ["about", "/about"], ["privacy", "/privacy"], ["terms", "/terms"]] as const).map(([k, href]) => (
+            {([["news", "/news"], ["kb", "/kb"], ["about", "/about"], ["privacy", "/privacy"], ["terms", "/terms"]] as const).map(([k, href]) => (
               <li key={k}>
                 <Link href={href} className="hover:underline">
                   {t(`nav.${k}`)}

@@ -30,7 +30,8 @@
     "privacy": "Privacy",
     "terms": "Terms",
     "kb": "Knowledge base",
-    "support": "Help & support"
+    "support": "Help & support",
+    "news": "News"
   },
   "cart": {
     "title": "Your cart",
@@ -870,7 +871,8 @@
     "terms": "Terms & Agreement",
     "userId": "User ID {id}",
     "verifyIdentity": "Verify identity",
-    "verify": "Verify"
+    "verify": "Verify",
+    "news": "News"
   },
   "profile": {
     "title": "Profile",
@@ -1128,5 +1130,17 @@
     "docOk": "ID document approved.",
     "selfieRejected": "Your selfie was not accepted. Please take a new one.",
     "docRejected": "Your ID document was not accepted. Please send it again."
+  },
+  "news": {
+    "title": "News",
+    "latest": "Latest news",
+    "allNews": "All news",
+    "readMore": "Read more",
+    "none": "No news yet. Check back soon.",
+    "back": "All news",
+    "video": "Video",
+    "photos": "Photos",
+    "pinned": "Pinned",
+    "share": "Share"
   }
 }

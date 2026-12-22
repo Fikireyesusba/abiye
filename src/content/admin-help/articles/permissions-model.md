@@ -9,6 +9,7 @@ Every staff member has one **permission set** (for example Manager, Operations, 
 - **View** — the person can open the section and read it. Buttons that change things are greyed out ("View only").
 - **Edit** — the person can also change things there.
 - **Personal permissions** — extra permissions for one person on top of their set.
+- **News** (`news.manage`) — writing, publishing and deleting the website's news posts. Super Admins have it; give it to others in their set.
 
 ## Special roles
 

@@ -5,6 +5,7 @@
  *   styles:  'unsafe-inline' is needed for React style attributes and the
  *            toast library; styles cannot run code.
  *   network: this site + the Supabase project (browser uploads to Storage).
+ *   frames:  only YouTube's privacy-enhanced player (youtube-nocookie.com) for videos in News posts.
  *   images:  this site (next/image) + Supabase Storage (receipt previews) + OpenStreetMap map tiles
  *            (admin courier map; images only, they cannot run code).
  */
@@ -24,7 +25,7 @@ export function buildContentSecurityPolicy({ nonce, supabaseUrl, dev }: { nonce:
     "media-src": ["'self'", "data:", ...(supabase ? [supabase] : [])], // courier ringtone (public app-sounds bucket)
     "worker-src": ["'self'", "blob:"],
     "manifest-src": ["'self'"],
-    "frame-src": ["'none'"],
+    "frame-src": ["https://www.youtube-nocookie.com"],
     "object-src": ["'none'"],
     "base-uri": ["'self'"],
     "form-action": ["'self'"],

@@ -4,7 +4,7 @@ Abiye is one website with several parts. Each part has its own address and its o
 
 ## The parts of Abiye
 
-- **The shop (www.abiye.site)** — customers browse products, order, pay and follow their orders. It also works as an app on the phone's home screen.
+- **The shop (www.abiye.site)** — customers browse products, order, pay and follow their orders. It also works as an app on the phone's home screen Visitors who are not signed in also see the latest [News](/admin/news).
 - **The courier app (courier.abiye.site)** — couriers start work, accept deliveries, collect from shops and hand over with a PIN.
 - **The Business app (business.abiye.site)** — partner shops accept and pack orders, add products, see their sales and pay.
 - **The admin portal (operations.abiye.site for Super Admins, ocs.abiye.site for other staff)** — everything you manage: orders, payments, people, settings.

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { House, LogOut, Menu, Headset, History, Info, Mail, Megaphone, Settings, ShieldCheck, ShoppingBag, UserRound, Wallet, X, ChevronRight } from "lucide-react";
+import { House, LogOut, Menu, Headset, History, Info, Mail, Megaphone, Newspaper, Settings, ShieldCheck, ShoppingBag, UserRound, Wallet, X, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { signOutCustomer } from "@/lib/account/actions";
 import { useCartCount } from "@/lib/cart/store";
@@ -48,6 +48,7 @@ export function VisitorNav({ className }: { className?: string }) {
   const pathname = usePathname();
   const links = [
     { href: "/", label: t("home") },
+    { href: "/news", label: t("news") },
     { href: "/about", label: t("about") },
     { href: "/contact", label: t("contact") },
   ];
@@ -102,7 +103,7 @@ export function AccountMenu({ viewer, services }: { viewer: DrawerViewer | null;
           { href: "/account/settings", label: t("settings"), icon: Settings },
         ] },
       ]
-    : [{ id: "top", rows: [home, { href: "/about", label: t("about"), icon: Info }, { href: "/contact", label: t("contact"), icon: Mail }] }];
+    : [{ id: "top", rows: [home, { href: "/news", label: t("news"), icon: Newspaper }, { href: "/about", label: t("about"), icon: Info }, { href: "/contact", label: t("contact"), icon: Mail }] }];
   const initials = (viewer?.name || viewer?.email || "?").split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   return (
     <>

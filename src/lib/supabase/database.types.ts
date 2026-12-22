@@ -1523,7 +1523,22 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
-                },"site_ads": {
+                },"news_posts": {
+                  Row: {
+                    "body_am": string | null,"body_en": string,"cover_path": string,"created_at": string,"created_by": string | null,"gallery": (string)[],"id": string,"is_pinned": boolean,"is_published": boolean,"published_at": string,"slug": string,"summary_am": string | null,"summary_en": string,"title_am": string | null,"title_en": string,"updated_at": string,"video_path": string | null,"video_url": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body_am"?: string | null,"body_en": string,"cover_path": string,"created_at"?: string,"created_by"?: string | null,"gallery"?: (string)[],"id"?: string,"is_pinned"?: boolean,"is_published"?: boolean,"published_at"?: string,"slug": string,"summary_am"?: string | null,"summary_en": string,"title_am"?: string | null,"title_en": string,"updated_at"?: string,"video_path"?: string | null,"video_url"?: string | null
+                  }
+                  Update: {
+                    "body_am"?: string | null,"body_en"?: string,"cover_path"?: string,"created_at"?: string,"created_by"?: string | null,"gallery"?: (string)[],"id"?: string,"is_pinned"?: boolean,"is_published"?: boolean,"published_at"?: string,"slug"?: string,"summary_am"?: string | null,"summary_en"?: string,"title_am"?: string | null,"title_en"?: string,"updated_at"?: string,"video_path"?: string | null,"video_url"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },
+                "site_ads": {
                   Row: {
                     "created_at": string,"created_by": string | null,"ends_at": string | null,"id": string,"is_active": boolean,"kind": string,"link_href": string | null,"media_path": string,"sort_order": number,"starts_at": string | null,"title": string,"updated_at": string
                   }

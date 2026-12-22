@@ -39,6 +39,9 @@ export const RECEIPT_MAX_BYTES = 10 * 1024 * 1024;
 export const PRODUCT_IMAGE_TYPES: readonly DetectedType[] = ["image/jpeg", "image/png", "image/webp"];
 /** Home page advertisements: pictures, animated GIFs and videos (with sound). */
 export const AD_TYPES: readonly DetectedType[] = ["image/jpeg", "image/png", "image/webp", "image/gif", "video/mp4", "video/webm"];
+export const NEWS_IMAGE_TYPES: readonly DetectedType[] = ["image/jpeg", "image/png", "image/webp"];
+export const NEWS_VIDEO_TYPES: readonly DetectedType[] = ["video/mp4", "video/webm"];
+export const NEWS_MAX_BYTES = { image: 10 * 1024 * 1024, video: 50 * 1024 * 1024 } as const;
 export const AD_MAX_BYTES = { image: 10 * 1024 * 1024, gif: 20 * 1024 * 1024, video: 50 * 1024 * 1024 } as const;
 
 export type UploadCheck =

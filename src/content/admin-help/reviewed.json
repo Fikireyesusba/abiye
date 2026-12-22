@@ -1,7 +1,7 @@
 {
   "system-overview": {
-    "code": "f9bce389442b56d1",
-    "article": "b572217371b01dd3"
+    "code": "4fcf055dbeabcb23",
+    "article": "2e64594a459157bf"
   },
   "order-lifecycle": {
     "code": "e3bd0e118bee613b",
@@ -16,8 +16,8 @@
     "article": "4fc05b82ad485faa"
   },
   "permissions-model": {
-    "code": "ac96a59474ca6c0a",
-    "article": "ed84d800134e97a6"
+    "code": "d63e654b6832ad27",
+    "article": "9f198f617c250072"
   },
   "my-account": {
     "code": "22a2b6e71a59301d",
@@ -94,6 +94,10 @@
   "ads": {
     "code": "d0296d14ad4acb44",
     "article": "731d454cb94948d1"
+  },
+  "news": {
+    "code": "1b0fc524cd36f75b",
+    "article": "58de83edbc3b1b83"
   },
   "reviews": {
     "code": "922ec0228da78493",

@@ -482,6 +482,28 @@
   ]
  },
  {
+  "slug": "news",
+  "title": "News",
+  "group": "Products",
+  "route": "/admin/news",
+  "summary": "News posts for website visitors: text, pictures and videos.",
+  "sources": [
+   "src/app/admin/(panel)/news",
+   "src/components/admin/news-form.tsx",
+   "src/lib/admin/news-actions.ts"
+  ],
+  "shots": [
+   {
+    "name": "news",
+    "path": "/admin/news"
+   },
+   {
+    "name": "news-new",
+    "path": "/admin/news?tab=new"
+   }
+  ]
+ },
+ {
   "slug": "reviews",
   "title": "Reviews",
   "group": "Products",

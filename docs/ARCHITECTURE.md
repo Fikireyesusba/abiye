@@ -394,3 +394,5 @@ Both SQL functions refuse anyone but the Super Admin with two-step login (aal2),
 
 - 0168: resolved support tickets close automatically 24 h after being resolved (`close_stale_tickets`); closed tickets are hidden from all three apps (0165).
 - 0170: `rate_limits` is UNLOGGED; monitoring bookkeeping writes only on change or every 2–5 minutes; pg_cron run history kept 2 days (`abiye-cron-cleanup`).
+
+- News (0171): `news_posts` (RLS: public reads published posts whose time has come; writes need `news.manage`) + public `site-news` bucket; admin `/admin/news` (`src/lib/admin/news-actions.ts`, browser uploads checked server-side), public `/news` and `/news/[slug]` (`src/lib/news/news.ts`), home strip for signed-out visitors; CSP frame-src only youtube-nocookie.

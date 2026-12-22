@@ -16,6 +16,8 @@ import { formatEthiopianPhone, normalizeEthiopianPhone } from "@/lib/validation/
 import { localized, type Locale } from "@/i18n/config";
 import { HeroAds, type HeroAd } from "@/components/shop/hero-ads";
 import { LandingPartners, LandingReviews, LandingStats, LandingSteps } from "@/components/shop/landing";
+import { NewsCards } from "@/components/shop/news-cards";
+import { getNewsList } from "@/lib/news/news";
 
 function SectionHeader({ title, href, linkLabel }: { title: string; href?: string; linkLabel?: string }) {
   return (
@@ -59,6 +61,8 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   const name = pick(s.business.name);
   // Advertising sections (Admin → Settings → Landing page): only before sign-in.
   const landing = !viewer;
+  // News (Admin → News): the latest posts, for visitors who are not signed in.
+  const news = landing ? await getNewsList(6) : [];
 
   // Online shop switched off: departments, product lists, offers, banners, "Shop now" and search disappear too.
   const shopOn = s.services.shop;
@@ -161,6 +165,13 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           <section>
             <SectionHeader title={t("home.featured")} href="/shop" linkLabel={t("common.viewAll")} />
             <ProductGrid products={featured} />
+          </section>
+        )}
+
+        {news.length > 0 && (
+          <section data-testid="home-news">
+            <SectionHeader title={t("news.latest")} href="/news" linkLabel={t("news.allNews")} />
+            <NewsCards posts={news} locale={locale} size="strip" labels={{ video: t("news.video"), pinned: t("news.pinned"), readMore: t("news.readMore") }} />
           </section>
         )}
 
