@@ -77,9 +77,9 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
       {/* Hero (headline, message, Shop now, Sign in / Create account): only for visitors who are not signed in.
           Signed-in customers land straight on the categories and products. */}
       {viewer ? <h1 className="sr-only">{pick(s.homepage.hero_title)}</h1> : (
-      // Computers / tablets: the banner stays pinned below the header and the sections under it scroll beneath it
-      // (it is never covered). Phones: it scrolls with the page (it would fill most of a phone screen).
-      <section className="relative overflow-hidden bg-sidebar text-sidebar-foreground md:sticky md:top-[var(--site-top,0px)] md:z-30 md:shadow-lg" data-testid="home-hero">
+      // Computers / tablets: the banner (with its moving video) stays pinned below the header and the rest of the page
+      // slides up over it when scrolling. Phones: it scrolls with the page (it would fill most of a phone screen).
+      <section className="relative overflow-hidden bg-sidebar text-sidebar-foreground md:sticky md:top-[var(--site-top,0px)] md:z-0" data-testid="home-hero">
         <div className="absolute inset-0" data-testid="home-hero-backdrop" aria-hidden>
         {heroImage && <Image src={heroImage} alt="" fill priority sizes="100vw" className="object-cover opacity-35" />}
         {/* Short silent looping video (Admin → Settings → Homepage); the picture stays for slow loads and reduced motion. */}
@@ -120,6 +120,8 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
         </div>
       </section>
       )}
+      {/* Slides up over the pinned banner (computers / tablets). */}
+      <div className="relative z-10 flex-1 bg-background md:rounded-t-3xl md:shadow-[0_-12px_30px_-12px_rgb(0_0_0/0.35)]" data-testid="home-content">
       {landing && <LandingStats s={s} locale={locale} name={name} />}
 
       <div className={`mx-auto w-full space-y-14 px-4 sm:px-6 lg:px-8 ${viewer ? "py-8" : "py-12"}`}>
@@ -232,6 +234,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           </dl>
         </section>
         )}
+      </div>
       </div>
     </>
   );

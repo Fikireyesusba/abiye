@@ -37,17 +37,18 @@ export function HomeBrowse({ departments, audiences, labels }: { departments: Br
                 const isOpen = open === `d:${d.key}`;
                 return (
                   <button key={d.key} type="button" onClick={() => toggle(`d:${d.key}`)} aria-expanded={isOpen} aria-controls="home-browse-panel"
-                    className={cn("group relative flex items-center gap-3 overflow-hidden rounded-2xl border bg-card bg-gradient-to-br p-3 text-left transition-all hover:-translate-y-0.5 hover:shadow-md sm:gap-4 sm:p-5",
+                    className={cn("group relative flex flex-col items-start gap-2 overflow-hidden rounded-2xl border bg-card bg-gradient-to-br p-3 text-left transition-all hover:-translate-y-0.5 hover:shadow-md sm:flex-row sm:items-center sm:gap-4 sm:p-5",
                       look.gradient, isOpen && "border-current ring-2 ring-current/20")}
                     data-testid="home-category">
                     <span className={cn("inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-card shadow-xs sm:size-14", look.tone)}>
                       <look.icon className="size-5 sm:size-7" aria-hidden />
                     </span>
-                    <span className="min-w-0 flex-1 text-foreground">
-                      <span className="block text-sm font-semibold leading-tight sm:text-base" data-testid="home-category-name">{d.name}</span>
+                    <span className="w-full min-w-0 flex-1 text-foreground">
+                      <span className="block text-sm font-semibold leading-tight [overflow-wrap:anywhere] sm:text-base" data-testid="home-category-name">{d.name}</span>
                       <span className="mt-1 hidden text-sm text-muted-foreground sm:line-clamp-1">{d.text}</span>
                     </span>
-                    <ChevronDown className={cn("size-5 shrink-0 text-foreground/60 transition-transform", isOpen && "rotate-180")} aria-hidden />
+                    {/* Phones: in the top corner, so the name has the whole width; computers: at the end of the row. */}
+                    <ChevronDown className={cn("absolute top-3 right-3 size-5 shrink-0 text-foreground/60 transition-transform sm:static", isOpen && "rotate-180")} aria-hidden />
                   </button>
                 );
               })}

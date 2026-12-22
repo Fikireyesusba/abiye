@@ -9,6 +9,7 @@ const B = process.env.BASE_URL ?? 'http://localhost:3100';
 const results = [];
 const check = (ok, msg) => { results.push(`${ok ? 'ok  ' : 'FAIL'} - ${msg}`); };
 // Repeatable runs: other suites reserve sample stock, so restore the seeded levels (LOCAL database only).
+const localSql = (q) => require("child_process").execSync(`psql -Atq -v ON_ERROR_STOP=1 "postgresql://postgres:postgres@127.0.0.1:54322/postgres"`, { input: q }).toString().trim();
 function resetSampleStock() {
   if (!/127\.0\.0\.1|localhost/.test(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "")) throw new Error("Local Supabase only");
   require("child_process").execSync(`psql -Atq -v ON_ERROR_STOP=1 "postgresql://postgres:postgres@127.0.0.1:54322/postgres"`, {
@@ -175,12 +176,12 @@ function resetSampleStock() {
   await p.click('[data-testid=home-browse-back]');
   check(await p.locator('[data-testid=home-browse-panel]').count() === 0, 'Back in the open category returns to the category list');
   {
-    // Computers: the banner stays pinned under the header; the sections below scroll beneath it (never covered)
-    await p.evaluate(() => window.scrollTo(0, 500)); await p.waitForTimeout(400);
+    // Computers: the banner stays pinned under the header and the rest of the page slides up over it
+    await p.evaluate(() => window.scrollTo(0, 250)); await p.waitForTimeout(400);
     const box = await p.locator('[data-testid=home-hero]').boundingBox();
     const top = await p.locator('[data-testid=site-top]').evaluate((e) => Math.round(e.getBoundingClientRect().height));
-    const hit = await p.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('[data-testid=home-hero]'), [box.x + box.width - 30, box.y + box.height - 20]);
-    check(hit && Math.abs(box.y - top) <= 1, `home banner stays pinned under the header and is never covered (${hit} ${Math.round(box.y)}/${top})`);
+    const covered = await p.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('[data-testid=home-content]'), [box.x + box.width / 2, box.y + box.height - 20]);
+    check(covered && Math.abs(box.y - top) <= 1, `home banner stays pinned under the header; the page slides over it (${covered} ${Math.round(box.y)}/${top})`);
     await p.evaluate(() => window.scrollTo(0, 0));
   }
   await p.locator('[data-testid=home-category]', { hasText: 'Cosmetics' }).click();
@@ -217,6 +218,22 @@ function resetSampleStock() {
   await m.waitForURL(/\/contact/);
   check(await m.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'phone: the visitor links scroll inside the bar (no sideways page scroll)');
   await m.goto(B + '/', { waitUntil: 'networkidle' });
+  // Phones (English and Amharic): the category name is never under the arrow
+  for (const lang of ['en', 'am']) {
+    if (lang === 'am') {
+      localSql(`insert into website_settings (key, value) values ('languages', '{"customer": true, "courier": false, "shop": false}') on conflict (key) do update set value = excluded.value`);
+      await m.context().addCookies([{ name: 'NEXT_LOCALE', value: 'am', url: B }]); await m.reload({ waitUntil: 'networkidle' });
+      check(await m.locator('html[lang=am]').count() === 1, 'phone: Amharic page for the category check');
+    }
+    const clash = await m.locator('[data-testid=home-category]').evaluateAll((cards) => cards.filter((c) => {
+      const n = c.querySelector('[data-testid=home-category-name]').getBoundingClientRect(); const a = c.querySelector('svg.lucide-chevron-down').getBoundingClientRect();
+      return !(n.right <= a.left || n.top >= a.bottom || n.bottom <= a.top) || n.right > c.getBoundingClientRect().right;
+    }).length);
+    check(clash === 0, `phone (${lang}): category names are not covered by the arrow`);
+  }
+  localSql(`delete from website_settings where key = 'languages'`);
+  await m.context().clearCookies({ name: 'NEXT_LOCALE' });
+  await m.reload({ waitUntil: 'networkidle' });
   await m.locator('[data-testid=home-category]', { hasText: 'Electronics' }).click();
   await m.click('[data-testid=home-browse-panel] a[href="/electronics?category=chargers"]');
   await m.waitForURL(/electronics\?category=chargers/);

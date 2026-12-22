@@ -15,6 +15,13 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
+
+## Home banner slides under the page again; phone category arrow no longer covers the name (no SQL)
+
+- Owner feedback: keep the banner (and its video) pinned under the header on computers/tablets, with the page sliding up **over** it. Hero `md:sticky md:z-0`; the rest of the page is `home-content` (`relative z-10 bg-background`, rounded top + shadow). The video/picture layer stays `absolute`, so it still fills the banner. Phones scroll normally.
+- Phone Shop by category cards: the icon and name stack, and the arrow sits in the top corner (`sm:` back to one row), so "Cosmetics" / "Electronics" (and the Amharic names) are not covered.
+- e2e storefront: page slides over the pinned banner; phone (en + am) names not under the arrow.
+
 ## ✅ 0164 applied (check returned true) — Admin sees a shop's products and promotions; Abiye can remove any shop product (after approval too)
 
 - Applied in production by the owner (check returned true). No Vercel change.
