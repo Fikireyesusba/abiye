@@ -554,6 +554,7 @@ export const AM: Record<string, string> = {
   "no courier yet": "እስካሁን መልእክተኛ የለም",
   "not approved": "አልጸደቀም",
   "removed by Abiye": "በአቢዬ ተወግዷል",
+  "That ticket is closed, so it is no longer shown here.": "ያ ጥያቄ ተዘግቷል፤ ስለዚህ ከዚህ በኋላ እዚህ አይታይም።",
   "Removed by Abiye:": "በአቢዬ ተወግዷል፦",
   "not set yet": "እስካሁን አልተቀመጠም",
   "not signed in yet": "እስካሁን አልገባም",

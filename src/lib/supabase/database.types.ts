@@ -2465,9 +2465,19 @@ isOneToOne: false
 "admin_start_preparing":
 { Args: { "p_order_id": string,"p_staff": string }; Returns: undefined
                            },
+"admin_support_ticket_messages":
+{ Args: { "p_from": string,"p_limit"?: number,"p_to": string }; Returns: {
+              "app": string,"author": string,"author_member_id": string,"body": string,"has_image": boolean,"internal": boolean,"message_id": number,"sender": string,"sent_at": string,"ticket_number": string,"ticket_status": string
+            }[]
+                           },
 "admin_support_tickets":
 { Args: { "p_from"?: string,"p_limit"?: number,"p_search"?: string,"p_status"?: string,"p_to"?: string }; Returns: {
               "assigned_name": string,"category": string,"closed_at": string,"created_at": string,"customer_name": string,"details": string,"email": string,"id": string,"last_message_at": string,"member_id": string,"messages": number,"order_id": string,"order_number": string,"rating": number,"rating_comment": string,"resolved_at": string,"status": string,"subject": string,"ticket_number": string,"user_id": string
+            }[]
+                           },
+"admin_support_tickets_export":
+{ Args: { "p_from": string,"p_to": string }; Returns: {
+              "app": string,"assigned_name": string,"category": string,"closed_at": string,"created_at": string,"details": string,"last_message_at": string,"member_id": string,"messages": number,"order_number": string,"person": string,"priority": number,"queue": number,"rating": number,"rating_comment": string,"resolved_at": string,"status": string,"subject": string,"ticket_number": string
             }[]
                            },
 "admin_suspicious_customers":
@@ -2830,6 +2840,9 @@ isOneToOne: false
                            },
 "customer_ticket_seen":
 { Args: { "p_ticket_id": string }; Returns: undefined
+                           },
+"customer_ticket_to_rate":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "customer_ticket_unread":
 { Args: Record<PropertyKey, never>; Returns: Json

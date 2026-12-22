@@ -25,7 +25,7 @@ const STATUS_VARIANT: Record<string, "default" | "secondary" | "success" | "warn
 };
 
 /** Support & feedback: signed-in customers report an issue (a ticket) and follow their tickets. */
-export default async function SupportPage() {
+export default async function SupportPage({ searchParams }: PageProps<"/support">) {
   const user = await requireCustomer("/support");
   const [t, locale, fikir] = await Promise.all([getTranslations(), getLocale() as Promise<Locale>, getFikirSettings()]);
   // RLS: only this customer's own tickets and orders.
@@ -40,6 +40,7 @@ export default async function SupportPage() {
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:py-12">
       <h1 className="mb-4 text-2xl font-semibold tracking-tight sm:text-3xl">{t("support.title")}</h1>
+      {(await searchParams).closed === "1" && <p className="mb-4 rounded-md bg-muted p-3 text-sm" role="status" data-testid="ticket-closed-gone">{t("support.closedGone")}</p>}
       {/* The help center opens in the browser (outside the installed app). */}
       <a href="/kb" target="_blank" rel="noopener" data-testid="help-center"
         className="mb-6 flex min-h-12 items-center gap-3 rounded-xl border bg-card px-4 font-medium hover:bg-muted/40">

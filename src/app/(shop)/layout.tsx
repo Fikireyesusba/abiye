@@ -51,10 +51,10 @@ export default async function ShopLayout({ children }: LayoutProps<"/">) {
       </>
     );
   }
-  const { data: toRate } = viewer
-    ? await (await createSupabaseServerClient()).from("support_tickets").select("id, ticket_number").eq("user_id", viewer.id)
-        .in("status", ["resolved", "closed"]).is("rating", null).order("updated_at", { ascending: false }).limit(1).maybeSingle()
-    : { data: null };
+  // Rating pop-up: the latest answered ticket without stars (closed ones for 24 h — the ticket itself has already left the app).
+  const toRate = viewer
+    ? ((await (await createSupabaseServerClient()).rpc("customer_ticket_to_rate")).data as { id: string; number: string } | null)
+    : null;
   return (
     <>
       <IdleSignOut minutes={IDLE_MINUTES.customer} kind="customer" warning={{ text: t("idleWarning"), stay: t("idleStay") }} />
@@ -84,7 +84,7 @@ export default async function ShopLayout({ children }: LayoutProps<"/">) {
       <InstallBanner />
       <PushClaim />
       <AppOpenPing account={viewer?.id ?? ""} />
-      <RatePrompt ticket={toRate ? { id: toRate.id, number: toRate.ticket_number } : null} />
+      <RatePrompt ticket={toRate ? { id: toRate.id, number: toRate.number } : null} />
     </>
   );
 }

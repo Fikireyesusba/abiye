@@ -17,6 +17,16 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
+
+## 0165 — Closed tickets leave all three apps at once; history kept and in Excel with every message
+
+- Owner: paste `supabase/migrations/20261231000165_closed_tickets_hidden.sql` into the Supabase SQL Editor (check returns true). No Vercel change.
+- A closed ticket and its conversation disappear at once (not after 24 h) from the customer website/app, the courier app and the Business app. This applies to RLS for customers, `customer_ticket_chat` / `customer_reply_ticket`, and `private.partner_ticket_visible` + `partner_tickets` (list, page, chat, reply and unread counts). An old link goes back to Support with "That ticket is closed…".
+- Rating: the pop-up still asks for stars for 24 h after closing (`customer_ticket_to_rate`; `customer_rate_ticket` unchanged).
+- Nothing is deleted. Staff see everything as before. Exports → Support tickets now uses `admin_support_tickets_export` (all apps incl. visitor/system, **App**, User ID, name, queue, priority) and a new **Conversations** sheet (`admin_support_ticket_messages`: every message, sender type, name, User ID, text, photo; staff notes marked).
+- "Clear closed tickets" (export first) still exists and is the only thing that deletes tickets.
+- Tests: db (sessions_support, tickets_orders30, ticket_chat +11). e2e: exports-tickets 23/23 (pop-up rating, Conversations sheet), courier 112, partner 57, ticket-queues 17, support-sessions 36, fikir 67, hr-identity 23. Check 264. Help: exports, support.
+
 ## Admin portal: same look as the website and apps; things moved to the right place (no SQL)
 
 - Shared pieces (`src/components/admin/ui.tsx`), so every admin page changes at once:

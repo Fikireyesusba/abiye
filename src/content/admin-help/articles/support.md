@@ -13,6 +13,7 @@ Support tickets from customers, couriers and shops (from the apps, the website a
 1. **Take this ticket** — it is assigned to you (**Unassign** gives it back to the queue).
 2. Read the conversation and **Their activity** (recent orders and events), then reply.
 3. **Status & assignee** — set **Waiting for customer** while you wait for an answer, **Resolved** when done. The customer can rate the answer.
+   **Closed** removes the ticket and its conversation from the customer's, courier's or shop's app at once (a customer still gets the pop-up to rate it for 24 hours). Staff keep seeing it here, and it is in the Excel export (Exports → Support tickets, with every message).
 4. **Priority** — **Change priority** if the rule's guess is wrong.
 5. **Move to another queue** — for example to L2 — Engineering.
 

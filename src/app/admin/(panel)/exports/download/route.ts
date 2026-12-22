@@ -3,6 +3,7 @@ import type { Permission } from "@/lib/auth/permissions";
 import { getAdminContext } from "@/lib/auth/guards";
 import { memberIds } from "@/lib/admin/member-ids";
 import { TICKET_LABEL, TICKET_TOPIC } from "@/lib/admin/support";
+import { QUEUE_SHORT } from "@/lib/tickets/queues";
 import { KPI_METRICS, achievement, scaledTarget, type KpiMetric } from "@/lib/admin/kpi";
 import { wallClock, zoneDayStartIso } from "@/lib/datetime";
 import { rateLimit } from "@/lib/security/rate-limit";
@@ -46,18 +47,34 @@ export async function GET(request: Request) {
   const fail = (what: string) => new NextResponse(`Could not export ${what}.`, { status: 500 });
 
   if (kind === "support") {
-    const { data, error } = await supabase.rpc("admin_support_tickets", { p_from: pFrom, p_to: pTo, p_limit: 5000 });
-    if (error) return fail("support tickets");
+    // Every ticket of the period from all three apps (closed ones too: they leave the apps but stay in the database),
+    // and every message of their conversations (0165).
+    const [{ data, error }, { data: msgs, error: msgError }] = await Promise.all([
+      supabase.rpc("admin_support_tickets_export", { p_from: pFrom!, p_to: pTo! }),
+      supabase.rpc("admin_support_ticket_messages", { p_from: pFrom!, p_to: pTo!, p_limit: 50000 }),
+    ]);
+    if (error || msgError) return fail("support tickets");
+    const APP: Record<string, string> = { customer: "Customer website / app", courier: "Courier app", shop: "Business app", visitor: "Visitor (not signed in)", system: "System" };
     sheets.push({
       name: "Support tickets",
       columns: [
-        { header: "Ticket", width: 9 }, { header: "User ID", width: 9 }, { header: "Topic", width: 16 }, { header: "Subject", width: 28 }, { header: "Details", width: 60 },
-        { header: "Order", width: 12 }, { header: "Status", width: 18 }, { header: "Assigned to", width: 18 }, { header: "Opened", width: 17 }, { header: "Last message", width: 17 },
+        { header: "Ticket", width: 9 }, { header: "App", width: 18 }, { header: "User ID", width: 9 }, { header: "Name", width: 20 }, { header: "Topic", width: 16 },
+        { header: "Subject", width: 28 }, { header: "Details", width: 60 }, { header: "Order", width: 12 }, { header: "Status", width: 18 }, { header: "Queue", width: 9 },
+        { header: "Priority", width: 8 }, { header: "Assigned to", width: 18 }, { header: "Opened", width: 17 }, { header: "Last message", width: 17 },
         { header: "Messages", width: 9 }, { header: "Resolved", width: 17 }, { header: "Closed", width: 17 }, { header: "Rating (1-5)", width: 11 }, { header: "Rating feedback", width: 40 },
       ],
-      rows: (data ?? []).map((r) => [r.ticket_number, r.member_id ?? "", TICKET_TOPIC[r.category] ?? r.category, r.subject, r.details, r.order_number ?? "",
-        TICKET_LABEL[r.status] ?? r.status, r.assigned_name ?? "", at(r.created_at), at(r.last_message_at), Number(r.messages), at(r.resolved_at), at(r.closed_at),
-        r.rating ?? "", r.rating_comment ?? ""]),
+      rows: (data ?? []).map((r) => [r.ticket_number, APP[r.app] ?? r.app, r.member_id ?? "", r.person ?? "", TICKET_TOPIC[r.category] ?? r.category, r.subject, r.details,
+        r.order_number ?? "", TICKET_LABEL[r.status] ?? r.status, QUEUE_SHORT[r.queue] ?? String(r.queue ?? ""), r.priority ? `P${r.priority}` : "", r.assigned_name ?? "",
+        at(r.created_at), at(r.last_message_at), Number(r.messages), at(r.resolved_at), at(r.closed_at), r.rating ?? "", r.rating_comment ?? ""]),
+    });
+    sheets.push({
+      name: "Conversations",
+      columns: [
+        { header: "Ticket", width: 9 }, { header: "App", width: 18 }, { header: "Ticket status", width: 14 }, { header: "Sent", width: 17 }, { header: "From", width: 13 },
+        { header: "Name", width: 20 }, { header: "User ID", width: 9 }, { header: "Message", width: 80 }, { header: "Photo", width: 7 },
+      ],
+      rows: (msgs ?? []).map((m) => [m.ticket_number, APP[m.app] ?? m.app, TICKET_LABEL[m.ticket_status] ?? m.ticket_status, at(m.sent_at), m.sender, m.author ?? "",
+        m.author_member_id ?? "", m.body ?? "", m.has_image ? "yes" : ""]),
     });
   } else if (kind === "customers") {
     const { data, error } = await supabase.rpc("admin_customer_accounts", { p_limit: 500 });

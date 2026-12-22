@@ -92,18 +92,21 @@ const OK = "20000000-0000-0000-0000-000000000007";
     await c.reload();
     await c.waitForTimeout(1500);
     check(await c.locator("[data-testid=rate-prompt]").count() === 0, "closed pop-up does not come back");
-    await c.goto(`${B}/support/${tk}`);
-    await c.click("[data-testid=star-4]");
-    await c.fill("[data-testid=rate-form] textarea", "Thanks!");
-    await c.click("[data-testid=rate-form] button[type=submit]");
-    await c.locator("[data-testid=my-rating]").or(c.getByText("Thank you for your rating")).first().waitFor();
-    check(sql(`select rating || '|' || rating_comment from support_tickets where id = '${tk}'`) === "4|Thanks!", "rated 4 stars with a comment");
-
-    // ---- 24 h after closing it disappears from the customer app
-    sql(`update support_tickets set closed_at = now() - interval '25 hours' where id = '${tk}'`);
+    // ---- 0165: closed = gone from the customer app at once (list, page, chat); stars only through the pop-up
     await c.goto(`${B}/support`);
-    check(!(await c.locator("main").innerText()).includes(number), "closed ticket gone from My tickets after 24 h");
-    check((await c.goto(`${B}/support/${tk}`)).status() === 404, "and its page is gone");
+    check(!(await c.locator("body").innerText()).includes(number), "closed ticket gone from My tickets at once");
+    await c.goto(`${B}/support/${tk}`);
+    await c.waitForURL(/\/support\?closed=1/);
+    check(await c.locator("[data-testid=ticket-closed-gone]").count() === 1, "its page is gone (back to Support with a note)");
+    await c.evaluate((id) => localStorage.removeItem(`rate-dismissed:${id}`), tk);
+    await c.goto(`${B}/`);
+    await c.waitForSelector("[data-testid=rate-prompt]", { timeout: 10000 });
+    await c.click("[data-testid=rate-prompt] [data-testid=star-4]");
+    await c.fill("[data-testid=rate-prompt] textarea", "Thanks!");
+    await c.click("[data-testid=rate-prompt] button[type=submit]");
+    await c.waitForFunction(() => !document.querySelector("[data-testid=rate-prompt]"), null, { timeout: 15000 });
+    check(sql(`select rating || '|' || rating_comment from support_tickets where id = '${tk}'`) === "4|Thanks!", "rated 4 stars with a comment in the pop-up");
+    check(Number(sql(`select count(*) from support_ticket_messages where ticket_id = '${tk}'`)) >= 1, "the conversation is kept in the database");
 
     // ---- admin: rating shown, Excel export, clear after export
     await o.goto(`${B}/admin/support?tab=all`);
@@ -116,7 +119,12 @@ const OK = "20000000-0000-0000-0000-000000000007";
     await wb.xlsx.readFile(await dl.path());
     let row = null;
     wb.worksheets[0].eachRow((r) => { if (String(r.getCell(1).value) === number) row = r; });
-    check(!!row && Number(row.getCell(14).value) === 4 && String(row.getCell(15).value) === "Thanks!", "support tickets Excel includes the rating");
+    check(!!row && String(row.getCell(2).value).startsWith("Customer") && Number(row.getCell(18).value) === 4 && String(row.getCell(19).value) === "Thanks!",
+      "support tickets Excel: the closed ticket with its app and rating");
+    const conv = wb.getWorksheet("Conversations");
+    const lines = [];
+    conv?.eachRow((r) => { if (String(r.getCell(1).value) === number) lines.push(`${r.getCell(5).value}: ${r.getCell(8).value}`); });
+    check(lines.some((l) => l.startsWith("Abiye staff: Fixed — please try again.")), `Excel "Conversations": every message of the closed ticket (${lines.length})`);
     await o.goto(`${B}/admin/exports`);
     for (const name of ["Customers", "Products & stock"]) {
       const [x] = await Promise.all([o.waitForEvent("download"), o.click(`[data-testid="export-${name}"]`)]);

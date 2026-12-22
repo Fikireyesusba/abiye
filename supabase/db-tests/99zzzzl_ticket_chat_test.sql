@@ -84,4 +84,28 @@ select pg_temp.login(:customer);
 select pg_temp.throws(format('select public.admin_ticket_chat(%L, 0)', :'ct'), 'not_found', 'customers cannot read the staff chat');
 reset role;
 select pg_temp.ok(not has_table_privilege('authenticated', 'private.ticket_reads', 'select'), 'read marks are private');
+
+-- 0165: once closed, a courier / shop ticket and its chat are gone from the app; the database keeps everything
+update public.support_tickets set status = 'closed', closed_at = now() where id in (:'ct', :'st');
+select pg_temp.login(:staff2);
+select pg_temp.ok(jsonb_array_length(public.partner_tickets()) = 0 and public.partner_ticket_unread() = 0, 'courier: closed ticket gone from Help & tickets');
+select pg_temp.throws(format('select public.partner_ticket(%L)', :'ct'), 'not_found', 'courier: closed ticket page gone');
+select pg_temp.throws(format('select public.partner_ticket_chat(%L, 0)', :'ct'), 'not_found', 'courier: closed chat gone');
+reset role;
+select pg_temp.login(:staff);
+select pg_temp.ok(jsonb_array_length(public.partner_tickets()) = 0, 'shop: closed ticket gone from the Business app');
+select pg_temp.throws(format('select public.partner_ticket_chat(%L, 0)', :'st'), 'not_found', 'shop: closed chat gone');
+reset role;
+select count(*) as msgs from public.support_ticket_messages where ticket_id in (:'ct', :'st') \gset
+select pg_temp.ok(:msgs >= 5 and exists (select 1 from public.support_ticket_messages where ticket_id = :'ct' and internal), 'all messages kept in the database (internal note too)');
+select pg_temp.login(:super);
+select pg_temp.ok((select count(*) = 2 and bool_and(app in ('courier', 'shop') and status = 'closed') from public.admin_support_tickets_export(now() - interval '1 day', now() + interval '1 day')),
+  'export: the closed courier and shop tickets, with their app');
+select pg_temp.ok((select count(*) = :msgs and count(*) filter (where sender = 'Staff note') >= 1 and count(*) filter (where sender = 'Abiye staff') >= 4
+                     and bool_and(author_member_id is not null or sender <> 'Abiye staff')
+                     from public.admin_support_ticket_messages(now() - interval '1 day', now() + interval '1 day')), 'export: every message, internal notes marked, with User IDs');
+reset role;
+select pg_temp.login(:staff2);
+select pg_temp.throws($$select public.admin_support_ticket_messages(now() - interval '1 day', now())$$, 'forbidden%', 'couriers cannot export conversations');
+reset role;
 rollback;

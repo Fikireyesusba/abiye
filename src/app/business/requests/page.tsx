@@ -11,7 +11,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 export const metadata: Metadata = { title: "Support" };
 
 /** Abiye Business app → tickets to Abiye and their answers. The owner sees the whole shop's; agents their own. */
-export default async function BusinessRequestsPage() {
+export default async function BusinessRequestsPage({ searchParams }: PageProps<"/business/requests">) {
   await requirePermission("partner.own");
   const lang = await getAppLang();
   const t = makeT(lang);
@@ -21,6 +21,7 @@ export default async function BusinessRequestsPage() {
   return (
     <div className="space-y-5">
       <AppPageTitle title={t("Support")} />
+      {(await searchParams).closed === "1" && <p className="rounded-md bg-muted p-3 text-sm" role="status" data-testid="ticket-closed-gone">{t("That ticket is closed, so it is no longer shown here.")}</p>}
       <PartnerSupport app="shop" lang={lang} topics={SHOP_TOPICS} />
       <PartnerTicketList tickets={(data ?? []) as unknown as PartnerTicketRow[]} base="/business/requests" showBy={owner} />
     </div>

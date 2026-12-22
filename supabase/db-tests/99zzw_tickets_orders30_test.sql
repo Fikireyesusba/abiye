@@ -1,4 +1,4 @@
--- 0054: ticket rating / 24 h visibility / auto-close (0119: reminders at 24 h / 48 h, closed at 72 h); 30-minute payment window; export-then-clear tickets
+-- 0054: ticket rating / gone from the apps once closed (0165) / auto-close (0119: reminders at 24 h / 48 h, closed at 72 h); 30-minute payment window; export-then-clear tickets
 \ir _helpers.sql
 select pg_temp.login(:customer);
 create temp table t_tk as select public.customer_create_ticket('app', '', '', 'The page does not load on my phone') as r;
@@ -31,12 +31,20 @@ select pg_temp.ok(not exists (select 1 from public.notifications_outbox where ev
 select pg_temp.ok(public.close_stale_tickets() = 0, 'only once');
 select pg_temp.ok(exists (select 1 from private.job_marks where name = 'close_stale_tickets'), 'last run is remembered (staff activity runs it at most every 10 minutes)');
 
--- rating
+-- 0165: closed = gone from the customer app at once (ticket list, page, chat); only the rating pop-up asks for 24 h
+select pg_temp.login(:customer);
+select pg_temp.ok((select count(*) from public.support_tickets) = 0 and (select count(*) from public.support_ticket_messages) = 0, 'closed: gone from the customer app at once');
+select pg_temp.throws(format($$select public.customer_ticket_chat(%L, 0)$$, (select r ->> 'ticket_id' from t_tk)), 'not_found', 'closed: its conversation is gone too');
+select pg_temp.ok(public.customer_ticket_to_rate() ->> 'id' = (select r ->> 'ticket_id' from t_tk),
+  'the rating pop-up still offers the closed ticket (number only)');
+reset role;
+select pg_temp.ok((select count(*) from public.support_ticket_messages where ticket_id = (select id from t_id)) >= 3, 'the conversation is kept in the database');
+-- rating (pop-up)
 select pg_temp.login(:customer);
 select pg_temp.throws(format($$select public.customer_rate_ticket(%L, 6)$$, (select r ->> 'ticket_id' from t_tk)), 'invalid_request', 'rating is 1–5');
 select public.customer_rate_ticket((select (r ->> 'ticket_id')::uuid from t_tk), 4, 'Quick answer');
 select pg_temp.throws(format($$select public.customer_rate_ticket(%L, 5)$$, (select r ->> 'ticket_id' from t_tk)), 'already_reviewed', 'rated once');
-select pg_temp.ok((select count(*) from public.support_tickets) = 1, 'a closed ticket is still visible for 24 h');
+select pg_temp.ok(public.customer_ticket_to_rate() is null, 'rated: no more pop-up');
 reset role;
 select pg_temp.ok((select rating from public.support_tickets where id = (select (r ->> 'ticket_id')::uuid from t_tk)) = 4, 'rating stored');
 select pg_temp.ok(exists (select 1 from public.audit_logs where action = 'ticket_rated' and after_data ->> 'feedback' = 'Quick answer'), 'rating feedback in the activity log');
@@ -44,11 +52,15 @@ select pg_temp.ok((select payload ->> 'feedback' from public.notifications_outbo
   and private.telegram_group('support_rating') = 'support', 'rating and feedback sent to the support group');
 update public.support_tickets set closed_at = now() - interval '25 hours' where id = (select (r ->> 'ticket_id')::uuid from t_tk);
 select pg_temp.login(:customer);
-select pg_temp.ok((select count(*) from public.support_tickets) = 0 and (select count(*) from public.support_ticket_messages) = 0, 'closed > 24 h ago: gone from the customer app');
+select pg_temp.ok((select count(*) from public.support_tickets) = 0, 'still gone later');
 select pg_temp.throws(format($$select public.customer_reply_ticket(%L, 'hello?')$$, (select r ->> 'ticket_id' from t_tk)), 'not_found', 'and cannot be answered');
 reset role;
 select pg_temp.login(:manager);
 select pg_temp.ok((select rating from public.admin_support_tickets() where id = (select (r ->> 'ticket_id')::uuid from t_tk)) = 4, 'staff still see it with the rating');
+select pg_temp.ok((select count(*) = 1 and bool_and(app = 'customer' and rating = 4 and messages >= 3) from public.admin_support_tickets_export(now() - interval '1 day', now() + interval '1 day')),
+  'export: the closed ticket, its app, rating and message count');
+select pg_temp.ok((select count(*) >= 3 and bool_or(sender = 'Abiye staff') and bool_or(body like 'Which phone%')
+                     from public.admin_support_ticket_messages(now() - interval '1 day', now() + interval '1 day')), 'export: every message of the conversation, with who sent it');
 
 -- clearing: only after the export (Excel: Super Admin)
 reset role;

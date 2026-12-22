@@ -91,7 +91,7 @@ select public.admin_update_ticket((select (r ->> 'ticket_id')::uuid from t_tk), 
 select pg_temp.ok((select closed_at is not null from public.support_tickets where id = (select (r ->> 'ticket_id')::uuid from t_tk)), 'closed');
 reset role;
 select pg_temp.login(:customer);
-select pg_temp.throws(format($$select public.customer_reply_ticket(%L, 'more')$$, (select (r ->> 'ticket_id') from t_tk)), 'invalid_transition', 'closed tickets are final');
+select pg_temp.throws(format($$select public.customer_reply_ticket(%L, 'more')$$, (select (r ->> 'ticket_id') from t_tk)), 'not_found', 'closed tickets are final (and gone from the customer app, 0165)');
 select pg_temp.throws($$insert into public.support_tickets (user_id, category, subject, details) values (auth.uid(), 'app', 'x x x', 'direct insert attempt')$$, '%permission denied%', 'no direct writes');
 reset role;
 select pg_temp.ok(exists (select 1 from public.audit_logs where action = 'ticket_updated'), 'ticket changes recorded');

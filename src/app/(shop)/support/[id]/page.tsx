@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { signChatImages } from "@/lib/tickets/images";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ArrowLeft } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -30,9 +30,10 @@ export default async function SupportTicketPage({ params }: PageProps<"/support/
   const supabase = await createSupabaseServerClient();
   const { data: k } = await supabase.from("support_tickets")
     .select("id, ticket_number, category, subject, details, status, order_id, order_number, created_at, rating, priority, impact").eq("id", id).eq("user_id", user.id).maybeSingle();
-  if (!k) notFound();
+  // Closed tickets (and their chat) are no longer shown in the app (0165); Abiye keeps their history.
+  if (!k) redirect("/support?closed=1");
   const { data: chat } = await supabase.rpc("customer_ticket_chat", { p_ticket_id: k.id, p_after: 0 });
-  if (!chat) notFound();
+  if (!chat) redirect("/support?closed=1");
   const [account] = await Promise.all([supabase.from("customer_accounts").select("full_name").eq("id", user.id).maybeSingle()]);
   const impact = ["critical", "high", "other", "info"].includes(k.impact) ? k.impact : "other";
   return (
