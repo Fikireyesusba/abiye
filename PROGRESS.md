@@ -32,6 +32,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - **About**: banner (business name, About title, tagline), the About text as a lead card + headed sections as cards, "What we offer" department tiles, "Why shop with us" tick cards, closing green band with Shop now / Contact us / "We are hiring" (only when jobs are open).
 - **Knowledge base** (`KbHome`, also the courier / Business help centers): banner with the search box inside, topics as cards with an icon per topic (by English name), article count and arrow rows; search results in a card; install-the-app and "Still need help?" cards. Titles/summaries now fill `{name}` etc. (was shown raw in the list). **Article pages** (`KbArticleView`): banner (topic, title, summary, All articles), body in a card, numbered steps, related articles as cards.
 - **Privacy / Terms** (`LegalShell`, `LegalSections`): banner with a Privacy | Terms switch (Terms shows the published version number), solid draft notice, "On this page" (sticky on laptops) and numbered sections in one card. Published Terms keep the English / Amharic switch (`TermsBilingual` `toc` prop); the apps' terms screens are unchanged.
+- Follow-up: About, Knowledge base and article pages start their content below the banner (no overlap); Privacy/Terms keep the overlapping draft notice + cards.
 - No database change.
 
 ## Contact page: icons with pop-up cards (like the footer)

@@ -63,7 +63,7 @@ export function KbHome({ app, lang, items, q, hits, labels, children, placeholde
       </InfoHero>
 
       <div className="app-surface flex-1">
-        <div className="relative mx-auto -mt-8 w-full max-w-5xl space-y-10 px-4 pb-14 sm:px-6 lg:px-8">
+        <div className="relative mx-auto w-full max-w-5xl space-y-10 px-4 pt-8 pb-14 sm:px-6 sm:pt-10 lg:px-8">
           {q && (
             <section aria-labelledby="kb-results" className="space-y-3 rounded-2xl border bg-card p-5 shadow-sm sm:p-6" data-testid="kb-results">
               <h2 id="kb-results" className="text-lg font-semibold">{labels.results}</h2>
@@ -143,7 +143,7 @@ export function KbArticleView({ app, lang, article, related, placeholders, label
         </Link>
       </InfoHero>
       <div className="app-surface flex-1">
-        <div className="relative mx-auto -mt-8 w-full max-w-4xl space-y-6 px-4 pb-14 sm:px-6 lg:px-8">
+        <div className="relative mx-auto w-full max-w-4xl space-y-6 px-4 pt-8 pb-14 sm:px-6 sm:pt-10 lg:px-8">
           <div className="space-y-7 rounded-2xl border bg-card p-6 text-[17px] shadow-sm sm:p-10">
             {sections.map((s, i) => (
               <section key={i} className="space-y-3">

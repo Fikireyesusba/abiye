@@ -29,7 +29,7 @@ export default async function AboutPage() {
     <div className="flex flex-1 flex-col">
       <InfoHero eyebrow={name} title={pick(s.about.title) || t("pages.aboutTitle")} intro={pick(s.business.tagline)} icon={<Store />} />
       <div className="app-surface flex-1">
-        <div className={`mx-auto w-full max-w-5xl space-y-12 px-4 pb-14 sm:px-6 lg:px-8 ${sections.length ? "-mt-8" : "pt-10"}`}>
+        <div className="mx-auto w-full max-w-5xl space-y-12 px-4 pt-8 pb-14 sm:px-6 sm:pt-10 lg:px-8">
           {/* Text written by the business; plain text only. */}
           {sections.length > 0 && (
             <div className="relative space-y-4" data-testid="about-text">
