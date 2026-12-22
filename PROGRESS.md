@@ -23,9 +23,9 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
-## 0168 Resolved tickets close by themselves after 24 hours
+## ✅ 0168 applied (check returned true) — Resolved tickets close by themselves after 24 hours
 
-- Owner: paste `supabase/migrations/20261231000168_resolved_tickets_close_24h.sql` into the Supabase SQL Editor. No Vercel change.
+- Applied in production by the owner (check returned true). No Vercel change.
 - `close_stale_tickets()` now also closes **resolved** tickets 24 h after `resolved_at` (audit `ticket_auto_closed`, reason "resolved 24 hours ago"). Closed tickets already leave the customer site and the courier / Business apps (0165). The customer can still rate a ticket for 24 h after it closed.
 - The job runs from the staff heartbeat (every 10 minutes), the customer Support page, the daily cron, and now also the courier and Business ticket pages.
 - Tests: db `99zzz…_resolved_close_test.sql`; e2e ticket-queues 18/18, support-sessions 36/36, exports-tickets 23/23, partner 57/57, courier 112/112. Check 267. Help: support.
