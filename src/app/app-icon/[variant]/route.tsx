@@ -4,14 +4,13 @@ import { getSiteSettings } from "@/lib/catalog/settings";
 import { publicImageUrl } from "@/lib/storage";
 
 /**
- * App / browser-tab icon drawn from the business's own images (Admin → Settings):
- *   1. the uploaded square "App icon", full size; otherwise
- *   2. the logo, centred on white; otherwise
- *   3. the built-in brand icon (public/icons).
+ * App / browser-tab icon: the square "App icon" uploaded in Admin → Settings, full size; otherwise the built-in
+ * Abiye icon (public/icons: cream shopping bag with the "A", gold handle, on green). The header logo is no longer
+ * used here: a wide wordmark on a white square made a weak home-screen icon.
  * Variants: 32 (tab), 180 (iPhone), 192, 512, maskable-512 (Android safe zone).
  */
 const VARIANTS: Record<string, { size: number; maskable: boolean; fallback: string }> = {
-  "32": { size: 32, maskable: false, fallback: "/icons/icon-192.png" },
+  "32": { size: 32, maskable: false, fallback: "/icons/favicon-32.png" },
   "180": { size: 180, maskable: false, fallback: "/icons/apple-touch-icon.png" },
   "192": { size: 192, maskable: false, fallback: "/icons/icon-192.png" },
   "512": { size: 512, maskable: false, fallback: "/icons/icon-512.png" },
@@ -41,21 +40,20 @@ export async function GET(request: Request, { params }: RouteContext<"/app-icon/
   if (!v) return new NextResponse("Not found", { status: 404 });
   const s = await getSiteSettings();
   const icon = await loadImage(publicImageUrl("site-assets", s.business.app_icon_path));
-  const logo = icon ? null : await loadImage(publicImageUrl("site-assets", s.business.logo_path));
-  if (!icon && !logo) {
+  if (!icon) {
     const res = NextResponse.redirect(new URL(v.fallback, request.url), 307);
     res.headers.set("Cache-Control", CACHE);
     return res;
   }
   const { size } = v;
   // Android may crop maskable icons to a circle: keep the artwork in the middle ~80%.
-  const scale = icon ? (v.maskable ? 0.8 : 1) : v.maskable ? 0.66 : 0.84;
+  const scale = v.maskable ? 0.8 : 1;
   const inner = Math.round(size * scale);
   const img = await new ImageResponse(
     (
       <div style={{ width: size, height: size, display: "flex", alignItems: "center", justifyContent: "center", background: "#ffffff" }}>
         {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text -- rendered to PNG, never shown as HTML */}
-        <img src={(icon ?? logo)!} width={inner} height={inner} style={{ objectFit: icon ? "cover" : "contain" }} />
+        <img src={icon} width={inner} height={inner} style={{ objectFit: "cover" }} />
       </div>
     ),
     { width: size, height: size },

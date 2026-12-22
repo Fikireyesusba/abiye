@@ -15,7 +15,7 @@ const check = (ok, msg) => results.push(`${ok ? "ok  " : "FAIL"} - ${msg}`);
     const man = await (await fetch(`${B}/manifest.webmanifest`)).json();
     check(man.display === "standalone" && man.icons.some((i) => i.purpose === "maskable") && man.start_url.startsWith("/"), "manifest: standalone app with maskable icon");
     for (const i of man.icons) check((await fetch(B + i.src)).ok, `icon ${i.src} served`);
-    // Icons come from the business's own images (Admin → Settings): app icon > logo > built-in icon.
+    // Icons: the uploaded App icon (Admin → Settings), otherwise the built-in Abiye icon (never the wide header logo).
     const { execSync } = require("child_process");
     const sql = (q) => execSync(`psql -Atq "postgresql://postgres:postgres@127.0.0.1:54322/postgres"`, { input: q }).toString().trim();
     const before = sql("select value::text from website_settings where key = 'business'");
@@ -29,8 +29,10 @@ const check = (ok, msg) => results.push(`${ok ? "ok  " : "FAIL"} - ${msg}`);
       const none = await fetch(`${B}/app-icon/512`, { redirect: "manual" });
       check(none.status === 307 && /\/icons\/icon-512\.png$/.test(none.headers.get("location") ?? ""), "no logo uploaded: built-in brand icon");
       sql(`update website_settings set value = value || '{"logo_path":"${path}"}' where key = 'business'`);
-      const fromLogo = await fetch(`${B}/app-icon/512`);
-      check(fromLogo.ok && fromLogo.headers.get("content-type") === "image/png", "logo uploaded: icon drawn from the logo");
+      const withLogo = await fetch(`${B}/app-icon/512`, { redirect: "manual" });
+      check(withLogo.status === 307 && /\/icons\/icon-512\.png$/.test(withLogo.headers.get("location") ?? ""), "only a logo uploaded: still the built-in icon");
+      const fav = await fetch(`${B}/app-icon/32`, { redirect: "manual" });
+      check(/\/icons\/favicon-32\.png$/.test(fav.headers.get("location") ?? ""), "browser tab: the small built-in icon");
       sql(`update website_settings set value = value || '{"app_icon_path":"${path}"}' where key = 'business'`);
       const fromIcon = await fetch(`${B}/app-icon/180`);
       check(fromIcon.ok && fromIcon.headers.get("content-type") === "image/png", "app icon uploaded: used for the iPhone icon");
