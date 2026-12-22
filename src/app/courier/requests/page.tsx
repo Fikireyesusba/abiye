@@ -15,7 +15,9 @@ export default async function CourierRequestsPage({ searchParams }: PageProps<"/
   await requirePermission("deliveries.own");
   const lang = await getAppLang();
   const t = makeT(lang);
-  const { data } = await (await createSupabaseServerClient()).rpc("partner_tickets");
+  const supabase = await createSupabaseServerClient();
+  await supabase.rpc("close_stale_tickets"); // resolved tickets close after 24 h (0168); closed ones leave the app
+  const { data } = await supabase.rpc("partner_tickets");
   return (
     <div className="space-y-5">
       <AppPageTitle title={t("Support")} />

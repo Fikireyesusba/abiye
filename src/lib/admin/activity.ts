@@ -18,7 +18,7 @@ const ACTION_LABELS: Record<string, string> = {
   ticket_created: "Support ticket opened",
   ticket_updated: "Support ticket updated",
   ticket_rated: "Support ticket rated",
-  ticket_auto_closed: "Support ticket closed (no answer in 72 h)",
+  ticket_auto_closed: "Support ticket closed automatically (resolved 24 h ago, or no answer in 72 h)",
   ticket_priority_changed: "Ticket priority changed",
   internal_ticket_priority_changed: "Internal ticket priority changed",
   priority_rule_changed: "Ticket priority rule changed",

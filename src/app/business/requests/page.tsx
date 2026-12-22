@@ -16,6 +16,7 @@ export default async function BusinessRequestsPage({ searchParams }: PageProps<"
   const lang = await getAppLang();
   const t = makeT(lang);
   const supabase = await createSupabaseServerClient();
+  await supabase.rpc("close_stale_tickets"); // resolved tickets close after 24 h (0168); closed ones leave the app
   const [{ data }, { data: access }] = await Promise.all([supabase.rpc("partner_tickets"), supabase.rpc("merchant_access")]);
   const owner = (access as { is_owner?: boolean } | null)?.is_owner === true;
   return (

@@ -391,3 +391,5 @@ Both SQL functions refuse anyone but the Super Admin with two-step login (aal2),
 - Support tickets (0165): closed = invisible to the ticket's customer/courier/shop (RLS + partner_ticket_visible); only `customer_ticket_to_rate` reaches a closed ticket (24 h, number only). Admin export: `admin_support_tickets_export` + `admin_support_ticket_messages` (sheet Conversations).
 - Ticket availability (0166): `private.ticket_agents.available` follows duty: on duty + work_status 'available' + queue member (triggers on profiles and ticket_queue_members). No UI switch; the top bar shows a shift timer.
 - Dates (0167): one format everywhere, dd.mm.yyyy (time 24 h, Warsaw). Display through `src/lib/datetime.ts` helpers only; form fields through `DateInput` (sends ISO values); Excel through `excelDates()`. Never `toLocaleDateString` with month names.
+
+- 0168: resolved support tickets close automatically 24 h after being resolved (`close_stale_tickets`); closed tickets are hidden from all three apps (0165).
