@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PageHeader, Panel, SubTabs, Table, Td, pickTab } from "@/components/admin/ui";
+import { PageHeader, Panel, SubTabs, Table, Td, fieldClass, pickTab } from "@/components/admin/ui";
+import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { requirePermission } from "@/lib/auth/guards";
 import { formatDateTime } from "@/lib/datetime";
@@ -30,8 +31,27 @@ export default async function PartnersPage({ searchParams }: PageProps<"/admin/p
     { key: "shops", label: "Shops", count: list.length },
     { key: "add", label: "Add new" },
   ];
-  if ((await searchParams).tab === "marketplace") redirect("/admin/marketplace");
-  const tab = pickTab(TABS, (await searchParams).tab);
+  const sp = await searchParams;
+  const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : "").trim().slice(0, 60);
+  // Filters (GET, so a filtered list can be shared or bookmarked): name / address / staff, city, open or closed, type, money due.
+  const f = { q: one(sp.q).toLowerCase(), city: one(sp.city), status: one(sp.status), type: one(sp.type), due: one(sp.due) };
+  const filtering = !!(f.q || f.city || f.status || f.type || f.due);
+  const cities = [...new Set(list.map((s) => s.city).filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b)));
+  const shown = list.filter((s) => {
+    const fl = flag.get(s.id);
+    if (f.q && ![s.name, s.address_line, s.staff, s.city].join(" ").toLowerCase().includes(f.q)) return false;
+    if (f.city && s.city !== f.city) return false;
+    if (f.status === "open" && !s.is_active) return false;
+    if (f.status === "closed" && s.is_active) return false;
+    if (f.type === "seller" && !fl?.sells) return false;
+    if (f.type === "pickup" && fl?.is_pickup === false) return false;
+    if (f.type === "no_pickup" && fl?.is_pickup !== false) return false;
+    if (f.due === "yes" && !(Number(s.unpaid_etb) > 0)) return false;
+    if (f.type === "no_staff" && s.staff) return false;
+    return true;
+  });
+  if (sp.tab === "marketplace") redirect("/admin/marketplace");
+  const tab = pickTab(TABS, sp.tab);
   const appUrl = surfaceUrl("business") ?? surfaceUrl("courier");
 
   return (
@@ -44,8 +64,37 @@ export default async function PartnersPage({ searchParams }: PageProps<"/admin/p
       </p>
 
       {tab === "shops" && (
-        <Table scroll head={["Shop", "City", "Status", "Staff", "On the way", "At the shop", "This month", "To pay", "Last collected"]} empty="No partner shops yet — Add shop.">
-          {list.map((s) => (
+        <form method="get" className="mb-4 flex flex-wrap items-center gap-2" data-testid="shop-filters">
+          <input type="hidden" name="tab" value="shops" />
+          <input name="q" defaultValue={one(sp.q)} placeholder="Shop, address or staff" maxLength={60} aria-label="Search shops" className={`${fieldClass} max-w-xs`} />
+          <select name="city" defaultValue={f.city} aria-label="City" className={`${fieldClass} w-auto`}>
+            <option value="">All cities</option>
+            {cities.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+          <select name="status" defaultValue={f.status} aria-label="Open or closed" className={`${fieldClass} w-auto`}>
+            <option value="">Open and closed</option>
+            <option value="open">Open</option>
+            <option value="closed">Closed</option>
+          </select>
+          <select name="type" defaultValue={f.type} aria-label="Type" className={`${fieldClass} w-auto`}>
+            <option value="">All types</option>
+            <option value="seller">Sellers</option>
+            <option value="pickup">Pick-up points</option>
+            <option value="no_pickup">No pick-up</option>
+            <option value="no_staff">No staff</option>
+          </select>
+          <select name="due" defaultValue={f.due} aria-label="Money due" className={`${fieldClass} w-auto`}>
+            <option value="">Any amount to pay</option>
+            <option value="yes">Has money to pay</option>
+          </select>
+          <Button type="submit" variant="outline">Filter</Button>
+          {filtering && <Button variant="ghost" asChild><Link href="/admin/partners">Clear</Link></Button>}
+          {filtering && <span className="text-sm text-muted-foreground" data-testid="shop-filter-count">{shown.length} of {list.length}</span>}
+        </form>
+      )}
+      {tab === "shops" && (
+        <Table scroll head={["Shop", "City", "Status", "Staff", "On the way", "At the shop", "This month", "To pay", "Last collected"]} empty={filtering ? "No shops match." : "No partner shops yet — Add shop."}>
+          {shown.map((s) => (
             <tr key={s.id} data-testid="partner-row">
               <Td><Link href={`/admin/partners/${s.id}`} className="font-medium text-primary hover:underline">{s.name}</Link><span className="block text-xs text-muted-foreground">{s.address_line}</span></Td>
               <Td>{s.city}</Td>

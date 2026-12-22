@@ -85,7 +85,7 @@ export function Frame({ children, className, search }: { children: React.ReactNo
 }
 
 /** `scroll`: long lists stay in a box of fixed height that scrolls on its own, with the column titles kept visible. */
-export function Table({ head, children, empty, scroll, search = true, height, searchFrom = 6 }: { head: React.ReactNode[]; children: React.ReactNode; empty?: string; scroll?: boolean; search?: boolean; /** Scroll box height (default 65vh). */ height?: string; /** Show the search box from this many rows. */ searchFrom?: number }) {
+export function Table({ head, children, empty, scroll, search = true, height, searchFrom = 1 }: { head: React.ReactNode[]; children: React.ReactNode; empty?: string; scroll?: boolean; search?: boolean; /** Scroll box height (default 65vh). */ height?: string; /** Show the search box from this many rows. */ searchFrom?: number }) {
   const rows = Array.isArray(children) ? children.filter(Boolean) : children ? [children] : [];
   const table = (
     // Focusable so keyboard users can scroll wide tables on small screens.

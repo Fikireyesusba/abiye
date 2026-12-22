@@ -2,6 +2,8 @@ Partner shops: shops that sell on Abiye, shops that are pick-up points, or both.
 
 ![Shops](shops-list)
 
+**Filter** the list by name, address or staff, **city**, **Open / Closed**, type (**Sellers**, **Pick-up points**, **No pick-up**, **No staff**) and **Has money to pay**; **Clear** shows all shops again. **Search this list…** narrows the rows on the screen as you type.
+
 ## Add a shop
 
 **Add new**: shop name, city, address, landmark, phone, opening hours, map link, and the **Handling fee per collected order** (what a pick-up shop earns per order a customer collects there).
