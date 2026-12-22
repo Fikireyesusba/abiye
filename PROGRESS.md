@@ -26,14 +26,14 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
-## News for website visitors (0171) — Admin → News
+## ✅ 0171 applied (check returned true) — News for website visitors, Admin → News
 
 - New **Admin → News** (permission `news.manage`, Super Admin has it; menu group Products): write posts with title, short summary and full text (each optionally in Amharic; English shown when the Amharic is empty), a cover picture (required), up to 12 photos, a video file (MP4/WebM ≤ 50 MB) and/or a YouTube link, publish time (later = scheduled), Published (draft when off) and Pin to top. List shows Published / Scheduled / Draft, with Publish/Hide, Pin/Unpin, Delete (removes the files) and Edit (remove single photos, replace cover/video).
 - Files go from the browser straight to the public `site-news` bucket (`news/<uuid>.<ext>`, writable only with news.manage); the server checks each new file's real content and size, deletes refused uploads and files a post no longer uses.
 - Visitors: **Latest news** strip on the home page (signed-out only, pinned first, then newest), **News** in the visitor top bar, drawer and footer, `/news` (all posts) and `/news/<address>` (full page: cover, text paragraphs, video player, privacy-enhanced YouTube player, photos, more news; Open Graph for sharing). Drafts and future posts are hidden by RLS (404). Sitemap includes the posts.
 - Security: RLS (anon/authenticated read only published + time reached; writes only `has_permission('news.manage')`), DB checks on paths, address and YouTube link; CSP `frame-src` now allows only `https://www.youtube-nocookie.com`.
 - Tests: db test `99zzz…_news_test.sql`, unit `tests/unit/news.test.ts`, e2e `tests/e2e/news.smoke.cjs` (19/19); landing e2e now expects 4 visitor links. Help: new article `news.md` (+ screenshots), system-overview and permissions-model mention News.
-- Owner: paste `supabase/migrations/20261231000171_news.sql` into the Supabase SQL Editor (check should return true). No Vercel change.
+- Applied in production by the owner (check returned true). No Vercel change.
 
 ## New app icon from the Abiye logo (no SQL)
 
