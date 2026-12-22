@@ -24,6 +24,6 @@ Accounts locked after too many wrong passwords. **Unlock** a customer. A staff a
 
 ## Admin sign-ins, All events, File scans
 
-- **Admin sign-ins** — every successful staff sign-in after the two-step code.
+- **Admin sign-ins** — every successful staff sign-in after the two-step code or the fingerprint (Biometric login in the Courier and Business apps).
 - **All events** — every security event, newest first; search by email, event, device or network.
 - **File scans** — every uploaded file and the virus scan result (**Clean**, blocked, **Scanner unavailable**).

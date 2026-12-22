@@ -7,6 +7,7 @@ import { signOut } from "@/lib/auth/actions";
 import { getMfaState } from "@/lib/auth/mfa";
 import { safeAdminRedirect } from "@/lib/auth/safe-redirect";
 import { MfaSetupForm, MfaVerifyForm } from "./mfa-forms";
+import { BiometricVerify } from "./biometric-verify";
 
 export async function generateMetadata(): Promise<Metadata> {
   return staffAppMetadata({ title: "Two-step login", robots: { index: false, follow: false } });
@@ -34,7 +35,11 @@ export default async function AdminMfaPage({ searchParams }: PageProps<"/admin/m
                 : "Admin accounts are protected with a code from an authenticator app. Set it up once — it takes a minute."}
           </p>
         </div>
-        {state.staff && (state.factorId ? <MfaVerifyForm next={next} /> : <MfaSetupForm next={next} />)}
+        {state.staff && (state.factorId
+          ? (state.biometricIds.length > 0
+            ? <BiometricVerify userId={state.userId} ids={state.biometricIds} next={next}><MfaVerifyForm next={next} /></BiometricVerify>
+            : <MfaVerifyForm next={next} />)
+          : <MfaSetupForm next={next} />)}
         <form action={signOut} className="mt-6 text-center">
           <Button type="submit" variant="ghost" size="sm"><LogOut /> Sign out</Button>
         </form>

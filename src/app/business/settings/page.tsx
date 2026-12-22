@@ -8,13 +8,15 @@ import { TelegramConnect, type TelegramStatus } from "@/components/business/tele
 import { requirePermission } from "@/lib/auth/guards";
 import { ensureShopsWebhook, shopsBotUsername } from "@/lib/telegram/shops";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { BiometricLogin } from "@/components/app-ui/biometric-login";
+import { getMfaState } from "@/lib/auth/mfa";
 
 export const metadata: Metadata = { title: "Settings" };
 
 /** Business → Settings: Telegram order alerts (selling shops) and the password (language is in the side menu). */
 export default async function BusinessSettingsPage() {
   await requirePermission("partner.own");
-  const t = makeT(await getAppLang());
+  const [t, bio] = await Promise.all([getAppLang().then(makeT), getMfaState()]);
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase.rpc("partner_me");
   const m = (data ?? {}) as { sells?: boolean; is_owner?: boolean };
@@ -30,6 +32,7 @@ export default async function BusinessSettingsPage() {
       <MenuGroup title={t("Sign-in")}>
         <MenuRow href="/admin/password" icon={KeyRound} label={t("Change my password")} />
       </MenuGroup>
+      {bio.userId && <BiometricLogin userId={bio.userId} ids={bio.biometricIds} />}
     </div>
   );
 }

@@ -15,9 +15,15 @@ export async function isStaffAccount(supabase: Client): Promise<boolean> {
   return !!ctx;
 }
 
+/** Permission sets that use the Courier / Business apps, where fingerprint / face can replace the 6-digit code. */
+export const BIOMETRIC_ROLES = ["courier", "partner"] as const;
+export const biometricRole = (role: string | null | undefined) => (BIOMETRIC_ROLES as readonly string[]).includes(role ?? "");
+
 export interface MfaState {
   userId: string | null;
   staff: boolean;
+  /** Fingerprint / face keys saved by this person (Courier / Business apps only); the phone keeps which one is its own. */
+  biometricIds: string[];
   /** The session passed the second step (authenticator code). */
   verified: boolean;
   /** The verified authenticator to ask a code for, if one is set up. */
@@ -28,8 +34,11 @@ export async function getMfaState(): Promise<MfaState> {
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase.auth.getClaims();
   const userId = typeof data?.claims?.sub === "string" ? data.claims.sub : null;
-  if (!userId) return { userId: null, staff: false, verified: false, factorId: null };
-  const [staff, factors] = await Promise.all([isStaffAccount(supabase), supabase.auth.mfa.listFactors()]);
+  if (!userId) return { userId: null, staff: false, biometricIds: [], verified: false, factorId: null };
+  const [status, factors] = await Promise.all([supabase.rpc("my_staff_status"), supabase.auth.mfa.listFactors()]);
+  const st = status.error ? null : (status.data as { staff?: boolean; role?: string | null } | null);
+  const staff = st ? !!st.staff : await isStaffAccount(supabase);
   const factorId = factors.data?.totp.find((f) => f.status === "verified")?.id ?? null;
-  return { userId, staff, verified: data?.claims?.aal === "aal2", factorId };
+  const biometricIds = staff && biometricRole(st?.role) ? (factors.data?.webauthn ?? []).filter((f) => f.status === "verified").map((f) => f.id) : [];
+  return { userId, staff, biometricIds, verified: data?.claims?.aal === "aal2", factorId };
 }

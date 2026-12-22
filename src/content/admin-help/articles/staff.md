@@ -16,5 +16,5 @@ Staff members of Abiye: departments, teams, and each person's account and HR det
 
 - **Personal details** and **HR details & documents** (Fayda, contract, CV… with expiry dates — HR gets a ticket 30 days before a document expires). Only HR and the Super Admin see HR details.
 - **Permission set** and personal permissions.
-- **Reset two-step login** — when they lost their phone. **Give a temporary password**. **Deactivate** / **Delete**.
+- **Reset two-step login** — when they lost their phone. It also removes the fingerprint / face keys saved for **Biometric login** (Courier and Business apps). **Give a temporary password**. **Deactivate** / **Delete**.
 - **Deleted staff** — kept only so the history shows who did what; their email cannot be reused.

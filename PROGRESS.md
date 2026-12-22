@@ -26,6 +26,13 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
+## Biometric login (fingerprint / face) — Courier and Business apps
+
+- Settings → **Biometric login** switch (courier `/courier/settings`, Business `/business/settings`; `src/components/app-ui/biometric-login.tsx`). On: the phone's own lock (fingerprint, face or phone PIN) is saved as a Supabase **WebAuthn MFA factor** (`supabase.auth.mfa.webauthn.register`, platform authenticator, user verification required). The phone remembers which key is its own (localStorage `abiye-bio:<userId>`); "Also on N other phones" → Remove (lost / old phone). Off deletes this phone's key.
+- Sign-in: password as before, then on that phone `/admin/mfa` shows **Sign in with fingerprint** (asked straight away except on iPhone, where it needs a tap) instead of the 6-digit code; **Use the 6-digit code instead** always works. Supabase makes the session aal2, so the database rules are unchanged; `finishBiometricSignIn` then logs the sign-in (`admin_login_success`, `method: biometric`) and ends other sessions like the code. Refused fingerprints count as `admin_mfa_failed`. Only the `courier` and `partner` permission sets are offered it (`BIOMETRIC_ROLES`); office staff and Super Admin keep the code only. Staff → Reset two-step login also removes the keys.
+- Code: `src/lib/auth/biometric-actions.ts`, `src/lib/auth/biometric-device.ts`, `src/app/admin/mfa/biometric-verify.tsx`, `getMfaState().biometricIds`. Local `supabase/config.toml`: `[auth.mfa.web_authn]` on + `[auth.webauthn]` relying party (without it the auth server answers 500). Test `tests/e2e/biometric.smoke.cjs` (18/18, Chrome virtual fingerprint reader). No database change.
+- **Owner (production):** in Supabase → Authentication, switch on WebAuthn for multi-factor (enroll + verify) and set the WebAuthn relying party: ID `abiye.site`, display name `Abiye`, origins `https://courier.abiye.site` and `https://business.abiye.site`. Until then the switch shows "Could not turn on biometric login" and everything else works as before.
+
 ## Information pages redesign (About, Knowledge base, Privacy, Terms)
 
 - Shared `InfoHero` (`src/components/shop/info-hero.tsx`): green banner with soft moving light, gold eyebrow, title, intro, icon — same look as Careers.

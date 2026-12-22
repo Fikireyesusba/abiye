@@ -39,6 +39,7 @@ Read more: [An order from start to finish](help:order-lifecycle) · [Money](help
 - Prices, totals and delivery fees are always calculated by the system, never taken from the customer's browser.
 - Every important change is written to the [Activity log](/admin/activity) with who did it.
 - Super Admins sign in with a password and an authenticator code (two-step login).
+- Couriers and Business app users can turn on **Biometric login** in the app's Settings: after the password, that phone asks for the fingerprint / face (or phone PIN) instead of the code. The code still works, and keys are per phone.
 - Excel downloads are for the Super Admin only.
 
 ## Dates

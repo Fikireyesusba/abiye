@@ -8,13 +8,15 @@ import { AppPageTitle } from "@/components/app-ui/details";
 import { requirePermission } from "@/lib/auth/guards";
 import { getServerEnv } from "@/lib/env";
 import { CourierPhoneAlerts } from "@/components/courier/phone-alerts";
+import { BiometricLogin } from "@/components/app-ui/biometric-login";
+import { getMfaState } from "@/lib/auth/mfa";
 
 export const metadata: Metadata = { title: "Settings" };
 
 /** Courier → Settings: notifications (messages from the office), phone alerts for new deliveries and the password (language is in the side menu). */
 export default async function CourierSettingsPage() {
   await requirePermission("deliveries.own");
-  const t = makeT(await getAppLang());
+  const [t, bio] = await Promise.all([getAppLang().then(makeT), getMfaState()]);
   const env = getServerEnv();
   const vapid = env.VAPID_PRIVATE_KEY && env.VAPID_SUBJECT ? (env.VAPID_PUBLIC_KEY ?? null) : null;
   const { data: me } = await (await createSupabaseServerClient()).rpc("courier_me");
@@ -29,6 +31,7 @@ export default async function CourierSettingsPage() {
       <MenuGroup title={t("Sign-in")}>
         <MenuRow href="/admin/password" icon={KeyRound} label={t("Change password")} />
       </MenuGroup>
+      {bio.userId && <BiometricLogin userId={bio.userId} ids={bio.biometricIds} />}
     </div>
   );
 }

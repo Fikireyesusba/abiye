@@ -866,4 +866,16 @@ export const AM: Record<string, string> = {
   "Collect at": "ይውሰዱ ከ",
   "Take to": "ያድርሱ ወደ",
   "Navigate": "መንገድ አሳይ",
+  // Biometric login (Settings)
+  "Biometric login": "በጣት አሻራ / በፊት መግቢያ",
+  "Off": "ጠፍቷል",
+  "Not available on this phone.": "በዚህ ስልክ አይሰራም።",
+  "Also on {n} other phone(s)": "በሌሎች {n} ስልኮች ላይም አለ",
+  "Biometric login was not turned on.": "በጣት አሻራ መግቢያ አልበራም።",
+  "Could not turn on biometric login. Try again.": "በጣት አሻራ መግቢያን ማብራት አልተቻለም። እንደገና ይሞክሩ።",
+  "Biometric login on for this phone.": "በዚህ ስልክ በጣት አሻራ መግቢያ በርቷል።",
+  "Could not turn off biometric login. Try again.": "በጣት አሻራ መግቢያን ማጥፋት አልተቻለም። እንደገና ይሞክሩ።",
+  "Biometric login off for this phone.": "በዚህ ስልክ በጣት አሻራ መግቢያ ጠፍቷል።",
+  "Could not remove. Try again.": "ማስወገድ አልተቻለም። እንደገና ይሞክሩ።",
+  "Removed from other phones.": "ከሌሎች ስልኮች ተወግዷል።",
 };

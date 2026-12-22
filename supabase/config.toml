@@ -197,11 +197,12 @@ password_requirements = "letters_digits"
 # [auth.passkey]
 # enabled = false
 
-# Configure WebAuthn relying party settings (required when passkey is enabled).
-# [auth.webauthn]
-# rp_display_name = "Supabase"
-# rp_id = "localhost"
-# rp_origins = ["http://127.0.0.1:3000"]
+# WebAuthn relying party (fingerprint / face sign-in of the Courier and Business apps). Production: the same settings
+# in Supabase → Authentication (Relying Party ID "abiye.site", origins https://courier.abiye.site and https://business.abiye.site).
+[auth.webauthn]
+rp_display_name = "Abiye"
+rp_id = "localhost"
+rp_origins = ["http://localhost:3100", "http://localhost:3107"]
 
 [auth.rate_limit]
 # Number of emails that can be sent per hour. Requires auth.email.smtp to be enabled.
@@ -335,9 +336,10 @@ template = "Your code is {{ .Code }}"
 max_frequency = "5s"
 
 # Configure MFA via WebAuthn
-# [auth.mfa.web_authn]
-# enroll_enabled = true
-# verify_enabled = true
+# Fingerprint / face as the second sign-in step in the Courier and Business apps (Settings → Biometric login).
+[auth.mfa.web_authn]
+enroll_enabled = true
+verify_enabled = true
 
 # Use an external OAuth provider. The full list of providers are: `apple`, `azure`, `bitbucket`,
 # `discord`, `facebook`, `github`, `gitlab`, `google`, `keycloak`, `linkedin_oidc`, `notion`, `twitch`,
