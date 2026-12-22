@@ -118,7 +118,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
         {/* Laptop: the top bar and side menu stay; the page scrolls inside this box, and a long list (Table scroll) fills
             the rest of the screen and scrolls on its own, so the title and filters stay in view (.admin-main in globals.css). */}
         <div className="flex flex-1 flex-col lg:min-h-0 lg:overflow-y-auto print:overflow-visible" data-testid="admin-scroll">
-          <main className="admin-main mx-auto flex w-full max-w-7xl flex-1 flex-col p-4 sm:p-6 print:max-w-none print:p-0"><ViewOnlyBanner />{children}</main>
+          <main className="admin-main flex w-full flex-1 flex-col p-4 sm:p-6 lg:px-8 print:p-0"><ViewOnlyBanner />{children}</main>
         </div>
       </div>
       {ticketWorker && <TicketRinger userId={ctx.userId} initial={queue.latest ?? null} serverNow={Date.parse(queue.now ?? "") || 0} />}

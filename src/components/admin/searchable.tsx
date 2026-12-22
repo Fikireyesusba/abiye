@@ -23,7 +23,7 @@ export function Searchable({ children, placeholder = "Search this list…", clas
   };
   return (
     <div className={cn("space-y-2", className)}>
-      <label className="relative block max-w-sm">
+      <label className="relative block max-w-sm print:hidden">
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
         <input type="search" placeholder={placeholder} aria-label={placeholder} onChange={(e) => filter(e.target.value)}
           className="h-9 w-full rounded-md border border-input bg-card pr-3 pl-9 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50" />

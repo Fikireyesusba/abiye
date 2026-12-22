@@ -29,6 +29,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 ## Admin: fixed title and filters, list scrolls on its own; cart "Continue shopping" → Home
 
 - Laptop (lg+): the admin shell is one screen high — top bar and side menu stay, the page scrolls inside `[data-testid=admin-scroll]`, and a `Table scroll` that sits directly in the page (or in its `Searchable`) fills the rest of the screen and scrolls by itself (`.admin-main` / `.admin-fill` rules in `globals.css`), so the title, filters and column names stay in view. Tables with a set `height`, or inside panels/tabs, keep their 65vh box. `SubTabs` stick to the top of the scroll area (`lg:top-0`). Phones unchanged; printing unchanged.
+- Admin uses the full screen width (no 1280 px cap; `main.admin-main` with `lg:px-8`). Sales reports: title, date pickers and Print stick to the top; every list (By bank account, By day, Payments verified by, Top products, Cancelled after payment) is a fixed-height `Table scroll` with **Search this list…** from one row (`Table searchFrom`); printing drops the heights (`print:h-auto`) and hides the search boxes. By day shows dd.mm.yyyy.
 - Empty cart / empty checkout: **Continue shopping** goes to the main Home page (`/`), not `/shop`.
 - No database change.
 

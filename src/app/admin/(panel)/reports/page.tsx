@@ -46,9 +46,10 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
 
   return (
     <>
-      <div className="print:hidden">
+      {/* Laptop: the title, date pickers and Print stay at the top while the report scrolls below them. */}
+      <div className="z-20 -mx-4 -mt-4 bg-background/90 px-4 pt-4 backdrop-blur-md sm:-mx-6 sm:-mt-6 sm:px-6 sm:pt-6 lg:sticky lg:top-0 lg:-mx-8 lg:px-8 print:hidden">
         <PageHeader title="Sales reports" />
-        <div className="mb-6 flex flex-wrap items-end gap-3">
+        <div className="flex flex-wrap items-end gap-3 pb-4">
           <form method="get" className="flex flex-wrap items-end gap-2">
             <input type="hidden" name="kind" value="day" />
             <label className="text-sm">Day<DateInput name="value" defaultValue={range.kind === "day" ? range.value : today} max={today} className={`${fieldClass} mt-1 block`} /></label>
@@ -65,7 +66,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
         </div>
       </div>
 
-      <h2 className="mb-1 text-xl font-semibold">{title}</h2>
+      <h2 className="mt-2 mb-1 text-xl font-semibold">{title}</h2>
       <p className="mb-5 text-sm text-muted-foreground">Period {formatDay(r.from)} to {formatDay(r.to)} (Warsaw time) · printed by {ctx.fullName} · {formatDateTime(new Date().toISOString(), "en")}</p>
 
       <div className="grid gap-4 lg:grid-cols-2 print:grid-cols-2">
@@ -108,7 +109,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
       </div>
 
       <h3 className="mt-6 mb-2 font-semibold">By bank account</h3>
-      <Table head={["Bank", "Account", "Orders", "Order payments", "Top-ups", "Top-up amount", "Total in"]} empty="No money received in this period.">
+      <Table scroll height="h-64" searchFrom={1} head={["Bank", "Account", "Orders", "Order payments", "Top-ups", "Top-up amount", "Total in"]} empty="No money received in this period.">
         {r.by_bank.map((b) => (
           <tr key={`${b.bank}-${b.account}`}>
             <Td>{b.bank}</Td><Td className="font-mono text-xs">{b.account}</Td><Td className="tabular-nums">{b.orders}</Td>
@@ -121,10 +122,10 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
       {range.kind === "month" && (
         <>
           <h3 className="mt-6 mb-2 font-semibold">By day</h3>
-          <Table head={["Day", "Placed", "Paid", "Sales", "Bank", "Online", "Balance", "Top-ups"]}>
+          <Table scroll height="h-96" searchFrom={1} head={["Day", "Placed", "Paid", "Sales", "Bank", "Online", "Balance", "Top-ups"]}>
             {r.by_day.map((d) => (
               <tr key={d.day}>
-                <Td><Link href={`/admin/reports?kind=day&value=${d.day}`} className="text-primary hover:underline print:text-foreground">{d.day}</Link></Td>
+                <Td><Link href={`/admin/reports?kind=day&value=${d.day}`} className="text-primary hover:underline print:text-foreground">{formatDay(d.day)}</Link></Td>
                 <Td className="tabular-nums">{d.placed}</Td><Td className="tabular-nums">{d.paid}</Td><Td className="tabular-nums">{etb(d.sales)}</Td>
                 <Td className="tabular-nums">{etb(d.bank)}</Td><Td className="tabular-nums">{etb(d.online ?? 0)}</Td><Td className="tabular-nums">{etb(d.wallet)}</Td><Td className="tabular-nums">{etb(d.topups)}</Td>
               </tr>
@@ -136,7 +137,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
       <div className="mt-6 grid gap-4 lg:grid-cols-2 print:grid-cols-2">
         <div>
           <h3 className="mb-2 font-semibold">Payments verified by</h3>
-          <Table head={["Staff member", "Payments", "Amount"]} empty="No bank payments verified.">
+          <Table scroll height="h-72" searchFrom={1} head={["Staff member", "Payments", "Amount"]} empty="No bank payments verified.">
             {r.by_staff.map((s, i) => (
               <tr key={i}><Td>{s.name ?? "Unknown"}</Td><Td className="tabular-nums">{s.payments}</Td><Td className="tabular-nums">{etb(s.amount)}</Td></tr>
             ))}
@@ -144,7 +145,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
         </div>
         <div>
           <h3 className="mb-2 font-semibold">Top products</h3>
-          <Table head={["Product", "Qty", "Amount"]} empty="No products sold.">
+          <Table scroll height="h-72" searchFrom={1} head={["Product", "Qty", "Amount"]} empty="No products sold.">
             {r.top_products.map((p) => (
               <tr key={`${p.sku}-${p.name}`}><Td>{p.name}</Td><Td className="tabular-nums">{p.quantity}</Td><Td className="tabular-nums">{etb(p.amount)}</Td></tr>
             ))}
@@ -155,7 +156,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
       {r.cancelled_after_payment.length > 0 && (
         <>
           <h3 className="mt-6 mb-2 font-semibold">Cancelled after payment</h3>
-          <Table head={["Order", "Customer", "Paid by", "Total", "Cancelled"]}>
+          <Table scroll height="h-64" searchFrom={1} head={["Order", "Customer", "Paid by", "Total", "Cancelled"]}>
             {r.cancelled_after_payment.map((c) => (
               <tr key={c.order_number}>
                 <Td>{c.order_number}</Td><Td>{c.customer}</Td>

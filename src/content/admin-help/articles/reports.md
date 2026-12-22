@@ -19,4 +19,4 @@ How customers paid: **Bank transfer**, **Cash**, **Mobile money**, online, and *
 
 ## Other views
 
-**By day**, **Payments verified by** (which staff member verified what), **Top products**, **Daily closing** and **Monthly statement**.
+**By day**, **Payments verified by** (which staff member verified what), **Top products**, **Daily closing** and **Monthly statement**. Each list has its own **Search this list…** box and scrolls inside its window; the title, date pickers and **Print** stay at the top. Printing shows every row.

@@ -85,11 +85,11 @@ export function Frame({ children, className, search }: { children: React.ReactNo
 }
 
 /** `scroll`: long lists stay in a box of fixed height that scrolls on its own, with the column titles kept visible. */
-export function Table({ head, children, empty, scroll, search = true, height }: { head: React.ReactNode[]; children: React.ReactNode; empty?: string; scroll?: boolean; search?: boolean; /** Scroll box height (default 65vh). */ height?: string }) {
+export function Table({ head, children, empty, scroll, search = true, height, searchFrom = 6 }: { head: React.ReactNode[]; children: React.ReactNode; empty?: string; scroll?: boolean; search?: boolean; /** Scroll box height (default 65vh). */ height?: string; /** Show the search box from this many rows. */ searchFrom?: number }) {
   const rows = Array.isArray(children) ? children.filter(Boolean) : children ? [children] : [];
   const table = (
     // Focusable so keyboard users can scroll wide tables on small screens.
-    <div className={cn("overflow-x-auto rounded-2xl border bg-card focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none", scroll && "overflow-y-auto overscroll-contain", scroll && (height ?? "max-h-[65vh]"), scroll && !height && "admin-fill")} tabIndex={0}>
+    <div className={cn("overflow-x-auto rounded-2xl border bg-card focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none", scroll && "overflow-y-auto overscroll-contain", scroll && (height ?? "max-h-[65vh]"), scroll && !height && "admin-fill", scroll && "print:h-auto print:max-h-none print:overflow-visible")} tabIndex={0}>
       <table className="w-full min-w-[640px] text-sm">
         <thead className={cn("text-left text-xs tracking-wide text-muted-foreground uppercase", scroll ? "sticky top-0 z-10 bg-muted shadow-[0_1px_0_var(--border)]" : "bg-muted/60")}>
           <tr>{head.map((h, i) => <th key={i} scope="col" className="px-4 py-2.5 font-medium">{h}</th>)}</tr>
@@ -103,7 +103,7 @@ export function Table({ head, children, empty, scroll, search = true, height }: 
     </div>
   );
   // Long lists: a search box above the scrolling box (only when there is something to search).
-  return scroll && search && rows.length > 5 ? <Searchable className={height ? undefined : "admin-fill-wrap"}>{table}</Searchable> : table;
+  return scroll && search && rows.length >= searchFrom ? <Searchable className={height ? undefined : "admin-fill-wrap"}>{table}</Searchable> : table;
 }
 
 export function Td({ children, className }: { children?: React.ReactNode; className?: string }) {
