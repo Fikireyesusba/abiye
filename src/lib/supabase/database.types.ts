@@ -443,6 +443,82 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"employee_events": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"employee_id": string,"id": number,"kind": string,"note": string | null,"ticket_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"employee_id": string,"id"?: never,"kind": string,"note"?: string | null,"ticket_id"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"employee_id"?: string,"id"?: never,"kind"?: string,"note"?: string | null,"ticket_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "employee_events_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "employee_events_employee_id_fkey"
+      columns: ["employee_id"]
+isOneToOne: false
+      referencedRelation: "employees"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "employee_events_ticket_id_fkey"
+      columns: ["ticket_id"]
+isOneToOne: false
+      referencedRelation: "internal_tickets"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"employees": {
+                  Row: {
+                    "about": string | null,"access_blocked": boolean,"created_at": string,"created_by": string | null,"employee_no": string,"employment_type": string,"end_date": string | null,"full_name": string,"id": string,"job_title": string,"leave_from": string | null,"leave_kind": string | null,"leave_until": string | null,"level": string | null,"linkedin_url": string | null,"location": string | null,"manager_id": string | null,"personal_email": string | null,"phone": string | null,"photo_path": string | null,"profile_id": string | null,"start_date": string,"status": string,"team_id": number | null,"termination_date": string | null,"termination_kind": string | null,"termination_reason": string | null,"updated_at": string,"updated_by": string | null,"weekly_hours": number | null,"work_email": string | null,"work_schedule": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "about"?: string | null,"access_blocked"?: boolean,"created_at"?: string,"created_by"?: string | null,"employee_no"?: string,"employment_type"?: string,"end_date"?: string | null,"full_name": string,"id"?: string,"job_title": string,"leave_from"?: string | null,"leave_kind"?: string | null,"leave_until"?: string | null,"level"?: string | null,"linkedin_url"?: string | null,"location"?: string | null,"manager_id"?: string | null,"personal_email"?: string | null,"phone"?: string | null,"photo_path"?: string | null,"profile_id"?: string | null,"start_date": string,"status"?: string,"team_id"?: number | null,"termination_date"?: string | null,"termination_kind"?: string | null,"termination_reason"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"weekly_hours"?: number | null,"work_email"?: string | null,"work_schedule"?: string | null
+                  }
+                  Update: {
+                    "about"?: string | null,"access_blocked"?: boolean,"created_at"?: string,"created_by"?: string | null,"employee_no"?: string,"employment_type"?: string,"end_date"?: string | null,"full_name"?: string,"id"?: string,"job_title"?: string,"leave_from"?: string | null,"leave_kind"?: string | null,"leave_until"?: string | null,"level"?: string | null,"linkedin_url"?: string | null,"location"?: string | null,"manager_id"?: string | null,"personal_email"?: string | null,"phone"?: string | null,"photo_path"?: string | null,"profile_id"?: string | null,"start_date"?: string,"status"?: string,"team_id"?: number | null,"termination_date"?: string | null,"termination_kind"?: string | null,"termination_reason"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"weekly_hours"?: number | null,"work_email"?: string | null,"work_schedule"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "employees_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "employees_manager_id_fkey"
+      columns: ["manager_id"]
+isOneToOne: false
+      referencedRelation: "employees"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "employees_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "employees_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "staff_teams"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "employees_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"fikir_conversations": {
                   Row: {
                     "app": string,"id": string,"lang": string,"last_message_at": string,"message_count": number,"started_at": string,"ticket_id": string | null,"ticket_number": string | null,"user_id": string
@@ -550,6 +626,26 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"hr_ticket_templates": {
+                  Row: {
+                    "body": string,"is_active": boolean,"key": string,"priority": string,"title": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"is_active"?: boolean,"key": string,"priority"?: string,"title": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "body"?: string,"is_active"?: boolean,"key"?: string,"priority"?: string,"title"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "hr_ticket_templates_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"identity_checks": {
                   Row: {
@@ -2348,6 +2444,9 @@ isOneToOne: false
 "admin_sales_report":
 { Args: { "p_from": string,"p_to": string }; Returns: Json
                            },
+"admin_save_hr_ticket_template":
+{ Args: { "p_active": boolean,"p_body": string,"p_key": string,"p_priority": string,"p_title": string }; Returns: undefined
+                           },
 "admin_save_kpi_target":
 { Args: { "p_metric": string,"p_period": string,"p_profile_id"?: string,"p_target": number }; Returns: undefined
                            },
@@ -2916,6 +3015,18 @@ isOneToOne: false
                            },
 "house_shop_id":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"hr_change_status":
+{ Args: { "p": Json,"p_employee": string }; Returns: string
+                           },
+"hr_link_account":
+{ Args: { "p_employee": string,"p_profile": string }; Returns: undefined
+                           },
+"hr_save_employee":
+{ Args: { "p": Json }; Returns: string
+                           },
+"hr_set_photo":
+{ Args: { "p_employee": string,"p_path": string }; Returns: undefined
                            },
 "internal_ticket_caller":
 { Args: { "p_ticket": string }; Returns: Json

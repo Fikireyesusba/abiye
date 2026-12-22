@@ -18,6 +18,7 @@ export const APPROVAL_CATEGORIES = ["purchase", "discount", "refund", "leave", "
 export const CATEGORY_LABEL: Record<string, string> = {
   bug: "Something is broken", feature: "New feature / improvement", device: "Device / hardware", account: "My account / sign-in", data: "Wrong data",
   permission: "Permission", purchase: "Purchase", discount: "Discount", refund: "Refund", leave: "Leave / time off", expense: "Expense", other: "Other",
+  onboarding: "HR onboarding", offboarding: "HR offboarding / leave",
 };
 
 export const PRIORITIES = ["low", "normal", "high", "urgent"] as const;

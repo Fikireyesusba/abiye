@@ -1,7 +1,7 @@
 {
   "system-overview": {
-    "code": "2f6d753e5b1307c3",
-    "article": "84496568921c88ec"
+    "code": "abeab4e18e1d1d28",
+    "article": "239ff15a16cb2c3b"
   },
   "order-lifecycle": {
     "code": "e3bd0e118bee613b",
@@ -16,8 +16,8 @@
     "article": "4fc05b82ad485faa"
   },
   "permissions-model": {
-    "code": "1ea7636a3e95869f",
-    "article": "e599ad49fb1013ce"
+    "code": "4df49e6a6881dfca",
+    "article": "0a2aa941c14c8fa0"
   },
   "my-account": {
     "code": "22a2b6e71a59301d",
@@ -214,6 +214,10 @@
   "terms": {
     "code": "59e6e7871394bd40",
     "article": "2f3497ff64ae385a"
+  },
+  "hr-portal": {
+    "code": "f35b0b982e4406c0",
+    "article": "ad53a6b84dce0c02"
   },
   "data": {
     "code": "38561c8681b4950a",

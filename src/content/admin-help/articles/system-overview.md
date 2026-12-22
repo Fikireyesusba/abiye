@@ -7,6 +7,7 @@ Abiye is one website with several parts. Each part has its own address and its o
 - **The shop (www.abiye.site)** — customers browse products, order, pay and follow their orders. It also works as an app on the phone's home screen Visitors who are not signed in also see the latest [News](/admin/news). Everyone can open the [Careers](/admin/careers) page with the open jobs.
 - **The courier app (courier.abiye.site)** — couriers start work, accept deliveries, collect from shops and hand over with a PIN.
 - **The Business app (business.abiye.site)** — partner shops accept and pack orders, add products, see their sales and pay.
+- **The HR portal (hr.abiye.site)** — the HR team keeps every employee (photo, role / title, level, department, manager, working hours, LinkedIn), onboards new people and records leave and terminations. These send onboarding / offboarding tickets to Engineering and switch sign-in access off and on by date. The Super Admin manages who may use it and the ticket templates (**System → HR portal**).
 - **The admin portal (operations.abiye.site for Super Admins, ocs.abiye.site for other staff)** — everything you manage: orders, payments, people, settings.
 - **The help centers** — public how-to articles for customers (`/kb`), couriers (`/help/courier`) and shops (`/help/business`). They open in the phone's browser, outside the apps. You write them in [Knowledge base & Fiki](/admin/knowledge-base).
 

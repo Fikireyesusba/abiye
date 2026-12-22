@@ -26,6 +26,14 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
+## HR portal (hr.abiye.site) — employees, onboarding / offboarding tickets, leave (0174 — waiting for the owner to run the SQL)
+- New migration `20261231000174_hr_portal.sql`: `employees` (staff only; photo, title, level L1–L8, department = staff team, manager, type permanent/temporary/contract/intern, start/end, working hours, location, LinkedIn, about, status onboarding/active/on_leave/terminated), `employee_events` (history), `hr_ticket_templates` (onboarding / offboarding / leave / return; Super Admin edits; `{placeholders}`), private bucket `employee-photos`. Existing staff were copied in once.
+- RPCs (hr.manage): `hr_save_employee`, `hr_link_account`, `hr_change_status` (leave / return / terminate / cancel_termination), `hr_set_photo`; Super Admin: `admin_save_hr_ticket_template`. Each step writes an Engineering internal ticket (categories `onboarding` / `offboarding`) from the template.
+- Access: `private.hr_sync` switches `profiles.is_active` off (and ends sessions) from the leave start / last day, and back on when a leave ends; pg_cron `abiye-hr-sync` runs it hourly. A Super Admin's own access is never switched off by HR.
+- Address: new surface `hr` (`HR_HOST`, optional). With it set, hr.abiye.site opens only `/hr` + sign-in; without it, `/hr` opens on the staff / Super Admin addresses. Pages: `/hr` (people cards, stats, tabs, search + filters), `/hr/employees/new`, `/hr/employees/[id]`, `/hr/org` (org chart). Admin: `/admin/hr-portal` (Super Admin: address, who has hr.manage, templates).
+- Owner steps: run 0174 in the Supabase SQL Editor; in Vercel add the domain hr.abiye.site and the variable `HR_HOST=hr.abiye.site`; give the HR team's permission set the HR permission.
+- Tests: db `..._hr_portal_test.sql`, unit `hosts.test.ts` (HR address), e2e `hr-portal.smoke.cjs` (29).
+
 ## Terms & agreements: Save draft / Edit / Publish (0173 — applied in production)
 
 - Migration `20261231000173_terms_drafts.sql`: `app_terms_drafts` (one draft per app; RLS on, no grants — only `admin_save_terms_draft`, `admin_discard_terms_draft`, `admin_terms_draft`, Super Admin only, audited); inserting a new `app_terms` version clears the draft (trigger). DB test `…_terms_drafts_test.sql`.

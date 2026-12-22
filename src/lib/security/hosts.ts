@@ -6,11 +6,13 @@
  *   COURIER_HOST      courier.abiye.site     couriers only: their deliveries
  *   BUSINESS_HOST     business.abiye.site    partner shops only: Abiye Business app (optional — until it is set,
  *                                            partner shop staff use the courier address)
+ *   HR_HOST           hr.abiye.site          HR portal only (optional — until it is set, the HR portal opens at /hr on
+ *                                            the staff and Super Admin addresses)
  * Not set (local development, before DNS is ready) → no split: everything works on every address.
  * When set, any other address (e.g. a *.vercel.app link) is treated like the customer address (no admin).
  * Used by the proxy (no server-only imports here) and by the server guards.
  */
-export type Surface = "customer" | "staff" | "super" | "courier" | "business";
+export type Surface = "customer" | "staff" | "super" | "courier" | "business" | "hr";
 
 const clean = (v: string | undefined) => (v ?? "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "").replace(/:\d+$/, "") || null;
 
@@ -21,12 +23,15 @@ export function surfaceHosts(): Record<Surface, string | null> | null {
     super: clean(process.env.SUPER_ADMIN_HOST),
     courier: clean(process.env.COURIER_HOST),
     business: clean(process.env.BUSINESS_HOST),
+    hr: clean(process.env.HR_HOST),
   };
   return h.customer && h.staff && h.super && h.courier ? h : null;
 }
 
 /** Partner shops have their own address (otherwise they share the courier address). */
 const businessHostSet = () => !!surfaceHosts()?.business;
+/** The HR portal has its own address (otherwise it opens at /hr on the staff and Super Admin addresses). */
+const hrHostSet = () => !!surfaceHosts()?.hr;
 
 /** Which part of the website this address serves; null = no split configured (everything allowed). */
 export function surfaceForHost(host: string | null | undefined): Surface | null {
@@ -43,6 +48,7 @@ export function roleAllowedOn(surface: Surface | null, role: string): boolean {
   if (surface === "super") return role === "super_admin";
   if (surface === "courier") return role === "courier" || (role === "partner" && !businessHostSet());
   if (surface === "business") return role === "partner";
+  if (surface === "hr") return role !== "courier" && role !== "partner"; // the HR pages also need hr.manage
   if (surface === "staff") return role !== "super_admin" && role !== "courier" && role !== "partner";
   return false; // customer address: no staff sign-in at all
 }
@@ -55,7 +61,7 @@ export function homeSurfaceForRole(role: string): Surface {
 
 /** Name of the installed app on this address (home screen). */
 export function appNameForSurface(surface: Surface | null, business = "Abiye"): string {
-  return surface === "courier" ? `${business} Courier` : surface === "business" ? `${business} Business` : surface === "super" ? `${business} Operations` : surface === "staff" ? `${business} OCS` : business;
+  return surface === "courier" ? `${business} Courier` : surface === "business" ? `${business} Business` : surface === "super" ? `${business} Operations` : surface === "hr" ? `${business} HR` : surface === "staff" ? `${business} OCS` : business;
 }
 
 /** https://<address> of a part of the website, or null when the split (or that address) is not configured. */
@@ -66,7 +72,7 @@ export function surfaceUrl(surface: Surface): string | null {
 
 /** First page of an address that is not the shop. */
 export function homePathForSurface(surface: Surface): string {
-  return surface === "courier" ? "/courier" : surface === "business" ? "/business" : "/admin";
+  return surface === "courier" ? "/courier" : surface === "business" ? "/business" : surface === "hr" ? "/hr" : "/admin";
 }
 
 /** Paths each address may open (pages only; API routes and static files are not affected). */
@@ -76,10 +82,12 @@ export function pathAllowed(surface: Surface, path: string): boolean {
   const courier = /^\/courier(\/|$)/.test(path);
   const business = /^\/business(\/|$)/.test(path);
   const signIn = /^\/admin\/(login|mfa|password)(\/|$)/.test(path);
+  const hr = /^\/hr(\/|$)/.test(path);
   switch (surface) {
-    case "customer": return !admin && !courier && !business;
+    case "customer": return !admin && !courier && !business && !hr;
     case "staff":
-    case "super": return admin;
+    case "super": return admin || (hr && !hrHostSet());
+    case "hr": return hr || signIn || path === "/admin/locked";
     case "courier": return courier || signIn || (business && !businessHostSet());
     case "business": return business || signIn;
   }

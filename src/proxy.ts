@@ -5,7 +5,7 @@ import { ACTIVE_COOKIE, IDLE_MINUTES, SESSION_COOKIE } from "@/lib/security/idle
 import { homePathForSurface, pathAllowed, surfaceForHost } from "@/lib/security/hosts";
 
 /** Paths that read the Supabase session (cookie refresh needed). */
-const SESSION_PATHS = [/^\/courier(\/|$)/, /^\/business(\/|$)/, /^\/track-order$/, /^\/support(\/|$)/, /^\/admin(\/|$)/, /^\/account(\/|$)/, /^\/checkout$/, /^\/order-success\//];
+const SESSION_PATHS = [/^\/hr(\/|$)/, /^\/courier(\/|$)/, /^\/business(\/|$)/, /^\/track-order$/, /^\/support(\/|$)/, /^\/admin(\/|$)/, /^\/account(\/|$)/, /^\/checkout$/, /^\/order-success\//];
 
 /**
  * Runs before every page:
@@ -27,7 +27,7 @@ export async function proxy(request: NextRequest) {
     if (surface === "customer") return new NextResponse("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
     return NextResponse.redirect(new URL(homePathForSurface(surface), request.url));
   }
-  const isAdmin = /^\/(admin|courier|business)(\/|$)/.test(path); // staff areas (courier and Business apps included)
+  const isAdmin = /^\/(admin|courier|business|hr)(\/|$)/.test(path); // staff areas (courier, Business and HR included)
   const isLogin = path === "/admin/login" || path === "/admin/password"; // open without being signed in
   const needsSession = SESSION_PATHS.some((re) => re.test(path));
 

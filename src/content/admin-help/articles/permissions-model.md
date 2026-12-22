@@ -11,10 +11,11 @@ Every staff member has one **permission set** (for example Manager, Operations, 
 - **Personal permissions** — extra permissions for one person on top of their set.
 - **News** (`news.manage`) — writing, publishing and deleting the website's news posts. Super Admins have it; give it to others in their set.
 - **Careers** (`careers.manage`) — job openings and the Careers page background. Super Admins have it.
+- **HR** (`hr.manage`) — the HR portal (hr.abiye.site): employees, onboarding, leave and terminations, plus the HR pages of staff, couriers and shop users in the admin portal. Super Admins have it; give it to the HR team's set.
 
 ## Special roles
 
-- **Super Admin** — everything, at operations.abiye.site only, with two-step login. Some sections are Super Admin only: Excel exports, Terms & agreements, Online payment, SMS verification, delivery prices and commission.
+- **Super Admin** — everything, at operations.abiye.site only, with two-step login. Some sections are Super Admin only: Excel exports, Terms & agreements, Online payment, SMS verification, HR portal setup (ticket templates), delivery prices and commission.
 - **Couriers and shop users** — they never use the admin portal; they use their own apps. Their permission sets are fixed by their type.
 
 ## Good practice

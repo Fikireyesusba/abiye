@@ -56,6 +56,36 @@ describe("separate addresses", () => {
   });
 });
 
+describe("HR portal address", () => {
+  afterEach(() => vi.unstubAllEnvs());
+  const base = { CUSTOMER_HOST: "abiye.site", STAFF_HOST: "ocs.abiye.site", SUPER_ADMIN_HOST: "operations.abiye.site", COURIER_HOST: "courier.abiye.site" };
+  const stub = (env: Record<string, string>) => Object.entries(env).forEach(([k, v]) => vi.stubEnv(k, v));
+
+  it("without HR_HOST: /hr opens on the staff and Super Admin addresses", () => {
+    stub(base);
+    expect(pathAllowed("staff", "/hr")).toBe(true);
+    expect(pathAllowed("super", "/hr/employees/x")).toBe(true);
+    expect(pathAllowed("customer", "/hr")).toBe(false);
+    expect(pathAllowed("courier", "/hr")).toBe(false);
+  });
+
+  it("with HR_HOST: only the HR address opens /hr, and it opens nothing else", () => {
+    stub({ ...base, HR_HOST: "hr.abiye.site" });
+    expect(surfaceForHost("hr.abiye.site")).toBe("hr");
+    expect(pathAllowed("hr", "/hr")).toBe(true);
+    expect(pathAllowed("hr", "/admin/login")).toBe(true);
+    expect(pathAllowed("hr", "/admin/mfa")).toBe(true);
+    expect(pathAllowed("hr", "/admin/orders")).toBe(false);
+    expect(pathAllowed("hr", "/")).toBe(false);
+    expect(pathAllowed("staff", "/hr")).toBe(false);
+    expect(roleAllowedOn("hr", "manager")).toBe(true);
+    expect(roleAllowedOn("hr", "super_admin")).toBe(true);
+    expect(roleAllowedOn("hr", "courier")).toBe(false);
+    expect(roleAllowedOn("hr", "partner")).toBe(false);
+    expect(surfaceUrl("hr")).toBe("https://hr.abiye.site");
+  });
+});
+
 describe("Abiye Business address (partner shops)", () => {
   afterEach(() => vi.unstubAllEnvs());
   it("without BUSINESS_HOST: partner shops use the courier address", () => {

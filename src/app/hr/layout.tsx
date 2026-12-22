@@ -1,0 +1,64 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { Lock, LogOut, UsersRound } from "lucide-react";
+import { HrNav } from "@/components/hr/hr-nav";
+import { IdleSignOut } from "@/components/security/idle-sign-out";
+import { Button } from "@/components/ui/button";
+import { Toaster } from "@/components/ui/sonner";
+import { lockScreen } from "@/lib/admin/screen-lock-actions";
+import { signOut } from "@/lib/auth/actions";
+import { currentSurface, requireAdmin } from "@/lib/auth/guards";
+import { staffAppMetadata } from "@/lib/security/app-meta";
+import { IDLE_MINUTES } from "@/lib/security/idle";
+
+const BASE_METADATA: Metadata = { title: { default: "HR", template: "%s · Abiye HR" }, robots: { index: false, follow: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  return staffAppMetadata(BASE_METADATA);
+}
+
+/**
+ * HR portal shell (hr.abiye.site, or /hr on the staff and Super Admin addresses until HR_HOST is set).
+ * Presentation only: every page and server action checks hr.manage itself.
+ */
+export default async function HrLayout({ children }: LayoutProps<"/hr">) {
+  const ctx = await requireAdmin();
+  if (ctx.role === "courier") redirect("/courier");
+  if (ctx.role === "partner") redirect("/business");
+  const allowed = ctx.permissions.has("hr.manage");
+  const onHrAddress = (await currentSurface()) === "hr";
+  return (
+    <div className="app-surface flex min-h-screen flex-col">
+      <header className="app-header sticky top-0 z-30 border-b bg-background/85 backdrop-blur-md print:hidden">
+        <div className="flex h-16 items-center gap-3 px-4 sm:px-6 lg:px-8">
+          <Link href="/hr" className="flex items-center gap-2 font-semibold" data-testid="hr-brand">
+            <span className="flex size-8 items-center justify-center rounded-lg bg-gradient-to-br from-primary to-sidebar text-white shadow-sm"><UsersRound className="size-4" /></span>
+            <span>Abiye <span className="text-primary">HR</span></span>
+          </Link>
+          {allowed && <div className="ml-4 hidden md:block"><HrNav /></div>}
+          <div className="ml-auto flex items-center gap-1 sm:gap-2">
+            {!onHrAddress && <Link href="/admin" className="hidden rounded-md px-2 py-1 text-sm text-muted-foreground hover:bg-secondary sm:block">Admin portal</Link>}
+            <span className="hidden text-right text-sm leading-tight sm:block"><span className="block font-medium">{ctx.fullName}</span><span className="block text-xs text-muted-foreground">{ctx.roleName}</span></span>
+            <form action={lockScreen}>
+              <Button type="submit" variant="ghost" size="icon" aria-label="Lock screen" title="Lock screen"><Lock className="size-4" /></Button>
+            </form>
+            <form action={signOut}>
+              <Button type="submit" variant="ghost" size="icon" aria-label="Sign out" title="Sign out" data-testid="hr-sign-out"><LogOut className="size-4" /></Button>
+            </form>
+          </div>
+        </div>
+        {allowed && <div className="px-4 pb-2 md:hidden"><HrNav /></div>}
+      </header>
+      <main className="admin-main mx-auto flex w-full max-w-7xl flex-1 flex-col p-4 sm:p-6 lg:px-8">
+        {allowed ? children : (
+          <div className="mx-auto mt-16 max-w-md rounded-2xl border bg-card p-8 text-center shadow-sm" data-testid="hr-no-access">
+            <h1 className="text-lg font-semibold">No access to HR</h1>
+            <p className="mt-2 text-sm text-muted-foreground">Your account does not have the HR permission. Ask the Super Admin to add it to your permission set.</p>
+          </div>
+        )}
+      </main>
+      <Toaster />
+      <IdleSignOut minutes={IDLE_MINUTES.admin} kind="admin" heartbeat warning={{ text: "You will be signed out in 1 minute because of inactivity.", stay: "Stay signed in" }} />
+    </div>
+  );
+}

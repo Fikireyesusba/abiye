@@ -131,8 +131,8 @@ export const ADMIN_GROUPS = ["", "Sales & orders", "Users", "Products", "Shops &
 export type AdminGroup = (typeof ADMIN_GROUPS)[number];
 
 /** Admin navigation and the permission each entry needs (used by sidebar + guards), grouped as shown in the menu. */
-/** Menu entries only the Super Admin sees (Excel downloads, Terms & agreements, Online payment, SMS verification). */
-export const SUPER_ADMIN_ONLY: readonly string[] = ["/admin/exports", "/admin/terms", "/admin/online-payment", "/admin/sms-verification"];
+/** Menu entries only the Super Admin sees (Excel downloads, Terms & agreements, Online payment, SMS verification, HR portal setup). */
+export const SUPER_ADMIN_ONLY: readonly string[] = ["/admin/exports", "/admin/terms", "/admin/online-payment", "/admin/sms-verification", "/admin/hr-portal"];
 
 /** Reports → Excel exports: shown to a Super Admin with any of these (every export's permission, owner document 19.12). */
 export const EXPORTS_ANY_OF: readonly Permission[] = ["orders.view_all", "payments.view", "customers.view", "products.view", "wallet.manage", "support.view",
@@ -205,6 +205,7 @@ export const ADMIN_ROUTES: ReadonlyArray<{ href: string; label: string; group: A
   { href: "/admin/notifications", label: "Notifications", group: "System", anyOf: ["settings.manage"] },
   { href: "/admin/app-sounds", label: "App sounds", group: "System", anyOf: ["couriers.manage", "partners.manage"] },
   { href: "/admin/terms", label: "Terms & agreements", group: "System", anyOf: ["settings.manage"] },
+  { href: "/admin/hr-portal", label: "HR portal", group: "System", anyOf: ["settings.manage"] },
   { href: "/admin/data", label: "Export & reset", group: "System", anyOf: ["data.manage"] },
 ];
 

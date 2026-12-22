@@ -1020,6 +1020,23 @@
   ]
  },
  {
+  "slug": "hr-portal",
+  "title": "HR portal",
+  "group": "System",
+  "route": "/admin/hr-portal",
+  "summary": "Setup of the HR portal (Super Admin): address, who may use it, and the onboarding / offboarding / leave ticket templates for Engineering.",
+  "sources": [
+   "src/app/admin/(panel)/hr-portal",
+   "src/lib/hr"
+  ],
+  "shots": [
+   {
+    "name": "hr-portal",
+    "path": "/admin/hr-portal"
+   }
+  ]
+ },
+ {
   "slug": "data",
   "title": "Export & reset",
   "group": "System",
