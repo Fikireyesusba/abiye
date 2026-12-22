@@ -26,7 +26,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
-## HR portal (hr.abiye.site) — employees, onboarding / offboarding tickets, leave (0174 — waiting for the owner to run the SQL)
+## HR portal (hr.abiye.site) — employees, onboarding / offboarding tickets, leave (0174 — applied in production)
 - New migration `20261231000174_hr_portal.sql`: `employees` (staff only; photo, title, level L1–L8, department = staff team, manager, type permanent/temporary/contract/intern, start/end, working hours, location, LinkedIn, about, status onboarding/active/on_leave/terminated), `employee_events` (history), `hr_ticket_templates` (onboarding / offboarding / leave / return; Super Admin edits; `{placeholders}`), private bucket `employee-photos`. Existing staff were copied in once.
 - RPCs (hr.manage): `hr_save_employee`, `hr_link_account`, `hr_change_status` (leave / return / terminate / cancel_termination), `hr_set_photo`; Super Admin: `admin_save_hr_ticket_template`. Each step writes an Engineering internal ticket (categories `onboarding` / `offboarding`) from the template.
 - Access: `private.hr_sync` switches `profiles.is_active` off (and ends sessions) from the leave start / last day, and back on when a leave ends; pg_cron `abiye-hr-sync` runs it hourly. A Super Admin's own access is never switched off by HR.
