@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { kbPlaceholders } from "@/lib/fikir/load";
 import { notFound } from "next/navigation";
 import { getLocale } from "next-intl/server";
 import { KbHome } from "@/components/kb/kb-views";
@@ -23,8 +24,6 @@ export default async function HelpCenterPage({ params, searchParams }: PageProps
   const t = makeT(lang);
   const [items, hits] = await Promise.all([listKbArticles(app.key), q ? searchKb(app.key, q, lang) : undefined]);
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:py-12">
-      <KbHome app={app.key} lang={lang} items={items} q={q} hits={hits} labels={{ ...appKbLabels(t, ""), title: t(app.title) }} />
-    </div>
+    <KbHome app={app.key} lang={lang} items={items} q={q} hits={hits} placeholders={await kbPlaceholders(lang)} labels={{ ...appKbLabels(t, ""), title: t(app.title) }} />
   );
 }

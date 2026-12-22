@@ -362,7 +362,16 @@
     "errorText": "Please try again. If the problem continues, contact us.",
     "tryAgain": "Try again",
     "goHome": "Go to homepage",
-    "contactHint": "Tap an icon to see our number, email or address."
+    "contactHint": "Tap an icon to see our number, email or address.",
+    "legal": "Legal",
+    "onThisPage": "On this page",
+    "version": "Version {version}",
+    "whatWeOffer": "What we offer",
+    "ctaTitle": "Ready to start shopping?",
+    "ctaText": "Genuine products from trusted shops, delivered to a pick-up point near you.",
+    "hiring": "We are hiring — see open roles",
+    "otherLegalPrivacy": "Privacy policy",
+    "otherLegalTerms": "Terms and conditions"
   },
   "checkoutPage": {
     "contact": "Your details",
@@ -646,7 +655,11 @@
     "related": "Related articles",
     "empty": "No articles yet.",
     "howToPay": "How do I pay?",
-    "contactUs": "Contact us"
+    "contactUs": "Contact us",
+    "eyebrow": "Help center",
+    "browse": "Browse by topic",
+    "articles": "{count, plural, one {# article} other {# articles}}",
+    "stillNeedHelp": "Still need help?"
   },
   "pwa": {
     "install": "Install app",

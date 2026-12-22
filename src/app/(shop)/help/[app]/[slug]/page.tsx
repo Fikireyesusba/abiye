@@ -25,8 +25,6 @@ export default async function HelpArticlePage({ params }: PageProps<"/help/[app]
   const found = await getKbArticle(app.key, p.slug);
   if (!found) notFound();
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:py-12">
-      <KbArticleView app={app.key} lang={lang} article={found.article} related={found.related} placeholders={await kbPlaceholders(lang)} labels={appKbLabels(makeT(lang), "")} />
-    </div>
+    <KbArticleView app={app.key} lang={lang} article={found.article} related={found.related} placeholders={await kbPlaceholders(lang)} labels={appKbLabels(makeT(lang), "")} />
   );
 }

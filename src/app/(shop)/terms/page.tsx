@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
-import { LegalPage } from "@/components/shop/legal-page";
-import { PageShell } from "@/components/shop/page-shell";
+import { LegalPage, LegalShell } from "@/components/shop/legal-page";
 import { TermsBilingual } from "@/components/terms/terms-bilingual";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -18,8 +17,8 @@ export default async function Page() {
   if (!terms) return <LegalPage title={t("termsTitle")} doc="terms" />;
   const am = locale === "am";
   return (
-    <PageShell title={(am && terms.title_am) || terms.title_en}>
-      <TermsBilingual showTitle={false} initial={am ? "am" : "en"} title={{ en: terms.title_en, am: terms.title_am }} body={{ en: terms.body_en, am: terms.body_am }} />
-    </PageShell>
+    <LegalShell doc="terms" title={(am && terms.title_am) || terms.title_en} intro={t("version", { version: terms.version })}>
+      <TermsBilingual showTitle={false} initial={am ? "am" : "en"} title={{ en: terms.title_en, am: terms.title_am }} body={{ en: terms.body_en, am: terms.body_am }} toc={t("onThisPage")} />
+    </LegalShell>
   );
 }

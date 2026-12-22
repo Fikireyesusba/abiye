@@ -22,8 +22,6 @@ export default async function KnowledgeBaseArticlePage({ params }: PageProps<"/k
   const lang = locale === "am" ? "am" : "en";
   const [ph, labels] = await Promise.all([kbPlaceholders(lang), customerKbLabels(!!viewer)]);
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:py-12">
-      <KbArticleView app="customer" lang={lang} article={found.article} related={found.related} placeholders={ph} labels={labels} />
-    </div>
+    <KbArticleView app="customer" lang={lang} article={found.article} related={found.related} placeholders={ph} labels={labels} />
   );
 }
