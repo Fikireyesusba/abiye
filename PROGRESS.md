@@ -20,9 +20,9 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
-## 0167 — Dates are dd.mm.yyyy everywhere (22.09.2026)
+## ✅ 0167 applied (check returned true) — Dates are dd.mm.yyyy everywhere (22.09.2026)
 
-- Owner: paste `supabase/migrations/20261231000167_dates_dd_mm_yyyy.sql` into the Supabase SQL Editor (check returns true). No Vercel change.
+- Applied in production by the owner (check returned true). No Vercel change.
 - `src/lib/datetime.ts`: `formatDateTime` gives "22.09.2026, 14:05" and `formatDate` "22.09.2026" (Warsaw time, the same in English and Amharic). New helpers `formatDay` (yyyy-mm-dd → dd.mm.yyyy), `formatMonth` (09.2026), `formatTime` and `formatDatesIn` (rewrites dates inside free text). Every own `toLocaleDateString` / `Intl` date (admin dashboard, analytics, billing, payouts, earnings, sales report titles, shop Telegram, emails, monitoring alerts) now uses them. Raw yyyy-mm-dd values are formatted in Working hours, HR, documents, reports and the activity details.
 - Date boxes: new `src/components/ui/date-input.tsx` (`DateInput`, kinds date / datetime / month) replaces all 63 native date/datetime/month inputs (admin, Business promotions, customer date of birth / ID). It shows and accepts 22.09.2026 (also 22/09/2026 or 2026-09-22) and has a calendar button that opens the native picker. Through the form `formdata` event it still sends 2026-09-22 / 2026-09-22T14:05 / 2026-09, so server code and URLs are unchanged. Layout classes go on the wrapper.
 - Excel: `excelDates(wb)` (`src/lib/admin/excel-dates.ts`) runs before every workbook is written. Date cells get the format dd.mm.yyyy (hh:mm); text cells holding a plain day become real dates.
@@ -30,17 +30,17 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Checked by crawling 400 admin pages, the courier app, the Business app (en + am) and the customer account pages: no "22 Dec", "December 2026" or 2026-12-22 is left. Texts saved before (old notifications/tickets) stay as they were.
 - Tests: new unit test date-format. Updated monitoring, receipt-archive, telegram-format, sales-report, e2e phase7 and reports. Many e2e suites pass (export, personal-promo, reports, instore-clear, exports-tickets, payments-export, kpi, hr-identity, search-permissions, staff-duty, documents, shop-promotions, account, courier, identity, marketplace, phase7, promo-send, telegram-feed, users-section, partner, admin, languages). Check 267. All 66 help screenshots retaken; system-overview has a "Dates" section.
 
-## 0166 — On duty = available for tickets; shift timer in the top bar; My working hours without the status list
+## ✅ 0166 applied (check returned true) — On duty = available for tickets; shift timer in the top bar; My working hours without the status list
 
-- Owner: paste `supabase/migrations/20261231000166_duty_means_ticket_available.sql` into the Supabase SQL Editor (check returns true). No Vercel change.
+- Applied in production by the owner (check returned true). No Vercel change.
 - The "L1 / L2 / L3 tickets: Available / Not available" switch is gone. A ticket-queue member who is on duty with status Available gets tickets automatically. Break, Meeting, Lunch and Off duty stop new tickets. This is done by the trigger `profiles_duty_off_tickets` (now on `on_duty, work_status`) and the new `ticket_queue_members_available` (added to a queue while working = available). The migration also syncs everyone now. `staff_set_ticket_available` is kept, but the app no longer calls it.
 - Top bar: `ShiftTimer` (`shift-timer.tsx`, testids `shift-timer` / `shift-time`) shows h:mm:ss since `on_duty_since` while on duty, plus the open-tickets badge. On phones it has no icon, and the search box has `min-w-0`.
 - My working hours (account/hours) no longer shows "Every status change". The managers' Working hours page and the Excel export still have it.
 - Tests: db queue_assign (+6). e2e: ticket-queues 18/18, staff-duty 21/21, admin, support-sessions, hr-identity, screen-lock, exports-tickets. Check 264. Help: duty, queues, system-overview (screenshots retaken).
 
-## 0165 — Closed tickets leave all three apps at once; history kept and in Excel with every message
+## ✅ 0165 applied (check returned true) — Closed tickets leave all three apps at once; history kept and in Excel with every message
 
-- Owner: paste `supabase/migrations/20261231000165_closed_tickets_hidden.sql` into the Supabase SQL Editor (check returns true). No Vercel change.
+- Applied in production by the owner (check returned true). No Vercel change.
 - A closed ticket and its conversation disappear at once (not after 24 h) from the customer website/app, the courier app and the Business app. This applies to RLS for customers, `customer_ticket_chat` / `customer_reply_ticket`, and `private.partner_ticket_visible` + `partner_tickets` (list, page, chat, reply and unread counts). An old link goes back to Support with "That ticket is closed…".
 - Rating: the pop-up still asks for stars for 24 h after closing (`customer_ticket_to_rate`; `customer_rate_ticket` unchanged).
 - Nothing is deleted. Staff see everything as before. Exports → Support tickets now uses `admin_support_tickets_export` (all apps incl. visitor/system, **App**, User ID, name, queue, priority) and a new **Conversations** sheet (`admin_support_ticket_messages`: every message, sender type, name, User ID, text, photo; staff notes marked).
