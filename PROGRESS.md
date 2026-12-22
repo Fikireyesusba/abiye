@@ -26,6 +26,16 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
+## Terms & agreements: Save draft / Edit / Publish (0173)
+
+- Migration `20261231000173_terms_drafts.sql`: `app_terms_drafts` (one draft per app; RLS on, no grants — only `admin_save_terms_draft`, `admin_discard_terms_draft`, `admin_terms_draft`, Super Admin only, audited); inserting a new `app_terms` version clears the draft (trigger). DB test `…_terms_drafts_test.sql`.
+- `termsEditor` action (`intent` = draft / publish / discard; from the read-only view Publish draft publishes the saved draft). Admin → Terms: form shows the draft (else the published text), read-only until **Edit**; buttons **Save draft**, **Publish**, **Cancel**; read-only: **Edit**, **Publish draft**, **Discard draft**; status note says whether a draft is saved.
+- `ActionForm`: `intent` + `buttons` (extra submit buttons with their own intent / confirm; `locked: true` ones show next to Edit). Fixed: the Edit row and the editing row have separate keys (React reused the Edit button as the submit button, so one click unlocked and sent the form).
+- Admin text boxes keep their rows (`textarea.admin-field { height: auto }` — the field style's h-10 squeezed them to one line).
+- Phones: the shift timer pill in the admin top bar is hidden below `sm` (the top bar was 24 px too wide while on duty with open tickets; the On duty button still shows the status).
+- Terms actions read the form as typed (`rawForm`): an empty Amharic text stays empty (the shared `formObject` copied the English text into it).
+- **Production:** paste `20261231000173_terms_drafts.sql` into the Supabase SQL Editor.
+
 ## Admin: card lists scroll in a fixed window
 
 - `Searchable scroll`: on laptops the card list fills the rest of the screen in a framed window (`admin-fill-wrap`, `[data-testid=list-window]`) and scrolls by itself; title, search and filters stay. Used on Account approvals, Applications, Product approvals, Reviews. Phones and print unchanged. No database change.

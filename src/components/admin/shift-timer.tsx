@@ -27,7 +27,7 @@ export function ShiftTimer({ since, myOpen }: { since: string | null; myOpen: nu
   return (
     <span className="flex items-center gap-1">
       {!Number.isNaN(start) && (
-        <span className="flex h-9 items-center gap-1.5 rounded-full border border-input bg-card px-2 text-xs font-medium sm:gap-2 sm:px-3" title="Time on duty in this shift" data-testid="shift-timer">
+        <span className="hidden h-9 items-center gap-1.5 rounded-full sm:flex border border-input bg-card px-2 text-xs font-medium sm:gap-2 sm:px-3" title="Time on duty in this shift" data-testid="shift-timer">
           <Timer className="hidden size-3.5 text-primary sm:block" aria-hidden />
           <span className="hidden text-muted-foreground sm:inline">Shift</span>
           <span className="min-w-[4.5ch] tabular-nums" data-testid="shift-time">{label || "0:00:00"}</span>

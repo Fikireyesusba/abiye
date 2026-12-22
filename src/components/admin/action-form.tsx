@@ -30,6 +30,8 @@ export function ActionForm({
   hidden,
   keepSuccess,
   locked,
+  intent,
+  buttons,
 }: {
   action: Action;
   children?: React.ReactNode;
@@ -44,6 +46,11 @@ export function ActionForm({
   keepSuccess?: boolean;
   /** Read-only until "Edit" is clicked. Default: on when the button label starts with "Save". */
   locked?: boolean;
+  /** Sent as `intent` with the main button. */
+  intent?: string;
+  /** More buttons that send the same form with their own `intent` (e.g. Save draft / Publish / Discard draft).
+   *  `locked: true` shows the button next to "Edit" while the form is read-only (its fields are then not sent). */
+  buttons?: { label: string; intent: string; variant?: "default" | "outline" | "destructive" | "secondary" | "accent" | "ghost"; confirm?: string; locked?: boolean; testId?: string }[];
 }) {
   const lockable = locked ?? (typeof submitLabel === "string" && /^Save\b/.test(submitLabel));
   // Courier / Business app in Amharic: English labels and messages are translated here (English elsewhere).
@@ -81,8 +88,10 @@ export function ActionForm({
       onSubmit={(e) => {
         e.preventDefault();
         if (isLocked) return;
-        if (confirm && !window.confirm(t(confirm))) return;
-        run(new FormData(e.currentTarget));
+        const by = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+        const ask = by?.dataset.confirm ?? confirm;
+        if (ask && !window.confirm(t(ask))) return;
+        run(new FormData(e.currentTarget, by));
       }}
     >
       {hidden && Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
@@ -99,14 +108,34 @@ export function ActionForm({
       {viewOnly ? (
         <p className="text-xs text-muted-foreground" data-testid="view-only-form">{t("View only")}</p>
       ) : isLocked ? (
-        <Button type="button" variant="outline" size={size} onClick={() => setEditing(true)} data-testid="edit-unlock">
-          <Pencil /> {t("Edit")}
-        </Button>
+        // Separate keys: React must not reuse the Edit button as the submit button (one click would unlock AND send).
+        <div key="locked" className="flex flex-wrap gap-2">
+          <Button type="button" variant="outline" size={size} onClick={() => setEditing(true)} data-testid="edit-unlock">
+            <Pencil /> {t("Edit")}
+          </Button>
+          {buttons?.filter((b) => b.locked).map((b) => (
+            <Button key={b.intent} type="button" variant={b.variant ?? "outline"} size={size} disabled={pending} data-testid={b.testId}
+              onClick={() => {
+                if (b.confirm && !window.confirm(t(b.confirm))) return;
+                const fd = new FormData(ref.current ?? undefined);
+                fd.set("intent", b.intent);
+                run(fd);
+              }}>
+              {t(b.label)}
+            </Button>
+          ))}
+        </div>
       ) : (
-        <div className="flex flex-wrap gap-2">
-          <Button type="submit" variant={variant} size={size} disabled={pending}>
+        <div key="editing" className="flex flex-wrap gap-2">
+          <Button type="submit" variant={variant} size={size} disabled={pending} name={intent ? "intent" : undefined} value={intent}>
             {pending && <Loader2 className="animate-spin" />} {label}
           </Button>
+          {buttons?.filter((b) => !b.locked).map((b) => (
+            <Button key={b.intent} type="submit" name="intent" value={b.intent} variant={b.variant ?? "outline"} size={size} disabled={pending}
+              data-confirm={b.confirm} data-testid={b.testId}>
+              {t(b.label)}
+            </Button>
+          ))}
           {lockable && (
             <Button type="button" variant="ghost" size={size} disabled={pending} onClick={() => { ref.current?.reset(); setState(null); setEditing(false); }}>
               {t("Cancel")}

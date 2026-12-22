@@ -3,25 +3,7 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 
 export type Database = {
   
-  "graphql_public": {
-          Tables: {
-            [_ in never]: never
-          }
-          Views: {
-            [_ in never]: never
-          }
-          Functions: {
-            "graphql":
-{ Args: { "extensions"?: Json,"operationName"?: string,"query"?: string,"variables"?: Json }; Returns: Json
-                           }
-          }
-          Enums: {
-            [_ in never]: never
-          }
-          CompositeTypes: {
-            [_ in never]: never
-          }
-        },"public": {
+  "public": {
           Tables: {
             "addresses": {
                   Row: {
@@ -95,6 +77,20 @@ isOneToOne: false
                   }
                   Update: {
                     "app"?: string,"body_am"?: string,"body_en"?: string,"id"?: never,"published_at"?: string,"published_by"?: string | null,"title_am"?: string,"title_en"?: string,"updated_at"?: string | null,"version"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"app_terms_drafts": {
+                  Row: {
+                    "app": string,"body_am": string,"body_en": string,"title_am": string,"title_en": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "app": string,"body_am"?: string,"body_en"?: string,"title_am"?: string,"title_en"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "app"?: string,"body_am"?: string,"body_en"?: string,"title_am"?: string,"title_en"?: string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     
@@ -809,6 +805,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"news_posts": {
+                  Row: {
+                    "body_am": string | null,"body_en": string,"cover_path": string,"created_at": string,"created_by": string | null,"gallery": (string)[],"id": string,"is_pinned": boolean,"is_published": boolean,"published_at": string,"slug": string,"summary_am": string | null,"summary_en": string,"title_am": string | null,"title_en": string,"updated_at": string,"video_path": string | null,"video_url": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body_am"?: string | null,"body_en": string,"cover_path": string,"created_at"?: string,"created_by"?: string | null,"gallery"?: (string)[],"id"?: string,"is_pinned"?: boolean,"is_published"?: boolean,"published_at"?: string,"slug": string,"summary_am"?: string | null,"summary_en": string,"title_am"?: string | null,"title_en": string,"updated_at"?: string,"video_path"?: string | null,"video_url"?: string | null
+                  }
+                  Update: {
+                    "body_am"?: string | null,"body_en"?: string,"cover_path"?: string,"created_at"?: string,"created_by"?: string | null,"gallery"?: (string)[],"id"?: string,"is_pinned"?: boolean,"is_published"?: boolean,"published_at"?: string,"slug"?: string,"summary_am"?: string | null,"summary_en"?: string,"title_am"?: string | null,"title_en"?: string,"updated_at"?: string,"video_path"?: string | null,"video_url"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"notifications_outbox": {
                   Row: {
                     "attachment_bucket": string | null,"attachment_path": string | null,"attempts": number,"channel": string,"created_at": string,"dedupe_key": string,"event_type": string,"id": number,"last_error": string | null,"locked_until": string | null,"max_attempts": number,"next_attempt_at": string,"payload": NonNullable<Json>,"recipient_user_id": string | null,"sent_at": string | null,"status": Database["public"]['Enums']["notification_status"]
@@ -1331,6 +1341,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "partner_shops"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "products_taken_down_by_fkey"
+      columns: ["taken_down_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
     }
                   ]
                 },"profile_permissions": {
@@ -1551,22 +1567,7 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
-                },"news_posts": {
-                  Row: {
-                    "body_am": string | null,"body_en": string,"cover_path": string,"created_at": string,"created_by": string | null,"gallery": (string)[],"id": string,"is_pinned": boolean,"is_published": boolean,"published_at": string,"slug": string,"summary_am": string | null,"summary_en": string,"title_am": string | null,"title_en": string,"updated_at": string,"video_path": string | null,"video_url": string | null
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "body_am"?: string | null,"body_en": string,"cover_path": string,"created_at"?: string,"created_by"?: string | null,"gallery"?: (string)[],"id"?: string,"is_pinned"?: boolean,"is_published"?: boolean,"published_at"?: string,"slug": string,"summary_am"?: string | null,"summary_en": string,"title_am"?: string | null,"title_en": string,"updated_at"?: string,"video_path"?: string | null,"video_url"?: string | null
-                  }
-                  Update: {
-                    "body_am"?: string | null,"body_en"?: string,"cover_path"?: string,"created_at"?: string,"created_by"?: string | null,"gallery"?: (string)[],"id"?: string,"is_pinned"?: boolean,"is_published"?: boolean,"published_at"?: string,"slug"?: string,"summary_am"?: string | null,"summary_en"?: string,"title_am"?: string | null,"title_en"?: string,"updated_at"?: string,"video_path"?: string | null,"video_url"?: string | null
-                  }
-                  Relationships: [
-                    
-                  ]
-                },
-                "site_ads": {
+                },"site_ads": {
                   Row: {
                     "created_at": string,"created_by": string | null,"ends_at": string | null,"id": string,"is_active": boolean,"kind": string,"link_href": string | null,"media_path": string,"sort_order": number,"starts_at": string | null,"title": string,"updated_at": string
                   }
@@ -2069,6 +2070,9 @@ isOneToOne: false
 "admin_delivery_pricing":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"admin_discard_terms_draft":
+{ Args: { "p_app": string }; Returns: undefined
+                           },
 "admin_dispatch_orders":
 { Args: Record<PropertyKey, never>; Returns: {
               "address_line": string,"city": string,"courier_id": string,"courier_pay_etb": number,"delivery_attempts": number,"delivery_fee_etb": number,"fail_reason": string,"items": number,"order_id": string,"order_number": string,"paid_at": string,"partner_shop": string,"status": string,"total_etb": number,"zone_id": string
@@ -2364,6 +2368,9 @@ isOneToOne: false
 "admin_save_team":
 { Args: { "p_description"?: string,"p_id": number,"p_name": string }; Returns: number
                            },
+"admin_save_terms_draft":
+{ Args: { "p_app": string,"p_body_am": string,"p_body_en": string,"p_title_am": string,"p_title_en": string }; Returns: string
+                           },
 "admin_save_ticket_template":
 { Args: { "p": Json }; Returns: number
                            },
@@ -2380,6 +2387,9 @@ isOneToOne: false
               "note": string,"reviewed_at": string,"reviewed_by_name": string,"subject": string,"subject_type": string
             }[]
                            },
+"admin_set_app_sound":
+{ Args: { "p_kind": string,"p_path": string }; Returns: undefined
+                           },
 "admin_set_auto_assign":
 { Args: { "p_on": boolean }; Returns: undefined
                            },
@@ -2388,9 +2398,6 @@ isOneToOne: false
                            },
 "admin_set_courier_fee":
 { Args: { "p_fee": number }; Returns: undefined
-                           },
-"admin_set_app_sound":
-{ Args: { "p_kind": string,"p_path": string }; Returns: undefined
                            },
 "admin_set_courier_ringtone":
 { Args: { "p_path": string }; Returns: undefined
@@ -2548,6 +2555,11 @@ isOneToOne: false
 "admin_terms_acceptances":
 { Args: Record<PropertyKey, never>; Returns: {
               "accepted": number,"app": string,"version": number
+            }[]
+                           },
+"admin_terms_draft":
+{ Args: { "p_app": string }; Returns: {
+              "body_am": string,"body_en": string,"title_am": string,"title_en": string,"updated_at": string,"updated_by_name": string
             }[]
                            },
 "admin_ticket":
@@ -2795,13 +2807,13 @@ isOneToOne: false
 "courier_location_me":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
-"courier_mark_notifications_read":
-{ Args: Record<PropertyKey, never>; Returns: undefined
-                           },
 "courier_map_shops":
 { Args: Record<PropertyKey, never>; Returns: {
               "address_line": string,"id": string,"is_pickup": boolean,"landmark": string,"lat": number,"lng": number,"name": string,"sells": boolean
             }[]
+                           },
+"courier_mark_notifications_read":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "courier_me":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -3431,11 +3443,7 @@ export type CompositeTypes<
   : never
 
 export const Constants = {
-  "graphql_public": {
-          Enums: {
-            
-          }
-        },"public": {
+  "public": {
           Enums: {
             "fulfillment_method": ["delivery", "pickup"],"inventory_reason": ["initial", "restock", "adjustment", "damage", "return", "order_reserved", "order_released"],"notification_status": ["pending", "processing", "sent", "failed", "dead"],"order_item_type": ["product"],"order_status": ["awaiting_payment", "pending_verification", "payment_rejected", "confirmed", "processing", "ready_for_pickup", "out_for_delivery", "completed", "cancelled", "expired"],"payment_status": ["unpaid", "pending_verification", "verified", "rejected", "refunded"],"product_status": ["draft", "active", "archived"],"submission_status": ["pending", "verified", "rejected"]
           }

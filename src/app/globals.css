@@ -323,3 +323,6 @@
   cursor: pointer;
 }
 .admin-main input[type="file"]:not(.sr-only)::file-selector-button:hover { opacity: 0.9; }
+
+/* Admin text boxes use the shared field style: keep their rows (the field style's fixed height is for one-line inputs). */
+textarea.admin-field { height: auto; min-height: 5rem; padding-top: 0.5rem; padding-bottom: 0.5rem; }

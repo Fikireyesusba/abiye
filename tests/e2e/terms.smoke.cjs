@@ -47,9 +47,10 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     check(await o.locator('nav a[href="/admin/terms"]').count() === 1, "Super Admin: Terms & agreements in the menu");
     await o.goto(`${B}/admin/terms?tab=shop`);
     const f = o.locator("[data-testid=terms-form]");
+    await f.locator("[data-testid=edit-unlock]").click();
     await f.locator("textarea[name=body_en]").fill(`## Commission\n\nAbiye keeps 10% of each sale (${RUN}).\n\n## Payouts\n\nPaid every week.`);
     await f.locator("textarea[name=body_am]").fill(`## ኮሚሽን\n\nአብዬ ከእያንዳንዱ ሽያጭ 10% ይወስዳል (${RUN}-am).`);
-    await f.locator("button:has-text('Publish terms')").click();
+    await f.locator("[data-testid=terms-publish]").click();
     await toast(o, "Version 1 published");
     check((await o.locator("[data-testid=terms-current]").innerText()).includes("Version 1"), "shop terms v1 published");
 
@@ -79,9 +80,27 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     // ---- any change is a new version: everyone is asked again
     await o.goto(`${B}/admin/terms?tab=shop`);
     check(await f.locator("[data-testid=terms-new-version]").count() === 0 && await f.locator("[data-testid=terms-publish-note]").count() === 1, "admin: every publish is a new version (no correction option)");
+    await f.locator("[data-testid=edit-unlock]").click();
     await f.locator("textarea[name=body_en]").fill(`## Commission\n\nAbiye keeps 12% of each sale (${RUN}-v2).`);
-    await f.locator("button:has-text('Publish terms')").click();
+    // Save draft: nobody is asked yet; the draft stays when the page is opened again
+    await f.locator("button:has-text('Save draft')").click();
+    await toast(o, "Draft saved");
+    check(sql(`select max(version) from app_terms where app = 'shop'`) === "1", "Save draft: no new version");
+    await o.goto(`${B}/admin/terms?tab=shop`);
+    check(await o.locator("[data-testid=terms-draft-status]").getAttribute("data-draft") === "yes"
+      && (await f.locator("textarea[name=body_en]").inputValue()).includes(`${RUN}-v2`), "the draft is shown again, read-only, with Edit / Publish draft / Discard draft");
+    await s.goto(`${B}/business/requests`);
+    check(await s.locator("[data-testid=terms-gate]").count() === 0, "a draft is not shown to shops");
+    // Edit the draft again, save, then publish it from the read-only view
+    await f.locator("[data-testid=edit-unlock]").click();
+    await f.locator("textarea[name=body_en]").fill(`## Commission\n\nAbiye keeps 12% of each sale (${RUN}-v2).`);
+    await f.locator("button:has-text('Save draft')").click();
+    await toast(o, "Draft saved");
+    await o.goto(`${B}/admin/terms?tab=shop`);
+    await f.locator("[data-testid=terms-publish-draft]").click();
     await toast(o, "Version 2 published");
+    await o.goto(`${B}/admin/terms?tab=shop`);
+    check(await o.locator("[data-testid=terms-draft-status]").getAttribute("data-draft") === "no", "publishing clears the draft");
     await s.goto(`${B}/business/requests`);
     await s.waitForSelector("[data-testid=terms-gate]");
     check((await s.locator("[data-testid=terms-text]").innerText()).includes(`${RUN}-v2`) && await s.locator("[data-testid=terms-updated]").count() === 1,
@@ -89,12 +108,25 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
 
     // ---- courier and customer terms (each app separately)
     await o.goto(`${B}/admin/terms?tab=courier`);
+    await f.locator("[data-testid=edit-unlock]").click();
     await f.locator("textarea[name=body_en]").fill(`## Deliveries\n\nCourier rules ${RUN}.`);
-    await f.locator("button:has-text('Publish terms')").click();
+    await f.locator("[data-testid=terms-publish]").click();
     await toast(o, "Version 1 published");
+    await o.goto(`${B}/admin/terms?tab=courier`);
+    await f.locator("[data-testid=edit-unlock]").click();
+    await f.locator("textarea[name=body_en]").fill(`## Deliveries\n\nThrow-away draft ${RUN}.`);
+    await f.locator("button:has-text('Save draft')").click();
+    await toast(o, "Draft saved");
+    await o.goto(`${B}/admin/terms?tab=courier`);
+    await f.locator("[data-testid=terms-discard]").click();
+    await toast(o, "Draft discarded");
+    await o.goto(`${B}/admin/terms?tab=courier`);
+    check((await f.locator("textarea[name=body_en]").inputValue()).includes(`Courier rules ${RUN}`) && sql(`select max(version) from app_terms where app = 'courier'`) === "1",
+      "Discard draft: back to the published text, no new version");
     await o.goto(`${B}/admin/terms?tab=customer`);
+    await f.locator("[data-testid=edit-unlock]").click();
     await f.locator("textarea[name=body_en]").fill(`## Orders\n\nCustomer rules ${RUN}.`);
-    await f.locator("button:has-text('Publish terms')").click();
+    await f.locator("[data-testid=terms-publish]").click();
     await toast(o, "Version 1 published");
     const c = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
     await adminLogin(c, B, courierEmail, "TermsE2E2026x", "/courier");
