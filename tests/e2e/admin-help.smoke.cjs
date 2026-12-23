@@ -50,7 +50,8 @@ const RUN = Date.now().toString(36);
     // ---- help center: groups, search, links between articles
     const all = await o.locator("[data-testid=help-article-link]").count();
     check(all >= 50, `the Super Admin sees every article (${all})`);
-    check(await o.locator("section[aria-label='How it works'] [data-testid=help-article-link]").count() === 6, "“How it works” overviews first");
+    const overviews = require("../../src/content/admin-help/manifest.json").filter((a) => a.group === "How it works").length;
+    check(await o.locator("section[aria-label='How it works'] [data-testid=help-article-link]").count() === overviews, `“How it works” overviews first (${overviews})`);
     await o.fill("[data-testid=help-search]", "ring couriers within");
     await o.press("[data-testid=help-search]", "Enter");
     await o.waitForURL(/q=ring/);

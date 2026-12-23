@@ -42,3 +42,7 @@ The HR portal is a separate website (hr.abiye.site) for the HR team and, since 0
 - **Leave requests** — **Waiting for HR** holds requests the manager approved (or with no manager). **Approve** or **Not approve** (a reason is needed). HR can also decide a request that is still waiting for the manager. **Allowances** sets each employee's holiday days a year (20 by default).
 - **Courses** — **New course**: title, the training link (https), description, minutes, the pass mark and questions. Each question has its answers (one per line) and the number of the right answer. With no questions the person only confirms completion. Open a course to **Assign** it to people (with an optional due date), see each person's status, score and attempts, **Remove** an unfinished one, edit it or **Archive** it. Employees never see which answer is right.
 - **News** — write a post with an optional link, **Pin to the top**, **Employees must confirm they read it**, and an optional publish time (Warsaw time) to schedule it. Posts can be edited or deleted; the list shows how many confirmed they read it.
+
+## Team chat
+
+The speech-bubble button in the top bar opens Abiye Chat on the admin address with your admin sign-in (see **Team chat**).

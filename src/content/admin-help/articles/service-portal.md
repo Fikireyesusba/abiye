@@ -75,3 +75,7 @@ Assess → Authorize → Scheduled → Implement → Review → Closed.
 - **Events** — meetings, maintenance, releases, trainings, outages. **Add an event**: title, type, start and end (or **All day**), place and notes. Only whoever added an event (or the Super Admin) can edit or delete it.
 - **Away** — approved leave: only the name and the days, never the reason.
 - Use the filter (All, Changes, Events, Away), the arrows to change month, and **Today**. Click a day to see everything on it.
+
+## Team chat
+
+**Team chat** (under *Other portals* in the menu) opens Abiye Chat on the admin address with your admin sign-in (see **Team chat**).

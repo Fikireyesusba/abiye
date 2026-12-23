@@ -197,6 +197,84 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"chat_members": {
+                  Row: {
+                    "joined_at": string,"last_read_id": number,"profile_id": string,"role": string,"room_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "joined_at"?: string,"last_read_id"?: number,"profile_id": string,"role"?: string,"room_id": string
+                  }
+                  Update: {
+                    "joined_at"?: string,"last_read_id"?: number,"profile_id"?: string,"role"?: string,"room_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "chat_members_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "chat_members_room_id_fkey"
+      columns: ["room_id"]
+isOneToOne: false
+      referencedRelation: "chat_rooms"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"chat_messages": {
+                  Row: {
+                    "author_id": string | null,"body": string,"created_at": string,"deleted_at": string | null,"deleted_by": string | null,"edited_at": string | null,"id": number,"room_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author_id"?: string | null,"body": string,"created_at"?: string,"deleted_at"?: string | null,"deleted_by"?: string | null,"edited_at"?: string | null,"id"?: never,"room_id": string
+                  }
+                  Update: {
+                    "author_id"?: string | null,"body"?: string,"created_at"?: string,"deleted_at"?: string | null,"deleted_by"?: string | null,"edited_at"?: string | null,"id"?: never,"room_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "chat_messages_author_id_fkey"
+      columns: ["author_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "chat_messages_deleted_by_fkey"
+      columns: ["deleted_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "chat_messages_room_id_fkey"
+      columns: ["room_id"]
+isOneToOne: false
+      referencedRelation: "chat_rooms"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"chat_rooms": {
+                  Row: {
+                    "archived_at": string | null,"created_at": string,"created_by": string | null,"direct_key": string | null,"id": string,"is_private": boolean,"kind": string,"last_message_at": string | null,"name": string | null,"topic": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"direct_key"?: string | null,"id"?: string,"is_private"?: boolean,"kind": string,"last_message_at"?: string | null,"name"?: string | null,"topic"?: string | null
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"direct_key"?: string | null,"id"?: string,"is_private"?: boolean,"kind"?: string,"last_message_at"?: string | null,"name"?: string | null,"topic"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "chat_rooms_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"courier_earnings": {
                   Row: {
                     "amount_etb": number,"commission_etb": number | null,"courier_id": string,"created_by": string | null,"earned_at": string,"full_amount_etb": number | null,"id": number,"kind": string,"order_id": string | null,"order_number": string,"payout_id": string | null,"reason": string | null,"trip_note": string | null
@@ -3024,6 +3102,51 @@ isOneToOne: false
                            },
 "cancel_stock_alert":
 { Args: { "p_product_id": string }; Returns: undefined
+                           },
+"chat_admin_rooms":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"chat_archive_room":
+{ Args: { "p_archived": boolean,"p_room": string }; Returns: undefined
+                           },
+"chat_browse":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"chat_create_room":
+{ Args: { "p_kind": string,"p_members"?: (string)[],"p_name": string,"p_private"?: boolean,"p_topic"?: string }; Returns: string
+                           },
+"chat_delete":
+{ Args: { "p_message": number }; Returns: undefined
+                           },
+"chat_direct":
+{ Args: { "p_profile": string }; Returns: string
+                           },
+"chat_edit":
+{ Args: { "p_body": string,"p_message": number }; Returns: undefined
+                           },
+"chat_join":
+{ Args: { "p_room": string }; Returns: undefined
+                           },
+"chat_leave":
+{ Args: { "p_room": string }; Returns: undefined
+                           },
+"chat_my_rooms":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"chat_people":
+{ Args: { "p_search"?: string }; Returns: Json
+                           },
+"chat_room":
+{ Args: { "p_after"?: number,"p_room": string }; Returns: Json
+                           },
+"chat_send":
+{ Args: { "p_body": string,"p_room": string }; Returns: number
+                           },
+"chat_set_member":
+{ Args: { "p_member": boolean,"p_profile": string,"p_room": string }; Returns: undefined
+                           },
+"chat_update_room":
+{ Args: { "p_name": string,"p_room": string,"p_topic": string }; Returns: undefined
                            },
 "check_rate_limit":
 { Args: { "p_key": string,"p_limit": number,"p_window_seconds": number }; Returns: boolean

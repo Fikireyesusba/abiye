@@ -29,6 +29,8 @@ export default async function ServiceLayout({ children }: LayoutProps<"/service"
   const items: NavItem[] = SERVICE_ROUTES.filter((r) => r.anyOf.some((p) => ctx.permissions.has(p))).map((r) => ({ href: r.href, label: r.label, group: r.group }));
   // Same address as the admin portal (no SERVICE_HOST yet): a way back.
   if (!surfaceUrl("service")) items.push({ href: "/admin", label: "Admin portal", group: "Other portals" });
+  // Abiye Chat (0183) lives on the admin address with the admin sign-in (the proxy sends /admin links there).
+  items.push({ href: "/admin/chat", label: "Team chat", group: "Other portals" });
   const badges = getAdminBadges(ctx).catch(() => ({}));
   return (
     <StaffShell ctx={ctx} items={items} badges={badges} brand={{ name: "Abiye Service", home: "/service", letter: "S" }}

@@ -834,6 +834,29 @@
   ]
  },
  {
+  "slug": "team-chat",
+  "title": "Team chat (Abiye Chat)",
+  "group": "Support",
+  "summary": "The team's own chat: channels, groups and direct messages for office staff. Text only.",
+  "sources": [
+   "src/app/admin/chat",
+   "src/components/chat",
+   "src/lib/chat",
+   "supabase/migrations/20261231000183_team_chat.sql"
+  ],
+  "shots": [
+   {
+    "name": "team-chat",
+    "path": "/admin/chat/manage",
+    "click": "[data-testid=chat-admin-room] a"
+   },
+   {
+    "name": "team-chat-manage",
+    "path": "/admin/chat/manage"
+   }
+  ]
+ },
+ {
   "slug": "support",
   "title": "Customer tickets",
   "group": "Support",

@@ -8,7 +8,7 @@ import {
   Inbox,
   Receipt,
   BadgeCheck, ClipboardList, Smartphone, KeyRound, ToggleRight, Ticket, Power, LifeBuoy, UserCheck, Truck, Building2, Activity, FileText, Star, LineChart, DatabaseBackup, MonitorSmartphone, FileSpreadsheet, ScrollText, Target, BookOpen, Volume2,
-  AlertTriangle, GitPullRequest, ListChecks, ListOrdered, PlusCircle, CalendarDays, ShieldCheck, Wrench,
+  AlertTriangle, GitPullRequest, ListChecks, ListOrdered, MessagesSquare, PlusCircle, CalendarDays, ShieldCheck, Wrench,
   BarChart3, Bell, Boxes, ShieldAlert, Wallet, Clock, History, Megaphone, CreditCard, FolderTree, LayoutDashboard, Menu, Package, Settings, ShoppingCart, UserCog, Users, UsersRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CountBadge, badgeTotal, useAdminBadges } from "./admin-badges";
@@ -34,6 +34,7 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   "/admin/customers": Users,
   "/admin/staff": UserCog,
   "/admin/team": UsersRound,
+  "/admin/chat": MessagesSquare,
   "/admin/app-users/customers": Users,
   "/admin/app-users/couriers": Truck,
   "/admin/app-users/shop-users": Smartphone,

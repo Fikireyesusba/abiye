@@ -147,6 +147,8 @@
     "shop_not_accepted": "ሱቁ ይህን ትዕዛዝ ገና አልተቀበለም።",
     "offer_expired": "ይህ የማድረስ ጥሪ አብቅቷል።",
     "invalid_assignee": "ትክክል ያልሆነ ሰራተኛ።",
+    "chat_archived": "ይህ ውይይት ተቀምጧል (ተዘግቷል)።",
+    "chat_name_taken": "በዚህ ስም ቻናል አስቀድሞ አለ።",
     "invalid_reason": "ትክክል ያልሆነ ምክንያት።",
     "insufficient_stock": "በቂ ክምችት የለም።",
     "invalid_amount": "ትክክል ያልሆነ መጠን።",

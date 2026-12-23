@@ -147,6 +147,8 @@
     "shop_not_accepted": "The shop has not accepted this order yet.",
     "offer_expired": "This delivery offer has ended.",
     "invalid_assignee": "Invalid staff member.",
+    "chat_archived": "This conversation is archived.",
+    "chat_name_taken": "A channel with this name already exists.",
     "invalid_reason": "Invalid reason.",
     "insufficient_stock": "Not enough stock.",
     "invalid_amount": "Invalid amount.",

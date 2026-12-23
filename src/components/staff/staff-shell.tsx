@@ -48,7 +48,7 @@ export async function StaffShell({ ctx, items, brand, badges, search, help = tru
   }
   const dutyState = (me?.on_duty ? (me.work_status ?? "available") : "off") as WorkStatus | "off";
   // Managers and Super Admins can switch duty too, but only other staff receive orders automatically.
-  // Tickets go to queue members who are on duty with status Available (0166).
+  // Tickets are never given out automatically (0182): queue members take them.
   const autoAssigned = !["manager", "super_admin"].includes(ctx.role) && ctx.permissions.has("orders.update_fulfillment");
   const queue = (tq ?? {}) as { levels?: number[]; available?: boolean; my_open?: number; latest?: AssignedTicket; now?: string };
   // Anyone who can be given tickets hears a sound when one is assigned to them.

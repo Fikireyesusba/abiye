@@ -58,6 +58,8 @@ export const PERMISSIONS = [
   "queue.hr",
   "queue.finance",
   "queue.manage",
+  "chat.create",
+  "chat.manage",
   "billing.manage",
   "kb.manage",
   "fikir.settings",
