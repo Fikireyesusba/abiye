@@ -6,27 +6,14 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
 
+## Portals: full width, calendar, portal sign-ins managed by Super Admin / Engineering (0179, 0180 — waiting for Supabase)
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+- **HR portal full width**; no **Help** button in the HR and service portals (the help stays in the admin portal); Incidents / Requests / Changes lists lost their "New" button (Create new in the menu stays).
+- **Calendar (0179)**: `calendar_events` (+ `calendar_event_save` / `calendar_event_delete`, owner or Super Admin) and `calendar_items(from, to)` = events + planned changes (`service_changes`) + approved leave (name and days only). Every office employee (`private.is_office_staff()`, not couriers / shop users) sees everything. Pages `/service/calendar` and `/hr/me/calendar` share `src/components/calendar/calendar-view.tsx`; actions in `src/lib/calendar/actions.ts`. e2e `service-calendar`.
+- **Portal sign-ins (0180)**: `private.portal_passwords` (hr | service; the old HR passwords were copied) + `private.portal_login_failures`. Nobody sets their own: **Admin → System → Portal sign-ins** (`/admin/portal-access`, permission `portal_access.manage`, given to super_admin and engineering) creates / resets (random password shown once), unlocks and removes. `portal_password_check` locks after **3 wrong passwords in 10 minutes**, opens an Engineering `account` request in the person's name (number shown on the sign-in page) and ends that portal's sessions. The service portal now has its own password and session too (`portalSignIn` in `src/lib/auth/actions.ts`; `portal_mark_session`), the admin layout sends service sessions to `/service`. My account lost the HR password panel; `set_hr_password` and friends were dropped.
+- Old `/admin/support|internal-tickets|queues|service` links forward in `src/proxy.ts` before any sign-in.
+- e2e: `portal-access` (replaces `hr-password`); every e2e that opens `/service` signs in with `serviceLogin` (`tests/e2e/_admin.cjs`). The help screenshot script signs in to each portal separately.
+- **Owner:** paste 0179 then 0180; then on **Portal sign-ins** create Service portal passwords for the staff who use tickets (they cannot sign in to the service portal until then). HR passwords set earlier still work.
 ## HR self-service (0178 — live in Supabase)
 
 - **Every employee** (employee record linked to their sign-in) can now use the HR portal with their own HR password (My account → HR portal password). They see a "Me" menu: **Home** (company news, "I have read this"), **My learning**, **Leave**, **My details** (record + own documents). HR (hr.manage) also keeps the HR menu.

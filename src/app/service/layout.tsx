@@ -21,6 +21,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function ServiceLayout({ children }: LayoutProps<"/service">) {
   const ctx = await requireAdmin();
   if (ctx.hrSession) redirect("/hr");
+  // Only a session opened with the Service portal password (0180).
+  if (!ctx.serviceSession) redirect("/admin/login?next=/service");
   if (ctx.role === "courier") redirect("/courier");
   if (ctx.role === "partner") redirect("/business");
   if (!SERVICE_ANY_OF.some((p) => ctx.permissions.has(p))) notFound();
@@ -30,7 +32,7 @@ export default async function ServiceLayout({ children }: LayoutProps<"/service"
   const badges = getAdminBadges(ctx).catch(() => ({}));
   return (
     <StaffShell ctx={ctx} items={items} badges={badges} brand={{ name: "Abiye Service", home: "/service", letter: "S" }}
-      search={{ action: "/service/r", placeholder: "Find INC-, REQ-, CHG- or an old ticket number…" }}>
+      search={{ action: "/service/r", placeholder: "Find INC-, REQ-, CHG- or an old ticket number…" }} help={false}>
       {children}
     </StaffShell>
   );

@@ -59,17 +59,27 @@ async function adminLogin(page, base, email, password, next = "") {
   await passMfa(page, email);
 }
 
-/** HR portal (0176): give the account a known HR password (local database only). */
+/** HR and Service portals (0176, 0180): give the account a known portal password (local database only) and clear any lock. */
 const HR_PASSWORD = "LocalHrPortal2026";
-function setHrPassword(email, password = HR_PASSWORD) {
+const SERVICE_PASSWORD = "LocalServicePortal2026";
+function setPortalPassword(email, portal, password) {
   const e = email.replace(/'/g, "''"), p = password.replace(/'/g, "''");
-  execSync(`psql -Atq "${DB}"`, { input: `insert into private.hr_passwords (profile_id, password_hash) select id, extensions.crypt('${p}', extensions.gen_salt('bf', 4)) from auth.users where email = '${e}'
-    on conflict (profile_id) do update set password_hash = excluded.password_hash, updated_at = now()` });
+  execSync(`psql -Atq "${DB}"`, { input: `insert into private.portal_passwords (profile_id, portal, password_hash) select id, '${portal}', extensions.crypt('${p}', extensions.gen_salt('bf', 4)) from auth.users where email = '${e}'
+    on conflict (profile_id, portal) do update set password_hash = excluded.password_hash, set_at = now(), locked_at = null, locked_ticket = null;
+    delete from private.portal_login_failures where profile_id = (select id from auth.users where email = '${e}');` });
 }
+const setHrPassword = (email, password = HR_PASSWORD) => setPortalPassword(email, "hr", password);
+const setServicePassword = (email, password = SERVICE_PASSWORD) => setPortalPassword(email, "service", password);
 /** Sign in to the HR portal: same email, the HR password, then the authenticator code. */
 async function hrLogin(page, base, email, password = HR_PASSWORD) {
   setHrPassword(email, password);
   await adminLogin(page, base, email, password, "/hr");
+}
+/** Sign in to the Service portal (0180): same email, the service portal password, then the authenticator code. The
+ *  admin password is ignored (kept so callers can pass the same arguments as adminLogin). */
+async function serviceLogin(page, base, email, _adminPassword, next = "/service") {
+  setServicePassword(email);
+  await adminLogin(page, base, email, SERVICE_PASSWORD, next.startsWith("/service") ? next : "/service");
 }
 
 async function passMfa(page, email) {
@@ -99,4 +109,4 @@ async function edit(page, field) {
 /** Menu counts load just after the page: wait for them. */
 const badgesReady = (page) => page.waitForSelector("html[data-badges=ready]", { state: "attached", timeout: 20000 });
 
-module.exports = { load, badgesReady, edit, adminLogin, hrLogin, setHrPassword, HR_PASSWORD, passMfa, nextCode, resetFactors, totp };
+module.exports = { load, badgesReady, edit, adminLogin, hrLogin, serviceLogin, setHrPassword, setServicePassword, setPortalPassword, HR_PASSWORD, SERVICE_PASSWORD, passMfa, nextCode, resetFactors, totp };

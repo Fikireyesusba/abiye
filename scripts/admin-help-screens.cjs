@@ -8,7 +8,7 @@
 const path = require("node:path");
 const fs = require("node:fs");
 const { chromium } = require("playwright");
-const { adminLogin } = require("../tests/e2e/_admin.cjs");
+const { adminLogin, serviceLogin, hrLogin } = require("../tests/e2e/_admin.cjs");
 
 const ROOT = path.join(__dirname, "..");
 const B = process.env.BASE_URL ?? "http://127.0.0.1:3100";
@@ -21,10 +21,23 @@ const only = new Set(process.argv.slice(2));
   const b = await chromium.launch();
   const page = await (await b.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 })).newPage();
   await adminLogin(page, B, OWNER.email, OWNER.password, "/admin");
+  // The service and HR portals have their own sign-ins (0180): one browser each, signed in when first needed.
+  const portals = {};
+  const pageFor = async (p) => {
+    const kind = /^\/service(\/|\?|$)/.test(p) ? "service" : /^\/hr(\/|\?|$)/.test(p) ? "hr" : null;
+    if (!kind) return page;
+    if (!portals[kind]) {
+      portals[kind] = await (await b.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 })).newPage();
+      if (kind === "service") await serviceLogin(portals[kind], B, OWNER.email);
+      else await hrLogin(portals[kind], B, OWNER.email);
+    }
+    return portals[kind];
+  };
   let n = 0;
   for (const a of manifest) {
     if (only.size && !only.has(a.slug)) continue;
     for (const s of a.shots) {
+      const page = await pageFor(s.path);
       await page.goto(B + s.path, { waitUntil: "networkidle" }).catch(() => null);
       if (s.click) {
         // Open the first entry of a list (detail pages have no fixed address).

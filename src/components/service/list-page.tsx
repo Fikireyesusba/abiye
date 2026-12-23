@@ -1,7 +1,5 @@
-import Link from "next/link";
 import { PageHeader, SubTabs, pickTab } from "@/components/admin/ui";
 import { RecordList } from "@/components/service/record-list";
-import { buttonVariants } from "@/components/ui/button";
 import { requirePermission } from "@/lib/auth/guards";
 import { SERVICE_ANY_OF } from "@/lib/auth/permissions";
 import { TYPE_HINT, TYPE_PLURAL, type RecordType, type ServiceRow } from "@/lib/service/service";
@@ -22,7 +20,7 @@ export async function ServiceListPage({ type, sp }: { type: RecordType; sp: Reco
   return (
     <>
       <PageHeader title={TYPE_PLURAL[type]} description={TYPE_HINT[type]}
-        actions={ctx.permissions.has("internal_tickets.create") ? <Link href={`/service/new?type=${type}`} className={buttonVariants({ size: "sm" })} data-testid="service-new">New {type}</Link> : undefined} />
+ />
       <SubTabs base={base} tabs={STATES} active={state} param="state" keep={{ scope }} />
       <SubTabs base={base} tabs={SCOPES} active={scope} param="scope" keep={{ state }} level={2} />
       {error ? <p className="text-sm text-destructive">Could not load the list.</p> : <RecordList rows={rows} empty={`No ${TYPE_PLURAL[type].toLowerCase()} here.`} />}

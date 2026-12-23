@@ -7,7 +7,7 @@
  */
 const { chromium } = require("playwright");
 const { execSync } = require("child_process");
-const { adminLogin } = require("./_admin.cjs");
+const { adminLogin, serviceLogin } = require("./_admin.cjs");
 const { ensureCustomer } = require("./_customer.cjs");
 
 const B = process.env.BASE_URL ?? "http://localhost:3100";
@@ -51,6 +51,14 @@ async function resolve(page, code, notes, status) {
     check(await s.locator('aside a[href="/admin/service"]').count() === 1, "admin menu: Service portal");
     check(await s.locator('aside a[href="/service/internal"]').count() === 0, "ticket pages left the admin menu");
     await s.goto(`${B}/admin/service`);
+    check(new URL(s.url()).pathname === "/admin/login" && (await text(s, "h1")) === "Abiye Service", "Service portal asks for its own sign-in (0180)");
+    check((await s.locator("label[for=password]").innerText()) === "Service portal password", "with the Service portal password");
+    await s.fill("#email", staffMail);
+    await s.fill("#password", PW);
+    await s.click("button[type=submit]");
+    await s.waitForSelector("form [role=alert]");
+    check((await text(s, "form [role=alert]")).includes("Incorrect email or Service portal password"), "the admin password does not open the service portal");
+    await serviceLogin(s, B, staffMail);
     check(new URL(s.url()).pathname === "/service", "Service portal opens /service");
     check((await text(s, "[data-testid=shell-brand]")).includes("Abiye Service"), "own frame: Abiye Service");
     check(await s.locator("[data-testid=service-stats]").isVisible(), "dashboard counters");
@@ -113,7 +121,7 @@ async function resolve(page, code, notes, status) {
     check(s.url().includes(`/service/internal/${inc}`), "search box: a number opens the record");
 
     // Engineering: resolve needs a code + notes (≥ 10).
-    await adminLogin(e, B, engMail, PW);
+    await serviceLogin(e, B, engMail);
     await e.goto(`${B}/service/internal/${inc}`);
     check(await e.locator("[data-testid=iticket-set-status] option[value=resolved]").count() === 0, "plain status list has no Resolved (code needed)");
     await e.selectOption("[data-testid=class-urgency]", "medium");
@@ -135,7 +143,7 @@ async function resolve(page, code, notes, status) {
     await e.goto(`${B}/service/internal/${chg}`);
     await e.click("button:has-text('Move to Authorize')");
     await toast(e, "Change updated");
-    await adminLogin(a, B, apprMail, PW);
+    await serviceLogin(a, B, apprMail);
     await a.goto(`${B}/service/approvals`);
     check(await a.locator(`[data-testid=service-row]`).filter({ hasText: `Upgrade payment library ${RUN}` }).count() === 1, "Change approvals lists it");
     await a.goto(`${B}/service/internal/${chg}`);

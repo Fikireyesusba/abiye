@@ -6,7 +6,7 @@
  */
 const { chromium } = require("playwright");
 const { execSync } = require("child_process");
-const { adminLogin } = require("./_admin.cjs");
+const { adminLogin, serviceLogin } = require("./_admin.cjs");
 const { ensureCustomer } = require("./_customer.cjs");
 
 const B = process.env.BASE_URL ?? "http://localhost:3100";
@@ -32,7 +32,7 @@ const owner = (id) => sql(`select coalesce(assigned_to::text, 'none') from suppo
   try {
     // Super Admin adds the agent to L1
     const o = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
-    await adminLogin(o, B, "owner@abiye.local", process.env.ADMIN_E2E_PASSWORD ?? "LocalDevOwner2026");
+    await serviceLogin(o, B, "owner@abiye.local", process.env.ADMIN_E2E_PASSWORD ?? "LocalDevOwner2026");
     await o.goto(`${B}/service/queues`);
     await o.click("[data-testid=queue-members-link]");
     const row = o.locator(`[data-testid=queue-member][data-person="${mid}"]`);
@@ -46,7 +46,7 @@ const owner = (id) => sql(`select coalesce(assigned_to::text, 'none') from suppo
 
     // 0166: no "Available for tickets" switch — going on duty (Available) is enough; the top bar shows the shift timer
     const s = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
-    await adminLogin(s, B, mail, "AgentE2E2026x");
+    await serviceLogin(s, B, mail, "AgentE2E2026x");
     check(await s.locator("[data-testid=ticket-availability]").count() === 0, "no ticket switch in the top bar");
     await s.click("[data-testid=duty-toggle]");
     await s.click("[data-testid=work-status-available]");

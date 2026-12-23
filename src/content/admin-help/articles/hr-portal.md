@@ -4,7 +4,7 @@ The HR portal is a separate website (hr.abiye.site) for the HR team and, since 0
 
 - **Address** — the HR portal's own address. Until `HR_HOST` is set in Vercel, the portal opens at **/hr** on the admin addresses.
 - **Who can use it** — every employee whose employee record is linked to their sign-in (User ID) gets the employee pages. The HR pages need **HR** (hr.manage) in their permission set (or own permissions); change this on **Permission sets**. Anyone else sees "No access to HR".
-- **HR passwords** — the HR portal signs in with the same email but its **own HR password** (then the 6-digit authenticator code). Each employee (and everyone with HR) sets it in the admin portal: **My account → HR portal password**. The list shows who has one; **Remove** signs that person out of the HR portal until they set a new one.
+- **Sign-ins** — the HR portal signs in with the same email but its **own HR password** (then the 6-digit authenticator code). Nobody sets their own: a Super Admin (or Engineering with **Portal sign-ins**) creates, resets, unlocks and removes them on **System → Portal sign-ins**. The link on this page opens it.
 - **Ticket templates for Engineering** — one each for **Onboarding**, **Offboarding (termination)**, **Leave starts** and **Back from leave**. Press **Edit**, change the **Title**, **Ticket text** or **Priority**, then **Save template**.
   - Placeholders such as `{name}`, `{job_title}`, `{department}`, `{manager}`, `{start_date}` or `{last_day}` are filled in with the employee's details.
   - Untick **Create this ticket** to stop that ticket being created.
@@ -13,7 +13,9 @@ The HR portal is a separate website (hr.abiye.site) for the HR team and, since 0
 
 - Same email as the admin portal, but the **HR password**. The admin password does not open the HR portal, and the HR password does not open the admin portal.
 - Signing in to the HR portal does **not** sign you out of the admin portal, and the other way round. Signing in to the HR portal on another computer ends your older HR portal session (one device at a time, as in the admin portal).
-- Changing your HR password signs you out of the HR portal everywhere.
+- **3 wrong passwords within 10 minutes lock the HR sign-in.** A ticket is opened for the technical team in the person's name and its number is shown; Engineering or a Super Admin unlocks or resets it on **Portal sign-ins**.
+- A reset or removal signs the person out of the HR portal everywhere.
+- The HR portal has no **Help** button; this help stays in the admin portal.
 
 ## What the HR portal does
 
@@ -32,6 +34,7 @@ The HR portal is a separate website (hr.abiye.site) for the HR team and, since 0
   - The request goes to the person's **manager** first (the manager set on their employee record), then to **HR**. With no manager it goes straight to HR.
   - The person sees their yearly allowance, days used and days left, and can **Cancel** a request that is waiting, or an approved one that has not started.
   - Managers see a **My team** tab with their people's requests: **Approve** sends it to HR; **Not approve** needs a reason. Nobody decides on their own request.
+- **Calendar** — the same month calendar as the service portal: events, planned changes and who is away (name and days only). Anyone can add an event; only its author changes it.
 - **My details** — the person's employee record (read only; HR changes it) and **My documents** (contract, ID …), each opened with a short download link. Only their own documents are listed.
 
 ## For HR

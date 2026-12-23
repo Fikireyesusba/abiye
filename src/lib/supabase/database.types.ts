@@ -137,6 +137,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"calendar_events": {
+                  Row: {
+                    "all_day": boolean,"created_at": string,"created_by": string | null,"description": string | null,"ends_at": string,"id": string,"kind": string,"location": string | null,"starts_at": string,"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "all_day"?: boolean,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"ends_at": string,"id"?: string,"kind"?: string,"location"?: string | null,"starts_at": string,"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "all_day"?: boolean,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"ends_at"?: string,"id"?: string,"kind"?: string,"location"?: string | null,"starts_at"?: string,"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "calendar_events_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"careers_page": {
                   Row: {
                     "heading": string,"hero_path": string | null,"hero_poster": string | null,"id": boolean,"intro": string | null,"updated_at": string
@@ -2316,9 +2336,6 @@ isOneToOne: false
 "admin_clear_audit_range":
 { Args: { "p_from": string,"p_to": string }; Returns: number
                            },
-"admin_clear_hr_password":
-{ Args: { "p_profile": string }; Returns: undefined
-                           },
 "admin_clear_notifications":
 { Args: { "p_from": string,"p_to": string }; Returns: number
                            },
@@ -2448,11 +2465,6 @@ isOneToOne: false
 "admin_find_user":
 { Args: { "p_member_id": string }; Returns: {
               "is_staff": boolean,"member_id": string,"user_id": string
-            }[]
-                           },
-"admin_hr_password_list":
-{ Args: Record<PropertyKey, never>; Returns: {
-              "full_name": string,"profile_id": string,"updated_at": string
             }[]
                            },
 "admin_identity_check":
@@ -2995,6 +3007,15 @@ isOneToOne: false
 "business_order_history":
 { Args: { "p_days"?: number }; Returns: Json
                            },
+"calendar_event_delete":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
+"calendar_event_save":
+{ Args: { "p": Json }; Returns: string
+                           },
+"calendar_items":
+{ Args: { "p_from": string,"p_to": string }; Returns: Json
+                           },
 "cancel_stock_alert":
 { Args: { "p_product_id": string }; Returns: undefined
                            },
@@ -3294,9 +3315,6 @@ isOneToOne: false
 "hr_news_save":
 { Args: { "p": Json }; Returns: string
                            },
-"hr_password_check":
-{ Args: { "p_email": string,"p_password": string }; Returns: string
-                           },
 "hr_save_employee":
 { Args: { "p": Json }; Returns: string
                            },
@@ -3570,6 +3588,26 @@ isOneToOne: false
               "fee_etb": number,"km": number,"shop_id": string
             }[]
                            },
+"portal_access_list":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "email": string,"full_name": string,"hr_last": string,"hr_locked_at": string,"hr_set_at": string,"hr_ticket": string,"is_employee": boolean,"may_hr": boolean,"may_service": boolean,"profile_id": string,"role_name": string,"service_last": string,"service_locked_at": string,"service_set_at": string,"service_ticket": string
+            }[]
+                           },
+"portal_mark_session":
+{ Args: { "p_portal": string,"p_session": string,"p_user": string }; Returns: boolean
+                           },
+"portal_password_check":
+{ Args: { "p_email": string,"p_password": string,"p_portal": string }; Returns: Json
+                           },
+"portal_remove":
+{ Args: { "p_portal": string,"p_profile": string }; Returns: undefined
+                           },
+"portal_set_password":
+{ Args: { "p_portal": string,"p_profile": string }; Returns: string
+                           },
+"portal_unlock":
+{ Args: { "p_portal": string,"p_profile": string }; Returns: undefined
+                           },
 "public_partner_shops":
 { Args: Record<PropertyKey, never>; Returns: {
               "address_line": string,"city": string,"city_am": string,"fee_etb": number,"id": string,"landmark": string,"lat": number,"lng": number,"map_url": string,"name": string,"opening_hours": string,"phone": string,"zone_id": string
@@ -3654,9 +3692,6 @@ isOneToOne: false
                            },
 "session_is_current":
 { Args: Record<PropertyKey, never>; Returns: boolean
-                           },
-"set_hr_password":
-{ Args: { "p_current": string,"p_new": string }; Returns: string
                            },
 "shop_order_message":
 { Args: { "p_part": string }; Returns: Json

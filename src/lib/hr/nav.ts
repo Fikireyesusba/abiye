@@ -5,6 +5,7 @@ export const MY_ITEMS: HrNavItem[] = [
   { href: "/hr/me", label: "Home" },
   { href: "/hr/me/learning", label: "My learning" },
   { href: "/hr/me/leave", label: "Leave" },
+  { href: "/hr/me/calendar", label: "Calendar" },
   { href: "/hr/me/profile", label: "My details" },
 ];
 export const HR_ITEMS: HrNavItem[] = [

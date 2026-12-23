@@ -8,7 +8,7 @@ const { execSync } = require("child_process");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { adminLogin } = require("./_admin.cjs");
+const { adminLogin, serviceLogin } = require("./_admin.cjs");
 const { ensureCustomer, loginCustomer } = require("./_customer.cjs");
 
 const B = process.env.BASE_URL ?? "http://localhost:3100";
@@ -320,12 +320,15 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     await s.goto(`${B}/business/requests`);
     check((await s.locator("[data-testid=request]").first().getAttribute("data-status")) === "pending", "owner sees the agent request waiting under Help & tickets");
     const agentTicket = sql(`select id from support_tickets where shop_id = '${shop}' and request_kind = 'new_agent' order by created_at desc limit 1`);
-    await o.goto(`${B}/service/customer/${agentTicket}`);
-    const ar = o.locator(`[data-testid=ticket-request][data-kind=new_agent]`);
+    // The service portal signs in with its own password (0180): its own browser, as on service.abiye.site.
+    const os = await (await b.newContext({ viewport: { width: 1280, height: 1000 } })).newPage();
+    await serviceLogin(os, B, OWNER.email);
+    await os.goto(`${B}/service/customer/${agentTicket}`);
+    const ar = os.locator(`[data-testid=ticket-request][data-kind=new_agent]`);
     check((await ar.innerText()).includes(agentEmail), "Admin ticket: the agent request is in the ticket");
     check((await ar.innerText()).includes("+251912345678"), "Admin ticket: the agent's name, phone and email");
     await ar.locator("button:has-text('Approve — create the account')").click();
-    const msg = await (await toast(o, "Agent account created")).innerText();
+    const msg = await (await toast(os, "Agent account created")).innerText();
     const pw = (msg.match(/shown once\): (\S+)/) ?? [])[1];
     check(!!pw && sql(`select count(*) from partner_staff ps join profiles p on p.id = ps.profile_id where ps.shop_id = '${shop}' and p.phone = '+251912345678' and not ps.can_manage_products`) === "1", "admin approves: agent created (temporary password shown once to the admin), no product rights");
     const ag = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();

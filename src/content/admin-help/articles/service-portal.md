@@ -4,7 +4,10 @@ The service portal is where every ticket lives: staff incidents, requests and ch
 
 ## Signing in
 
-- Same email and password as the admin portal. Signing in to the service portal does **not** sign you out of the admin portal, and the other way round.
+- Same email as the admin portal, but its **own Service portal password** (then the 6-digit authenticator code). Nobody sets their own: Engineering or a Super Admin creates, resets, unlocks and removes it on **System → Portal sign-ins** in the admin portal.
+- **3 wrong passwords within 10 minutes lock it.** A ticket for the technical team is opened in the person's name; its number is shown on the sign-in page.
+- Signing in to the service portal does **not** sign you out of the admin portal, and the other way round.
+- The service portal has no **Help** button; this help stays in the admin portal.
 - Until `SERVICE_HOST` is set in Vercel, the portal opens at **/service** on the admin addresses.
 - The old admin addresses (Support tickets, Ticket queues, Internal requests) still work: they forward to the service portal.
 
@@ -22,7 +25,7 @@ The service portal is where every ticket lives: staff incidents, requests and ch
 
 ## Creating a record
 
-**Create new** → choose Incident, Request or Change.
+**Create new** (in the menu) → choose Incident, Request or Change. The Incidents, Requests and Changes lists have no "New" button.
 
 - **Every record:** short description, description, assignment group (leave empty and the service desk assigns it).
 - **Incident and change:** affected service, **impact** and **urgency**. The priority comes from both:
@@ -63,3 +66,12 @@ Assess → Authorize → Scheduled → Implement → Review → Closed.
 ## Lists
 
 **Incidents**, **Requests** and **Changes** each have tabs: Open, Resolved & closed, Everything; and All, Assigned to me, Unassigned, Opened by me. Customer tickets also stay in **Ticket queues** and **Customer tickets**.
+
+## Calendar
+
+**Calendar** in the menu: a month view that every employee sees (also in the HR portal under Me → Calendar).
+
+- **Changes** — every planned change (`CHG-`) on its planned dates, with its phase; click it to open the change.
+- **Events** — meetings, maintenance, releases, trainings, outages. **Add an event**: title, type, start and end (or **All day**), place and notes. Only whoever added an event (or the Super Admin) can edit or delete it.
+- **Away** — approved leave: only the name and the days, never the reason.
+- Use the filter (All, Changes, Events, Away), the arrows to change month, and **Today**. Click a day to see everything on it.

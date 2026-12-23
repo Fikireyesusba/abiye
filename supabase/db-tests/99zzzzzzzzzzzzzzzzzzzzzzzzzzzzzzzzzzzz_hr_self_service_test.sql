@@ -13,9 +13,7 @@ update auth.users set encrypted_password = extensions.crypt('AdminPass2026x', ex
 select pg_temp.ok((select bool_and(relrowsecurity) from pg_class where oid in ('public.hr_news'::regclass, 'public.hr_news_reads'::regclass,
   'public.hr_courses'::regclass, 'public.hr_course_questions'::regclass, 'public.hr_course_assignments'::regclass, 'public.hr_leave_requests'::regclass)), 'all new tables have RLS');
 
--- An employee without HR access may now set an HR password.
 select pg_temp.login(:staff);
-select public.set_hr_password('AdminPass2026x', 'HrPortalPass2026');
 select pg_temp.ok((select (public.my_employee() ->> 'full_name') = 'Staff One'), 'my details');
 reset role;
 select pg_temp.login(:customer);

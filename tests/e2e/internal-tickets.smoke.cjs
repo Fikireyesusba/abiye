@@ -6,7 +6,7 @@
  */
 const { chromium } = require("playwright");
 const { execSync } = require("child_process");
-const { adminLogin, badgesReady } = require("./_admin.cjs");
+const { adminLogin, badgesReady, serviceLogin } = require("./_admin.cjs");
 const { ensureCustomer } = require("./_customer.cjs");
 
 const B = process.env.BASE_URL ?? "http://localhost:3100";
@@ -58,6 +58,7 @@ async function newRequest(page, kind, title, opts = {}) {
     const s = await (await b.newContext({ viewport: { width: 1280, height: 1000 } })).newPage();
     await adminLogin(s, B, staffEmail, "ItStaffE2E2026x");
     check(await s.locator('aside a[href="/admin/service"]').count() === 1, "staff: “Service portal” in the admin menu");
+    await serviceLogin(s, B, staffEmail);
     await s.goto(`${B}/service`);
     check(await s.locator('aside a[href="/service/internal"]').count() === 1, "staff: “Internal tickets” in the service portal menu");
     const eng = await newRequest(s, "engineering", `Receipt upload spins ${RUN}`, { category: "bug", priority: "high", label: "Payment page" });
@@ -69,7 +70,7 @@ async function newRequest(page, kind, title, opts = {}) {
     await s.goto(`${B}/service/internal?tab=new`);
     check(await s.locator("[data-testid=kind-access]").count() === 0, "a staff member without a team cannot ask for access");
     const m = await (await b.newContext({ viewport: { width: 1280, height: 1000 } })).newPage();
-    await adminLogin(m, B, mgrEmail, "ItMgrE2E2026x");
+    await serviceLogin(m, B, mgrEmail);
     const acc = await newRequest(m, "access", `Need payments ${RUN}`, { for: sid, permission: "payments.view" });
     check((await m.locator("[data-testid=iticket-permission]").innerText()) === "See payments" && (await m.locator("[data-testid=iticket-for]").innerText()).includes(`Ticket Staff ${RUN}`),
       "the manager asks access for their team member (shown: for whom, which access)");
@@ -98,7 +99,7 @@ async function newRequest(page, kind, title, opts = {}) {
 
     // engineering: queue, take, ask the requester
     const e = await (await b.newContext({ viewport: { width: 1280, height: 1000 } })).newPage();
-    await adminLogin(e, B, engEmail, "ItEngE2E2026x");
+    await serviceLogin(e, B, engEmail);
     await e.goto(`${B}/service`);
     await badgesReady(e);
     const enav = e.locator('aside a[href="/service/internal"]');
@@ -136,7 +137,7 @@ async function newRequest(page, kind, title, opts = {}) {
 
     // Super Admin: approvals
     const o = await (await b.newContext({ viewport: { width: 1280, height: 1000 } })).newPage();
-    await adminLogin(o, B, OWNER.email, OWNER.password);
+    await serviceLogin(o, B, OWNER.email);
     await o.goto(`${B}/service/internal?tab=approvals`);
     const ap = await o.locator("tbody").innerText();
     check(ap.includes(`Manager ${RUN}`) && ap.includes("See payments"), "Super Admin: Approvals lists the requests with who asked and for what");
@@ -156,6 +157,7 @@ async function newRequest(page, kind, title, opts = {}) {
     // requester now has Payments
     await s.goto(`${B}/service/internal/${apr}`);
     check((await s.locator("[data-testid=iticket-status]").innerText()) === "Rejected" && (await s.locator("text=Next month").count()) >= 1, "requester sees the rejection and the reason");
+    await adminLogin(s, B, staffEmail, "ItStaffE2E2026x");
     check((await s.goto(`${B}/admin/payments`)).status() === 200, "requester can now open Payments");
 
     // couriers cannot open it

@@ -38,10 +38,10 @@ const text = async (page, sel) => ((await page.locator(sel).first().textContent(
   const h = await hc.newPage(), e = await ec.newPage(), m = await mc.newPage();
   for (const p of [h, e, m]) p.on("dialog", (d) => d.accept());
   try {
-    // Employee (no HR permission) sees the HR password panel in the admin portal.
+    // Portal passwords are set by Super Admin / Engineering only (0180).
     await adminLogin(e, B, eMail, PW);
     await e.goto(`${B}/admin/account`);
-    check(await e.locator("[data-testid=hr-password]").isVisible(), "employees can set an HR password (My account)");
+    check(await e.locator("[data-testid=hr-password]").count() === 0, "My account: nobody sets their own HR password (0180)");
 
     // HR: news + course
     await hrLogin(h, B, OWNER);

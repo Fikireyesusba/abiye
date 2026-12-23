@@ -418,3 +418,9 @@ Both SQL functions refuse anyone but the Super Admin with two-step login (aal2),
 - `private.my_employee_id()` finds the employee row of `auth.uid()`; the employee RPCs (`my_employee`, `my_documents`, `my_document_path`, `my_course*`, `leave_*`, `my_leave_summary`, `hr_news_ack`) use it. HR RPCs (`hr_news_save/delete`, `hr_course_save/assign/unassign`, `leave_hr_decide`, `hr_set_leave_allowance`) need `hr.manage`.
 - Tables: `hr_news` + `hr_news_reads`; `hr_courses`, `hr_course_questions` (HR-only: the right answers never reach employees; `my_course` returns questions without them) and `hr_course_assignments`; `hr_leave_requests` (pending_manager → pending_hr → approved / rejected / cancelled; `full_name` is copied so managers need no profile read).
 - App: `/hr` layout lets in employees or hr.manage; menus in `src/lib/hr/nav.ts`; employee pages under `src/app/hr/me`, HR pages `/hr/leave`, `/hr/courses`, `/hr/news`; actions in `src/lib/hr/self-actions.ts` (employee: `requireAdmin` + RPC; HR: `requireEdit("hr.manage")`). `/hr` sends non-HR people to `/hr/me`.
+
+### Portal sign-ins and calendar (0179, 0180)
+
+- HR (`hr_sessions`) and service (`portal_sessions.portal = 'service'`) sessions are their own session kinds, opened only through `portalSignIn` with a per-portal password from `private.portal_passwords` (bcrypt), checked by the service-role-only `portal_password_check` (3 failures in 10 minutes → `locked_at` + Engineering ticket + sessions ended). Passwords are managed by `portal_access.manage` (`portal_set_password` / `portal_unlock` / `portal_remove`); a manager cannot reset their own unless Super Admin.
+- `calendar_items` merges `calendar_events`, `service_changes` (planned dates) and approved `hr_leave_requests` for every office employee (`private.is_office_staff()`, which reads profiles directly because `current_role_key()` is NULL in HR sessions).
+

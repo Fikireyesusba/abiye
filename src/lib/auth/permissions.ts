@@ -44,6 +44,7 @@ export const PERMISSIONS = [
   "identity.verify",
   "hr.manage",
   "changes.approve",
+  "portal_access.manage",
   "refunds.manage",
   "internal_tickets.create",
   "internal_tickets.engineering",
@@ -88,8 +89,8 @@ export interface AdminContext {
   hasLockPin: boolean;
   /** Signed in with the HR password (0176): HR portal only. */
   hrSession: boolean;
-  /** When this person last set their HR password (null = none). */
-  hrPasswordAt: string | null;
+  /** Signed in with the Service portal password (0180): service portal only. */
+  serviceSession: boolean;
 }
 
 export function hasPermission(ctx: AdminContext | null, permission: Permission): boolean {
@@ -129,7 +130,7 @@ export function parseAdminContext(raw: unknown): AdminContext | null {
     locked: r.locked === true,
     hasLockPin: r.has_lock_pin === true,
     hrSession: r.hr_session === true,
-    hrPasswordAt: typeof r.hr_password_at === "string" ? r.hr_password_at : null,
+    serviceSession: r.service_session === true,
   };
 }
 
@@ -161,6 +162,7 @@ const QUEUE_ANY_OF: readonly Permission[] = ["support.view", "queue.level_one", 
 export const SERVICE_ROUTES: AdminRoute[] = [
   { href: "/service", label: "Dashboard", group: "", anyOf: SERVICE_ANY_OF },
   { href: "/service/new", label: "Create new", group: "", anyOf: ["internal_tickets.create"] },
+  { href: "/service/calendar", label: "Calendar", group: "", anyOf: SERVICE_ANY_OF },
   { href: "/service/incidents", label: "Incidents", group: "Records", anyOf: SERVICE_ANY_OF },
   { href: "/service/requests", label: "Requests", group: "Records", anyOf: SERVICE_ANY_OF },
   { href: "/service/changes", label: "Changes", group: "Records", anyOf: SERVICE_ANY_OF },
@@ -231,6 +233,7 @@ export const ADMIN_ROUTES: ReadonlyArray<{ href: string; label: string; group: A
   { href: "/admin/app-sounds", label: "App sounds", group: "System", anyOf: ["couriers.manage", "partners.manage"] },
   { href: "/admin/terms", label: "Terms & agreements", group: "System", anyOf: ["settings.manage"] },
   { href: "/admin/hr-portal", label: "HR portal", group: "System", anyOf: ["settings.manage"] },
+  { href: "/admin/portal-access", label: "Portal sign-ins", group: "System", anyOf: ["portal_access.manage"] },
   { href: "/admin/data", label: "Export & reset", group: "System", anyOf: ["data.manage"] },
 ];
 

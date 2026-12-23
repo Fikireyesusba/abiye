@@ -4,7 +4,7 @@
  */
 const { chromium } = require("playwright");
 const { execSync } = require("child_process");
-const { adminLogin, badgesReady } = require("./_admin.cjs");
+const { adminLogin, badgesReady, serviceLogin } = require("./_admin.cjs");
 const { ensureCustomer, loginCustomer, openSupportForm } = require("./_customer.cjs");
 
 const B = process.env.BASE_URL ?? "http://localhost:3100";
@@ -75,7 +75,7 @@ const RUN = Date.now().toString(36);
     // ---- admin: tickets with red count, reply, internal note, status
     const o = await (await b.newContext({ acceptDownloads: true, viewport: { width: 1280, height: 1000 } })).newPage();
     o.on("dialog", (d) => d.accept());
-    await adminLogin(o, B, OWNER.email, OWNER.password);
+    await serviceLogin(o, B, OWNER.email);
     await o.goto(`${B}/service/customer?q=${mid}`);
     check((await o.locator("main").innerText()).includes(ticketNumber) && (await o.locator("main").innerText()).includes(`${mid}`) && !(await o.locator("main").innerText()).includes(email), "admin finds the ticket by User ID (only the User ID listed)");
     await badgesReady(o);
@@ -132,7 +132,8 @@ const RUN = Date.now().toString(36);
     await c.goto(`${B}/support/${ticketId}`);
     check((await c.locator("[data-testid=ticket-status]").innerText()).includes("Resolved"), "customer sees it resolved");
 
-    // ---- activity: everything by / about this User ID
+    // ---- activity: everything by / about this User ID (admin portal: its own sign-in, 0180)
+    await adminLogin(o, B, OWNER.email, OWNER.password);
     await o.goto(`${B}/admin/activity?q=${mid}`);
     const act = await o.locator("main").innerText();
     check(act.includes("Support ticket opened") && act.includes(`${mid}`), "activity log searched by User ID shows the customer's actions with their User ID");

@@ -23,6 +23,14 @@ export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
   // Separate addresses (customers / staff / Super Admin / couriers): each opens only its own part.
   const surface = surfaceForHost(request.headers.get("host"));
+  // Ticket pages that moved to the service portal (0177): old links (Telegram, bookmarks) forward before any sign-in,
+  // because the service portal has its own sign-in (0180).
+  const moved = /^\/admin\/(support|internal-tickets|queues|service)(\/[A-Za-z0-9_\-/]*)?$/.exec(path);
+  if (moved && surface !== "customer" && surface !== "courier") {
+    const to = `/service${{ support: "/customer", "internal-tickets": "/internal", queues: "/queues", service: "" }[moved[1]]}${moved[1] === "service" ? "" : moved[2] ?? ""}${request.nextUrl.search}`;
+    const serviceHost = surfaceHosts()?.service;
+    return NextResponse.redirect(serviceHost && surface !== "service" ? `https://${serviceHost}${to}` : new URL(to, request.url));
+  }
   if (surface && !pathAllowed(surface, path)) {
     // Service portal ⇄ admin portal (0177): links between them go to the right address instead of the home page.
     const serviceHost = surfaceHosts()?.service;

@@ -8,7 +8,7 @@ import {
   Inbox,
   Receipt,
   BadgeCheck, ClipboardList, Smartphone, KeyRound, ToggleRight, Ticket, Power, LifeBuoy, UserCheck, Truck, Building2, Activity, FileText, Star, LineChart, DatabaseBackup, MonitorSmartphone, FileSpreadsheet, ScrollText, Target, BookOpen, Volume2,
-  AlertTriangle, GitPullRequest, ListChecks, PlusCircle,
+  AlertTriangle, GitPullRequest, ListChecks, PlusCircle, CalendarDays,
   BarChart3, Bell, Boxes, ShieldAlert, Wallet, Clock, History, Megaphone, CreditCard, FolderTree, LayoutDashboard, Menu, Package, Settings, ShoppingCart, UserCog, Users, UsersRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CountBadge, badgeTotal, useAdminBadges } from "./admin-badges";
@@ -19,6 +19,7 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   "/admin": LayoutDashboard,
   "/service": LayoutDashboard,
   "/service/new": PlusCircle,
+  "/service/calendar": CalendarDays,
   "/service/incidents": AlertTriangle,
   "/service/requests": ClipboardList,
   "/service/changes": GitPullRequest,
@@ -68,6 +69,7 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   "/admin/reviews": Star,
   "/admin/reports": LineChart,
   "/admin/data": DatabaseBackup,
+  "/admin/portal-access": KeyRound,
 };
 
 const COLLAPSED_KEY = "abiye-admin-menu-collapsed";

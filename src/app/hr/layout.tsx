@@ -66,7 +66,7 @@ export default async function HrLayout({ children }: LayoutProps<"/hr">) {
         </div>
         {allowed && <div className="px-4 pb-2 lg:hidden"><HrNav groups={groups} /></div>}
       </header>
-      <main className="admin-main mx-auto flex w-full max-w-7xl flex-1 flex-col p-4 sm:p-6 lg:px-8">
+      <main className="admin-main flex w-full flex-1 flex-col p-4 sm:p-6 lg:px-8">
         {allowed ? children : (
           <div className="mx-auto mt-16 max-w-md rounded-2xl border bg-card p-8 text-center shadow-sm" data-testid="hr-no-access">
             <h1 className="text-lg font-semibold">No access to HR</h1>

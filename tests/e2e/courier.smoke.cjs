@@ -5,7 +5,7 @@
  */
 const { chromium } = require("playwright");
 const { spawn, execSync } = require("child_process");
-const { adminLogin, nextCode, edit } = require("./_admin.cjs");
+const { adminLogin, nextCode, edit, serviceLogin } = require("./_admin.cjs");
 const { ensureCustomer, loginCustomer } = require("./_customer.cjs");
 
 const PORT = 3107;
@@ -98,6 +98,10 @@ async function tryLogin(page, base, email, password) {
     check(new URL(m.url()).pathname === "/admin", "ocs: shop pages are not served (back to the admin)");
     const o = await fresh();
     await adminLogin(o, U("ops"), OWNER.email, OWNER.password);
+    // The service portal signs in with its own password (0180): its own browser, as on service.abiye.site.
+    const os = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
+    os.on("dialog", (d) => d.accept());
+    await serviceLogin(os, U("ops"), OWNER.email);
     check(new URL(o.url()).pathname.startsWith("/admin"), "operations: the Super Admin signs in");
 
     // ---- courier address: courier app only
@@ -394,36 +398,36 @@ async function tryLogin(page, base, email, password) {
     check((await c.locator("[data-testid=request]").first().getAttribute("data-status")) === "pending", "courier app: request waiting under Help & tickets");
     const bankTicket = sql(`select id from support_tickets where source = 'courier' and user_id = '${courierId}' and request_kind = 'bank_change' order by created_at desc limit 1`);
     check(sql(`select level || ':' || status from support_tickets where id = '${bankTicket}'`) === "1:open", "the bank request is a ticket in the L1 queue");
-    await o.goto(`${U("ops")}/service/queues`);
-    check(await o.locator(`[data-testid=queue-ticket][data-source=courier]`).count() >= 1, "Admin → Ticket queues: courier ticket listed in L1");
-    await o.goto(`${U("ops")}/service/customer/${bankTicket}`);
-    const br = o.locator(`[data-testid=ticket-request][data-kind=bank_change]`);
+    await os.goto(`${U("ops")}/service/queues`);
+    check(await os.locator(`[data-testid=queue-ticket][data-source=courier]`).count() >= 1, "Admin → Ticket queues: courier ticket listed in L1");
+    await os.goto(`${U("ops")}/service/customer/${bankTicket}`);
+    const br = os.locator(`[data-testid=ticket-request][data-kind=bank_change]`);
     const cmp = await br.locator("[data-testid=bank-compare]").innerText();
     check(cmp.includes("0130 555 1234") && cmp.includes("5000 1111 2222"), "Admin ticket: current and new account side by side (Finance)");
     await br.locator("button:has-text('Approve — use the new account')").click();
-    await toast(o, "approved");
+    await toast(os, "approved");
     check(sql(`select bank_name || ':' || account_number from payee_banks where party = 'courier' and ref_id = '${courierId}'`) === "Dashen Bank:5000 1111 2222", "Finance approves: the new account is used");
-    await o.reload();
-    check((await o.locator("[data-testid=priority]").first().getAttribute("data-priority")) === "2", "bank change request: automatic priority P2");
-    await o.selectOption("[data-testid=move-level]", "2");
-    await o.fill("[data-testid=esc-done]", "Checked the payee record and the approval; approved once");
-    check(await o.locator("[data-testid=escalation-template] [data-testid=esc-expected]").count() === 1, "escalating shows the escalation template");
-    await o.fill("[data-testid=esc-expected]", "Please check why the old account was saved twice");
-    await o.click("[data-testid=move-ticket] button:has-text('Escalate ticket')");
-    await toast(o, "Moved to L2");
+    await os.reload();
+    check((await os.locator("[data-testid=priority]").first().getAttribute("data-priority")) === "2", "bank change request: automatic priority P2");
+    await os.selectOption("[data-testid=move-level]", "2");
+    await os.fill("[data-testid=esc-done]", "Checked the payee record and the approval; approved once");
+    check(await os.locator("[data-testid=escalation-template] [data-testid=esc-expected]").count() === 1, "escalating shows the escalation template");
+    await os.fill("[data-testid=esc-expected]", "Please check why the old account was saved twice");
+    await os.click("[data-testid=move-ticket] button:has-text('Escalate ticket')");
+    await toast(os, "Moved to L2");
     check(sql(`select level || ':' || status || ':' || (select count(*) from support_ticket_messages m where m.ticket_id = t.id and m.internal and m.body like 'Moved from L1 to L2: ESCALATION%Troubleshooting already done: Checked the payee%Expected from L2 (why escalate): Please check why%') from support_tickets t where id = '${bankTicket}'`) === "2:open:1",
       "L1 escalates the ticket to L2 (Engineering) with the escalation template (done + expected) as an internal note");
     // one chat per ticket: staff and courier write in the same thread; no courier notification — a red dot on Profile instead
-    await o.fill("[data-testid=chat-input]", "Please confirm the new account holder name");
-    await o.click("[data-testid=chat-send]");
-    await o.waitForSelector("[data-testid=chat-message][data-from=staff]:has-text('confirm the new account holder')");
-    await o.fill("[data-testid=chat-input]", "Is it the same as on your ID?");
-    await o.press("[data-testid=chat-input]", "Enter");
-    await o.waitForSelector("[data-testid=chat-message][data-from=staff]:has-text('same as on your ID')");
-    await o.check("[data-testid=chat-internal]");
-    await o.fill("[data-testid=chat-input]", "Staff only: compare with the HR file");
-    await o.click("[data-testid=chat-send]");
-    await o.waitForSelector("[data-testid=chat-message][data-internal=true]:has-text('compare with the HR file')");
+    await os.fill("[data-testid=chat-input]", "Please confirm the new account holder name");
+    await os.click("[data-testid=chat-send]");
+    await os.waitForSelector("[data-testid=chat-message][data-from=staff]:has-text('confirm the new account holder')");
+    await os.fill("[data-testid=chat-input]", "Is it the same as on your ID?");
+    await os.press("[data-testid=chat-input]", "Enter");
+    await os.waitForSelector("[data-testid=chat-message][data-from=staff]:has-text('same as on your ID')");
+    await os.check("[data-testid=chat-internal]");
+    await os.fill("[data-testid=chat-input]", "Staff only: compare with the HR file");
+    await os.click("[data-testid=chat-send]");
+    await os.waitForSelector("[data-testid=chat-message][data-internal=true]:has-text('compare with the HR file')");
     check(sql(`select count(*) from courier_notifications where ticket_id = '${bankTicket}'`) === "0", "no courier notification for ticket answers");
     await c.goto(`${U("courier")}/courier`);
     check(await c.locator("[data-testid=app-menu-dot]").count() === 1, "courier app: red dot on ☰ for the unread answers");
@@ -439,7 +443,7 @@ async function tryLogin(page, base, email, password) {
     await c.fill("[data-testid=chat-input]", "Yes, exactly as on my ID card");
     await c.press("[data-testid=chat-input]", "Enter");
     await c.waitForSelector("[data-testid=chat-message]:has-text('exactly as on my ID card')");
-    await o.waitForSelector("[data-testid=chat-message][data-from=partner]:has-text('exactly as on my ID card')", { timeout: 20000 });
+    await os.waitForSelector("[data-testid=chat-message][data-from=partner]:has-text('exactly as on my ID card')", { timeout: 20000 });
     check(true, "the courier's reply appears in the staff chat by itself within seconds");
     await c.goto(`${U("courier")}/courier`);
     await openMenu(c);

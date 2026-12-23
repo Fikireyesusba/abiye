@@ -5,7 +5,7 @@
 const { chromium } = require("playwright");
 const { execSync } = require("child_process");
 const ExcelJS = require("exceljs");
-const { adminLogin } = require("./_admin.cjs");
+const { adminLogin, serviceLogin } = require("./_admin.cjs");
 const { ensureCustomer, loginCustomer, openSupportForm } = require("./_customer.cjs");
 
 const B = process.env.BASE_URL ?? "http://localhost:3100";
@@ -75,7 +75,7 @@ const OK = "20000000-0000-0000-0000-000000000007";
 
     const o = await (await b.newContext({ acceptDownloads: true, viewport: { width: 1280, height: 1000 } })).newPage();
     o.on("dialog", (d) => d.accept());
-    await adminLogin(o, B, OWNER.email, OWNER.password);
+    await serviceLogin(o, B, OWNER.email);
     await o.goto(`${B}/service/customer/${tk}`);
     await o.fill("[data-testid=chat-input]", "Fixed — please try again.");
     await o.click("[data-testid=chat-send]");
@@ -115,6 +115,7 @@ const OK = "20000000-0000-0000-0000-000000000007";
     check((await o.locator("[data-testid=rating-avg]").count()) === 1, "average rating shown");
     check((await o.locator("main").innerText()).includes("Thanks!"), "the customer's rating feedback is shown in the list");
     check(await o.locator("[data-testid=tickets-export]").count() === 0, "no Excel on the Support page (only on Excel exports)");
+    await adminLogin(o, B, OWNER.email, OWNER.password);
     await o.goto(`${B}/admin/exports`);
     const [dl] = await Promise.all([o.waitForEvent("download"), o.click("[data-testid='export-Support tickets']")]);
     const wb = new ExcelJS.Workbook();

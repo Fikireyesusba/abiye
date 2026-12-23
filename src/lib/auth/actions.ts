@@ -11,8 +11,9 @@ import { isEmailBlocked, recordSecurityEvent } from "@/lib/security/events";
 import { LOCKED_MESSAGE, isLoginLocked, recordLoginFailure, recordLoginSuccess } from "@/lib/security/login-lock";
 import { isStaffAccount } from "./mfa";
 import { safeAdminRedirect } from "./safe-redirect";
+import { telegramSoon } from "@/lib/telegram/dispatch";
 
-export type LoginState = { error?: string; email?: string };
+export type LoginState = { error?: string; email?: string; locked?: boolean };
 
 const loginSchema = z.object({ email: z.email().max(254), password: z.string().min(1).max(200) });
 const GENERIC = "Incorrect email or password.";
@@ -34,6 +35,9 @@ export async function signIn(_prev: LoginState, formData: FormData): Promise<Log
 
   // Blocked email: refused quietly, without trying the password (no alert, no event).
   if (await isEmailBlocked(email)) return { error: "You're not allowed to use this website.", email };
+  // The service and HR portals sign in with their own passwords (0180), never the admin password.
+  const here = surfaceForHost((await headers()).get("host"));
+  if (here === "service" || here === "hr") return { error: "Use your portal password on this page.", email };
   // 3 wrong passwords lock the account (even the right password is refused until it is unlocked).
   if (await isLoginLocked(email)) return { error: LOCKED_MESSAGE, email };
 
@@ -79,34 +83,44 @@ function sessionIdOf(accessToken: string): string | null {
 }
 
 /**
- * HR portal sign-in (0176): same email, the separate HR password. The password is checked in the database
- * (hr_password_check); then the server opens a session for that person (a one-time sign-in link that is never sent)
- * and records it as an HR session, which only works in the HR portal. The authenticator code follows as usual.
- * Signing in here does not sign anyone out of the admin portal.
+ * HR portal and Service portal sign-in (0176, 0180): same email, the portal's own password (set by a Super Admin or
+ * Engineering — Admin portal → System → Portal sign-ins). The password is checked in the database
+ * (portal_password_check; 3 wrong ones in 10 minutes lock it and open a ticket for the technical team). Then the server
+ * opens a session for that person (a one-time sign-in link that is never sent) and records it as an HR or service
+ * session, which works only in that portal. The authenticator code follows as usual. Signing in here does not sign
+ * anyone out of the admin portal.
  */
-export async function hrSignIn(_prev: LoginState, formData: FormData): Promise<LoginState> {
+async function portalSignIn(portal: "hr" | "service", formData: FormData): Promise<LoginState> {
+  const label = portal === "hr" ? "HR" : "Service portal";
   const email = String(formData.get("email") ?? "").trim().toLowerCase().slice(0, 254);
   const parsed = loginSchema.safeParse({ email, password: formData.get("password") });
-  const generic = "Incorrect email or HR password.";
+  const generic = `Incorrect email or ${label} password.`;
   if (!parsed.success) return { error: generic, email };
   const ip = await clientIpKey();
   const allowed = await rateLimitAll([
-    [`hrlogin:ip:${ip}`, 20, 900],
-    [`hrlogin:email:${sha256Hex(email).slice(0, 32)}`, 5, 900],
+    [`${portal}login:ip:${ip}`, 20, 900],
+    [`${portal}login:email:${sha256Hex(email).slice(0, 32)}`, 8, 900],
   ]);
   if (!allowed) {
-    await recordSecurityEvent("rate_limited", { email, metadata: { where: "hr_login" } });
+    await recordSecurityEvent("rate_limited", { email, metadata: { where: `${portal}_login` } });
     return { error: "Too many sign-in attempts. Please wait 15 minutes and try again.", email };
   }
   if (await isEmailBlocked(email)) return { error: "You're not allowed to use this website.", email };
 
   const { getSupabaseAdmin } = await import("@/lib/supabase/admin");
   const admin = getSupabaseAdmin();
-  const { data: userId } = await admin.rpc("hr_password_check", { p_email: email, p_password: parsed.data.password });
-  if (typeof userId !== "string") {
-    await recordSecurityEvent("admin_login_failed", { email, metadata: { where: "hr_login" } });
+  const { data: checked, error: checkError } = await admin.rpc("portal_password_check", { p_email: email, p_password: parsed.data.password, p_portal: portal });
+  const r = (checked ?? {}) as { ok?: boolean; user_id?: string; locked?: boolean; ticket?: string | null; just_locked?: boolean };
+  if (checkError) console.error(`[${portal}-login] check failed: ${checkError.code}`);
+  if (r.locked) {
+    if (r.just_locked) telegramSoon();
+    return { error: lockedMessage(label, r.ticket ?? null), email, locked: true };
+  }
+  if (!r.ok || typeof r.user_id !== "string") {
+    await recordSecurityEvent("admin_login_failed", { email, metadata: { where: `${portal}_login` } });
     return { error: generic, email };
   }
+  const userId = r.user_id;
   const { data: link, error: linkError } = await admin.auth.admin.generateLink({ type: "magiclink", email });
   const tokenHash = link?.properties?.hashed_token;
   const supabase = await createSupabaseServerClient();
@@ -115,21 +129,37 @@ export async function hrSignIn(_prev: LoginState, formData: FormData): Promise<L
     : { data: null, error: linkError };
   const sessionId = opened?.session ? sessionIdOf(opened.session.access_token) : null;
   const { data: marked } = sessionId && opened?.user?.id === userId
-    ? await admin.rpc("hr_mark_session", { p_session: sessionId, p_user: userId })
+    ? await admin.rpc("portal_mark_session", { p_session: sessionId, p_user: userId, p_portal: portal })
     : { data: false };
   if (marked !== true) {
-    console.error(`[hr-login] could not open the HR session: ${otpError?.code ?? linkError?.code ?? "not marked"}`);
+    console.error(`[${portal}-login] could not open the session: ${otpError?.code ?? linkError?.code ?? "not marked"}`);
     if (opened?.session) await supabase.auth.signOut({ scope: "local" });
     return { error: "Could not sign in right now. Please try again.", email };
   }
   const { data: status } = await supabase.rpc("my_staff_status");
   const role = (status as { staff?: boolean; role?: string | null } | null)?.role ?? "";
-  if (!(status as { staff?: boolean } | null)?.staff || !roleAllowedOn("hr", role)) {
-    await recordSecurityEvent("admin_login_not_staff", { email, metadata: { where: "hr_login", role } });
+  if (!(status as { staff?: boolean } | null)?.staff || role === "courier" || role === "partner" || (portal === "hr" && !roleAllowedOn("hr", role))) {
+    await recordSecurityEvent("admin_login_not_staff", { email, metadata: { where: `${portal}_login`, role } });
     await supabase.auth.signOut({ scope: "local" });
-    return { error: "This account does not have access to the HR portal.", email };
+    return { error: `This account does not have access to the ${portal === "hr" ? "HR portal" : "Service portal"}.`, email };
   }
-  redirect("/admin/mfa?next=/hr");
+  redirect(`/admin/mfa?next=${portal === "hr" ? "/hr" : encodeURIComponent(safeServiceRedirect(formData.get("next")))}`);
+}
+
+const lockedMessage = (label: string, ticket: string | null) =>
+  `Your ${label} sign-in is locked after 3 wrong passwords. ${ticket ? `Ticket ${ticket} was sent to the technical team` : "Create a ticket for the technical team"}: they will reset or unlock it and give you your password.`;
+
+const safeServiceRedirect = (v: FormDataEntryValue | null) => {
+  const s = typeof v === "string" ? v : "";
+  return /^\/service(\/[A-Za-z0-9/_\-?=&%.]*)?$/.test(s) && !s.includes("//") ? s : "/service";
+};
+
+export async function hrSignIn(_prev: LoginState, formData: FormData): Promise<LoginState> {
+  return portalSignIn("hr", formData);
+}
+
+export async function serviceSignIn(_prev: LoginState, formData: FormData): Promise<LoginState> {
+  return portalSignIn("service", formData);
 }
 
 /** HR portal sign-out: back to the HR sign-in. */

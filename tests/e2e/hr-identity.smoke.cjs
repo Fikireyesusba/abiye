@@ -6,7 +6,7 @@
  */
 const { chromium } = require("playwright");
 const { execSync } = require("child_process");
-const { adminLogin } = require("./_admin.cjs");
+const { adminLogin, serviceLogin } = require("./_admin.cjs");
 const { ensureCustomer, loginCustomer } = require("./_customer.cjs");
 
 const B = process.env.BASE_URL ?? "http://localhost:3100";
@@ -30,6 +30,10 @@ const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10
     const o = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
     o.on("dialog", (d) => d.accept());
     await adminLogin(o, B, "owner@abiye.local", process.env.ADMIN_E2E_PASSWORD ?? "LocalDevOwner2026");
+    // The service portal signs in with its own password (0180): its own browser, as on service.abiye.site.
+    const os = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
+    os.on("dialog", (d) => d.accept());
+    await serviceLogin(os, B, "owner@abiye.local");
 
     // ---- HR details: an ID number is required; Fayda with an expiry date
     await o.goto(`${B}/admin/staff/${pid}`);
@@ -81,12 +85,12 @@ const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10
     const tf = sql(`select id from support_tickets where source = 'system' and about_profile = '${pid}'`);
     const ts = sql(`select id from support_tickets where source = 'system' and about_shop = '${shop}' and subject like 'Expired: Business licence%'`);
     check(tf.length === 36 && ts.length === 36, "HR tickets opened: the person's Fayda and the shop's expired licence");
-    await o.goto(`${B}/service/queues?level=4`);
-    check((await o.locator("[data-testid=queue-about]").innerText()).includes("automatically"), "HR queue tab with its explanation");
-    check(await o.locator(`[data-testid=queue-ticket][data-source=system]:has-text("Hr Person ${RUN}")`).count() === 1, "HR queue lists the automatic ticket");
-    await o.goto(`${B}/service/customer/${tf}`);
-    check((await o.locator("[data-testid=template-description]").innerText()).includes("Fayda (national ID) of Hr Person"), "ticket says which document of whom");
-    check((await o.locator("[data-testid=ticket-about]").first().innerText()).includes(`Hr Person ${RUN}`), "ticket shows who it is about");
+    await os.goto(`${B}/service/queues?level=4`);
+    check((await os.locator("[data-testid=queue-about]").innerText()).includes("automatically"), "HR queue tab with its explanation");
+    check(await os.locator(`[data-testid=queue-ticket][data-source=system]:has-text("Hr Person ${RUN}")`).count() === 1, "HR queue lists the automatic ticket");
+    await os.goto(`${B}/service/customer/${tf}`);
+    check((await os.locator("[data-testid=template-description]").innerText()).includes("Fayda (national ID) of Hr Person"), "ticket says which document of whom");
+    check((await os.locator("[data-testid=ticket-about]").first().innerText()).includes(`Hr Person ${RUN}`), "ticket shows who it is about");
     sql(`update staff_hr set fayda_expiry = '${day(900)}' where profile_id = '${pid}'; select private.expiry_ticket_scan();`);
     check(sql(`select status from support_tickets where id = '${tf}'`) === "resolved", "renewed: the HR ticket resolves itself");
 
@@ -105,12 +109,12 @@ const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10
 
     // ---- move a customer ticket from L1 to Finance
     const t = sql(`insert into support_tickets (user_id, category, subject, details) values ('${buyer}', 'payment', 'Refund ${RUN}', 'Where is my refund for last week?') returning id`);
-    await o.goto(`${B}/service/customer/${t}`);
-    await o.selectOption("[data-testid=move-level]", "5");
-    check(await o.locator("[data-testid=escalation-template]").count() === 0, "to Finance: a transfer note, not the escalation template");
-    await o.fill("[data-testid=move-note]", "Refund question for Finance");
-    await o.click("button:has-text('Move ticket')");
-    await toast(o, "Moved to Finance");
+    await os.goto(`${B}/service/customer/${t}`);
+    await os.selectOption("[data-testid=move-level]", "5");
+    check(await os.locator("[data-testid=escalation-template]").count() === 0, "to Finance: a transfer note, not the escalation template");
+    await os.fill("[data-testid=move-note]", "Refund question for Finance");
+    await os.click("button:has-text('Move ticket')");
+    await toast(os, "Moved to Finance");
     check(sql(`select level from support_tickets where id = '${t}'`) === "5", "ticket in the Finance queue");
     // 0124: HR / Finance tickets are never given out automatically, even with a member available — someone takes them
     const me = "(select id from auth.users where email = 'owner@abiye.local')";
@@ -118,9 +122,9 @@ const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10
          insert into private.ticket_agents (profile_id, available, available_since) select ${me}, true, now() on conflict (profile_id) do update set available = true, available_since = now();
          update profiles set on_duty = true, on_duty_since = now(), last_active_at = now() where id = ${me}; select private.assign_waiting_tickets();`);
     check(sql(`select coalesce(assigned_to::text, 'none') from support_tickets where id = '${t}'`) === "none", "Finance: waits in the queue although a member is available");
-    await o.goto(`${B}/service/customer/${t}`);
-    await o.click("[data-testid=take-ticket] button:has-text('Take this ticket')");
-    await toast(o, "Ticket updated");
+    await os.goto(`${B}/service/customer/${t}`);
+    await os.click("[data-testid=take-ticket] button:has-text('Take this ticket')");
+    await toast(os, "Ticket updated");
     check(sql(`select assigned_to = ${me} from support_tickets where id = '${t}'`) === "t", "Finance: a member takes the ticket");
     sql(`update private.ticket_agents set available = false where profile_id = ${me}; delete from private.ticket_queue_members where profile_id = ${me} and level = 5;`);
 

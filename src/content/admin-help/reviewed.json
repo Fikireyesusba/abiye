@@ -1,7 +1,7 @@
 {
   "system-overview": {
-    "code": "90ff40d211f91a72",
-    "article": "5f3a5de37f892a4d"
+    "code": "0a770fa830c15bb7",
+    "article": "3a30c6e95e7340f4"
   },
   "order-lifecycle": {
     "code": "a73640ec6dc4de18",
@@ -16,12 +16,12 @@
     "article": "4fc05b82ad485faa"
   },
   "permissions-model": {
-    "code": "8402db1f1a77cb20",
-    "article": "2442970662cd6855"
+    "code": "ac0f83ead0e04c23",
+    "article": "50cff92c6d4bddaf"
   },
   "my-account": {
-    "code": "c4cfc6f7d0f47df6",
-    "article": "15f747eb17ef00be"
+    "code": "8b64c84f110f88ba",
+    "article": "da9606b0dae0d43c"
   },
   "my-team": {
     "code": "f5876d6e6f150fee",
@@ -156,8 +156,8 @@
     "article": "ec0cd43e50bbf6c5"
   },
   "service-portal": {
-    "code": "0641920492ec6ec3",
-    "article": "7a323016bc22ca0c"
+    "code": "a18105f8b586e7b9",
+    "article": "498b56a9f733ab45"
   },
   "queues": {
     "code": "1134def48b715c65",
@@ -224,8 +224,12 @@
     "article": "2f3497ff64ae385a"
   },
   "hr-portal": {
-    "code": "a2c129ae622bd8df",
-    "article": "27ec807b1751f402"
+    "code": "482996a4e10bb6ce",
+    "article": "1f54f1ca3905357d"
+  },
+  "portal-access": {
+    "code": "c2cc1811b49a55b4",
+    "article": "8e28e5dfae74f3a4"
   },
   "data": {
     "code": "38561c8681b4950a",
