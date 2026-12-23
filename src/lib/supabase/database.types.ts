@@ -1887,14 +1887,14 @@ isOneToOne: true
                   ]
                 },"sms_codes": {
                   Row: {
-                    "attempts": number,"code_hash": string,"created_at": string,"expires_at": string,"id": string,"ip_hash": string | null,"phone": string,"purpose": string,"secret_hash": string,"user_id": string | null,"verified_at": string | null
+                    "attempts": number,"channel": string,"code_hash": string,"created_at": string,"email": string | null,"expires_at": string,"id": string,"ip_hash": string | null,"phone": string | null,"purpose": string,"secret_hash": string,"user_id": string | null,"verified_at": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "attempts"?: number,"code_hash": string,"created_at"?: string,"expires_at": string,"id"?: string,"ip_hash"?: string | null,"phone": string,"purpose": string,"secret_hash": string,"user_id"?: string | null,"verified_at"?: string | null
+                    "attempts"?: number,"channel"?: string,"code_hash": string,"created_at"?: string,"email"?: string | null,"expires_at": string,"id"?: string,"ip_hash"?: string | null,"phone"?: string | null,"purpose": string,"secret_hash": string,"user_id"?: string | null,"verified_at"?: string | null
                   }
                   Update: {
-                    "attempts"?: number,"code_hash"?: string,"created_at"?: string,"expires_at"?: string,"id"?: string,"ip_hash"?: string | null,"phone"?: string,"purpose"?: string,"secret_hash"?: string,"user_id"?: string | null,"verified_at"?: string | null
+                    "attempts"?: number,"channel"?: string,"code_hash"?: string,"created_at"?: string,"email"?: string | null,"expires_at"?: string,"id"?: string,"ip_hash"?: string | null,"phone"?: string | null,"purpose"?: string,"secret_hash"?: string,"user_id"?: string | null,"verified_at"?: string | null
                   }
                   Relationships: [
                     
@@ -2992,6 +2992,12 @@ isOneToOne: false
 "allow_phone_signup":
 { Args: { "p_email": string }; Returns: undefined
                            },
+"app_reset_done":
+{ Args: { "p_user_id": string }; Returns: undefined
+                           },
+"app_session_verify":
+{ Args: { "p_how": string,"p_session_id": string,"p_user_id": string }; Returns: boolean
+                           },
 "app_sounds":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -3127,6 +3133,15 @@ isOneToOne: false
       } },
 "close_stale_tickets":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"code_account_for":
+{ Args: { "p_email": string,"p_phone": string }; Returns: Json
+                           },
+"code_issue":
+{ Args: { "p_channel": string,"p_code_hash": string,"p_ip_hash": string,"p_purpose": string,"p_secret_hash": string,"p_target": string,"p_user_id": string }; Returns: string
+                           },
+"code_reset_ok":
+{ Args: { "p_id": string,"p_secret_hash": string,"p_user_id": string }; Returns: boolean
                            },
 "collect_shop":
 { Args: { "p_shop": string }; Returns: {

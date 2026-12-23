@@ -11,6 +11,7 @@ Everyone with a customer account. Open a person to see and manage everything abo
 ### Add new
 
 - **Create account** — full name and Gmail address; they get an email to set their password.
+- Customers who sign up themselves confirm their email with a **6-digit code** (no link), and **Forgot password** sends a code too — by email, or by SMS to a phone number once SMS is live. Phone-only accounts without SMS still get a temporary password from staff.
 - **Invite a customer** / **Send invitation** — sends an invitation link.
 
 ## A customer's page

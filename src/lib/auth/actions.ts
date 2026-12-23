@@ -9,7 +9,8 @@ import { sha256Hex } from "@/lib/security/tokens";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isEmailBlocked, recordSecurityEvent } from "@/lib/security/events";
 import { LOCKED_MESSAGE, isLoginLocked, recordLoginFailure, recordLoginSuccess } from "@/lib/security/login-lock";
-import { isStaffAccount } from "./mfa";
+import { biometricRole, isStaffAccount } from "./mfa";
+import { startAppSecondStep } from "./app-second-step";
 import { safeAdminRedirect } from "./safe-redirect";
 import { telegramSoon } from "@/lib/telegram/dispatch";
 
@@ -68,6 +69,8 @@ export async function signIn(_prev: LoginState, formData: FormData): Promise<Log
     await supabase.auth.signOut();
     return { error: "This account signs in at a different address. Please use the sign-in address you were given.", email };
   }
+  // Couriers and shop users (0181): a remembered phone goes straight in, a new phone gets a 6-digit code.
+  if (biometricRole(role)) await startAppSecondStep(supabase, safeAdminRedirect(formData.get("next")));
   // Second step: the authenticator code (or setting one up on first sign-in).
   redirect(`/admin/mfa?next=${encodeURIComponent(safeAdminRedirect(formData.get("next")))}`);
 }

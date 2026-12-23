@@ -6,7 +6,7 @@ import { clientIpKey, rateLimitAll } from "@/lib/security/rate-limit";
 import { endOtherSessions } from "@/lib/security/single-session";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { RESEND_AFTER_SECONDS, checkSmsCode, clearChallenge, readChallenge, sendSmsCode, smsGate, trustThisDevice } from "@/lib/sms/service";
+import { RESEND_AFTER_SECONDS, checkSmsCode, clearChallenge, readChallenge, rememberResetCode, sendCode, smsGate, trustThisDevice } from "@/lib/sms/service";
 
 /** Error codes are translation keys under "account.errors"; `tries` = tries left after a wrong code. */
 export type SmsState = { error?: string; tries?: number; ok?: string };
@@ -28,11 +28,17 @@ export async function verifySmsCode(_prev: SmsState, fd: FormData): Promise<SmsS
     await recordSecurityEvent("customer_login_failed", { metadata: { code: "sms_code_locked", purpose: ch.purpose } });
     return { error: "smsLocked" };
   }
-  if (r.status !== "ok" || !r.userId) return { error: "smsExpired" };
+  // Device codes (courier / shop apps) are entered on their own page.
+  if (r.status !== "ok" || !r.userId || r.purpose === "device") return { error: "smsExpired" };
   await clearChallenge();
 
   // Sign this browser in to the account the code was sent for (a one-time sign-in token made by the server).
   const admin = getSupabaseAdmin(); // secret key: only after the code was checked
+  // A code from the email confirms that email address (new accounts are created unconfirmed, 0181).
+  if (r.channel === "email" && r.purpose !== "signin") {
+    const { error: confirmError } = await admin.auth.admin.updateUserById(r.userId, { email_confirm: true });
+    if (confirmError) console.error("[code] email confirm failed:", confirmError.code ?? confirmError.status);
+  }
   const { data: u } = await admin.auth.admin.getUserById(r.userId);
   const email = u.user?.email;
   if (!email) return { error: "generic" };
@@ -58,9 +64,13 @@ export async function verifySmsCode(_prev: SmsState, fd: FormData): Promise<SmsS
   }
   await endOtherSessions(supabase, { customer: true });
   if (fd.get("remember") === "on" && r.purpose !== "reset") await trustThisDevice(signedIn.user.id);
-  if (r.purpose === "reset") redirect("/account/reset-password");
+  if (r.purpose === "reset") {
+    await rememberResetCode(ch);
+    redirect("/account/reset-password");
+  }
   if (signedIn.user.user_metadata?.must_change_password) redirect("/account/reset-password?temporary=1");
-  redirect("/");
+  // A new account confirmed by an email code: the "email confirmed" welcome, as after the old link.
+  redirect(r.purpose === "signup" && r.channel === "email" ? "/?welcome=1" : "/");
 }
 
 /** A new code to the same number (after a minute; the database also limits codes per number, network and day). */
@@ -70,8 +80,8 @@ export async function resendSmsCode(): Promise<SmsState> {
   const ch = await readChallenge();
   if (!ch) return { error: "smsExpired" };
   if (Date.now() - Date.parse(ch.createdAt) < RESEND_AFTER_SECONDS * 1000) return { error: "smsWait" };
-  const gate = await smsGate(ch.phone);
-  if (!gate) return { error: "smsOff" };
-  const sent = await sendSmsCode(gate, { phone: ch.phone, purpose: ch.purpose, userId: ch.userId });
-  return sent.ok ? { ok: "smsResent" } : { error: sent.error };
+  const gate = ch.channel === "sms" ? await smsGate(ch.phone) : null;
+  if (ch.channel === "sms" && !gate) return { error: "smsOff" };
+  const sent = await sendCode({ channel: ch.channel, target: ch.phone, purpose: ch.purpose, userId: ch.userId, gate });
+  return sent.ok ? { ok: "smsResent" } : { error: sent.error === "smsSend" && ch.channel === "email" ? "codeSend" : sent.error };
 }

@@ -480,7 +480,7 @@ export default async function AppUserPage({ params, searchParams }: PageProps<"/
             <dl className="space-y-1 text-sm" data-testid="app-user-sign-in">
               <div>Last sign-in: {when(u.last_sign_in_at)}</div>
               <div>Signed in now: {u.sessions > 0 ? `yes (${u.sessions} device${u.sessions === 1 ? "" : "s"}, last active ${when(u.last_session_at)})` : "no"}</div>
-              {!isCustomer && <div>Two-step login: {u.two_step ? "set up" : "not set up yet"}</div>}
+              {!isCustomer && <div>Sign-in: password, then a 6-digit code on a new phone{u.two_step ? " (fingerprint on)" : ""}</div>}
               {isCustomer && <div>Email confirmed: {u.email_confirmed_at ? when(u.email_confirmed_at) : "not yet"}</div>}
               {u.banned_until && new Date(u.banned_until) > new Date() && <div className="text-destructive">Sign-in blocked</div>}
             </dl>
@@ -562,12 +562,10 @@ export default async function AppUserPage({ params, searchParams }: PageProps<"/
                     confirm="Give a new temporary password? Their current password stops working.">
                     <p className="text-xs text-muted-foreground">You see it once — tell it to them by phone.</p>
                   </ActionForm>
-                  {u.two_step && (
-                    <ActionForm action={appUserResetTwoStep} hidden={hidden} submitLabel="Reset two-step login" variant="outline" size="sm"
-                      confirm="Reset their two-step login? They set up their authenticator again at the next sign-in (lost phone).">
-                      <p className="text-xs text-muted-foreground">For a lost or new phone.</p>
-                    </ActionForm>
-                  )}
+                  <ActionForm action={appUserResetTwoStep} hidden={hidden} submitLabel="Forget their phones" variant="outline" size="sm"
+                    confirm="Forget their remembered phones? The next sign-in on any phone asks for a 6-digit code, and fingerprint sign-in is switched off (lost phone).">
+                    <p className="text-xs text-muted-foreground">For a lost or new phone.</p>
+                  </ActionForm>
                 </>
               )}
               <ActionForm action={signOutUser} hidden={hidden} submitLabel="Sign out everywhere" variant="outline" size="sm"

@@ -41,7 +41,7 @@ export function BiometricLogin({ userId, ids }: { userId: string; ids: string[] 
 
   const turnOn = () => start(async () => {
     try {
-      await clearUnfinishedBiometric();
+      const { moved } = await clearUnfinishedBiometric(); // signed in with a code: the fingerprint moves to this phone
       const supabase = createSupabaseBrowserClient();
       const name = `${/android/i.test(navigator.userAgent) ? "Android" : /iphone|ipad/i.test(navigator.userAgent) ? "iPhone" : "Phone"} ${new Date().toISOString().slice(0, 19).replace("T", " ")}`;
       const { data, error } = await supabase.auth.mfa.webauthn.register({ friendlyName: name }, BIOMETRIC_CREATE as unknown as Parameters<typeof supabase.auth.mfa.webauthn.register>[1]);
@@ -60,7 +60,7 @@ export function BiometricLogin({ userId, ids }: { userId: string; ids: string[] 
       setMine(id);
       setState("on");
       await biometricAdded();
-      toast.success(t("Biometric login on for this phone."));
+      toast.success(moved > 0 ? `${t("Biometric login on for this phone.")} ${t("It is off on your other phone.")}` : t("Biometric login on for this phone."));
       router.refresh();
     } catch (e) {
       console.warn("[biometric] register failed:", (e as Error).message);

@@ -5,6 +5,7 @@ import { clientIpKey, rateLimitAll } from "@/lib/security/rate-limit";
 import { recordSecurityEvent } from "@/lib/security/events";
 import { endOtherSessions } from "@/lib/security/single-session";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { getMfaState } from "./mfa";
 import { safeAdminRedirect } from "./safe-redirect";
 
@@ -62,22 +63,38 @@ export async function removeBiometric(which: "this" | "others", factorId: string
   const mine = (data?.all ?? []).filter((f) => f.factor_type === "webauthn");
   const keep = id?.success ? id.data : null;
   const drop = which === "this" ? mine.filter((f) => f.id === keep) : mine.filter((f) => f.id !== keep);
-  let removed = 0;
-  for (const f of drop) {
-    const { error } = await supabase.auth.mfa.unenroll({ factorId: f.id });
-    if (error) console.warn(`[biometric] remove failed: ${error.code ?? error.status ?? "unknown"}`);
-    else removed++;
-  }
+  const removed = await deleteOwnKeys(state.userId, drop.map((f) => f.id));
   return { ok: true, removed };
 }
 
-/** Before saving a new key: remove half-finished ones (a prompt that was cancelled), so they never pile up. */
-export async function clearUnfinishedBiometric(): Promise<void> {
-  const state = await getMfaState();
-  if (!state.userId || !state.staff || !state.verified) return;
-  const supabase = await createSupabaseServerClient();
-  const { data } = await supabase.auth.mfa.listFactors();
-  for (const f of data?.all ?? []) {
-    if (f.factor_type === "webauthn" && f.status !== "verified") await supabase.auth.mfa.unenroll({ factorId: f.id });
+/**
+ * The person's own keys (listed with their own session first), deleted with the secret key: a session verified by a
+ * 6-digit code (0181, couriers / shop users) is not "aal2", and Supabase lets only aal2 sessions remove keys themselves.
+ */
+async function deleteOwnKeys(userId: string, ids: string[]): Promise<number> {
+  let removed = 0;
+  for (const id of ids) {
+    const { error } = await getSupabaseAdmin().auth.admin.mfa.deleteFactor({ id, userId });
+    if (error) console.warn(`[biometric] remove failed: ${error.code ?? error.status ?? "unknown"}`);
+    else removed++;
   }
+  return removed;
+}
+
+/**
+ * Before saving a new key: remove half-finished ones (a prompt that was cancelled), so they never pile up. Signed in
+ * with a code (not the fingerprint): Supabase only adds a key when no other key exists, so the fingerprint moves to
+ * this phone (the other phone's key is removed). Returns how many other phones lost their key.
+ */
+export async function clearUnfinishedBiometric(): Promise<{ moved: number }> {
+  const state = await getMfaState();
+  if (!state.userId || !state.staff || !state.verified) return { moved: 0 };
+  if (!(await rateLimitAll([[`bio-prepare:user:${state.userId}`, 20, 900]]))) return { moved: 0 };
+  const supabase = await createSupabaseServerClient();
+  const [{ data }, { data: claims }] = await Promise.all([supabase.auth.mfa.listFactors(), supabase.auth.getClaims()]);
+  const keys = (data?.all ?? []).filter((f) => f.factor_type === "webauthn");
+  await deleteOwnKeys(state.userId, keys.filter((f) => f.status !== "verified").map((f) => f.id));
+  if (claims?.claims?.aal === "aal2") return { moved: 0 };
+  const verified = keys.filter((f) => f.status === "verified").map((f) => f.id);
+  return { moved: await deleteOwnKeys(state.userId, verified) };
 }

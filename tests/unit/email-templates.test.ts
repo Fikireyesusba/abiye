@@ -102,3 +102,28 @@ describe("personal discount email", () => {
     expect(e.html).toContain("Call &lt;us&gt;");
   });
 });
+
+describe("account code emails and Supabase templates (0181)", () => {
+  it("code email: the code big, escaped, with the security note and a plain-text part", async () => {
+    const { buildCodeEmail } = await import("../../src/lib/email/branded");
+    const m = buildCodeEmail("042917", "reset", { business: "Abiye <b>", appUrl: "https://www.abiye.site", minutes: 10 });
+    expect(m.subject).toBe("042917 — Abiye <b>: reset your password");
+    expect(m.html).toContain(">042917<");
+    expect(m.html).toContain("Abiye &lt;b&gt;");
+    expect(m.html).not.toContain("Abiye <b>");
+    expect(m.html).toContain("10 minutes");
+    expect(m.text).toContain("Your code: 042917");
+    for (const p of ["signup", "signin", "device"] as const) expect(buildCodeEmail("111111", p, { business: "Abiye", appUrl: "https://x.y", minutes: 10 }).html).toContain(">111111<");
+  });
+
+  it("supabase/templates are generated from the same design (npm: node --experimental-strip-types scripts/email-templates.mjs)", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { authTemplates } = await import("../../src/lib/email/branded");
+    for (const t of authTemplates()) {
+      const file = readFileSync(`supabase/templates/${t.file}`, "utf8");
+      expect(file, `${t.file} is out of date`).toBe(t.html);
+      expect(file).toContain("{{ .TokenHash }}");
+      expect(file).toContain("{{ .SiteURL }}/auth/confirm");
+    }
+  });
+});

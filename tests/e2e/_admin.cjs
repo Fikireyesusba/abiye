@@ -82,8 +82,43 @@ async function serviceLogin(page, base, email, _adminPassword, next = "/service"
   await adminLogin(page, base, email, SERVICE_PASSWORD, next.startsWith("/service") ? next : "/service");
 }
 
+/**
+ * The newest 6-digit code sent to this email (or the account's phone) since `sinceMs`, from the local outboxes the
+ * test server writes (EMAIL_DEV_OUTBOX / SMS_DEV_OUTBOX). Waits up to 15 s.
+ */
+// Test servers a suite starts itself (spawn with ...process.env) write their codes to the same file.
+process.env.EMAIL_DEV_OUTBOX ??= "/tmp/email-outbox.log";
+const EMAIL_OUTBOX = process.env.EMAIL_DEV_OUTBOX;
+const SMS_OUTBOX = process.env.SMS_DEV_OUTBOX ?? "/tmp/sms-outbox.log";
+async function lastCode(target, sinceMs = 0) {
+  const phone = target.includes("@")
+    ? execSync(`psql -Atq "${DB}"`, { input: `select coalesce((select p.phone from profiles p join auth.users u on u.id = p.id where lower(u.email) = lower('${target.replace(/'/g, "''")}')), (select c.phone from customer_accounts c join auth.users u on u.id = c.id where lower(u.email) = lower('${target.replace(/'/g, "''")}')), '')` }).toString().trim()
+    : target;
+  for (let i = 0; i < 60; i++) {
+    const rows = [EMAIL_OUTBOX, SMS_OUTBOX].flatMap((f) => { try { return fs.readFileSync(f, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)); } catch { return []; } })
+      .filter((r) => Date.parse(r.at) >= sinceMs - 1000 && (r.to?.toLowerCase() === target.toLowerCase() || (phone && r.to === phone)))
+      .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+    const m = rows.length ? /(?:Your code|Abiye code): (\d{6})/.exec(rows[rows.length - 1].text) : null;
+    if (m) return m[1];
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error(`no code sent to ${target}`);
+}
+
 async function passMfa(page, email) {
   if (!new URL(page.url()).pathname.startsWith("/admin/mfa")) return;
+  // Couriers and shop users (0181): a 6-digit code by email / SMS on a new phone, no authenticator.
+  if (await page.locator("[data-testid=app-code]").count()) {
+    const since = Date.now() - 60000;
+    if (!(await page.locator("[data-testid=app-code-input]").count())) {
+      await page.click("[data-testid=app-code-send]");
+      await page.waitForSelector("[data-testid=app-code-input]");
+    }
+    await page.fill("[data-testid=app-code-input]", await lastCode(email, since));
+    await page.click("[data-testid=app-code-submit]");
+    await page.waitForURL((u) => !u.pathname.startsWith("/admin/mfa"), { timeout: 15000 });
+    return;
+  }
   let secret = load()[email];
   if (await page.locator("#code").count() && !secret) {
     // Verified authenticator from an earlier run whose secret is unknown: start over.
@@ -109,4 +144,4 @@ async function edit(page, field) {
 /** Menu counts load just after the page: wait for them. */
 const badgesReady = (page) => page.waitForSelector("html[data-badges=ready]", { state: "attached", timeout: 20000 });
 
-module.exports = { load, badgesReady, edit, adminLogin, hrLogin, serviceLogin, setHrPassword, setServicePassword, setPortalPassword, HR_PASSWORD, SERVICE_PASSWORD, passMfa, nextCode, resetFactors, totp };
+module.exports = { lastCode, load, badgesReady, edit, adminLogin, hrLogin, serviceLogin, setHrPassword, setServicePassword, setPortalPassword, HR_PASSWORD, SERVICE_PASSWORD, passMfa, nextCode, resetFactors, totp };

@@ -9,7 +9,9 @@ import { Label } from "@/components/ui/label";
 import { resendSmsCode, verifySmsCode, type SmsState } from "@/lib/account/sms-actions";
 
 /** The 6-digit SMS code: phones offer to fill it in from the message (one-time-code). */
-export function SmsCodeForm({ purpose, remember, resendIn }: { purpose: "signin" | "signup" | "reset"; remember: boolean; resendIn: number }) {
+export function SmsCodeForm({ purpose, channel = "sms", remember, resendIn }: {
+  purpose: "signin" | "signup" | "reset"; channel?: "sms" | "email"; remember: boolean; resendIn: number;
+}) {
   const t = useTranslations("account");
   const te = useTranslations("account.errors");
   const [state, action, pending] = useActionState<SmsState, FormData>(verifySmsCode, {});
@@ -22,13 +24,13 @@ export function SmsCodeForm({ purpose, remember, resendIn }: { purpose: "signin"
   }, [wait]);
   const sentAgain = resendState.ok === "smsResent";
   return (
-    <div className="space-y-4" data-testid="sms-verify" data-purpose={purpose}>
+    <div className="space-y-4" data-testid="sms-verify" data-purpose={purpose} data-channel={channel}>
       <form action={action} className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="code">{t("smsCode")}</Label>
           <Input id="code" name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required autoFocus
             className="text-center font-mono text-2xl tracking-[0.5em]" data-testid="sms-code" />
-          <p className="text-xs text-muted-foreground">{t("smsHint")}</p>
+          <p className="text-xs text-muted-foreground">{channel === "email" ? t("emailHint") : t("smsHint")}</p>
         </div>
         {remember && (
           <label className="flex items-center gap-2 text-sm">

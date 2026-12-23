@@ -18,3 +18,9 @@ Opened from the list. Besides **Profile**, **Support**, **Sign-in & devices**, *
 - **Documents & HR** — HR details and documents (HR only).
 
 > A courier without a vehicle or without an approved identity check cannot start work.
+
+## Signing in (0181)
+
+- Couriers and shop users have **no authenticator app**. They sign in with their password; on a **new phone** they also enter a **6-digit code** sent by SMS (once SMS is live) or to their email. The phone is remembered for 30 days. Fingerprint / face (**Biometric login** in Settings) can replace the code; it works on one phone at a time.
+- **Forgot password**: on the sign-in page, **Password reset** → email or phone number → the code → a new password (at least 12 characters). Every device is signed out.
+- Lost phone: **Manage account → Forget their phones** — the next sign-in on any phone asks for a code again and fingerprint sign-in is switched off.

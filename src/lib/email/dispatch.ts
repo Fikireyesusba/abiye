@@ -1,4 +1,5 @@
 import "server-only";
+import { appendFileSync } from "node:fs";
 import { getSiteSettings } from "@/lib/catalog/settings";
 import { getServerEnv } from "@/lib/env";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
@@ -35,6 +36,28 @@ async function send(to: string, built: { subject: string; html: string; text: st
   } catch (e) {
     return { ok: false, permanent: false, error: (e as Error).message };
   }
+}
+
+/**
+ * Local tests only: EMAIL_DEV_OUTBOX=<file> writes account emails (codes) to that file instead of sending them.
+ * Never on Vercel (ignored there even if the variable is set).
+ */
+const emailDevOutbox = () => (!process.env.VERCEL && process.env.EMAIL_DEV_OUTBOX?.trim()) || null;
+
+/** An account email (a 6-digit code) right now, not through the queue. False when it could not be sent. */
+export async function sendAccountEmail(to: string, built: { subject: string; html: string; text: string }, key: string): Promise<boolean> {
+  const dev = emailDevOutbox();
+  if (dev) {
+    appendFileSync(dev, `${JSON.stringify({ at: new Date().toISOString(), to, subject: built.subject, text: built.text })}\n`);
+    return true;
+  }
+  if (!emailConfigured()) {
+    console.error("[email] account email not sent: RESEND_API_KEY / EMAIL_FROM are not set");
+    return false;
+  }
+  const res = await send(to, built, key);
+  if (!res.ok) console.error(`[email] account email could not be sent: ${res.error.slice(0, 120)}`);
+  return res.ok;
 }
 
 /** Send one customer email right now (not through the queue) — e.g. to an account that is about to be deleted. */

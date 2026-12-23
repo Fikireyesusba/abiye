@@ -7,7 +7,6 @@ import { isLoginLocked, recordLoginFailure, recordLoginSuccess } from "@/lib/sec
 import { isStaffAccount } from "@/lib/auth/mfa";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { getServerEnv } from "@/lib/env";
 import { clientIpKey, rateLimitAll } from "@/lib/security/rate-limit";
 import { sha256Hex } from "@/lib/security/tokens";
 import { endOtherSessions } from "@/lib/security/single-session";
@@ -15,7 +14,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { normalizeEthiopianPhone } from "@/lib/validation/phone";
 import { isPhoneLogin, phoneLoginEmail } from "./phone-login";
-import { deviceTrusted, sendSmsCode, smsGate } from "@/lib/sms/service";
+import { codeAccountFor, deviceTrusted, sendCode, sendCodeToAccount, sendSmsCode, smsGate } from "@/lib/sms/service";
 import { getPublicSupabaseEnv } from "@/lib/supabase/public-env";
 import { createClient } from "@supabase/supabase-js";
 import { ethiopianPhoneSchema } from "@/lib/validation/checkout";
@@ -73,26 +72,28 @@ export async function signUpCustomer(_prev: AccountState, fd: FormData): Promise
   }
   if (taken === "email_taken") return { ...values, error: "emailTaken" };
   if (taken === "phone_taken") return { ...values, error: "phoneTaken" };
-  const { error } = await supabase.auth.signUp({
+  // 0181: the account is created unconfirmed; a 6-digit code by email confirms it (no link). Secret key after the checks above.
+  const { data: created, error } = await getSupabaseAdmin().auth.admin.createUser({
     email: values.email,
     password: String(fd.get("password")),
-    options: {
-      data: {
-        full_name: values.name, accepted_terms: "true", phone: phone.data,
-        // Optional; checked again by the database (invalid values are ignored).
-        ...(dob ? { date_of_birth: dob } : {}), ...(sex ? { sex } : {}),
-      },
-      emailRedirectTo: `${getServerEnv().APP_URL}/account`,
+    email_confirm: false,
+    user_metadata: {
+      full_name: values.name, accepted_terms: "true", phone: phone.data,
+      // Optional; checked again by the database (invalid values are ignored).
+      ...(dob ? { date_of_birth: dob } : {}), ...(sex ? { sex } : {}),
     },
   });
-  if (error && /already|registered/i.test(error.message)) return { ...values, error: "emailTaken" };
-  if (error) {
-    if (/password/i.test(error.message)) return { ...values, error: "weakPassword" };
-    if (/email_domain_not_allowed|Database error saving new user/i.test(error.message)) return { ...values, error: "gmailOnly" };
-    console.error("[account] sign-up failed:", error.code ?? error.status);
+  if (error && /already|registered|exists/i.test(error.message)) return { ...values, error: "emailTaken" };
+  if (error || !created.user) {
+    if (error && /password/i.test(error.message)) return { ...values, error: "weakPassword" };
+    if (error && /email_domain_not_allowed|Database error/i.test(error.message)) return { ...values, error: "gmailOnly" };
+    console.error("[account] sign-up failed:", error?.code ?? error?.status ?? "no user");
     return { ...values, error: "generic" };
   }
-  return { ok: "checkEmail", email: values.email };
+  const sent = await sendCode({ channel: "email", target: values.email, purpose: "signup", userId: created.user.id });
+  // Not sent (e.g. too many codes): the account is there; signing in sends a new code.
+  if (!sent.ok) return { ...values, error: sent.error === "smsSend" ? "codeSend" : sent.error };
+  redirect("/account/verify");
 }
 
 /**
@@ -205,6 +206,15 @@ export async function signInCustomer(_prev: AccountState, fd: FormData): Promise
       return { email: typed, error: "staffAccount" };
     }
   }
+  // 0181: email not confirmed yet (the password was right): a new 6-digit code to the email, then the code page.
+  if (error && /not confirmed/i.test(error.message) && !isPhoneLogin(addr)) {
+    const acc = await codeAccountFor({ email: addr });
+    if (acc?.kind === "customer" && acc.email) {
+      const sent = await sendCode({ channel: "email", target: acc.email, purpose: "signup", userId: acc.userId });
+      if (sent.ok) redirect("/account/verify");
+      return { email: typed, error: sent.error === "smsSend" ? "codeSend" : sent.error };
+    }
+  }
   if (error) return loginFailed(error, addr, typed);
   await recordLoginSuccess(addr);
   await endOtherSessions(supabase, { customer: true });
@@ -235,36 +245,35 @@ export async function resendConfirmation(_prev: AccountState, fd: FormData): Pro
   return { ok: "checkEmail", email: addr };
 }
 
+/**
+ * Forgot password (0181): email or phone → a 6-digit code (SMS when SMS codes are on for the number, otherwise to the
+ * account's email) → the code page signs the browser in → choose a new password. Phone-only accounts without SMS get a
+ * temporary password from staff. Staff accounts typed here keep the reset link email.
+ */
 export async function requestPasswordReset(_prev: AccountState, fd: FormData): Promise<AccountState> {
-  const addr = String(fd.get("email") ?? "").trim().toLowerCase();
-  // Phone accounts: a code by SMS when SMS verification is on; otherwise staff set a temporary password.
+  const addr = String(fd.get("email") ?? "").trim().toLowerCase().slice(0, 254);
   const resetPhone = addr.includes("@") ? null : normalizeEthiopianPhone(addr);
-  if (resetPhone) {
-    const gate = await smsGate(resetPhone);
-    if (!gate) return { ok: "phoneReset", email: addr };
-    const ip = await clientIpKey();
-    if (!(await rateLimitAll([[`reset:ip:${ip}`, 5, 3600], [`reset:phone:${sha256Hex(resetPhone).slice(0, 32)}`, 3, 3600]]))) {
-      return { email: addr, error: "rateLimited" };
-    }
-    // Only phone accounts (email accounts reset by email). Secret key only after the checks above.
-    const { data: login } = await getSupabaseAdmin().rpc("login_email_for_phone", { p_phone: resetPhone });
-    const { data: acc } = typeof login === "string" && isPhoneLogin(login)
-      ? await getSupabaseAdmin().from("customer_accounts").select("id").eq("phone", resetPhone).maybeSingle()
-      : { data: null };
-    if (!acc) return { ok: "phoneReset", email: addr };
-    const sent = await sendSmsCode(gate, { phone: resetPhone, purpose: "reset", userId: acc.id });
-    if (!sent.ok) return { email: addr, error: sent.error };
-    redirect("/account/verify");
-  }
-  if (!email.safeParse(addr).success) return { error: "email" };
+  if (!resetPhone && !email.safeParse(addr).success) return { error: "email" };
   const ip = await clientIpKey();
-  if (!(await rateLimitAll([[`reset:ip:${ip}`, 5, 3600], [`reset:email:${sha256Hex(addr).slice(0, 32)}`, 3, 3600]]))) {
+  if (!(await rateLimitAll([[`reset:ip:${ip}`, 5, 3600], [`reset:addr:${sha256Hex(resetPhone ?? addr).slice(0, 32)}`, 3, 3600]]))) {
     return { email: addr, error: "rateLimited" };
   }
-  if (await isEmailBlocked(addr)) return { ok: "resetSent", email: addr }; // same answer, nothing sent
-  const supabase = await createSupabaseServerClient();
-  await supabase.auth.resetPasswordForEmail(addr);
-  return { ok: "resetSent", email: addr }; // same answer for unknown emails
+  if (!resetPhone && (await isEmailBlocked(addr))) return { ok: "resetSent", email: addr }; // same answer, nothing sent
+  // Secret key only after the checks above.
+  const acc = await codeAccountFor(resetPhone ? { phone: resetPhone } : { email: addr });
+  if (acc?.kind === "customer" && acc.active) {
+    const sent = await sendCodeToAccount(acc, "reset", !!resetPhone);
+    if (!sent) return { ok: "phoneReset", email: addr };
+    if (!sent.ok) return { email: addr, error: sent.error === "smsSend" && sent.channel === "email" ? "codeSend" : sent.error };
+    redirect("/account/verify");
+  }
+  if (resetPhone) return { ok: "phoneReset", email: addr };
+  // Not a customer account (staff use the link email) or unknown: the same answer either way.
+  if (!acc) {
+    const supabase = await createSupabaseServerClient();
+    await supabase.auth.resetPasswordForEmail(addr);
+  }
+  return { ok: "resetSent", email: addr };
 }
 
 /** After following the reset link (/auth/confirm signs the user in for this). */

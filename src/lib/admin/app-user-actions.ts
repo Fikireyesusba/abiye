@@ -47,7 +47,10 @@ export async function appUserTempPassword(_prev: ActionResult | null, fd: FormDa
   return ok(`New temporary password (shown once): ${password}`);
 }
 
-/** Courier / shop user lost their phone: remove the authenticator; they set up a new one at the next sign-in. */
+/**
+ * Courier / shop user lost their phone (0181): forget their remembered phones and fingerprint keys — the next sign-in
+ * on any phone asks for a 6-digit code (SMS / email).
+ */
 export async function appUserResetTwoStep(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
   const { allowed } = await guard("two-step", 30);
   if (!allowed) return fail("Too many requests. Try again later.");
@@ -63,8 +66,10 @@ export async function appUserResetTwoStep(_prev: ActionResult | null, fd: FormDa
     const { error: delError } = await admin.auth.admin.mfa.deleteFactor({ id: f.id, userId: parsed.data.userId });
     if (delError) return fail("Could not reset their two-step login.");
   }
+  const { error: devError } = await admin.from("customer_trusted_devices").delete().eq("user_id", parsed.data.userId);
+  if (devError) return fail("Could not forget their phones.");
   done(parsed.data.userId);
-  return ok("Two-step login reset. They set it up again at their next sign-in.");
+  return ok("Their phones are forgotten. The next sign-in asks for a 6-digit code.");
 }
 
 /** Courier / shop user: switch access off (with a reason) or on again. Off also blocks their sign-in. */

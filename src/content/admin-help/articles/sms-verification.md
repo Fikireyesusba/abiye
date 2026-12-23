@@ -1,5 +1,7 @@
 Codes by SMS for phone accounts (Super Admin).
 
+> **Codes by email work now, without an SMS company** (0181): new email accounts confirm their address with a 6-digit code, and customers, couriers and shop users reset their password with a code (by email, or by SMS once SMS is live — with a phone number too). Couriers and shop users get a code when they sign in on a new phone. This page only switches the **SMS** codes.
+
 ![SMS verification](sms-verification)
 
 ## Settings

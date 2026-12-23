@@ -20,6 +20,7 @@ Every staff member has one **permission set** (for example Manager, Operations, 
 - **Manager** — besides what the set allows, managers get **My team** for the people they manage (Manager field on Staff / HR): live board, changing their status, approving timesheets, performance.
 
 - **Super Admin** — everything, at operations.abiye.site only, with two-step login. Some sections are Super Admin only: Excel exports, Terms & agreements, Online payment, SMS verification, HR portal setup (ticket templates), delivery prices and commission.
+- **Couriers and shop users** (Courier / Business apps) sign in without an authenticator app: password, then a 6-digit code (SMS or email) on a new phone, remembered for 30 days. Office staff keep the authenticator.
 - **Couriers and shop users** — they never use the admin portal; they use their own apps. Their permission sets are fixed by their type.
 
 ## Good practice

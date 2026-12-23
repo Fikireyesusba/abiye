@@ -4,7 +4,7 @@
  *   NODE_PATH=$(npm root -g) node --env-file=.env.local tests/e2e/account.smoke.cjs
  */
 const { chromium } = require("playwright");
-const { adminLogin } = require("./_admin.cjs");
+const { adminLogin, lastCode } = require("./_admin.cjs");
 const { execSync } = require("child_process");
 const { ensureCustomer, loginCustomer } = require("./_customer.cjs");
 
@@ -82,10 +82,12 @@ async function emailLink(to, subjectPart) {
   await p.fill("#password", "Selam2026pass"); // password fields are cleared after an error (by design)
   await p.fill("#confirm", "Selam2026pass");
   await p.check("input[name=acceptTerms]");
+  let since = Date.now();
   await p.click("form button[type=submit]");
-  await p.waitForSelector("text=Check your email");
-  check(sql(`select coalesce(c.phone, 'none') from customer_accounts c join auth.users u on u.id = c.id where u.email = '${email}'`) === "none",
-    "sign-up asks the customer to confirm their email; the phone is claimed only once the email is confirmed");
+  await p.waitForURL(/\/account\/verify/);
+  check(await p.locator("[data-testid=sms-verify][data-channel=email]").count() === 1
+    && sql(`select coalesce(c.phone, 'none') from customer_accounts c join auth.users u on u.id = c.id where u.email = '${email}'`) === "none",
+    "sign-up asks for the 6-digit code from the email (0181); the phone is claimed only once the email is confirmed");
   // one account per email and per phone
   const dup = await (await b.newContext()).newPage();
   const signUp = async (mail, ph) => {
@@ -107,23 +109,24 @@ async function emailLink(to, subjectPart) {
   await p.goto(`${B}/account/login`);
   await p.fill("#email", email);
   await p.fill("#password", "Selam2026pass");
+  since = Date.now();
   await p.click("form button[type=submit]");
-  await p.waitForSelector("[role=alert]:has-text('confirm your email')");
-  check(true, "cannot sign in before confirming the email");
+  await p.waitForURL(/\/account\/verify/);
+  check(sql(`select email_confirmed_at is null from auth.users where email = '${email}'`) === "t", "cannot sign in before confirming the email: a new code is sent instead");
 
-  const link = await emailLink(email, "Confirm your Abiye account");
-  check(link.startsWith(`${B}/auth/confirm?token_hash=`), "confirmation email contains a working link");
-  const other = await (await b.newContext()).newPage(); // opened "on another device"
-  await other.goto(link);
-  await other.waitForURL(/\/\?welcome=1/);
-  check((await other.locator("text=Your email is confirmed").count()) === 1, "link confirms the email and signs in (works on any device)");
+  const code = await lastCode(email, since);
+  check(/^\d{6}$/.test(code), "the email contains a 6-digit code");
+  const other = p;
+  await p.fill("[data-testid=sms-code]", code);
+  await p.click("[data-testid=sms-submit]");
+  await p.waitForURL(/\/\?welcome=1/);
+  check((await other.locator("text=Your email is confirmed").count()) === 1, "the code confirms the email and signs in");
   check(sql(`select full_name || '|' || (accepted_terms_at is not null) from customer_accounts c join auth.users u on u.id = c.id where u.email = '${email}'`) === "Selamawit Tadesse|true",
     "account created with name and recorded terms acceptance");
   check(sql(`select c.phone from customer_accounts c join auth.users u on u.id = c.id where u.email = '${email}'`) === `+251${phoneLocal}`, "email confirmed: the +251 phone is now saved on the account");
   check((await signUp(`second-${RUN}@example.com`, `0${phoneLocal}`)).includes("already used by another account")
     && sql(`select count(*) from auth.users where email = 'second-${RUN}@example.com'`) === "0", "same phone with another email: refused");
-  check((await (await b.newContext()).newPage().then(async (x) => { await x.goto(link); return x.url(); })).includes("/account/login?error=link"),
-    "a confirmation link cannot be reused");
+  check(sql(`select count(*) from sms_codes where email = '${email}' and purpose = 'signup' and verified_at is not null`) === "1", "a code works only once");
 
   // ---- 2b. New accounts are "Under verification" until approved (browse only; no ordering)
   check((await other.locator("[data-testid=account-pending]").count()) === 1, "new account: “Under verification” notice after confirming");
@@ -131,6 +134,7 @@ async function emailLink(to, subjectPart) {
   sql(`select approve_invited_customer((select id from auth.users where email = '${email}'))`); // approved (Account approvals is tested in approval.smoke)
 
   // ---- 3. Sign in and order (terms required, details remembered)
+  await p.context().clearCookies(); // signed in by the code above: sign in again with the password
   await loginCustomer(p, B, email, "Selam2026pass", "/checkout");
   await p.goto(B);
   await p.evaluate(() => {
@@ -184,16 +188,17 @@ async function emailLink(to, subjectPart) {
   const r = await (await b.newContext()).newPage();
   await r.goto(`${B}/account/forgot-password`);
   await r.fill("#email", email);
+  since = Date.now();
   await r.click("form button[type=submit]");
-  await r.waitForSelector("text=a reset link is on its way");
-  const resetLink = await emailLink(email, "Reset your Abiye password");
-  await r.goto(resetLink);
+  await r.waitForURL(/\/account\/verify/);
+  await r.fill("[data-testid=sms-code]", await lastCode(email, since));
+  await r.click("[data-testid=sms-submit]");
   await r.waitForURL(/\/account\/reset-password/);
   await r.fill("#password", "NewSelam2027pass");
   await r.fill("#confirm", "NewSelam2027pass");
   await r.click("form button[type=submit]");
   await r.waitForURL(/passwordChanged=1/);
-  check(true, "password reset via emailed link");
+  check(true, "password reset with the 6-digit code from the email");
   const r2 = await (await b.newContext()).newPage();
   await r2.goto(`${B}/account/login`);
   await r2.fill("#email", email);
@@ -205,7 +210,7 @@ async function emailLink(to, subjectPart) {
   await r2.goto(`${B}/account/forgot-password`);
   await r2.fill("#email", `nobody-${RUN}@example.com`);
   await r2.click("form button[type=submit]");
-  await r2.waitForSelector("text=a reset link is on its way");
+  await r2.waitForSelector("text=we sent it a code");
   check(true, "unknown email gets the same answer (no account enumeration)");
 
   // ---- 5b. Invitation (Supabase dashboard "Send invitation") → choose a password
@@ -223,7 +228,7 @@ async function emailLink(to, subjectPart) {
       await sleep(500);
     }
   })();
-  check(invMsg?.HTML.includes("You've been invited to Abiye") && !/[\u1200-\u137F]/.test(invMsg.HTML), "invitation email is in English only");
+  check(invMsg?.HTML.includes("invited to Abiye") && invMsg.HTML.includes("Accept invitation") && !/[\u1200-\u137F]/.test(invMsg.HTML), "invitation email is in English only");
   const invLink = invMsg.HTML.match(/href="([^"]*\/auth\/confirm[^"]*type=invite[^"]*)"/)?.[1]?.replace(/&amp;/g, "&");
   const ip = await (await b.newContext()).newPage();
   await ip.goto(invLink);

@@ -28,17 +28,22 @@ export interface MfaState {
   verified: boolean;
   /** The verified authenticator to ask a code for, if one is set up. */
   factorId: string | null;
+  /** Permission set key (courier / partner use a code on a new phone instead of the authenticator, 0181). */
+  role: string | null;
 }
 
 export async function getMfaState(): Promise<MfaState> {
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase.auth.getClaims();
   const userId = typeof data?.claims?.sub === "string" ? data.claims.sub : null;
-  if (!userId) return { userId: null, staff: false, biometricIds: [], verified: false, factorId: null };
+  if (!userId) return { userId: null, staff: false, biometricIds: [], verified: false, factorId: null, role: null };
   const [status, factors] = await Promise.all([supabase.rpc("my_staff_status"), supabase.auth.mfa.listFactors()]);
   const st = status.error ? null : (status.data as { staff?: boolean; role?: string | null } | null);
   const staff = st ? !!st.staff : await isStaffAccount(supabase);
   const factorId = factors.data?.totp.find((f) => f.status === "verified")?.id ?? null;
   const biometricIds = staff && biometricRole(st?.role) ? (factors.data?.webauthn ?? []).filter((f) => f.status === "verified").map((f) => f.id) : [];
-  return { userId, staff, biometricIds, verified: data?.claims?.aal === "aal2", factorId };
+  const app = staff && biometricRole(st?.role);
+  // Couriers / shop users: verified by a code or a remembered phone (the database knows, 0181).
+  const verified = data?.claims?.aal === "aal2" || (app && !!(st as { mfa_verified?: boolean } | null)?.mfa_verified);
+  return { userId, staff, biometricIds, verified, factorId, role: st?.role ?? null };
 }

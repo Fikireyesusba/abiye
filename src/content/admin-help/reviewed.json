@@ -16,8 +16,8 @@
     "article": "4fc05b82ad485faa"
   },
   "permissions-model": {
-    "code": "ac0f83ead0e04c23",
-    "article": "50cff92c6d4bddaf"
+    "code": "626879b426d22783",
+    "article": "0110083cccefcebf"
   },
   "my-account": {
     "code": "8b64c84f110f88ba",
@@ -44,8 +44,8 @@
     "article": "ef878f5ceb6bae6c"
   },
   "customers": {
-    "code": "0a8bb7c2e60ba845",
-    "article": "bed410d914c540ce"
+    "code": "52e457e312a5de64",
+    "article": "72571a482b2b8611"
   },
   "staff": {
     "code": "baf797d4422f8617",
@@ -53,7 +53,7 @@
   },
   "couriers": {
     "code": "a96dfaffb81d2f38",
-    "article": "2caf67e197549fe1"
+    "article": "41790b3496953608"
   },
   "shops": {
     "code": "c8bf2458c5d9606d",
@@ -61,7 +61,7 @@
   },
   "shop-users": {
     "code": "8e558bd3d5db1fec",
-    "article": "5288a2fb3f8435e0"
+    "article": "47a2cb91a6fa9c62"
   },
   "approvals": {
     "code": "eff982c195db1900",
@@ -189,7 +189,7 @@
   },
   "security": {
     "code": "bead2a3e2b139133",
-    "article": "17189fa3c3e71eee"
+    "article": "52a9c616fc162159"
   },
   "activity": {
     "code": "634bac9a07ddb7f9",
@@ -201,7 +201,7 @@
   },
   "sms-verification": {
     "code": "7cd72c5edb91e2f4",
-    "article": "7401fcf462b90c22"
+    "article": "75c8b3c222b842c8"
   },
   "settings": {
     "code": "a08eaa7a8ffd73ee",
@@ -228,7 +228,7 @@
     "article": "1f54f1ca3905357d"
   },
   "portal-access": {
-    "code": "c2cc1811b49a55b4",
+    "code": "7e9c0530eb573a32",
     "article": "8e28e5dfae74f3a4"
   },
   "data": {

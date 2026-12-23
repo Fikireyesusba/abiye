@@ -6,7 +6,7 @@
  */
 const { chromium } = require("playwright");
 const { execSync } = require("child_process");
-const { adminLogin, load, nextCode } = require("./_admin.cjs");
+const { adminLogin, passMfa } = require("./_admin.cjs");
 const { ensureCustomer } = require("./_customer.cjs");
 
 const BASE = process.env.E2E_BASE ?? "http://localhost:3100";
@@ -35,7 +35,8 @@ async function phone(browser) {
 const landed = (page, prefix) => page.waitForURL((u) => u.pathname.startsWith(prefix), { timeout: 20000 }).then(() => true, () => false);
 
 async function password(page, email, pw) {
-  sql("delete from rate_limits where true"); // more sign-ins than the 5 per 15 minutes a real person gets
+  // more sign-ins (and emailed codes) than a real person gets in 15 minutes
+  sql("delete from rate_limits where true; update sms_codes set created_at = created_at - interval '1 day', ip_hash = null where email like 'bio%'");
   await page.goto(`${BASE}/admin/login`);
   await page.fill("#email", email);
   await page.fill("#password", pw);
@@ -77,33 +78,33 @@ async function password(page, email, pw) {
     await a.page.waitForSelector("[data-testid=mfa-biometric] [role=alert]", { timeout: 20000 });
     check(new URL(a.page.url()).pathname.startsWith("/admin/mfa"), "a fingerprint that does not match does not sign in");
     await a.page.click("[data-testid=mfa-use-code]");
-    await a.page.fill("#code", await nextCode(email, load()[email]));
-    await a.page.click("form button[type=submit]");
+    await passMfa(a.page, email); // 0181: the 6-digit code by email / SMS (no authenticator)
     check(await landed(a.page, "/courier"), "Use the 6-digit code instead still works");
     await a.uv(true);
 
     // Phone B (no key saved on it): the code as before; then its own key.
     const b = await phone(browser);
     await password(b.page, email, pw);
-    await b.page.waitForSelector("#code", { timeout: 15000 });
+    await b.page.waitForSelector("[data-testid=app-code]", { timeout: 15000 });
     check(await b.page.locator("[data-testid=mfa-biometric]").count() === 0, "another phone is not offered phone A's fingerprint");
-    await b.page.fill("#code", await nextCode(email, load()[email]));
-    await b.page.click("form button[type=submit]");
+    await passMfa(b.page, email);
     await landed(b.page, "/courier");
     await b.page.goto(`${BASE}/courier/settings`);
     await b.page.click("[data-testid=biometric-switch]");
-    await toast(b.page, "Biometric login on for this phone");
-    check(keys(id) === "2", "phone B saves its own key");
-    // Phone B signed in last: phone A was signed out (one device at a time). Sign A in with its fingerprint again.
+    await toast(b.page, "It is off on your other phone");
+    check(keys(id) === "1", "phone B (signed in with a code): the fingerprint moves to phone B (0181)");
+    // Phone A: its key is gone; a code again (its remembered-phone cookie was cleared above).
     await a.ctx.clearCookies();
     await password(a.page, email, pw);
-    check(await landed(a.page, "/courier"), "phone A still signs in with its own fingerprint");
+    await a.page.waitForSelector("[data-testid=app-code]", { timeout: 15000 });
+    check(await a.page.locator("[data-testid=mfa-biometric]").count() === 0, "phone A: no fingerprint any more, a code instead");
+    await passMfa(a.page, email);
+    await landed(a.page, "/courier");
+    // A signed in with a code too: turning it on there moves it back to A.
     await a.page.goto(`${BASE}/courier/settings`);
-    await a.page.waitForSelector("[data-testid=biometric-remove-others]", { timeout: 15000 });
-    check((await a.page.locator("[data-testid=biometric-login]").innerText()).includes("1 other phone"), "Settings shows the key on 1 other phone");
-    await a.page.click("[data-testid=biometric-remove-others]");
-    await toast(a.page, "Removed from other phones");
-    check(keys(id) === "1", "Remove deletes the other phone's key only");
+    await a.page.click("[data-testid=biometric-switch]");
+    await toast(a.page, "Biometric login on for this phone");
+    check(keys(id) === "1", "one phone with a fingerprint at a time");
 
     // Turn off on phone A: its key is deleted; the next sign-in asks for the code.
     await a.page.click("[data-testid=biometric-switch]");
@@ -111,7 +112,7 @@ async function password(page, email, pw) {
     check(keys(id) === "0" && (await a.page.locator("[data-testid=biometric-login]").getAttribute("data-state")) === "off", "turned off: key deleted");
     await a.ctx.clearCookies();
     await password(a.page, email, pw);
-    await a.page.waitForSelector("#code", { timeout: 15000 });
+    await a.page.waitForSelector("[data-testid=app-code]", { timeout: 15000 });
     check(await a.page.locator("[data-testid=mfa-biometric]").count() === 0, "after turning off, the code is asked again");
 
     // Business app: the same switch in Settings.
@@ -137,8 +138,9 @@ async function password(page, email, pw) {
     sql(`update profiles set role_id = (select id from admin_roles where key = 'manager') where id = '${pId}'`);
     await c.ctx.clearCookies();
     await password(c.page, pEmail, "PartnerBio2026x");
-    await c.page.waitForSelector("#code", { timeout: 15000 });
-    check(await c.page.locator("[data-testid=mfa-biometric]").count() === 0, "office staff sign in with the code only");
+    await c.page.waitForSelector("#code, button:has-text('Set up two-step login')", { timeout: 15000 });
+    check(await c.page.locator("[data-testid=mfa-biometric]").count() === 0 && await c.page.locator("[data-testid=app-code]").count() === 0,
+      "office staff: the authenticator only (no fingerprint, no emailed code)");
   } catch (e) {
     check(false, `crashed: ${e.message.split("\n")[0]}`);
   } finally {

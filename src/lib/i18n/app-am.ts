@@ -874,6 +874,7 @@ export const AM: Record<string, string> = {
   "Biometric login was not turned on.": "በጣት አሻራ መግቢያ አልበራም።",
   "Could not turn on biometric login. Try again.": "በጣት አሻራ መግቢያን ማብራት አልተቻለም። እንደገና ይሞክሩ።",
   "Biometric login on for this phone.": "በዚህ ስልክ በጣት አሻራ መግቢያ በርቷል።",
+  "It is off on your other phone.": "በሌላው ስልክዎ ላይ ጠፍቷል።",
   "Could not turn off biometric login. Try again.": "በጣት አሻራ መግቢያን ማጥፋት አልተቻለም። እንደገና ይሞክሩ።",
   "Biometric login off for this phone.": "በዚህ ስልክ በጣት አሻራ መግቢያ ጠፍቷል።",
   "Could not remove. Try again.": "ማስወገድ አልተቻለም። እንደገና ይሞክሩ።",

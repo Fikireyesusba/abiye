@@ -424,3 +424,9 @@ Both SQL functions refuse anyone but the Super Admin with two-step login (aal2),
 - HR (`hr_sessions`) and service (`portal_sessions.portal = 'service'`) sessions are their own session kinds, opened only through `portalSignIn` with a per-portal password from `private.portal_passwords` (bcrypt), checked by the service-role-only `portal_password_check` (3 failures in 10 minutes → `locked_at` + Engineering ticket + sessions ended). Passwords are managed by `portal_access.manage` (`portal_set_password` / `portal_unlock` / `portal_remove`); a manager cannot reset their own unless Super Admin.
 - `calendar_items` merges `calendar_events`, `service_changes` (planned dates) and approved `hr_leave_requests` for every office employee (`private.is_office_staff()`, which reads profiles directly because `current_role_key()` is NULL in HR sessions).
 
+
+### App sign-ins by code (0181)
+- `sms_codes` holds email or SMS codes (`channel`), issued by `public.code_issue` (service_role only). `src/lib/sms/service.ts` `sendCode`/`sendCodeToAccount` pick SMS when it is live for the number, else email (`src/lib/email/dispatch.ts` `sendAccountEmail`, dev file `EMAIL_DEV_OUTBOX`).
+- Couriers / shop users: `src/lib/auth/app-second-step.ts` runs after the password (trusted device → done; else a device code → `/admin/mfa` AppCodeForm). `public.app_session_verify` records the session in `private.app_verified_sessions`; `private.mfa_verified()` = aal2 or such a row (courier/partner only).
+- Reset by code: `/admin/password` (app surfaces or `?by=code`, `src/lib/auth/app-reset-actions.ts`) and `/account/forgot` for customers; `code_reset_ok` gates the new password for 15 minutes; `app_reset_done` ends sessions.
+- Branded emails: `src/lib/email/branded.ts`; Auth templates generated into `supabase/templates/` and pasted into Supabase by the owner.
