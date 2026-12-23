@@ -6,7 +6,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
 
-## App sign-ins by code, branded emails, push-only order updates (0181 — waiting for Supabase)
+## App sign-ins by code, branded emails, push-only order updates (0181 — live in Supabase)
 
 - **Codes by email or SMS** (0181 `code_issue`): customers sign up with email and confirm it with a 6-digit code (no link); **Forgot password** for customers, couriers and shop users takes an email **or phone number** and sends a code (SMS once an SMS company is live, otherwise to the account's email), then a new password; every device is signed out (`app_reset_done`). Limits: 3 per address per 10 min, 10 per network per hour; daily SMS cap counts SMS only.
 - **Couriers and shop users: no authenticator app.** Password, then a 6-digit code on a new phone (remembered 30 days) or the fingerprint. The DB records the verified session (`private.app_verified_sessions`; `private.mfa_verified` accepts it for courier/partner roles only). Existing courier/partner TOTP factors are deleted. Office staff still use the authenticator. Admin app-user page: **Forget their phones**. Fingerprint works on one phone at a time (turning it on after a code moves it).
@@ -15,7 +15,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - SMS provider still not chosen: everything works by email now; switching SMS to Live in SMS verification routes codes by SMS.
 - Owner: paste 0179, 0180, 0181 in the Supabase SQL Editor; paste the three templates into Supabase → Authentication → Email Templates; check RESEND_API_KEY / EMAIL_FROM in Vercel.
 
-## Portals: full width, calendar, portal sign-ins managed by Super Admin / Engineering (0179, 0180 — waiting for Supabase)
+## Portals: full width, calendar, portal sign-ins managed by Super Admin / Engineering (0179, 0180 — live in Supabase)
 
 - **HR portal full width**; no **Help** button in the HR and service portals (the help stays in the admin portal); Incidents / Requests / Changes lists lost their "New" button (Create new in the menu stays).
 - **Calendar (0179)**: `calendar_events` (+ `calendar_event_save` / `calendar_event_delete`, owner or Super Admin) and `calendar_items(from, to)` = events + planned changes (`service_changes`) + approved leave (name and days only). Every office employee (`private.is_office_staff()`, not couriers / shop users) sees everything. Pages `/service/calendar` and `/hr/me/calendar` share `src/components/calendar/calendar-view.tsx`; actions in `src/lib/calendar/actions.ts`. e2e `service-calendar`.
