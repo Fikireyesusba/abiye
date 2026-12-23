@@ -61,6 +61,7 @@ export async function uploadDocument(_prev: ActionResult | null, fd: FormData): 
     return dbError(error);
   }
   revalidatePath("/admin/documents", "layout");
+  revalidatePath("/hr", "layout");
   revalidatePath("/admin/vehicles", "layout");
   revalidatePath("/admin/partners", "layout");
   if (d.profileId) {
@@ -82,6 +83,7 @@ export async function deleteDocument(_prev: ActionResult | null, fd: FormData): 
   revalidatePath("/admin/partners", "layout");
   revalidatePath("/admin/staff", "layout");
   revalidatePath("/admin/app-users", "layout");
+  revalidatePath("/hr", "layout");
   return ok("Document deleted.");
 }
 

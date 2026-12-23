@@ -178,3 +178,49 @@ export async function saveHrTemplate(_prev: ActionResult | null, fd: FormData): 
   revalidatePath("/admin/hr-portal");
   return ok("Template saved.");
 }
+
+/** Date of birth and sex of a linked employee (moved here from the admin Staff page). */
+export async function setPersonalDetails(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  const ctx = await requireEdit("hr.manage");
+  const v = z.object({
+    id: z.guid(),
+    date_of_birth: z.union([z.literal(""), z.iso.date()]).default(""),
+    sex: z.enum(["", "female", "male"]).default(""),
+  }).safeParse(form(fd));
+  if (!v.success) return fail("Check the date of birth.");
+  if (!(await rateLimitAll([[`hr-save:${ctx.userId}`, 120, 3600]]))) return fail("Too many changes. Please wait a while.");
+  const { error } = await (await createSupabaseServerClient()).rpc("hr_set_personal", {
+    p_employee: v.data.id, p_date_of_birth: (v.data.date_of_birth || null) as unknown as string, p_sex: (v.data.sex || null) as unknown as string,
+  });
+  if (error) return error.details === "date of birth" ? fail("Enter a real date of birth (14+ years).") : hrError(error);
+  revalidatePath("/hr", "layout");
+  return ok("Personal details saved.");
+}
+
+/** Departments (staff teams): add, rename, remove — moved here from the admin Staff page. */
+export async function saveDepartment(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  const ctx = await requireEdit("hr.manage");
+  const v = z.object({
+    id: z.union([z.literal(""), z.coerce.number().int().positive()]).default(""),
+    name: z.string().trim().min(2, "Department name: 2–60 characters.").max(60, "Department name: 2–60 characters."),
+    description: z.string().trim().max(300).default(""),
+  }).safeParse(form(fd));
+  if (!v.success) return fail(v.error.issues[0]?.message ?? "Check the form.");
+  if (!(await rateLimitAll([[`hr-save:${ctx.userId}`, 120, 3600]]))) return fail("Too many changes. Please wait a while.");
+  const { error } = await (await createSupabaseServerClient()).rpc("admin_save_team", {
+    p_id: v.data.id === "" ? null : v.data.id, p_name: v.data.name, p_description: v.data.description || null,
+  } as never);
+  if (error) return /name taken/.test(error.details ?? "") ? fail("Another department already has that name.") : dbError(error);
+  revalidatePath("/hr", "layout");
+  return ok(v.data.id === "" ? "Department added." : "Department saved.");
+}
+
+export async function deleteDepartment(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  await requireEdit("hr.manage");
+  const id = z.coerce.number().int().positive().safeParse(fd.get("id"));
+  if (!id.success) return fail("Invalid request.");
+  const { error } = await (await createSupabaseServerClient()).rpc("admin_delete_team", { p_id: id.data });
+  if (error) return /built-in/.test(error.details ?? "") ? fail("Built-in departments can be renamed but not removed.") : dbError(error);
+  revalidatePath("/hr", "layout");
+  return ok("Department removed.");
+}

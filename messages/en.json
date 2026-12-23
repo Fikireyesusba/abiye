@@ -149,6 +149,7 @@
     "invalid_assignee": "Invalid staff member.",
     "chat_archived": "This conversation is archived.",
     "chat_name_taken": "A channel with this name already exists.",
+    "email_taken": "Another account already uses this email.",
     "invalid_reason": "Invalid reason.",
     "insufficient_stock": "Not enough stock.",
     "invalid_amount": "Invalid amount.",

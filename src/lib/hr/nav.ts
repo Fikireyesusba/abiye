@@ -11,6 +11,7 @@ export const MY_ITEMS: HrNavItem[] = [
 export const HR_ITEMS: HrNavItem[] = [
   { href: "/hr", label: "People" },
   { href: "/hr/org", label: "Org chart" },
+  { href: "/hr/departments", label: "Departments" },
   { href: "/hr/timesheets", label: "Timesheets" },
   { href: "/hr/leave", label: "Leave requests" },
   { href: "/hr/courses", label: "Courses" },

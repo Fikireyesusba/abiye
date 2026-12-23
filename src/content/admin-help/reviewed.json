@@ -1,7 +1,7 @@
 {
   "system-overview": {
-    "code": "cb0e8509945faeb7",
-    "article": "78bcb119041c6025"
+    "code": "117d197ddb2515c3",
+    "article": "237201590805dfec"
   },
   "order-lifecycle": {
     "code": "a73640ec6dc4de18",
@@ -16,8 +16,8 @@
     "article": "4fc05b82ad485faa"
   },
   "permissions-model": {
-    "code": "e86452d316d756bf",
-    "article": "5ddf4e0d200e8b77"
+    "code": "d5f765bccc3e5ffd",
+    "article": "5f33fb03f9d1a498"
   },
   "my-account": {
     "code": "8b64c84f110f88ba",
@@ -25,7 +25,7 @@
   },
   "my-team": {
     "code": "f5876d6e6f150fee",
-    "article": "9e45db89ecb44499"
+    "article": "5a8f10db12f3c04e"
   },
   "dashboard": {
     "code": "d5b681b3f572e416",
@@ -48,8 +48,8 @@
     "article": "72571a482b2b8611"
   },
   "staff": {
-    "code": "baf797d4422f8617",
-    "article": "435f1723ccba14f6"
+    "code": "94b259fe13b81998",
+    "article": "9a5e6cba52f8df5e"
   },
   "couriers": {
     "code": "a96dfaffb81d2f38",
@@ -72,8 +72,8 @@
     "article": "7e76db1491a02efc"
   },
   "documents": {
-    "code": "0ca9b1ae59647747",
-    "article": "6a4081afe2b75e07"
+    "code": "9b3a58a5b9752c72",
+    "article": "901a0ccc228a6917"
   },
   "identity": {
     "code": "a15ca0bfc9ca0600",
@@ -228,8 +228,8 @@
     "article": "2f3497ff64ae385a"
   },
   "hr-portal": {
-    "code": "3cbaba06c0ad34f2",
-    "article": "d195feb239d010a8"
+    "code": "85f44bcf6b884bf8",
+    "article": "f5b11b7f2cca8066"
   },
   "portal-access": {
     "code": "7e9c0530eb573a32",

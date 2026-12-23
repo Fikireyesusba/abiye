@@ -1,4 +1,4 @@
-For managers (the Manager permission set): the people you manage, live, plus their timesheets and how much they worked. A Super Admin sees every employee here. You manage the people whose **Manager** is you. That is set on the **Staff** page or in the HR portal; both places always show the same manager.
+For managers (the Manager permission set): the people you manage, live, plus their timesheets and how much they worked. A Super Admin sees every employee here. You manage the people whose **Manager** is you. That is set in the HR portal (employee page → **Edit details**), or when the account is created under **All employees**.
 
 ![My team](my-team)
 

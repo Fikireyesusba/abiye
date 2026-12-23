@@ -6,7 +6,7 @@
  */
 const { chromium } = require("playwright");
 const { execSync } = require("child_process");
-const { adminLogin, serviceLogin } = require("./_admin.cjs");
+const { adminLogin, hrLogin, serviceLogin } = require("./_admin.cjs");
 const { ensureCustomer, loginCustomer } = require("./_customer.cjs");
 
 const B = process.env.BASE_URL ?? "http://localhost:3100";
@@ -34,32 +34,38 @@ const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10
     const os = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
     os.on("dialog", (d) => d.accept());
     await serviceLogin(os, B, "owner@abiye.local");
+    // HR details and documents are on the HR portal employee page (0184), with its own sign-in.
+    const oh = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
+    oh.on("dialog", (d) => d.accept());
+    await hrLogin(oh, B, "owner@abiye.local");
+    const emp = sql(`select id from employees where profile_id = '${pid}'`);
+    check(emp.length === 36, "the new staff account got an HR record");
 
     // ---- HR details: an ID number is required; Fayda with an expiry date
-    await o.goto(`${B}/admin/staff/${pid}`);
-    await o.click("[data-testid=hr-form] [data-testid=edit-unlock]");
-    await o.click("[data-testid=hr-form] button:has-text('Save HR details')");
-    await toast(o, "Enter the Fayda number or the passport number");
+    await oh.goto(`${B}/hr/employees/${emp}`);
+    await oh.click("[data-testid=hr-form] [data-testid=edit-unlock]");
+    await oh.click("[data-testid=hr-form] button:has-text('Save HR details')");
+    await toast(oh, "Enter the Fayda number or the passport number");
     check(true, "HR details: an ID number is required");
-    await o.fill("[data-testid=hr-fayda]", "123456789012");
-    await o.fill("[data-testid=hr-fayda-expiry]", day(12));
-    await o.click("[data-testid=hr-form] button:has-text('Save HR details')");
-    await toast(o, "HR details saved");
+    await oh.fill("[data-testid=hr-fayda]", "123456789012");
+    await oh.fill("[data-testid=hr-fayda-expiry]", day(12));
+    await oh.click("[data-testid=hr-form] button:has-text('Save HR details')");
+    await toast(oh, "HR details saved");
     check(sql(`select fayda_expiry from staff_hr where profile_id = '${pid}'`) === day(12), "Fayda number and expiry saved");
 
     // ---- documents uploaded on the same page (HR details & documents)
     const pdf = require("path").join(require("os").tmpdir(), `hr-${RUN}.pdf`);
     require("fs").writeFileSync(pdf, "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n");
-    const up = o.locator("[data-testid=person-hr] form").filter({ has: o.locator("input[name=file]") });
+    const up = oh.locator("[data-testid=person-hr] form").filter({ has: oh.locator("input[name=file]") });
     await up.locator("select[name=kind]").selectOption("fayda");
     await up.locator("input[name=title]").fill("Fayda card");
     await up.locator("input[name=expires_on]").fill(day(400));
     await up.locator("input[name=file]").setInputFiles(pdf);
     await up.locator("button:has-text('Upload document')").click();
-    await toast(o, "Document saved");
+    await toast(oh, "Document saved");
     check(sql(`select count(*) from documents where profile_id = '${pid}' and kind = 'fayda'`) === "1", "document uploaded on the person's HR page");
-    await o.reload();
-    check(await o.locator("[data-testid=document-list] a:has-text('Fayda card')").count() === 1, "the document is listed with a private link");
+    await oh.reload();
+    check(await oh.locator("[data-testid=document-list] a:has-text('Fayda card')").count() === 1, "the document is listed with a private link");
     await o.goto(`${B}/admin/hr?q=${encodeURIComponent(`hr person ${RUN}`)}`);
     check((await o.locator("[data-testid=hr-person]").first().innerText()).includes("Fayda"), "HR list: the person with their ID and documents");
 
@@ -95,15 +101,15 @@ const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10
     check(sql(`select status from support_tickets where id = '${tf}'`) === "resolved", "renewed: the HR ticket resolves itself");
 
     // ---- end date (left)
-    await o.goto(`${B}/admin/staff/${pid}`);
-    await o.click("[data-testid=hr-form] [data-testid=edit-unlock]");
-    await o.fill("[data-testid=hr-start]", day(-300));
-    await o.fill("[data-testid=hr-end]", day(0));
-    await o.fill("input[name=end_reason]", "Resigned");
-    await o.click("[data-testid=hr-form] button:has-text('Save HR details')");
-    await toast(o, "HR details saved");
-    await o.reload();
-    check((await o.locator("[data-testid=hr-left]").innerText()).includes("Resigned"), "end date: shown as left, with the reason");
+    await oh.goto(`${B}/hr/employees/${emp}`);
+    await oh.click("[data-testid=hr-form] [data-testid=edit-unlock]");
+    await oh.fill("[data-testid=hr-form] [data-testid=hr-start]", day(-300));
+    await oh.fill("[data-testid=hr-form] [data-testid=hr-end]", day(0));
+    await oh.fill("[data-testid=hr-form] input[name=end_reason]", "Resigned");
+    await oh.click("[data-testid=hr-form] button:has-text('Save HR details')");
+    await toast(oh, "HR details saved");
+    await oh.reload();
+    check((await oh.locator("[data-testid=hr-left]").innerText()).includes("Resigned"), "end date: shown as left, with the reason");
     await o.goto(`${B}/admin/hr?tab=left`);
     check(await o.locator(`[data-testid=hr-person]:has-text("Hr Person ${RUN}")`).count() === 1, "HR → Left lists them");
 

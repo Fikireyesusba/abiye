@@ -70,7 +70,7 @@ export default async function HrPage({ searchParams }: PageProps<"/admin/hr">) {
           const c = docCount.get(p.id);
           const k = kindOf(p);
           const s = shopOf.get(p.id);
-          const href = ["courier", "partner"].includes(k) ? `/admin/app-users/${p.id}?tab=hr` : `/admin/staff/${p.id}`;
+          const href = ["courier", "partner"].includes(k) ? `/admin/app-users/${p.id}?tab=hr` : `/admin/staff/${p.id}?view=hr`;
           return (
             <tr key={p.id} data-row data-testid="hr-person">
               <Td>

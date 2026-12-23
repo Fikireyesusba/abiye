@@ -2,6 +2,8 @@
 \ir _helpers.sql
 
 -- staff (manager = manager) and staff2 (no manager) are employees; manager is one too.
+-- Since 0184 every account already has an HR record; start from these.
+delete from public.employees where profile_id in (:staff, :staff2, :manager);
 insert into public.employees (full_name, job_title, start_date, status, profile_id) values
   ('Staff One', 'Agent', current_date - 100, 'active', :staff),
   ('Staff Two', 'Agent', current_date - 100, 'active', :staff2),

@@ -7,6 +7,7 @@ import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { maxBirthDate } from "@/lib/age";
 import { ethiopianPhoneSchema } from "@/lib/validation/checkout";
+import { rateLimitAll } from "@/lib/security/rate-limit";
 import { dbError, fail, formObject, ok, type ActionResult } from "./result";
 
 /** Any permission set key (checked by the database). */
@@ -23,10 +24,11 @@ export async function inviteStaff(_prev: ActionResult | null, fd: FormData): Pro
   const parsed = z
     .object({ email: z.email().max(254), fullName: z.string().trim().min(1).max(120), role })
     .safeParse({ ...formObject(fd), email: String(fd.get("email") ?? "").trim().toLowerCase() });
-  if (!parsed.success) return fail("Enter a valid email, name and role.");
+  if (!parsed.success) return fail("Enter a valid work email, name and role.");
   const { email, fullName, role: roleKey } = parsed.data;
-  const { data: allowed } = await (await createSupabaseServerClient()).rpc("signup_email_allowed", { p_email: email });
-  if (allowed === false) return fail("Only Gmail addresses (@gmail.com) can be used for new accounts.");
+  // Staff sign in with their work email (any domain): a one-time pass from the database (staff.manage, email free).
+  const { error: passError } = await (await createSupabaseServerClient()).rpc("admin_staff_email_pass", { p_email: email });
+  if (passError) return dbError(passError);
 
   const password = tempPassword();
   const admin = getSupabaseAdmin();
@@ -46,7 +48,8 @@ export async function inviteStaff(_prev: ActionResult | null, fd: FormData): Pro
     if (mError) console.warn("[staff] manager not set:", mError.message);
   }
   revalidatePath("/admin/staff");
-  return ok(`Account created for ${email}.\nTemporary password (shown once — share it privately): ${password}\nAsk them to change it under “My account” after signing in.`);
+  revalidatePath("/hr", "layout");
+  return ok(`Account created for ${email} (their sign-in email).\nTemporary password (shown once — share it privately): ${password}\nAsk them to change it under “My account” after signing in.`);
 }
 
 export async function updateStaff(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
@@ -254,4 +257,41 @@ export async function setStaffManager(_prev: ActionResult | null, fd: FormData):
   if (error) return dbError(error);
   revalidatePath("/admin/staff");
   return ok("Manager saved.");
+}
+
+/**
+ * Super Admin: change the sign-in (work) email of an employee. The database checks who may, which account
+ * and that the email is free BEFORE the secret-key client changes it; the HR work email follows by itself.
+ */
+export async function changeStaffEmail(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  const ctx = await requireEdit("staff.manage");
+  if (ctx.role !== "super_admin") return fail("Only a Super Admin can change sign-in emails.");
+  const parsed = z.object({ userId: z.guid(), email: z.email().max(200) })
+    .safeParse({ userId: fd.get("userId"), email: String(fd.get("email") ?? "").trim().toLowerCase() });
+  if (!parsed.success) return fail("Enter a valid work email.");
+  if (!(await rateLimitAll([[`staff-email:${ctx.userId}`, 30, 3600]]))) return fail("Too many changes. Please wait a while.");
+  const supabase = await createSupabaseServerClient();
+  const { data: old, error } = await supabase.rpc("admin_staff_email_check", { p_user: parsed.data.userId, p_email: parsed.data.email });
+  if (error) return dbError(error);
+  const { error: authError } = await getSupabaseAdmin().auth.admin.updateUserById(parsed.data.userId, { email: parsed.data.email, email_confirm: true });
+  if (authError) {
+    console.error("[staff] email change failed:", authError.message);
+    return fail(/already|registered|exists/i.test(authError.message) ? "Another account already uses this email." : "Could not change the email. Try again.");
+  }
+  const { error: logError } = await supabase.rpc("admin_staff_email_changed", { p_user: parsed.data.userId, p_old: old as string });
+  if (logError) console.error("[staff] email change not recorded:", logError.message);
+  revalidatePath("/admin/staff", "layout");
+  revalidatePath("/hr", "layout");
+  return ok(`Sign-in email changed to ${parsed.data.email}. They sign in with it from now on (password unchanged).`);
+}
+
+/** Lock (signed out everywhere, cannot sign in) or unlock an employee's sign-in. */
+export async function lockStaff(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  await requireEdit("staff.manage");
+  const parsed = z.object({ userId: z.guid(), lock: z.enum(["true", "false"]) }).safeParse(formObject(fd));
+  if (!parsed.success) return fail("Invalid request.");
+  const { error } = await (await createSupabaseServerClient()).rpc("admin_lock_staff", { p_user: parsed.data.userId, p_lock: parsed.data.lock === "true" });
+  if (error) return dbError(error);
+  revalidatePath("/admin/staff", "layout");
+  return ok(parsed.data.lock === "true" ? "Sign-in locked. They were signed out everywhere." : "Unlocked. They can sign in again.");
 }

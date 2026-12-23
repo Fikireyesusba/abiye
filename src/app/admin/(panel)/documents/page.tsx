@@ -39,11 +39,11 @@ export default async function ExpiringDocumentsPage({ searchParams }: PageProps<
     : { data: [] as { id: string; profile_id: string | null; vehicle_id: string | null; shop_id: string | null }[] };
   const docOf = new Map((docs ?? []).map((d) => [d.id, d]));
   const href = (item: string, ref: string): string | null => {
-    if (PERSON.has(item)) return `/admin/staff/${ref}`; // couriers and shop users open their account (HR / Documents)
+    if (PERSON.has(item)) return `/admin/staff/${ref}?view=hr`; // couriers and shop users open their account (HR / Documents)
     if (VEHICLE.has(item)) return `/admin/vehicles/${ref}`;
     if (SHOP.has(item)) return `/admin/partners/${ref}?tab=documents`;
     const d = docOf.get(ref);
-    if (d?.profile_id) return `/admin/staff/${d.profile_id}`;
+    if (d?.profile_id) return `/admin/staff/${d.profile_id}?view=hr`;
     if (d?.vehicle_id) return `/admin/vehicles/${d.vehicle_id}`;
     if (d?.shop_id) return `/admin/partners/${d.shop_id}?tab=documents`;
     return null;

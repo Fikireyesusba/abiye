@@ -11,7 +11,9 @@ import { DateInput } from "@/components/ui/date-input";
 import { memberIds } from "@/lib/admin/member-ids";
 import { requirePermission } from "@/lib/auth/guards";
 import { formatDay, formatDateTime } from "@/lib/datetime";
-import { changeStatus, linkAccount, setEmployeePhoto } from "@/lib/hr/actions";
+import { changeStatus, linkAccount, setEmployeePhoto, setPersonalDetails } from "@/lib/hr/actions";
+import { PersonHr } from "@/components/admin/person-hr";
+import { maxBirthDate } from "@/lib/age";
 import { EVENT_LABEL, LEAVE_KINDS, LEAVE_LABEL, LEVEL_LABEL, STATUS_LABEL, STATUS_TONE, TERMINATION_KINDS, TERMINATION_LABEL, TYPE_LABEL, tenure } from "@/lib/hr/hr";
 import { photoUrls } from "@/lib/hr/photos";
 import { surfaceUrl } from "@/lib/security/hosts";
@@ -39,8 +41,10 @@ export default async function EmployeePage({ params, searchParams }: PageProps<"
     supabase.from("staff_teams").select("id, name").order("sort_order"),
     supabase.from("employees").select("id, full_name, job_title, manager_id, status, photo_path").order("full_name"),
     supabase.from("employee_events").select("id, kind, note, ticket_id, created_at, created_by").eq("employee_id", id).order("created_at", { ascending: false }).limit(100),
-    e.profile_id ? supabase.from("profiles").select("is_active, role:admin_roles(name)").eq("id", e.profile_id).maybeSingle() : Promise.resolve({ data: null }),
+    e.profile_id ? supabase.from("profiles").select("is_active, date_of_birth, sex, role:admin_roles(name)").eq("id", e.profile_id).maybeSingle() : Promise.resolve({ data: null }),
   ]);
+  // HR details + documents of the account (moved here from the admin Staff page).
+  const { data: staffHr } = e.profile_id ? await supabase.from("staff_hr").select("*").eq("profile_id", e.profile_id).maybeSingle() : { data: null };
   const all = people ?? [];
   const manager = all.find((p) => p.id === e.manager_id);
   const reports = all.filter((p) => p.manager_id === e.id && p.status !== "terminated");
@@ -115,7 +119,7 @@ export default async function EmployeePage({ params, searchParams }: PageProps<"
             )}
           </Panel>
           <Panel title="Edit details">
-            <EmployeeForm e={{ ...e, weekly_hours: e.weekly_hours == null ? null : Number(e.weekly_hours) }} teams={teams ?? []} managers={all.filter((p) => p.status !== "terminated").map((p) => ({ id: p.id, name: p.full_name }))} />
+            <EmployeeForm e={{ ...e, weekly_hours: e.weekly_hours == null ? null : Number(e.weekly_hours) }} linked={!!e.profile_id} teams={teams ?? []} managers={all.filter((p) => p.status !== "terminated").map((p) => ({ id: p.id, name: p.full_name }))} />
           </Panel>
         </div>
 
@@ -178,8 +182,21 @@ export default async function EmployeePage({ params, searchParams }: PageProps<"
             <ActionForm action={linkAccount} hidden={{ id: e.id }} submitLabel={e.profile_id ? "Change" : "Link account"} variant="outline" size="sm" locked={false} className="flex items-end gap-2">
               <Field label="User ID" htmlFor="ln-member" className="flex-1"><input id="ln-member" name="member_id" inputMode="numeric" maxLength={6} placeholder="6 digits (empty = unlink)" defaultValue={mid ?? ""} className={fieldClass} data-testid="hr-link-member" /></Field>
             </ActionForm>
-            <p className="mt-2 text-xs text-muted-foreground">Permissions are managed by the Super Admin in the admin portal.</p>
+            <p className="mt-2 text-xs text-muted-foreground">They sign in with their work email. Permissions, passwords and sign-in emails are managed by the Super Admin in the admin portal (All employees).</p>
           </Panel>
+
+          {e.profile_id && account && (
+            <Panel title="Personal details">
+              <ActionForm action={setPersonalDetails} hidden={{ id: e.id }} submitLabel="Save" size="sm" locked={false} className="grid gap-3 sm:grid-cols-2" >
+                <Field label="Date of birth" htmlFor="pd-dob"><DateInput id="pd-dob" name="date_of_birth" min="1900-01-01" max={maxBirthDate(14)} defaultValue={account.date_of_birth ?? ""} className={fieldClass} data-testid="hr-dob" /></Field>
+                <Field label="Sex" htmlFor="pd-sex">
+                  <select id="pd-sex" name="sex" defaultValue={account.sex ?? ""} className={fieldClass} data-testid="hr-sex">
+                    <option value="">—</option><option value="female">Female</option><option value="male">Male</option>
+                  </select>
+                </Field>
+              </ActionForm>
+            </Panel>
+          )}
 
           <Panel title="Profile picture">
             <ActionForm action={setEmployeePhoto} hidden={{ id: e.id }} submitLabel="Upload photo" size="sm" locked={false} resetOnSuccess className="grid gap-2"
@@ -205,6 +222,7 @@ export default async function EmployeePage({ params, searchParams }: PageProps<"
           </Panel>
         </div>
       </div>
+      {e.profile_id && <div className="mt-6"><PersonHr profileId={e.profile_id} hr={staffHr} /></div>}
     </>
   );
 }

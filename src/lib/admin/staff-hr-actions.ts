@@ -40,5 +40,6 @@ export async function saveStaffHr(_prev: ActionResult | null, fd: FormData): Pro
   if (error) return dbError(error);
   revalidatePath(`/admin/staff/${profileId}`);
   revalidatePath(`/admin/app-users/${profileId}`);
+  revalidatePath("/hr", "layout");
   return ok("HR details saved.");
 }

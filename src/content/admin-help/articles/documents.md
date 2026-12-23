@@ -3,7 +3,7 @@ Documents that expire soon: staff IDs and contracts, couriers' licences and insu
 ![Expiring documents](documents)
 
 - **Next 30 / 60 / 90 days** — how far ahead to look.
-- Each row opens the owner (staff member, courier, shop or vehicle), where you upload the renewed document and its new expiry date.
+- Each row opens the owner — a staff member opens their HR profile in the HR portal; a courier, shop or vehicle opens its own page — where you upload the renewed document and its new expiry date.
 - HR gets a ticket 30 days before a document expires; uploading the renewal resolves it.
 
 ### Uploading a document

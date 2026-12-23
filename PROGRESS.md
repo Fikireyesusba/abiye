@@ -6,6 +6,16 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
 
+## Work email sign-in, All employees, HR owns the rest (0184 — waiting for the SQL in Supabase)
+
+- **Employees sign in with their work email.** The sign-in email of a staff account is the work email of its HR record: a trigger on `auth.users` keeps `employees.work_email` equal to it; HR cannot change the work email of a linked employee (read only in the HR form).
+- **Super Admin changes sign-in emails** (admin → All employees → person → *Change sign-in email*, or *Make it the sign-in email* where an older HR work email differs). Password unchanged; Activity log `staff_email_changed`. New error code `email_taken`.
+- **New accounts** may use any domain (e.g. @abiye.site) via a one-time pass (`admin_staff_email_pass`, staff.manage); customers stay Gmail-only. A new account with the work email of an unlinked HR record is linked to it at once; otherwise an HR record is started (`auto_started`) and replaced when HR links the account to the right record. One-time: every staff account without an HR record got one.
+- **Staff → "All employees"** (`/admin/staff`): one searchable table with only Access (deactivate / reactivate), Sign-in lock (**Lock / Unlock**, new), Password reset, Two-step login reset; plus Add account and Deleted. Departments, managers, names, personal details, HR details & documents and **Delete** are no longer there. `/admin/staff/[id]` is the account page; `?view=hr` (from Admin → HR and Documents) opens the person's HR portal page.
+- **HR portal** got: **Departments** (`/hr/departments`, add / rename / remove; `admin_save_team` / `admin_delete_team` now accept hr.manage), **Personal details** (date of birth, sex) and **HR details + Documents** on the employee page. HR name and department are pushed to the account.
+- Tests: db `99…_work_email_test.sql` (29 checks); e2e `staff-teams` rewritten (23/23); admin, hr-identity, hr-portal, mfa, member-id, search-permissions, users-section, customer-admin, courier, app-users, admin-help pass.
+- Owner: paste `supabase/migrations/20261231000184_work_email_sign_in.sql` into the Supabase SQL Editor.
+
 ## Abiye Chat: team chat with channels, groups and direct messages (0183 — live in Supabase)
 
 - **Team chat** in the admin menu (and under *Other portals* in the service portal, a button in the HR portal top bar) opens **Abiye Chat** at `/admin/chat` on the admin address with the admin sign-in (no new address or password). Its own full-screen layout: side bar with Channels / Groups / Direct messages and red unread counts, messages refresh every 3 s, Enter sends, edit / remove your own messages.

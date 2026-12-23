@@ -253,13 +253,13 @@
  },
  {
   "slug": "staff",
-  "title": "Staff",
+  "title": "All employees",
   "group": "Users",
   "route": "/admin/staff",
   "also": [
    "/admin/hr"
   ],
-  "summary": "Staff members of Abiye: departments, teams, and each person's account and HR details.",
+  "summary": "Every employee's sign-in account: access, lock, password, two-step login and the sign-in (work) email.",
   "sources": [
    "src/app/admin/(panel)/staff",
    "src/app/admin/(panel)/hr",

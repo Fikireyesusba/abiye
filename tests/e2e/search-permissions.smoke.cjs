@@ -59,7 +59,7 @@ const toast = (p, t) => p.waitForSelector(`[data-sonner-toast]:has-text("${t}")`
     const mail = `perm-${RUN}@example.com`;
     const uid = await ensureCustomer(mail, "PermE2E2026x");
     sql(`insert into profiles (id, full_name, role_id) values ('${uid}', 'Perm Person', (select id from admin_roles where key = 'staff'))`);
-    await o.goto(`${B}/admin/staff?tab=team&team=${sql(`select coalesce(team_id, 0) from profiles where id = '${uid}'`)}`);
+    await o.goto(`${B}/admin/staff`);
     check(await o.locator(`tr:has-text("${midOf(mail)}") select[name=role]`).count() === 0, "Staff no longer shows permission sets (Permissions section)");
     await o.goto(`${B}/admin/permissions?tab=people`);
     const item = o.locator(`details[data-person="${uid}"]`);

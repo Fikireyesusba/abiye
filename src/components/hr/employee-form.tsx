@@ -12,7 +12,8 @@ export type EmployeeRow = {
 type Option = { id: string | number; name: string };
 
 /** Onboarding (new) or edit: job, department, manager, type, dates, working hours, contact, LinkedIn, about. */
-export function EmployeeForm({ e, teams, managers }: { e?: EmployeeRow; teams: Option[]; managers: Option[] }) {
+/** linked: the employee has a sign-in account, so the work email is their sign-in email (only the Super Admin changes it). */
+export function EmployeeForm({ e, teams, managers, linked = false }: { e?: EmployeeRow; teams: Option[]; managers: Option[]; linked?: boolean }) {
   const p = e?.id ?? "new";
   const section = "sm:col-span-2 lg:col-span-3 mt-2 border-t pt-4 text-sm font-semibold";
   return (
@@ -57,7 +58,11 @@ export function EmployeeForm({ e, teams, managers }: { e?: EmployeeRow; teams: O
       <Field label="Location" htmlFor={`${p}-location`}><input id={`${p}-location`} name="location" maxLength={120} defaultValue={e?.location ?? ""} placeholder="Addis Ababa office" className={fieldClass} /></Field>
 
       <h3 className={section}>Contact and profile</h3>
-      <Field label="Work email" htmlFor={`${p}-wemail`}><input id={`${p}-wemail`} name="work_email" type="email" maxLength={200} defaultValue={e?.work_email ?? ""} className={fieldClass} data-testid="hr-work-email" /></Field>
+      <Field label={linked ? "Work email (sign-in)" : "Work email (they sign in with it)"} htmlFor={`${p}-wemail`}
+        hint={linked ? "Only the Super Admin changes a sign-in email (admin portal → All employees)." : undefined}>
+        <input id={`${p}-wemail`} name="work_email" type="email" maxLength={200} defaultValue={e?.work_email ?? ""} readOnly={linked} aria-readonly={linked}
+          className={`${fieldClass} ${linked ? "bg-muted text-muted-foreground" : ""}`} data-testid="hr-work-email" />
+      </Field>
       <Field label="Personal email" htmlFor={`${p}-pemail`}><input id={`${p}-pemail`} name="personal_email" type="email" maxLength={200} defaultValue={e?.personal_email ?? ""} className={fieldClass} /></Field>
       <Field label="Phone" htmlFor={`${p}-phone`}><input id={`${p}-phone`} name="phone" maxLength={16} defaultValue={e?.phone ?? ""} placeholder="+251911234567" className={fieldClass} /></Field>
       <Field label="LinkedIn profile" htmlFor={`${p}-linkedin`} className="sm:col-span-2 lg:col-span-1"><input id={`${p}-linkedin`} name="linkedin_url" type="url" maxLength={300} defaultValue={e?.linkedin_url ?? ""} placeholder="https://www.linkedin.com/in/…" className={fieldClass} data-testid="hr-linkedin" /></Field>

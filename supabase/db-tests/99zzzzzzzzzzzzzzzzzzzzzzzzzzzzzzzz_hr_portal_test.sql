@@ -3,6 +3,8 @@
 
 select pg_temp.ok((select bool_and(relrowsecurity) from pg_class where oid in ('public.employees'::regclass, 'public.employee_events'::regclass, 'public.hr_ticket_templates'::regclass)), 'HR tables have RLS');
 
+-- Since 0184 every account has an HR record; this test links staff2 itself.
+delete from public.employees where profile_id = :staff2;
 select pg_temp.login(:super);
 -- Onboarding (start in the future): status onboarding + an Engineering ticket from the template.
 create temp table t_ids (k text primary key, v uuid);

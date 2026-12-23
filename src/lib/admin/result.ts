@@ -23,6 +23,7 @@ const ADMIN_MESSAGES: Record<string, string> = {
   forbidden: "You do not have permission to do that.",
   chat_archived: "This conversation is archived.",
   chat_name_taken: "A channel with this name already exists. Choose another name.",
+  email_taken: "Another account already uses this email.",
   feedback_not_allowed: "Feedback can be sent once the order is completed.",
   feedback_closed: "Feedback can be changed for 7 days only.",
   promo_code_taken: "That promo code is already used. Choose another code.",

@@ -190,7 +190,7 @@ export const ADMIN_ROUTES: ReadonlyArray<{ href: string; label: string; group: A
 
   // Users (owner document 19.12): every account type, and everything about a person on their own page.
   { href: "/admin/app-users/customers", label: "Customers", group: "Users", anyOf: ["app_users.manage", "customers.view"] },
-  { href: "/admin/staff", label: "Staff", group: "Users", anyOf: ["staff.manage", "hr.manage"] },
+  { href: "/admin/staff", label: "All employees", group: "Users", anyOf: ["staff.manage", "hr.manage"] },
   { href: "/admin/app-users/couriers", label: "Couriers", group: "Users", anyOf: ["app_users.manage"] },
   { href: "/admin/partners", label: "Shops", group: "Users", anyOf: ["partners.manage"] },
   { href: "/admin/app-users/shop-users", label: "Shop users", group: "Users", anyOf: ["app_users.manage"] },

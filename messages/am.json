@@ -149,6 +149,7 @@
     "invalid_assignee": "ትክክል ያልሆነ ሰራተኛ።",
     "chat_archived": "ይህ ውይይት ተቀምጧል (ተዘግቷል)።",
     "chat_name_taken": "በዚህ ስም ቻናል አስቀድሞ አለ።",
+    "email_taken": "ይህን ኢሜይል ሌላ መለያ እየተጠቀመበት ነው።",
     "invalid_reason": "ትክክል ያልሆነ ምክንያት።",
     "insufficient_stock": "በቂ ክምችት የለም።",
     "invalid_amount": "ትክክል ያልሆነ መጠን።",

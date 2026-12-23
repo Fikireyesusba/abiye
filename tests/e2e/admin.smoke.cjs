@@ -285,8 +285,8 @@ async function toast(page, text) {
   // restore sample bank number for other tests
   sql(`update bank_accounts set account_number = '1000000000000' where account_number = '1000123456789'`);
 
-  // ---- Deactivate staff → immediate loss of access (Staff → their department)
-  await p.goto(`${B}/admin/staff?tab=team&team=${sql(`select coalesce(team_id, 0) from profiles where id = (select id from auth.users where email = '${staffEmail}')`)}`);
+  // ---- Deactivate staff → immediate loss of access (All employees)
+  await p.goto(`${B}/admin/staff`);
   const srow = p.locator(`tr:has-text("${midOf(staffEmail)}")`);
   await submitIn(p, srow.locator("form:has(button:has-text('Deactivate'))"));
   await toast(p, "Access removed");
@@ -298,25 +298,25 @@ async function toast(page, text) {
   check(sql(`set role authenticated; select set_config('request.jwt.claims', '{"sub":"${staffId}","role":"authenticated","aal":"aal2"}', false); select count(*) from orders;`) === "0",
     "deactivated staff's still-valid token reads no orders (RLS)");
 
-  // ---- Reactivate, then delete for good
+  // ---- Reactivate, then lock the sign-in (All employees: no Delete — HR ends employment)
   await submitIn(p, srow.locator("form:has(button:has-text('Reactivate'))"));
   await toast(p, "Staff member updated");
   check(sql(`select is_active from profiles where id = '${staffId}'`) === "t", "reactivated");
-  sql(`update orders set assigned_to = '${staffId}' where id = '${o2.id}'`);
-  await submitIn(p, srow.locator("form:has(button:has-text('Delete'))"));
-  await toast(p, "was deleted");
-  check(sql(`select (removed_at is not null and not is_active)::text from profiles where id = '${staffId}'`) === "true", "deleted: marked removed, no access");
-  check(sql(`select banned_until > now() + interval '10 years' from auth.users where id = '${staffId}'`) === "t", "deleted: sign-in blocked");
-  check(sql(`select count(*) from orders where assigned_to = '${staffId}' and status not in ('completed','cancelled','expired')`) === "0", "deleted: open orders unassigned");
-  await p.goto(`${B}/admin/staff?tab=team&team=${sql(`select coalesce(team_id, 0) from profiles where id = '${staffId}'`)}`);
-  check(await p.locator(`tr:has-text("${midOf(staffEmail)}")`).count() === 0 && await p.locator("nav a:has-text('Deleted staff')").count() === 1, "deleted staff leave the list (kept under Deleted staff)");
+  check(await srow.locator("button:has-text('Delete')").count() === 0, "All employees has no Delete (account controls only)");
+  await submitIn(p, srow.locator("form:has(button:has-text('Lock'))"));
+  await toast(p, "Sign-in locked");
+  check(sql(`select count(*) from login_lockouts where email = '${staffEmail}' and locked_at is not null`) === "1", "locked: sign-in refused");
   const gone = await (await b.newContext()).newPage();
   await gone.goto(`${B}/admin/login`);
   await gone.fill("#email", staffEmail);
   await gone.fill("#password", staffPw);
   await gone.click("button[type=submit]");
   await gone.waitForTimeout(2500);
-  check(gone.url().includes("/admin/login"), "deleted staff cannot sign in");
+  check(gone.url().includes("/admin/login"), "locked staff cannot sign in");
+  await p.goto(`${B}/admin/staff`);
+  await submitIn(p, srow.locator("form:has(button:has-text('Unlock'))"));
+  await toast(p, "Unlocked");
+  check(sql(`select count(*) from login_lockouts where email = '${staffEmail}' and locked_at is not null`) === "0", "unlocked");
 
   // Super admin cannot demote themselves
   check((await p.locator(`tr:has-text("${midOf(OWNER.email)}") select[name=role]`).count()) === 0, "own row has no role controls (no self-demotion)");

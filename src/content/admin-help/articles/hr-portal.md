@@ -20,8 +20,10 @@ The HR portal is a separate website (hr.abiye.site) for the HR team and, since 0
 ## What the HR portal does
 
 - **People** — every employee as a card: photo, name, role / title, level, department, manager, status. There are tabs (Everyone, Onboarding, On leave, Leaving, Left), a search box and filters.
-- **Employee page** — about, employment type and dates, working hours, contact details, LinkedIn, direct reports, the sign-in account (User ID) and the history.
-- **Onboard** — HR enters the new person, their start / end date and the type of employment (Permanent, Temporary, Contract, Intern). An onboarding ticket goes to Engineering, who create the sign-in account. HR then links it by User ID.
+- **Employee page** — about, employment type and dates, working hours, contact details, LinkedIn, direct reports, the sign-in account (User ID), **Personal details** (date of birth, sex), **HR details** and **Documents** (Fayda, contract, CV… with expiry dates) and the history. (These moved here from the admin portal's Staff section, now **All employees**.)
+- **Work email = sign-in email** — employees sign in with their work email. Once the person has a sign-in account, the work email is read only here; only a Super Admin changes it (admin portal → All employees). Name and department saved here are also used by the account.
+- **Departments** — add, rename or remove departments and see who is in each. Choose a person's department on their page (**Edit details**). Removing a department keeps everyone's access.
+- **Onboard** — HR enters the new person with their **work email**, their start / end date and the type of employment (Permanent, Temporary, Contract, Intern). An onboarding ticket goes to Engineering, who create the sign-in account **with that work email** — it is then linked to the HR profile by itself. (With another email, HR links it by User ID.)
 - **Leave** (maternity, sick …) — access is switched off from the first day and switched on again when the leave ends or HR presses **Back from leave today**.
 - **Terminate employment** — an offboarding ticket goes to Engineering at once. The sign-in account is switched off on the last working day. A Super Admin's own access is never switched off by HR.
 - Dates are checked every hour, so starts, leave ends and last days take effect automatically.

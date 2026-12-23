@@ -1,20 +1,28 @@
-Staff members of Abiye: departments, teams, and each person's account and HR details.
+Every employee's sign-in account: access, sign-in lock, password, two-step login and the sign-in email. Everything else about a person — department, manager, name, date of birth, HR details and documents — is in the [HR portal](/admin/hr-portal).
 
-![Staff](staff-list)
+![All employees](staff-list)
 
-## Departments and teams
+## They sign in with their work email
 
-- **Add a department** — a group of staff (for example Customer service). Open a department to see its members.
-- **Teams** — smaller groups inside a department, with a name, description and members (**Add to this team**). Used for ticket queues and reports.
-- **Manager** — who leads the person.
+- The **sign-in email is the work email** on the person's HR profile. Changing one changes the other.
+- Only a **Super Admin** changes a sign-in email: open the person → **Change sign-in email**. The password stays the same.
+- If HR entered a different work email earlier, the row shows **HR work email: …** — **Make it the sign-in email** switches it in one step.
+- HR cannot change the work email once the person has a sign-in account.
 
-## Add a staff member
+## What you can do for each person
 
-**Add staff member**: full name, email, phone, permission set. **Create account** sends them an email to set their password. What they can do comes from their permission set ([Permissions](/admin/permissions)).
+- **Deactivate** / **Reactivate** — access off at once, or back on with their current permission set.
+- **Lock** / **Unlock** — locks the sign-in (they are signed out everywhere). The same lock is set after 3 wrong passwords; **Unlock** only after checking who is asking.
+- **Reset** password — a new temporary password, shown once.
+- **Two-step login** — **Reset** when they lost their phone (they set up the authenticator again at the next sign-in). It also removes the fingerprint / face keys saved for **Biometric login**.
 
-## A staff member's page
+What they can do comes from their permission set ([Permissions](/admin/permissions)).
 
-- **Personal details** and **HR details & documents** (Fayda, contract, CV… with expiry dates — HR gets a ticket 30 days before a document expires). Only HR and the Super Admin see HR details.
-- **Permission set** and personal permissions.
-- **Reset two-step login** — when they lost their phone. It also removes the fingerprint / face keys saved for **Biometric login** (Courier and Business apps). **Give a temporary password**. **Deactivate** / **Delete**.
-- **Deleted staff** — kept only so the history shows who did what; their email cannot be reused.
+## Add an account
+
+**Add account**: full name, **work email** (any domain, e.g. name@abiye.site), permission set and manager. **Create account** shows a temporary password once.
+
+- If HR already started this person's onboarding with the same work email, the account is linked to their HR profile at once.
+- Otherwise an HR profile is started for the account; HR completes it (or links the account to the right profile).
+
+**Deleted** lists accounts removed in the past, so the history shows who did what.

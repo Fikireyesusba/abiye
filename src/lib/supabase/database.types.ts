@@ -575,14 +575,14 @@ isOneToOne: false
                   ]
                 },"employees": {
                   Row: {
-                    "about": string | null,"access_blocked": boolean,"annual_leave_days": number,"created_at": string,"created_by": string | null,"employee_no": string,"employment_type": string,"end_date": string | null,"full_name": string,"id": string,"job_title": string,"leave_from": string | null,"leave_kind": string | null,"leave_until": string | null,"level": string | null,"linkedin_url": string | null,"location": string | null,"manager_id": string | null,"personal_email": string | null,"phone": string | null,"photo_path": string | null,"profile_id": string | null,"start_date": string,"status": string,"team_id": number | null,"termination_date": string | null,"termination_kind": string | null,"termination_reason": string | null,"updated_at": string,"updated_by": string | null,"weekly_hours": number | null,"work_email": string | null,"work_schedule": string | null
+                    "about": string | null,"access_blocked": boolean,"annual_leave_days": number,"auto_started": boolean,"created_at": string,"created_by": string | null,"employee_no": string,"employment_type": string,"end_date": string | null,"full_name": string,"id": string,"job_title": string,"leave_from": string | null,"leave_kind": string | null,"leave_until": string | null,"level": string | null,"linkedin_url": string | null,"location": string | null,"manager_id": string | null,"personal_email": string | null,"phone": string | null,"photo_path": string | null,"profile_id": string | null,"start_date": string,"status": string,"team_id": number | null,"termination_date": string | null,"termination_kind": string | null,"termination_reason": string | null,"updated_at": string,"updated_by": string | null,"weekly_hours": number | null,"work_email": string | null,"work_schedule": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "about"?: string | null,"access_blocked"?: boolean,"annual_leave_days"?: number,"created_at"?: string,"created_by"?: string | null,"employee_no"?: string,"employment_type"?: string,"end_date"?: string | null,"full_name": string,"id"?: string,"job_title": string,"leave_from"?: string | null,"leave_kind"?: string | null,"leave_until"?: string | null,"level"?: string | null,"linkedin_url"?: string | null,"location"?: string | null,"manager_id"?: string | null,"personal_email"?: string | null,"phone"?: string | null,"photo_path"?: string | null,"profile_id"?: string | null,"start_date": string,"status"?: string,"team_id"?: number | null,"termination_date"?: string | null,"termination_kind"?: string | null,"termination_reason"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"weekly_hours"?: number | null,"work_email"?: string | null,"work_schedule"?: string | null
+                    "about"?: string | null,"access_blocked"?: boolean,"annual_leave_days"?: number,"auto_started"?: boolean,"created_at"?: string,"created_by"?: string | null,"employee_no"?: string,"employment_type"?: string,"end_date"?: string | null,"full_name": string,"id"?: string,"job_title": string,"leave_from"?: string | null,"leave_kind"?: string | null,"leave_until"?: string | null,"level"?: string | null,"linkedin_url"?: string | null,"location"?: string | null,"manager_id"?: string | null,"personal_email"?: string | null,"phone"?: string | null,"photo_path"?: string | null,"profile_id"?: string | null,"start_date": string,"status"?: string,"team_id"?: number | null,"termination_date"?: string | null,"termination_kind"?: string | null,"termination_reason"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"weekly_hours"?: number | null,"work_email"?: string | null,"work_schedule"?: string | null
                   }
                   Update: {
-                    "about"?: string | null,"access_blocked"?: boolean,"annual_leave_days"?: number,"created_at"?: string,"created_by"?: string | null,"employee_no"?: string,"employment_type"?: string,"end_date"?: string | null,"full_name"?: string,"id"?: string,"job_title"?: string,"leave_from"?: string | null,"leave_kind"?: string | null,"leave_until"?: string | null,"level"?: string | null,"linkedin_url"?: string | null,"location"?: string | null,"manager_id"?: string | null,"personal_email"?: string | null,"phone"?: string | null,"photo_path"?: string | null,"profile_id"?: string | null,"start_date"?: string,"status"?: string,"team_id"?: number | null,"termination_date"?: string | null,"termination_kind"?: string | null,"termination_reason"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"weekly_hours"?: number | null,"work_email"?: string | null,"work_schedule"?: string | null
+                    "about"?: string | null,"access_blocked"?: boolean,"annual_leave_days"?: number,"auto_started"?: boolean,"created_at"?: string,"created_by"?: string | null,"employee_no"?: string,"employment_type"?: string,"end_date"?: string | null,"full_name"?: string,"id"?: string,"job_title"?: string,"leave_from"?: string | null,"leave_kind"?: string | null,"leave_until"?: string | null,"level"?: string | null,"linkedin_url"?: string | null,"location"?: string | null,"manager_id"?: string | null,"personal_email"?: string | null,"phone"?: string | null,"photo_path"?: string | null,"profile_id"?: string | null,"start_date"?: string,"status"?: string,"team_id"?: number | null,"termination_date"?: string | null,"termination_kind"?: string | null,"termination_reason"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"weekly_hours"?: number | null,"work_email"?: string | null,"work_schedule"?: string | null
                   }
                   Relationships: [
                     {
@@ -2565,6 +2565,9 @@ isOneToOne: false
               "created_at": string,"email": string,"full_name": string,"is_staff": boolean,"last_sign_in_at": string,"member_id": string,"role_name": string,"signed_in_now": boolean,"user_id": string
             }[]
                            },
+"admin_lock_staff":
+{ Args: { "p_lock": boolean,"p_user": string }; Returns: undefined
+                           },
 "admin_locked_accounts":
 { Args: Record<PropertyKey, never>; Returns: {
               "account": string,"email": string,"failures": number,"full_name": string,"last_failed_at": string,"last_where": string,"locked_at": string,"member_id": string,"user_id": string
@@ -2939,9 +2942,23 @@ isOneToOne: false
 "admin_sms_stats":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"admin_staff_email_changed":
+{ Args: { "p_old": string,"p_user": string }; Returns: undefined
+                           },
+"admin_staff_email_check":
+{ Args: { "p_email": string,"p_user": string }; Returns: string
+                           },
+"admin_staff_email_pass":
+{ Args: { "p_email": string }; Returns: undefined
+                           },
 "admin_staff_kpis":
 { Args: { "p_from": string,"p_to": string }; Returns: {
               "full_name": string,"instore_sales": number,"instore_sales_etb": number,"is_active": boolean,"member_id": string,"order_steps": number,"orders_completed": number,"payment_review_minutes": number,"payments_approved": number,"payments_rejected": number,"role_name": string,"ticket_first_reply_hours": number,"ticket_rating": number,"ticket_replies": number,"ticket_resolution_hours": number,"tickets_resolved": number,"topups_approved": number,"topups_rejected": number,"user_id": string
+            }[]
+                           },
+"admin_staff_locks":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "last_where": string,"locked_at": string,"user_id": string
             }[]
                            },
 "admin_stalled_checkouts":
@@ -3458,6 +3475,9 @@ isOneToOne: false
                            },
 "hr_set_leave_allowance":
 { Args: { "p_days": number,"p_employee": string }; Returns: undefined
+                           },
+"hr_set_personal":
+{ Args: { "p_date_of_birth": string,"p_employee": string,"p_sex": string }; Returns: undefined
                            },
 "hr_set_photo":
 { Args: { "p_employee": string,"p_path": string }; Returns: undefined
