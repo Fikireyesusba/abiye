@@ -6,7 +6,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
 
-## Abiye Chat: team chat with channels, groups and direct messages (0183 — waiting for Supabase)
+## Abiye Chat: team chat with channels, groups and direct messages (0183 — live in Supabase)
 
 - **Team chat** in the admin menu (and under *Other portals* in the service portal, a button in the HR portal top bar) opens **Abiye Chat** at `/admin/chat` on the admin address with the admin sign-in (no new address or password). Its own full-screen layout: side bar with Channels / Groups / Direct messages and red unread counts, messages refresh every 3 s, Enter sends, edit / remove your own messages.
 - **Who**: every active office staff member (not couriers, shop users, customers). **Channels** (public — browse and join — or private), **groups** (always private), **direct messages** (one per pair; nobody else ever reads them, admins included).
@@ -16,7 +16,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - DB 0183: `chat_rooms`, `chat_members`, `chat_messages` (RLS on, no table grants — all through `chat_*` security-definer functions); new error codes `chat_archived`, `chat_name_taken`.
 - Owner: paste **0183** in the Supabase SQL Editor (after 0182).
 
-## Ticket queues: no automatic assignment, one menu entry per queue, notes apart from the chat (0182 — waiting for Supabase)
+## Ticket queues: no automatic assignment, one menu entry per queue, notes apart from the chat (0182 — live in Supabase)
 
 - **No automatic assignment** (0182): new, moved and unassigned tickets stay in their queue until a member presses **Take** (in the queue list) or **Take this ticket** (on the ticket). The auto-assign triggers are dropped; `private.auto_assign_ticket` / `assign_waiting_tickets` do nothing. Paid **orders** are still given out automatically (unchanged).
 - **Every queue visible, only members change**: `private.ticket_readable` lets anyone with support.view / support.manage / any queue.* permission read all five queues (HR and Finance included). `private.ticket_writable` now needs the queue's permission **and** membership (`private.queue_member`: member of `ticket_queue_members` or active Super Admin). So after an escalation the old queue still reads the ticket but cannot answer, move or resolve it. **Assigned to** only offers members of the ticket's queue; assigning someone else fails with `invalid_assignee`.
