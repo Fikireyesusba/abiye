@@ -6,7 +6,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
 
-## Work email sign-in, All employees, HR owns the rest (0184 — waiting for the SQL in Supabase)
+## Work email sign-in, All employees, HR owns the rest (0184 — live in Supabase)
 
 - **Employees sign in with their work email.** The sign-in email of a staff account is the work email of its HR record: a trigger on `auth.users` keeps `employees.work_email` equal to it; HR cannot change the work email of a linked employee (read only in the HR form).
 - **Super Admin changes sign-in emails** (admin → All employees → person → *Change sign-in email*, or *Make it the sign-in email* where an older HR work email differs). Password unchanged; Activity log `staff_email_changed`. New error code `email_taken`.
@@ -14,7 +14,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - **Staff → "All employees"** (`/admin/staff`): one searchable table with only Access (deactivate / reactivate), Sign-in lock (**Lock / Unlock**, new), Password reset, Two-step login reset; plus Add account and Deleted. Departments, managers, names, personal details, HR details & documents and **Delete** are no longer there. `/admin/staff/[id]` is the account page; `?view=hr` (from Admin → HR and Documents) opens the person's HR portal page.
 - **HR portal** got: **Departments** (`/hr/departments`, add / rename / remove; `admin_save_team` / `admin_delete_team` now accept hr.manage), **Personal details** (date of birth, sex) and **HR details + Documents** on the employee page. HR name and department are pushed to the account.
 - Tests: db `99…_work_email_test.sql` (29 checks); e2e `staff-teams` rewritten (23/23); admin, hr-identity, hr-portal, mfa, member-id, search-permissions, users-section, customer-admin, courier, app-users, admin-help pass.
-- Owner: paste `supabase/migrations/20261231000184_work_email_sign_in.sql` into the Supabase SQL Editor.
+- 0184 run in Supabase by the owner (check returned true).
 
 ## Abiye Chat: team chat with channels, groups and direct messages (0183 — live in Supabase)
 
