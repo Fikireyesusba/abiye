@@ -43,6 +43,8 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   const ctx = await requireAdmin();
+  // Signed in with the HR password (0176): the HR portal only.
+  if (ctx.hrSession) redirect("/hr");
   // Couriers use the courier app only.
   if (ctx.role === "courier") redirect("/courier");
   // Partner shop staff use the Abiye Business app only.

@@ -2122,6 +2122,9 @@ isOneToOne: false
 "admin_clear_audit_range":
 { Args: { "p_from": string,"p_to": string }; Returns: number
                            },
+"admin_clear_hr_password":
+{ Args: { "p_profile": string }; Returns: undefined
+                           },
 "admin_clear_notifications":
 { Args: { "p_from": string,"p_to": string }; Returns: number
                            },
@@ -2251,6 +2254,11 @@ isOneToOne: false
 "admin_find_user":
 { Args: { "p_member_id": string }; Returns: {
               "is_staff": boolean,"member_id": string,"user_id": string
+            }[]
+                           },
+"admin_hr_password_list":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "full_name": string,"profile_id": string,"updated_at": string
             }[]
                            },
 "admin_identity_check":
@@ -3053,6 +3061,9 @@ isOneToOne: false
 "delivery_monitor_tick":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"end_my_other_sessions":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "expire_unpaid_orders":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
@@ -3067,6 +3078,12 @@ isOneToOne: false
                            },
 "hr_link_account":
 { Args: { "p_employee": string,"p_profile": string }; Returns: undefined
+                           },
+"hr_mark_session":
+{ Args: { "p_session": string,"p_user": string }; Returns: boolean
+                           },
+"hr_password_check":
+{ Args: { "p_email": string,"p_password": string }; Returns: string
                            },
 "hr_save_employee":
 { Args: { "p": Json }; Returns: string
@@ -3358,6 +3375,9 @@ isOneToOne: false
                            },
 "session_is_current":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"set_hr_password":
+{ Args: { "p_current": string,"p_new": string }; Returns: string
                            },
 "shop_order_message":
 { Args: { "p_part": string }; Returns: Json

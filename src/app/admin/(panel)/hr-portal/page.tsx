@@ -7,6 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { requirePermission } from "@/lib/auth/guards";
 import { formatDateTime } from "@/lib/datetime";
 import { saveHrTemplate } from "@/lib/hr/actions";
+import { clearHrPassword } from "@/lib/hr/password-actions";
+import { Button } from "@/components/ui/button";
 import { HR_TEMPLATE_KEYS, PLACEHOLDERS, TEMPLATE_LABEL } from "@/lib/hr/hr";
 import { surfaceUrl } from "@/lib/security/hosts";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -18,10 +20,11 @@ export default async function HrPortalSetup() {
   const ctx = await requirePermission("settings.manage");
   if (ctx.role !== "super_admin") notFound();
   const supabase = await createSupabaseServerClient();
-  const [{ data: templates }, { data: roles }, { data: people }] = await Promise.all([
+  const [{ data: templates }, { data: roles }, { data: people }, { data: hrPasswords }] = await Promise.all([
     supabase.from("hr_ticket_templates").select("key, title, body, priority, is_active, updated_at"),
     supabase.from("role_permissions").select("role:admin_roles(name)").eq("permission_key", "hr.manage"),
     supabase.from("profile_permissions").select("profile:profiles(full_name)").eq("permission_key", "hr.manage"),
+    supabase.rpc("admin_hr_password_list"),
   ]);
   const byKey = new Map((templates ?? []).map((t) => [t.key, t]));
   const hrUrl = surfaceUrl("hr");
@@ -39,6 +42,22 @@ export default async function HrPortalSetup() {
         <Panel title="Who can use it" actions={<Link href="/admin/permissions" className="text-sm font-medium text-primary hover:underline">Permission sets</Link>}>
           <p className="text-sm" data-testid="hr-portal-roles">Permission <strong>HR</strong> (hr.manage): {[...roleNames, ...personNames].join(", ") || "nobody yet"}.</p>
           <p className="mt-1 text-xs text-muted-foreground">Give it to a permission set (or one person) on the Permission sets page.</p>
+        </Panel>
+        <Panel title="HR passwords" className="lg:col-span-2">
+          <p className="mb-3 text-sm text-muted-foreground">The HR portal signs in with the same email and its own HR password, which each person sets in My account. Remove one to stop that sign-in until they set a new one.</p>
+          {(hrPasswords ?? []).length === 0 ? <p className="text-sm" data-testid="hr-passwords-none">Nobody has set an HR password yet.</p> : (
+            <ul className="divide-y rounded-lg border text-sm">
+              {(hrPasswords ?? []).map((h) => (
+                <li key={h.profile_id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2" data-testid="hr-password-row">
+                  <span><span className="font-medium">{h.full_name}</span> <span className="text-muted-foreground">· set {formatDateTime(h.updated_at)}</span></span>
+                  <form action={clearHrPassword}>
+                    <input type="hidden" name="profile" value={h.profile_id} />
+                    <Button type="submit" variant="outline" size="sm" data-testid="hr-password-remove">Remove</Button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          )}
         </Panel>
       </div>
       <Panel title="Ticket templates for Engineering">

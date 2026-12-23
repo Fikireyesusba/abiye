@@ -5,7 +5,7 @@
  */
 const { chromium } = require("playwright");
 const { execSync } = require("child_process");
-const { adminLogin } = require("./_admin.cjs");
+const { adminLogin, hrLogin } = require("./_admin.cjs");
 const { ensureCustomer } = require("./_customer.cjs");
 
 const B = process.env.BASE_URL ?? "http://localhost:3100";
@@ -101,7 +101,7 @@ const text = async (page, sel) => ((await page.locator(sel).first().textContent(
 
     // HR: all timesheets
     const h = await (await browser.newContext({ viewport: { width: 1360, height: 900 } })).newPage();
-    await adminLogin(h, B, OWNER.email, OWNER.password, "/hr");
+    await hrLogin(h, B, OWNER.email);
     await h.goto(`${B}/hr/timesheets?week=${week}`);
     const hrRow = h.locator(`[data-testid=hr-ts-row]:has-text("Agent ${RUN}")`);
     check((await hrRow.textContent()).includes("Approved"), "HR sees the approved week");

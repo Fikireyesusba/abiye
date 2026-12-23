@@ -68,6 +68,80 @@ export async function signIn(_prev: LoginState, formData: FormData): Promise<Log
   redirect(`/admin/mfa?next=${encodeURIComponent(safeAdminRedirect(formData.get("next")))}`);
 }
 
+/** Session id inside a just-issued access token (read only from Supabase's own response, never from the browser). */
+function sessionIdOf(accessToken: string): string | null {
+  try {
+    const payload = JSON.parse(Buffer.from(accessToken.split(".")[1] ?? "", "base64url").toString("utf8")) as { session_id?: unknown };
+    return typeof payload.session_id === "string" && /^[0-9a-f-]{36}$/.test(payload.session_id) ? payload.session_id : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * HR portal sign-in (0176): same email, the separate HR password. The password is checked in the database
+ * (hr_password_check); then the server opens a session for that person (a one-time sign-in link that is never sent)
+ * and records it as an HR session, which only works in the HR portal. The authenticator code follows as usual.
+ * Signing in here does not sign anyone out of the admin portal.
+ */
+export async function hrSignIn(_prev: LoginState, formData: FormData): Promise<LoginState> {
+  const email = String(formData.get("email") ?? "").trim().toLowerCase().slice(0, 254);
+  const parsed = loginSchema.safeParse({ email, password: formData.get("password") });
+  const generic = "Incorrect email or HR password.";
+  if (!parsed.success) return { error: generic, email };
+  const ip = await clientIpKey();
+  const allowed = await rateLimitAll([
+    [`hrlogin:ip:${ip}`, 20, 900],
+    [`hrlogin:email:${sha256Hex(email).slice(0, 32)}`, 5, 900],
+  ]);
+  if (!allowed) {
+    await recordSecurityEvent("rate_limited", { email, metadata: { where: "hr_login" } });
+    return { error: "Too many sign-in attempts. Please wait 15 minutes and try again.", email };
+  }
+  if (await isEmailBlocked(email)) return { error: "You're not allowed to use this website.", email };
+
+  const { getSupabaseAdmin } = await import("@/lib/supabase/admin");
+  const admin = getSupabaseAdmin();
+  const { data: userId } = await admin.rpc("hr_password_check", { p_email: email, p_password: parsed.data.password });
+  if (typeof userId !== "string") {
+    await recordSecurityEvent("admin_login_failed", { email, metadata: { where: "hr_login" } });
+    return { error: generic, email };
+  }
+  const { data: link, error: linkError } = await admin.auth.admin.generateLink({ type: "magiclink", email });
+  const tokenHash = link?.properties?.hashed_token;
+  const supabase = await createSupabaseServerClient();
+  const { data: opened, error: otpError } = tokenHash
+    ? await supabase.auth.verifyOtp({ token_hash: tokenHash, type: "email" })
+    : { data: null, error: linkError };
+  const sessionId = opened?.session ? sessionIdOf(opened.session.access_token) : null;
+  const { data: marked } = sessionId && opened?.user?.id === userId
+    ? await admin.rpc("hr_mark_session", { p_session: sessionId, p_user: userId })
+    : { data: false };
+  if (marked !== true) {
+    console.error(`[hr-login] could not open the HR session: ${otpError?.code ?? linkError?.code ?? "not marked"}`);
+    if (opened?.session) await supabase.auth.signOut({ scope: "local" });
+    return { error: "Could not sign in right now. Please try again.", email };
+  }
+  const { data: status } = await supabase.rpc("my_staff_status");
+  const role = (status as { staff?: boolean; role?: string | null } | null)?.role ?? "";
+  if (!(status as { staff?: boolean } | null)?.staff || !roleAllowedOn("hr", role)) {
+    await recordSecurityEvent("admin_login_not_staff", { email, metadata: { where: "hr_login", role } });
+    await supabase.auth.signOut({ scope: "local" });
+    return { error: "This account does not have access to the HR portal.", email };
+  }
+  redirect("/admin/mfa?next=/hr");
+}
+
+/** HR portal sign-out: back to the HR sign-in. */
+export async function signOutHr(): Promise<void> {
+  const supabase = await createSupabaseServerClient();
+  await supabase.auth.signOut({ scope: "local" });
+  const jar = await cookies();
+  jar.delete(ACTIVE_COOKIE);
+  jar.delete(SESSION_COOKIE);
+  redirect("/admin/login?next=/hr");
+}
+
 export async function signOut(): Promise<void> {
   const supabase = await createSupabaseServerClient();
   // Signing out ends your duty: no new orders or tickets are given to you while you are away.

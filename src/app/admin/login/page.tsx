@@ -3,7 +3,7 @@ import { staffAppMetadata } from "@/lib/security/app-meta";
 import { redirect } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
 import { IDLE_MINUTES, idleLabel } from "@/lib/security/idle";
-import { getAdminContext } from "@/lib/auth/guards";
+import { currentSurface, getAdminContext } from "@/lib/auth/guards";
 import { safeAdminRedirect } from "@/lib/auth/safe-redirect";
 import { LoginForm } from "./login-form";
 
@@ -13,8 +13,12 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function AdminLoginPage({ searchParams }: PageProps<"/admin/login">) {
   const sp = await searchParams;
-  const next = safeAdminRedirect(sp.next);
-  if (await getAdminContext()) redirect(next);
+  const asked = safeAdminRedirect(sp.next);
+  // HR portal (0176): its own password. On hr.abiye.site, or when going to /hr.
+  const hr = (await currentSurface()) === "hr" || asked === "/hr" || asked.startsWith("/hr/");
+  const next = hr && !asked.startsWith("/hr") ? "/hr" : asked;
+  const ctx = await getAdminContext();
+  if (ctx && (hr ? ctx.hrSession : !ctx.hrSession)) redirect(next);
   return (
     <main className="flex min-h-screen items-center justify-center bg-sidebar px-4">
       <div className="w-full max-w-sm rounded-2xl bg-card p-8 shadow-xl">
@@ -22,16 +26,20 @@ export default async function AdminLoginPage({ searchParams }: PageProps<"/admin
           <span className="flex size-12 items-center justify-center rounded-xl bg-primary text-primary-foreground">
             <ShieldCheck className="size-6" aria-hidden />
           </span>
-          <h1 className="text-xl font-semibold">Abiye Admin</h1>
-          <p className="text-sm text-muted-foreground">Staff sign in</p>
+          <h1 className="text-xl font-semibold">{hr ? "Abiye HR" : "Abiye Admin"}</h1>
+          <p className="text-sm text-muted-foreground">{hr ? "Sign in with your HR password" : "Staff sign in"}</p>
         </div>
         {sp.reason === "elsewhere" && <p className="mb-4 rounded-md bg-muted p-3 text-sm" role="status">You were signed out because this account signed in on another device or browser. Only one device can be signed in at a time.</p>}
         {sp.reason === "address" && <p className="mb-4 rounded-md bg-muted p-3 text-sm" role="status">This account signs in at a different address. Please use the sign-in address you were given.</p>}
         {sp.reason === "idle" && <p className="mb-4 rounded-md bg-muted p-3 text-sm" role="status">For security you were signed out after {idleLabel(IDLE_MINUTES.admin)} of inactivity. Please sign in again.</p>}
         {sp.reason === "locked" && <p className="mb-4 rounded-md bg-muted p-3 text-sm" role="status">You were signed out after 5 wrong PINs on the locked screen and set off duty. Please sign in again.</p>}
-        <LoginForm next={next} />
-        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- full page load on purpose */}
-        <p className="mt-4 text-center text-sm"><a href="/admin/password" className="text-primary underline underline-offset-2">Password reset</a></p>
+        <LoginForm next={next} hr={hr} />
+        {hr ? (
+          <p className="mt-4 text-center text-sm text-muted-foreground" data-testid="hr-password-hint">No HR password yet, or forgot it? Set it in the admin portal: My account → HR portal password.</p>
+        ) : (
+          // eslint-disable-next-line @next/next/no-html-link-for-pages -- full page load on purpose
+          <p className="mt-4 text-center text-sm"><a href="/admin/password" className="text-primary underline underline-offset-2">Password reset</a></p>
+        )}
       </div>
     </main>
   );

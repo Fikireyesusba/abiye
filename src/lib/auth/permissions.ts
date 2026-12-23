@@ -85,6 +85,10 @@ export interface AdminContext {
   locked: boolean;
   /** A screen-lock PIN is set (My account). */
   hasLockPin: boolean;
+  /** Signed in with the HR password (0176): HR portal only. */
+  hrSession: boolean;
+  /** When this person last set their HR password (null = none). */
+  hrPasswordAt: string | null;
 }
 
 export function hasPermission(ctx: AdminContext | null, permission: Permission): boolean {
@@ -123,6 +127,8 @@ export function parseAdminContext(raw: unknown): AdminContext | null {
     editable: new Set(edit),
     locked: r.locked === true,
     hasLockPin: r.has_lock_pin === true,
+    hrSession: r.hr_session === true,
+    hrPasswordAt: typeof r.hr_password_at === "string" ? r.hr_password_at : null,
   };
 }
 

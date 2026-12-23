@@ -4,10 +4,10 @@ import { Loader2, LogIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { signIn, type LoginState } from "@/lib/auth/actions";
+import { hrSignIn, signIn, type LoginState } from "@/lib/auth/actions";
 
-export function LoginForm({ next }: { next: string }) {
-  const [state, action, pending] = useActionState<LoginState, FormData>(signIn, {});
+export function LoginForm({ next, hr = false }: { next: string; hr?: boolean }) {
+  const [state, action, pending] = useActionState<LoginState, FormData>(hr ? hrSignIn : signIn, {});
   return (
     <form action={action} className="space-y-4">
       <input type="hidden" name="next" value={next} />
@@ -16,7 +16,7 @@ export function LoginForm({ next }: { next: string }) {
         <Input id="email" name="email" type="email" autoComplete="username" required defaultValue={state.email} />
       </div>
       <div className="space-y-2">
-        <Label htmlFor="password">Password</Label>
+        <Label htmlFor="password">{hr ? "HR password" : "Password"}</Label>
         <Input id="password" name="password" type="password" autoComplete="current-password" required />
       </div>
       {state.error && (

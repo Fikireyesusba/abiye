@@ -6,7 +6,7 @@
  */
 const { chromium } = require("playwright");
 const { execSync } = require("child_process");
-const { adminLogin, edit } = require("./_admin.cjs");
+const { adminLogin, hrLogin, edit } = require("./_admin.cjs");
 const { ensureCustomer } = require("./_customer.cjs");
 
 const B = process.env.BASE_URL ?? "http://localhost:3100";
@@ -35,7 +35,7 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   const page = await browser.newPage({ viewport: { width: 1360, height: 900 } });
   page.on("dialog", (d) => d.accept());
   try {
-    await adminLogin(page, B, OWNER.email, OWNER.password, "/hr");
+    await hrLogin(page, B, OWNER.email);
     await page.goto(`${B}/hr`);
     check(await page.locator("[data-testid=hr-brand]").isVisible(), "HR portal opens with its own header (no admin menu)");
     check(await page.locator("aside").count() === 0, "no admin sidebar in the HR portal");
@@ -136,7 +136,10 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     check(over <= 0, `no horizontal scroll on a phone (${over}px)`);
     await page.setViewportSize({ width: 1360, height: 900 });
 
-    // Super Admin: templates in the admin portal
+    // Super Admin: templates in the admin portal (the admin password: the HR session does not open it)
+    await page.goto(`${B}/admin`);
+    check(new URL(page.url()).pathname === "/hr", "an HR session is sent back to the HR portal");
+    await adminLogin(page, B, OWNER.email, OWNER.password);
     await page.goto(`${B}/admin/hr-portal`);
     check(await page.locator("[data-testid=hr-template-onboarding]").isVisible(), "Super Admin sees the HR ticket templates");
     await edit(page, "[data-testid=hr-template-body-return]");

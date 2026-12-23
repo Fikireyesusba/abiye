@@ -59,6 +59,19 @@ async function adminLogin(page, base, email, password, next = "") {
   await passMfa(page, email);
 }
 
+/** HR portal (0176): give the account a known HR password (local database only). */
+const HR_PASSWORD = "LocalHrPortal2026";
+function setHrPassword(email, password = HR_PASSWORD) {
+  const e = email.replace(/'/g, "''"), p = password.replace(/'/g, "''");
+  execSync(`psql -Atq "${DB}"`, { input: `insert into private.hr_passwords (profile_id, password_hash) select id, extensions.crypt('${p}', extensions.gen_salt('bf', 4)) from auth.users where email = '${e}'
+    on conflict (profile_id) do update set password_hash = excluded.password_hash, updated_at = now()` });
+}
+/** Sign in to the HR portal: same email, the HR password, then the authenticator code. */
+async function hrLogin(page, base, email, password = HR_PASSWORD) {
+  setHrPassword(email, password);
+  await adminLogin(page, base, email, password, "/hr");
+}
+
 async function passMfa(page, email) {
   if (!new URL(page.url()).pathname.startsWith("/admin/mfa")) return;
   let secret = load()[email];
@@ -86,4 +99,4 @@ async function edit(page, field) {
 /** Menu counts load just after the page: wait for them. */
 const badgesReady = (page) => page.waitForSelector("html[data-badges=ready]", { state: "attached", timeout: 20000 });
 
-module.exports = { load, badgesReady, edit, adminLogin, passMfa, nextCode, resetFactors, totp };
+module.exports = { load, badgesReady, edit, adminLogin, hrLogin, setHrPassword, HR_PASSWORD, passMfa, nextCode, resetFactors, totp };

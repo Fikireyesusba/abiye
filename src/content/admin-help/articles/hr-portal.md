@@ -4,9 +4,16 @@ The HR portal is a separate website for the HR team (hr.abiye.site). This page i
 
 - **Address** — the HR portal's own address. Until `HR_HOST` is set in Vercel, the portal opens at **/hr** on the admin addresses.
 - **Who can use it** — everyone whose permission set (or own permissions) includes **HR** (hr.manage). Change this on **Permission sets**. People without it see "No access to HR" in the portal.
+- **HR passwords** — the HR portal signs in with the same email but its **own HR password** (then the 6-digit authenticator code). Each person sets it in the admin portal: **My account → HR portal password**. The list shows who has one; **Remove** signs that person out of the HR portal until they set a new one.
 - **Ticket templates for Engineering** — one each for **Onboarding**, **Offboarding (termination)**, **Leave starts** and **Back from leave**. Press **Edit**, change the **Title**, **Ticket text** or **Priority**, then **Save template**.
   - Placeholders such as `{name}`, `{job_title}`, `{department}`, `{manager}`, `{start_date}` or `{last_day}` are filled in with the employee's details.
   - Untick **Create this ticket** to stop that ticket being created.
+
+## Signing in
+
+- Same email as the admin portal, but the **HR password**. The admin password does not open the HR portal, and the HR password does not open the admin portal.
+- Signing in to the HR portal does **not** sign you out of the admin portal, and the other way round. Signing in to the HR portal on another computer ends your older HR portal session (one device at a time, as in the admin portal).
+- Changing your HR password signs you out of the HR portal everywhere.
 
 ## What the HR portal does
 

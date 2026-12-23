@@ -5,6 +5,8 @@ import { requireAdmin } from "@/lib/auth/guards";
 import { IDLE_MINUTES, idleLabel } from "@/lib/security/idle";
 import { PasswordForm } from "./password-form";
 import { PinForm } from "./pin-form";
+import { HrPasswordForm } from "./hr-password-form";
+import { formatDateTime } from "@/lib/datetime";
 
 export const metadata: Metadata = { title: "My account" };
 
@@ -24,6 +26,14 @@ export default async function AccountPage({ searchParams }: PageProps<"/admin/ac
         <Panel title="Password" className="max-w-lg">
           <PasswordForm needsCode={ctx.role === "super_admin"} />
         </Panel>
+        {ctx.permissions.has("hr.manage") && (
+          <Panel title="HR portal password" className="max-w-lg">
+            <div className="space-y-3 text-sm" data-testid="hr-password">
+              <p className="text-muted-foreground">The HR portal has its own password: same email, a different password. Signing in there does not sign you out here.</p>
+              <HrPasswordForm setAt={ctx.hrPasswordAt ? formatDateTime(ctx.hrPasswordAt) : null} />
+            </div>
+          </Panel>
+        )}
         <Panel title="Screen lock PIN" className="max-w-lg">
           <div id="screen-lock" className="space-y-3 text-sm" data-testid="screen-lock-pin">
             {needPin && <p role="alert" className="rounded-md bg-warning/10 p-3">Set a PIN first — then the lock button locks your screen.</p>}

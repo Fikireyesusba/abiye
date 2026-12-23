@@ -7,8 +7,8 @@ import { IdleSignOut } from "@/components/security/idle-sign-out";
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
 import { lockScreen } from "@/lib/admin/screen-lock-actions";
-import { signOut } from "@/lib/auth/actions";
-import { currentSurface, requireAdmin } from "@/lib/auth/guards";
+import { signOutHr } from "@/lib/auth/actions";
+import { requireAdmin } from "@/lib/auth/guards";
 import { staffAppMetadata } from "@/lib/security/app-meta";
 import { IDLE_MINUTES } from "@/lib/security/idle";
 
@@ -23,10 +23,11 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 export default async function HrLayout({ children }: LayoutProps<"/hr">) {
   const ctx = await requireAdmin();
+  // The HR portal has its own password (0176): an admin-password session signs in again here.
+  if (!ctx.hrSession) redirect("/admin/login?next=/hr");
   if (ctx.role === "courier") redirect("/courier");
   if (ctx.role === "partner") redirect("/business");
   const allowed = ctx.permissions.has("hr.manage");
-  const onHrAddress = (await currentSurface()) === "hr";
   return (
     <div className="app-surface flex min-h-screen flex-col">
       <header className="app-header sticky top-0 z-30 border-b bg-background/85 backdrop-blur-md print:hidden">
@@ -37,12 +38,11 @@ export default async function HrLayout({ children }: LayoutProps<"/hr">) {
           </Link>
           {allowed && <div className="ml-4 hidden md:block"><HrNav /></div>}
           <div className="ml-auto flex items-center gap-1 sm:gap-2">
-            {!onHrAddress && <Link href="/admin" className="hidden rounded-md px-2 py-1 text-sm text-muted-foreground hover:bg-secondary sm:block">Admin portal</Link>}
             <span className="hidden text-right text-sm leading-tight sm:block"><span className="block font-medium">{ctx.fullName}</span><span className="block text-xs text-muted-foreground">{ctx.roleName}</span></span>
             <form action={lockScreen}>
               <Button type="submit" variant="ghost" size="icon" aria-label="Lock screen" title="Lock screen"><Lock className="size-4" /></Button>
             </form>
-            <form action={signOut}>
+            <form action={signOutHr}>
               <Button type="submit" variant="ghost" size="icon" aria-label="Sign out" title="Sign out" data-testid="hr-sign-out"><LogOut className="size-4" /></Button>
             </form>
           </div>

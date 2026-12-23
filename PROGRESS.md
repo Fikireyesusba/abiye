@@ -26,6 +26,13 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
+## HR portal: own password, own sessions (0176 — waiting for the owner to run the SQL, after 0175)
+- Same email, separate **HR password** (`private.hr_passwords`, bcrypt), set in admin My account → HR portal password (confirmed with the admin password, must differ from it; `set_hr_password`). Super Admin sees / removes them on System → HR portal (`admin_hr_password_list`, `admin_clear_hr_password`).
+- HR sign-in (`hrSignIn`, login page in HR mode on hr.abiye.site or `?next=/hr`): `hr_password_check` (server only, rate limited) → server opens a session with a never-sent sign-in link (`generateLink` + `verifyOtp`) → `hr_mark_session` records it in `private.hr_sessions` → authenticator code as usual.
+- An HR session has only `hr.manage` (`has_permission`, `can_view`, `my_admin_context`) and no role (`current_role_key`); `/admin` sends it to `/hr`, `/hr` asks an admin session for the HR password. Profiles readable with hr.manage (`profiles_hr_read`).
+- One device per account is per kind: `end_my_other_sessions()` (replaces Supabase sign-out "others"; falls back to it before 0176) ends other HR sessions after an HR sign-in and other non-HR sessions after any other sign-in.
+- Tests: db `..._hr_password_test.sql`; e2e `hr-password.smoke.cjs` (15); `hr-portal` / `timesheets` sign in to HR with `hrLogin` (`_admin.cjs`).
+
 ## Timesheets + My team (supervisors) (0175 — waiting for the owner to run the SQL)
 - Migration `20261231000175_timesheets_team.sql`: `timesheets` (one per person per Monday week; draft / submitted / approved / returned; minutes kept at submit) and `timesheet_adjustments` (+/− minutes per day with a reason). Week minutes come from `staff_work_log` (`private.ts_days`): worked = On duty + Meeting; Break / Lunch shown separately.
 - RPCs: `timesheet_week`, `timesheet_adjust`, `timesheet_remove_adjustment`, `timesheet_submit` (own), `timesheet_decide` (supervisor; send back needs a note), `timesheet_list` (team / all = hr.manage), `team_board`, `team_set_status`, `team_performance` (≤ 92 days).
