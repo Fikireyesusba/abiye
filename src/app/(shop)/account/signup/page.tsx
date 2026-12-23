@@ -16,8 +16,8 @@ export default async function SignUpPage({ searchParams }: PageProps<"/account/s
   if (await getCustomerUser()) redirect(next);
   const t = await getTranslations("account");
   return (
-    <AuthCard title={t("signUpTitle")}>
-      {(await serviceOn("signup")) ? <SignUpForm next={next} /> : <ServiceNotice service="signup" />}
+    <AuthCard mode="signup" next={next} title={t("signUpTitle")} intro={t("signUpIntro")}>
+      {(await serviceOn("signup")) ? <SignUpForm /> : <ServiceNotice service="signup" />}
     </AuthCard>
   );
 }

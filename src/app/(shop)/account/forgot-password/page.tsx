@@ -10,5 +10,5 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function ForgotPasswordPage() {
   const t = await getTranslations("account");
-  return <AuthCard title={t("forgotTitle")}><ForgotPasswordForm /></AuthCard>;
+  return <AuthCard title={t("forgotTitle")} intro={t("forgotIntro")}><ForgotPasswordForm /></AuthCard>;
 }

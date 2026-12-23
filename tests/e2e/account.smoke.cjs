@@ -349,6 +349,20 @@ async function emailLink(to, subjectPart) {
   }
   check(wide.length === 0, `no horizontal overflow on phones (${wide.join(", ")})`);
 
+  // ---- 8. Sign-in / create account design: switch, show password, strength bar
+  await m.goto(`${B}/account/login?next=/checkout`);
+  await m.click("[data-testid=auth-switch] a:has-text('Create account')");
+  await m.waitForURL((u) => u.pathname === "/account/signup" && u.searchParams.get("next") === "/checkout");
+  check(await m.locator("[data-testid=auth-switch] [aria-current=page]").innerText() === "Create account", "switch goes to Create account (keeps where to go next)");
+  await m.fill("#password", "abc");
+  const weak = await m.locator("[data-testid=password-strength]").getAttribute("data-score");
+  await m.fill("#password", "Selam2026pass!x");
+  const strong = await m.locator("[data-testid=password-strength]").getAttribute("data-score");
+  check(weak === "0" && strong === "4", `strength bar: weak → strong (${weak} → ${strong})`);
+  await m.click("button[aria-label='Show password'] >> nth=0");
+  check(await m.locator("#password").getAttribute("type") === "text", "show password");
+  check(await m.locator("#dateOfBirth").isVisible() === false, "birthday and sex folded away (optional)");
+
   check(errors.length === 0, `no page errors (${errors.slice(0, 2).join(" | ")})`);
   console.log(results.join("\n"));
   await b.close();

@@ -17,12 +17,13 @@ export default async function LoginPage({ searchParams }: PageProps<"/account/lo
   const next = safeNext(sp.next);
   if (await getCustomerUser()) redirect(next);
   const t = await getTranslations("account");
+  const signupOn = (await getSiteSettings()).services.signup;
   return (
-    <AuthCard title={t("signInTitle")} intro={next === "/checkout" ? t("signInToOrder") : undefined}>
+    <AuthCard mode="signin" signupOn={signupOn} next={next} title={t("signInTitle")} intro={next === "/checkout" ? t("signInToOrder") : t("signInIntro")}>
       {sp.error === "link" && <p className="mb-4 rounded-md bg-destructive/5 p-3 text-sm text-destructive">{t("linkError")}</p>}
       {sp.reason === "elsewhere" && <p className="mb-4 rounded-md bg-muted p-3 text-sm" role="status">{t("signedInElsewhere")}</p>}
       {sp.reason === "idle" && <p className="mb-4 rounded-md bg-muted p-3 text-sm" role="status">{t("idleSignedOut", { minutes: IDLE_MINUTES.customer })}</p>}
-      <SignInForm next={next} signupOn={(await getSiteSettings()).services.signup} />
+      <SignInForm next={next} />
     </AuthCard>
   );
 }

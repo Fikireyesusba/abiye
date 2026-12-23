@@ -6,6 +6,12 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
 
+## Visitors: new sign-in and create account design
+
+- `/account/login`, `/account/signup`, `/account/forgot-password`, reset and code pages share a new layout (`src/components/account/auth-card.tsx`): on laptops a green brand panel (welcome text, three benefits) beside the form; on phones a slim brand strip. A **Sign in / Create account** switch at the top (keeps `?next=`; Create account greyed out when sign-ups are off).
+- Fields with icons (email/phone icon follows what is typed), taller rounded inputs, **show / hide password**, a **strength bar** on new passwords, sign-up method cards (Email / Phone number), **Birthday and sex** folded away as optional, "Send code" + "Back to sign in" on Forgot password.
+- No database change. New texts in both languages. e2e account checks the switch, strength bar, show password and the folded optional fields.
+
 ## App sign-ins by code, branded emails, push-only order updates (0181 — live in Supabase)
 
 - **Codes by email or SMS** (0181 `code_issue`): customers sign up with email and confirm it with a 6-digit code (no link); **Forgot password** for customers, couriers and shop users takes an email **or phone number** and sends a code (SMS once an SMS company is live, otherwise to the account's email), then a new password; every device is signed out (`app_reset_done`). Limits: 3 per address per 10 min, 10 per network per hour; daily SMS cap counts SMS only.
