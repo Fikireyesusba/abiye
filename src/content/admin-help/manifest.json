@@ -1081,10 +1081,11 @@
   "title": "HR portal",
   "group": "System",
   "route": "/admin/hr-portal",
-  "summary": "Setup of the HR portal (Super Admin): address, who may use it, and the onboarding / offboarding / leave ticket templates for Engineering.",
+  "summary": "Setup of the HR portal (Super Admin): address, who may use it, ticket templates; plus what employees (news, courses, leave, details) and HR (leave, courses, news) do there.",
   "sources": [
    "src/app/admin/(panel)/hr-portal",
-   "src/lib/hr"
+   "src/lib/hr",
+   "src/app/hr"
   ],
   "shots": [
    {

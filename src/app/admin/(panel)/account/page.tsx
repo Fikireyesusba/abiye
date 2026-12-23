@@ -6,6 +6,7 @@ import { IDLE_MINUTES, idleLabel } from "@/lib/security/idle";
 import { PasswordForm } from "./password-form";
 import { PinForm } from "./pin-form";
 import { HrPasswordForm } from "./hr-password-form";
+import { myEmployee } from "@/lib/hr/self";
 import { formatDateTime } from "@/lib/datetime";
 
 export const metadata: Metadata = { title: "My account" };
@@ -26,10 +27,10 @@ export default async function AccountPage({ searchParams }: PageProps<"/admin/ac
         <Panel title="Password" className="max-w-lg">
           <PasswordForm needsCode={ctx.role === "super_admin"} />
         </Panel>
-        {ctx.permissions.has("hr.manage") && (
+        {(ctx.permissions.has("hr.manage") || (await myEmployee())) && (
           <Panel title="HR portal password" className="max-w-lg">
             <div className="space-y-3 text-sm" data-testid="hr-password">
-              <p className="text-muted-foreground">The HR portal has its own password: same email, a different password. Signing in there does not sign you out here.</p>
+              <p className="text-muted-foreground">The HR portal (company news, your courses, leave requests, your details) has its own password: same email, a different password. Signing in there does not sign you out here.</p>
               <HrPasswordForm setAt={ctx.hrPasswordAt ? formatDateTime(ctx.hrPasswordAt) : null} />
             </div>
           </Panel>

@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/auth/guards";
 import { recordSecurityEvent } from "@/lib/security/events";
 import { rateLimitAll } from "@/lib/security/rate-limit";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { myEmployee } from "./self";
 
 export type HrPasswordState = { error?: string; ok?: boolean; at?: number };
 
@@ -13,7 +14,7 @@ export type HrPasswordState = { error?: string; ok?: boolean; at?: number };
  */
 export async function setHrPassword(_prev: HrPasswordState, fd: FormData): Promise<HrPasswordState> {
   const ctx = await requireAdmin();
-  if (ctx.hrSession || !ctx.permissions.has("hr.manage")) return { error: "Only people with HR access can set an HR password." };
+  if (ctx.hrSession || !(ctx.permissions.has("hr.manage") || (await myEmployee()))) return { error: "Only employees can set an HR password." };
   const current = String(fd.get("current") ?? "");
   const password = String(fd.get("password") ?? "");
   const confirm = String(fd.get("confirm") ?? "");

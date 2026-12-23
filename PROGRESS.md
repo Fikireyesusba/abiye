@@ -27,6 +27,16 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
+## HR self-service (0178 — waiting for the owner to run the SQL)
+
+- **Every employee** (employee record linked to their sign-in) can now use the HR portal with their own HR password (My account → HR portal password). They see a "Me" menu: **Home** (company news, "I have read this"), **My learning**, **Leave**, **My details** (record + own documents). HR (hr.manage) also keeps the HR menu.
+- **Courses**: HR builds a course (https training link, pass mark, questions with answers and the right one) and assigns it with a due date. The employee presses **Start training** (opens the link; recorded), answers the questions, ticks the confirmation and submits. `my_course_complete` marks it on the server (answers never reach the browser; max 10 attempts).
+- **Leave**: holiday / day off / sick / unpaid / other, working days only, half day, overlap check. The request goes to the manager (`profiles.manager_id`), then HR; with no manager it goes straight to HR. A reason is needed to refuse. Allowance per employee (`employees.annual_leave_days`, default 20); used / left shown. Cancel while waiting or before an approved leave starts.
+- **News**: HR posts (pin, link, scheduled publish, "must confirm read"), with a read count.
+- Documents download via `/hr/me/documents/<id>`: `my_document_path` confirms ownership, then a 2-minute signed link.
+- Tests: db test `99zzz…_hr_self_service_test.sql`; e2e `hr-self-service.smoke.cjs` 21/21; hr-portal, hr-password, hr-identity, timesheets, account and staff-teams e2e all pass; `npm run check` 276/276.
+- Owner: run `supabase/migrations/20261231000178_hr_self_service.sql` in the Supabase SQL Editor.
+
 ## Service portal: INC / REQ / CHG (0177 — live in Supabase)
 - Own address `SERVICE_HOST` (service.abiye.site; until set, /service on the staff and Super Admin addresses). Same admin password; its sessions are their own kind (`private.portal_sessions`), so one-device-per-account does not kick the admin session. Shared frame `src/components/staff/staff-shell.tsx` (admin layout uses it too); menu `SERVICE_ROUTES`.
 - Ticket pages moved: `/admin/support` → `/service/customer`, `/admin/internal-tickets` → `/service/internal`, `/admin/queues` → `/service/queues`; the old addresses forward (`[[...rest]]` redirect pages). Admin menu: one **Service portal** entry (`/admin/service`) with the combined badge. On the service address, `/admin/*` links go through `/service/open-admin` to the person's admin address.

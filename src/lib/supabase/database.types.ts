@@ -477,14 +477,14 @@ isOneToOne: false
                   ]
                 },"employees": {
                   Row: {
-                    "about": string | null,"access_blocked": boolean,"created_at": string,"created_by": string | null,"employee_no": string,"employment_type": string,"end_date": string | null,"full_name": string,"id": string,"job_title": string,"leave_from": string | null,"leave_kind": string | null,"leave_until": string | null,"level": string | null,"linkedin_url": string | null,"location": string | null,"manager_id": string | null,"personal_email": string | null,"phone": string | null,"photo_path": string | null,"profile_id": string | null,"start_date": string,"status": string,"team_id": number | null,"termination_date": string | null,"termination_kind": string | null,"termination_reason": string | null,"updated_at": string,"updated_by": string | null,"weekly_hours": number | null,"work_email": string | null,"work_schedule": string | null
+                    "about": string | null,"access_blocked": boolean,"annual_leave_days": number,"created_at": string,"created_by": string | null,"employee_no": string,"employment_type": string,"end_date": string | null,"full_name": string,"id": string,"job_title": string,"leave_from": string | null,"leave_kind": string | null,"leave_until": string | null,"level": string | null,"linkedin_url": string | null,"location": string | null,"manager_id": string | null,"personal_email": string | null,"phone": string | null,"photo_path": string | null,"profile_id": string | null,"start_date": string,"status": string,"team_id": number | null,"termination_date": string | null,"termination_kind": string | null,"termination_reason": string | null,"updated_at": string,"updated_by": string | null,"weekly_hours": number | null,"work_email": string | null,"work_schedule": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "about"?: string | null,"access_blocked"?: boolean,"created_at"?: string,"created_by"?: string | null,"employee_no"?: string,"employment_type"?: string,"end_date"?: string | null,"full_name": string,"id"?: string,"job_title": string,"leave_from"?: string | null,"leave_kind"?: string | null,"leave_until"?: string | null,"level"?: string | null,"linkedin_url"?: string | null,"location"?: string | null,"manager_id"?: string | null,"personal_email"?: string | null,"phone"?: string | null,"photo_path"?: string | null,"profile_id"?: string | null,"start_date": string,"status"?: string,"team_id"?: number | null,"termination_date"?: string | null,"termination_kind"?: string | null,"termination_reason"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"weekly_hours"?: number | null,"work_email"?: string | null,"work_schedule"?: string | null
+                    "about"?: string | null,"access_blocked"?: boolean,"annual_leave_days"?: number,"created_at"?: string,"created_by"?: string | null,"employee_no"?: string,"employment_type"?: string,"end_date"?: string | null,"full_name": string,"id"?: string,"job_title": string,"leave_from"?: string | null,"leave_kind"?: string | null,"leave_until"?: string | null,"level"?: string | null,"linkedin_url"?: string | null,"location"?: string | null,"manager_id"?: string | null,"personal_email"?: string | null,"phone"?: string | null,"photo_path"?: string | null,"profile_id"?: string | null,"start_date": string,"status"?: string,"team_id"?: number | null,"termination_date"?: string | null,"termination_kind"?: string | null,"termination_reason"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"weekly_hours"?: number | null,"work_email"?: string | null,"work_schedule"?: string | null
                   }
                   Update: {
-                    "about"?: string | null,"access_blocked"?: boolean,"created_at"?: string,"created_by"?: string | null,"employee_no"?: string,"employment_type"?: string,"end_date"?: string | null,"full_name"?: string,"id"?: string,"job_title"?: string,"leave_from"?: string | null,"leave_kind"?: string | null,"leave_until"?: string | null,"level"?: string | null,"linkedin_url"?: string | null,"location"?: string | null,"manager_id"?: string | null,"personal_email"?: string | null,"phone"?: string | null,"photo_path"?: string | null,"profile_id"?: string | null,"start_date"?: string,"status"?: string,"team_id"?: number | null,"termination_date"?: string | null,"termination_kind"?: string | null,"termination_reason"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"weekly_hours"?: number | null,"work_email"?: string | null,"work_schedule"?: string | null
+                    "about"?: string | null,"access_blocked"?: boolean,"annual_leave_days"?: number,"created_at"?: string,"created_by"?: string | null,"employee_no"?: string,"employment_type"?: string,"end_date"?: string | null,"full_name"?: string,"id"?: string,"job_title"?: string,"leave_from"?: string | null,"leave_kind"?: string | null,"leave_until"?: string | null,"level"?: string | null,"linkedin_url"?: string | null,"location"?: string | null,"manager_id"?: string | null,"personal_email"?: string | null,"phone"?: string | null,"photo_path"?: string | null,"profile_id"?: string | null,"start_date"?: string,"status"?: string,"team_id"?: number | null,"termination_date"?: string | null,"termination_kind"?: string | null,"termination_reason"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"weekly_hours"?: number | null,"work_email"?: string | null,"work_schedule"?: string | null
                   }
                   Relationships: [
                     {
@@ -626,6 +626,156 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"hr_course_assignments": {
+                  Row: {
+                    "assigned_at": string,"assigned_by": string | null,"attempts": number,"completed_at": string | null,"course_id": string,"due_on": string | null,"id": string,"profile_id": string,"score": number | null,"started_at": string | null,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "assigned_at"?: string,"assigned_by"?: string | null,"attempts"?: number,"completed_at"?: string | null,"course_id": string,"due_on"?: string | null,"id"?: string,"profile_id": string,"score"?: number | null,"started_at"?: string | null,"status"?: string
+                  }
+                  Update: {
+                    "assigned_at"?: string,"assigned_by"?: string | null,"attempts"?: number,"completed_at"?: string | null,"course_id"?: string,"due_on"?: string | null,"id"?: string,"profile_id"?: string,"score"?: number | null,"started_at"?: string | null,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "hr_course_assignments_assigned_by_fkey"
+      columns: ["assigned_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "hr_course_assignments_course_id_fkey"
+      columns: ["course_id"]
+isOneToOne: false
+      referencedRelation: "hr_courses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "hr_course_assignments_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"hr_course_questions": {
+                  Row: {
+                    "correct": number,"course_id": string,"id": string,"options": NonNullable<Json>,"position": number,"question": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "correct": number,"course_id": string,"id"?: string,"options": NonNullable<Json>,"position": number,"question": string
+                  }
+                  Update: {
+                    "correct"?: number,"course_id"?: string,"id"?: string,"options"?: NonNullable<Json>,"position"?: number,"question"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "hr_course_questions_course_id_fkey"
+      columns: ["course_id"]
+isOneToOne: false
+      referencedRelation: "hr_courses"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"hr_courses": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"description": string | null,"id": string,"is_active": boolean,"minutes": number | null,"pass_mark": number,"title": string,"updated_at": string,"url": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"is_active"?: boolean,"minutes"?: number | null,"pass_mark"?: number,"title": string,"updated_at"?: string,"url": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"is_active"?: boolean,"minutes"?: number | null,"pass_mark"?: number,"title"?: string,"updated_at"?: string,"url"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "hr_courses_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"hr_leave_requests": {
+                  Row: {
+                    "created_at": string,"days": number,"end_date": string,"full_name": string,"hr_at": string | null,"hr_by": string | null,"hr_note": string | null,"id": string,"kind": string,"manager_at": string | null,"manager_id": string | null,"manager_note": string | null,"profile_id": string,"reason": string | null,"start_date": string,"status": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"days": number,"end_date": string,"full_name"?: string,"hr_at"?: string | null,"hr_by"?: string | null,"hr_note"?: string | null,"id"?: string,"kind": string,"manager_at"?: string | null,"manager_id"?: string | null,"manager_note"?: string | null,"profile_id": string,"reason"?: string | null,"start_date": string,"status"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"days"?: number,"end_date"?: string,"full_name"?: string,"hr_at"?: string | null,"hr_by"?: string | null,"hr_note"?: string | null,"id"?: string,"kind"?: string,"manager_at"?: string | null,"manager_id"?: string | null,"manager_note"?: string | null,"profile_id"?: string,"reason"?: string | null,"start_date"?: string,"status"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "hr_leave_requests_hr_by_fkey"
+      columns: ["hr_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "hr_leave_requests_manager_id_fkey"
+      columns: ["manager_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "hr_leave_requests_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"hr_news": {
+                  Row: {
+                    "body": string,"created_at": string,"created_by": string | null,"id": string,"link_url": string | null,"needs_ack": boolean,"pinned": boolean,"published_at": string,"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"link_url"?: string | null,"needs_ack"?: boolean,"pinned"?: boolean,"published_at"?: string,"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "body"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"link_url"?: string | null,"needs_ack"?: boolean,"pinned"?: boolean,"published_at"?: string,"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "hr_news_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"hr_news_reads": {
+                  Row: {
+                    "news_id": string,"profile_id": string,"read_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "news_id": string,"profile_id": string,"read_at"?: string
+                  }
+                  Update: {
+                    "news_id"?: string,"profile_id"?: string,"read_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "hr_news_reads_news_id_fkey"
+      columns: ["news_id"]
+isOneToOne: false
+      referencedRelation: "hr_news"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "hr_news_reads_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"hr_ticket_templates": {
                   Row: {
@@ -3120,17 +3270,38 @@ isOneToOne: false
 "hr_change_status":
 { Args: { "p": Json,"p_employee": string }; Returns: string
                            },
+"hr_course_assign":
+{ Args: { "p_course": string,"p_due"?: string,"p_profiles": (string)[] }; Returns: number
+                           },
+"hr_course_save":
+{ Args: { "p": Json }; Returns: string
+                           },
+"hr_course_unassign":
+{ Args: { "p_assignment": string }; Returns: undefined
+                           },
 "hr_link_account":
 { Args: { "p_employee": string,"p_profile": string }; Returns: undefined
                            },
 "hr_mark_session":
 { Args: { "p_session": string,"p_user": string }; Returns: boolean
                            },
+"hr_news_ack":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
+"hr_news_delete":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
+"hr_news_save":
+{ Args: { "p": Json }; Returns: string
+                           },
 "hr_password_check":
 { Args: { "p_email": string,"p_password": string }; Returns: string
                            },
 "hr_save_employee":
 { Args: { "p": Json }; Returns: string
+                           },
+"hr_set_leave_allowance":
+{ Args: { "p_days": number,"p_employee": string }; Returns: undefined
                            },
 "hr_set_photo":
 { Args: { "p_employee": string,"p_path": string }; Returns: undefined
@@ -3148,6 +3319,18 @@ isOneToOne: false
                            },
 "is_email_blocked":
 { Args: { "p_email": string }; Returns: boolean
+                           },
+"leave_cancel":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
+"leave_hr_decide":
+{ Args: { "p_approve": boolean,"p_id": string,"p_note"?: string }; Returns: undefined
+                           },
+"leave_manager_decide":
+{ Args: { "p_approve": boolean,"p_id": string,"p_note"?: string }; Returns: undefined
+                           },
+"leave_request":
+{ Args: { "p": Json }; Returns: string
                            },
 "login_email_for_phone":
 { Args: { "p_phone": string }; Returns: string
@@ -3284,7 +3467,30 @@ isOneToOne: false
 "my_admin_context":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"my_course":
+{ Args: { "p_assignment": string }; Returns: Json
+                           },
+"my_course_complete":
+{ Args: { "p_answers": Json,"p_assignment": string,"p_confirm": boolean }; Returns: Json
+                           },
+"my_course_start":
+{ Args: { "p_assignment": string }; Returns: undefined
+                           },
+"my_document_path":
+{ Args: { "p_id": string }; Returns: string
+                           },
+"my_documents":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "created_at": string,"expires_on": string,"id": string,"issued_on": string,"kind": string,"mime": string,"size_bytes": number,"title": string
+            }[]
+                           },
+"my_employee":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "my_identity":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"my_leave_summary":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "my_offers":

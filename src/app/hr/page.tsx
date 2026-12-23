@@ -6,7 +6,9 @@ import { Searchable } from "@/components/admin/searchable";
 import { PageHeader, SubTabs, pickTab } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { requirePermission } from "@/lib/auth/guards";
+import { requireAdmin } from "@/lib/auth/guards";
+import { redirect } from "next/navigation";
+import { telegramSoon } from "@/lib/telegram/dispatch";
 import { formatDay } from "@/lib/datetime";
 import { LEAVE_LABEL, STATUS_LABEL, STATUS_TONE, TYPE_LABEL, tenure } from "@/lib/hr/hr";
 import { photoUrls } from "@/lib/hr/photos";
@@ -16,7 +18,9 @@ export const metadata: Metadata = { title: "People" };
 
 /** HR portal home: headcount, who starts / is away / leaves, and every employee as a card (search + filters). */
 export default async function HrHome({ searchParams }: PageProps<"/hr">) {
-  await requirePermission("hr.manage");
+  const ctx = await requireAdmin();
+  if (!ctx.permissions.has("hr.manage")) redirect("/hr/me"); // employees: their own pages
+  telegramSoon();
   const sp = await searchParams;
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase.from("employees")
