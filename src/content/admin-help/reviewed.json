@@ -1,7 +1,7 @@
 {
   "system-overview": {
-    "code": "0a770fa830c15bb7",
-    "article": "3a30c6e95e7340f4"
+    "code": "c0402e248e0de6b2",
+    "article": "a008a4e2a976f09c"
   },
   "order-lifecycle": {
     "code": "a73640ec6dc4de18",
@@ -16,7 +16,7 @@
     "article": "4fc05b82ad485faa"
   },
   "permissions-model": {
-    "code": "626879b426d22783",
+    "code": "1583a8e12030ab1e",
     "article": "0110083cccefcebf"
   },
   "my-account": {
@@ -149,7 +149,7 @@
   },
   "duty": {
     "code": "e44a5271a71dd033",
-    "article": "55552d3979f931c6"
+    "article": "0073cde0163caaa9"
   },
   "performance": {
     "code": "19eecc2fab3ba223",
@@ -160,12 +160,12 @@
     "article": "498b56a9f733ab45"
   },
   "queues": {
-    "code": "1134def48b715c65",
-    "article": "db7660f392391ca8"
+    "code": "af6430e382be324a",
+    "article": "14ef98539d4baac8"
   },
   "support": {
-    "code": "0a8dca61f1206ea1",
-    "article": "83d633a5bd21e727"
+    "code": "fb04dadba42368c3",
+    "article": "9190f9e1c477cda9"
   },
   "knowledge-base": {
     "code": "3e00e2b18a40c491",

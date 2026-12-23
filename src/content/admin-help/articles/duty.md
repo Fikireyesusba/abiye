@@ -6,7 +6,7 @@ Who is working now, and everyone's working hours.
 
 Tap the status button next to the search box. It shows your status and how long you have had it; the menu shows today's time.
 
-- **Available (on duty)** — you are working. Paid orders and support tickets can be given to you automatically (not to managers or Super Admins). Members of a ticket queue need no other switch: while Available, their queue's tickets come to them.
+- **Available (on duty)** — you are working. Paid orders can be given to you automatically (not to managers or Super Admins). Support tickets are never given out automatically: they wait in their queue until a member takes them (see **Ticket queues**).
 - **Break**, **Meeting**, **Lunch** — you stay on duty but **nothing new is given to you**. Choose **Available** when you are back: anything that waited meanwhile is given out again.
 - **Off duty** — you stop working; nothing new is given to you.
 - **My working hours** — your own time per day (working, break, meeting, lunch).

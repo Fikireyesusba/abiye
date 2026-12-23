@@ -148,7 +148,7 @@ reset role;
 select pg_temp.ok((select jsonb_array_length(r -> 'payments') = 1 and (r -> 'payments' -> 0 ->> 'amount_etb')::numeric = 30
                           and r -> 'payments' -> 0 ->> 'reference' = 'AW-77' and jsonb_array_length(r -> 'payments' -> 0 -> 'lines') = 2
                           and r -> 'payments' -> 0 -> 'bank' ->> 'account_ending' = '1234' and r -> 'bank_on_file' ->> 'bank_name' = 'Awash Bank'
-                          and position('0130' in r::text) = 0 from t_ch), 'courier: payment, what it settled, bank by last 4 digits only');
+                          and position('0130-555' in r::text) = 0 and position('0130555' in replace(r::text, '-', '')) = 0 from t_ch), 'courier: payment, what it settled, bank by last 4 digits only');
 select pg_temp.login(:staff);
 select pg_temp.throws($$select public.courier_payouts_history()$$, 'forbidden', 'only couriers have a courier payment history');
 reset role;

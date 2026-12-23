@@ -88,10 +88,10 @@ const RUN = Date.now().toString(36);
     await o.fill("[data-testid=chat-input]", "Thanks for the idea — we are looking into it.");
     await o.click("[data-testid=chat-send]");
     await o.waitForSelector("[data-testid=chat-message][data-from=staff]:has-text('looking into it')");
-    await o.check("[data-testid=chat-internal]");
-    await o.fill("[data-testid=chat-input]", "Ask the supplier about wrapping paper.");
-    await o.click("[data-testid=chat-send]");
-    await o.waitForSelector("[data-testid=chat-message][data-internal=true]:has-text('wrapping paper')");
+    await o.click("[data-testid=note-add]");
+    await o.fill("[data-testid=note-input]", "Ask the supplier about wrapping paper.");
+    await o.click("[data-testid=note-save]");
+    await o.waitForSelector("[data-testid=note]:has-text('wrapping paper')");
     check(sql(`select status from support_tickets where id = '${ticketId}'`) === "waiting_customer", "reply → waiting for the customer");
     check(sql(`select count(*) from notifications_outbox where event_type = 'customer_ticket_update' and recipient_user_id = '${uid}'`) === "0", "no email about the reply (red dot on Support instead)");
 

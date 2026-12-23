@@ -1,7 +1,7 @@
 /**
- * Ticket queues (0116): the Super Admin adds an agent to the L1 queue; while nobody is available tickets wait; the agent
- * switches "Available for tickets" on and gets the waiting ticket, then new ones (longest idle first); not available →
- * new tickets wait again. A sound + banner alerts the agent when a ticket is assigned.
+ * Ticket queues (0116, 0182): the Super Admin adds an agent to the L1 queue; tickets always wait in the queue until a
+ * member takes them (no automatic assignment); each queue has its own menu entry; other queues are read only; a
+ * sound + banner alerts the agent when a colleague assigns them a ticket; internal notes are separate from the chat.
  *   NODE_PATH=$(npm root -g):$(pwd)/node_modules node --env-file=.env.local tests/e2e/ticket-queues.smoke.cjs
  */
 const { chromium } = require("playwright");
@@ -42,9 +42,9 @@ const owner = (id) => sql(`select coalesce(assigned_to::text, 'none') from suppo
     check(sql(`select count(*) from private.ticket_queue_members where profile_id = '${uid}' and level = 1`) === "1", "agent added to the L1 queue");
 
     const t1 = ticket(buyer, `Waiting ${RUN}`);
-    check(owner(t1) === "none", "nobody available: the ticket waits in L1");
+    check(owner(t1) === "none", "a new ticket waits in L1");
 
-    // 0166: no "Available for tickets" switch — going on duty (Available) is enough; the top bar shows the shift timer
+    // 0166: going on duty (Available) shows the shift timer; 0182: nothing is handed out automatically
     const s = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
     await serviceLogin(s, B, mail, "AgentE2E2026x");
     check(await s.locator("[data-testid=ticket-availability]").count() === 0, "no ticket switch in the top bar");
@@ -54,41 +54,72 @@ const owner = (id) => sql(`select coalesce(assigned_to::text, 'none') from suppo
     const t0 = await s.locator("[data-testid=shift-time]").innerText();
     await s.waitForTimeout(2200);
     check(/^\d+:\d\d:\d\d$/.test(t0) && (await s.locator("[data-testid=shift-time]").innerText()) !== t0, `shift timer runs (${t0})`);
-    for (let i = 0; i < 20 && owner(t1) !== uid; i++) await s.waitForTimeout(500);
-    check(owner(t1) === uid && sql(`select on_duty from profiles where id = '${uid}'`) === "t", "on duty: the waiting ticket is given to them automatically");
     const t2 = ticket(buyer, `New ${RUN}`);
-    check(owner(t2) === uid, "a new ticket goes to the available agent automatically");
-    // sound alert: within 15 s the portal rings and shows a banner until the ticket is opened
+    await s.waitForTimeout(3000);
+    check(owner(t1) === "none" && owner(t2) === "none", "on duty: tickets still wait in the queue (no automatic assignment)");
+
+    // one menu entry per queue, each with its count
+    await s.goto(`${B}/service/queues`);
+    await s.waitForURL(/\/service\/queues\/l1/);
+    for (const slug of ["l1", "l2", "l3", "hr", "finance"]) check(await s.locator(`nav a[href="/service/queues/${slug}"]`).count() >= 1, `side menu: ${slug} queue`);
+    check((await s.getAttribute("[data-testid=queue-membership]", "data-member")) === "yes", "L1: member banner");
+    // take a waiting ticket from the list
+    const waitingRow = s.locator("[data-testid=queue-ticket]").filter({ hasText: `Waiting ${RUN}` });
+    await waitingRow.locator("[data-testid=queue-take] button").click();
+    await toast(s, "Ticket updated");
+    check(owner(t1) === uid, "Take: the ticket is theirs");
+
+    // another queue: read only (not a member)
+    await s.click('nav a[href="/service/queues/l2"]');
+    await s.waitForURL(/\/service\/queues\/l2/);
+    check((await s.getAttribute("[data-testid=queue-membership]", "data-member")) === "no" && await s.locator("[data-testid=queue-take]").count() === 0,
+      "L2: read only, no Take buttons");
+
+    // a colleague assigns a ticket to them → the portal rings
+    await o.goto(`${B}/service/customer/${t2}`);
+    await o.selectOption("select[name=assignee]", uid);
+    await o.click("button:has-text('Save')");
+    await toast(o, "Ticket updated");
     const ringBanner = await s.waitForSelector("[data-testid=ticket-ringing]", { timeout: 30000 });
     const t2Number = sql(`select ticket_number from support_tickets where id = '${t2}'`);
     check((await ringBanner.innerText()).includes(t2Number) && Number(await s.evaluate(() => document.documentElement.dataset.ticketRing ?? 0)) >= 1,
-      "assigned ticket: the portal rings and shows the ticket number");
+      "assigned by a colleague: the portal rings and shows the ticket number");
     await ringBanner.click();
     await s.waitForURL(new RegExp(`/service/customer/${t2}`));
     check(await s.locator("[data-testid=ticket-ringing]").count() === 0, "opening the ticket stops the alert");
-    await s.goto(`${B}/service/queues`);
+
+    // the ticket page: requester chat and internal notes are separate
+    check(await s.locator("[data-testid=chat-internal]").count() === 0, "no internal switch in the requester chat");
+    await s.click("[data-testid=note-add]");
+    await s.fill("[data-testid=note-input]", `Checked the order history ${RUN}`);
+    await s.click("[data-testid=note-save]");
+    await toast(s, "Note saved");
+    await s.waitForSelector(`[data-testid=note]:has-text("Checked the order history ${RUN}")`);
+    check(sql(`select internal from support_ticket_messages where ticket_id = '${t2}' and body like 'Checked the order history%'`) === "t", "note saved as internal");
+    check(await s.locator(`[data-testid=chat-messages]:has-text("Checked the order history ${RUN}")`).count() === 0, "the note is not in the requester chat");
+    await s.fill("[data-testid=chat-input]", `Hello from support ${RUN}`);
+    await s.click("[data-testid=chat-send]");
+    await s.waitForSelector(`[data-testid=chat-messages]:has-text("Hello from support ${RUN}")`);
+    check(sql(`select internal from support_ticket_messages where ticket_id = '${t2}' and body like 'Hello from support%'`) === "f"
+      && await s.locator(`[data-testid=note]:has-text("Hello from support")`).count() === 0, "a chat reply goes to the requester, not to the notes");
+
+    // escalated to L2: the agent (not an L2 member) can read it but not change it
+    sql(`update support_tickets set level = 2, assigned_to = null where id = '${t2}'`);
     await s.reload();
-    check((await s.locator("[data-testid=my-open-tickets]").innerText()).trim() === "2", "header: 2 open tickets");
-    await s.click("[data-testid=my-open-tickets]");
-    await s.waitForURL(/state=mine/);
-    check(await s.locator("[data-testid=queue-ticket]").count() === 2, "Assigned to me lists their 2 tickets");
+    check(await s.locator("[data-testid=read-only]").count() === 1 && await s.locator("[data-testid=note-add]").count() === 0
+      && await s.locator("[data-testid=chat-input]").count() === 0, "after escalation: read only for a non-member");
+
+    await s.goto(`${B}/service/queues/l1?state=mine`);
+    check(await s.locator("[data-testid=queue-ticket]").count() === 1, "Taken by me lists their ticket");
 
     await o.reload();
+    await o.goto(`${B}/service/queues/members`);
     check((await o.locator(`[data-testid=queue-member][data-person="${mid}"] [data-testid=member-status]`).innerText()).includes("available"), "Super Admin sees the agent as available");
-
-    await s.click("[data-testid=duty-toggle]");
-    await s.click("[data-testid=work-status-break]");
-    for (let i = 0; i < 20 && sql(`select available from private.ticket_agents where profile_id = '${uid}'`) !== "f"; i++) await s.waitForTimeout(500);
-    const t3 = ticket(buyer, `Later ${RUN}`);
-    check(owner(t3) === "none", "on a break: new tickets wait in the queue");
-    await s.click("[data-testid=duty-toggle]");
-    await s.click("[data-testid=work-status-available]");
-    for (let i = 0; i < 20 && owner(t3) !== uid; i++) await s.waitForTimeout(500);
-    check(owner(t3) === uid, "back to Available: the waiting ticket is given to them");
     await s.click("[data-testid=duty-toggle]"); // Log out lives in the status menu
     await s.click("[data-testid=work-status-logout]");
     await s.waitForURL(/\/admin\/login/);
     check(sql(`select available from private.ticket_agents where profile_id = '${uid}'`) === "f", "signing out (off duty) ends availability");
+    const t3 = ticket(buyer, `Later ${RUN}`);
 
     // ---- priority: rules page (Super Admin) and changing a ticket's priority
     await o.goto(`${B}/service/queues`);
@@ -105,7 +136,7 @@ const owner = (id) => sql(`select coalesce(assigned_to::text, 'none') from suppo
     await o.selectOption("[data-testid=priority-select]", "1");
     await o.click("button:has-text('Change priority')");
     await o.waitForSelector("[data-sonner-toast]:has-text('Priority set to P1')");
-    await o.goto(`${B}/service/queues?level=1`);
+    await o.goto(`${B}/service/queues/l1`);
     check((await o.locator("[data-testid=queue-ticket]").first().getAttribute("data-priority")) === "1", "staff set P1: it is listed first in the queue");
   } catch (err) {
     check(false, `crashed: ${err.message.split("\n")[0]}`);

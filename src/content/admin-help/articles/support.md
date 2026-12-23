@@ -12,8 +12,8 @@ This page is in the **service portal** (service.abiye.site). Every ticket here i
 
 ![A ticket](support-detail)
 
-1. **Take this ticket** — it is assigned to you (**Unassign** gives it back to the queue).
-2. Read the conversation and **Their activity** (recent orders and events), then reply.
+1. **Take this ticket** — it is assigned to you (**Unassign** gives it back to the queue). Only members of the ticket's queue can take, answer or change it; everyone else sees it **Read only**.
+2. Read the conversation and **Their activity** (recent orders and events), then reply in the **chat** — the requester sees every chat message. Things only staff should see go in **Internal notes** (**Add note**), a separate list under the chat.
 3. **Status & assignee** — set **Waiting for customer** while you wait for an answer.
    **Resolve** — when done, choose a **resolution code**, write the **resolution notes** (at least 10 characters; they are sent to the requester as the answer), and choose Resolved or Closed. Both are required. The customer can rate the answer.
    **Raise an incident** — when the ticket shows that a system is broken, open a linked incident (`INC-`) for Engineering. A resolved ticket **closes by itself after 24 hours**; closed tickets disappear from the customer site and the courier / Business apps (Abiye keeps them, with the chat, in the Excel export).

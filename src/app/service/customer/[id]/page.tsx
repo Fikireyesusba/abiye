@@ -13,6 +13,7 @@ import { MoveTicketForm } from "@/components/admin/move-ticket-form";
 import { PRIORITY_TEXT, PriorityBadge } from "@/components/tickets/priority-badge";
 import { IMPACT_LABEL, type Impact } from "@/lib/tickets/priority";
 import { TicketChat } from "@/components/tickets/ticket-chat";
+import { TicketNotes } from "@/components/tickets/ticket-notes";
 import { TicketTemplate } from "@/components/tickets/ticket-template";
 import type { ChatState } from "@/lib/tickets/chat";
 import { TICKET_LABEL, TICKET_TOPIC, TICKET_VARIANT } from "@/lib/admin/support";
@@ -20,7 +21,7 @@ import { requirePermission } from "@/lib/auth/guards";
 import { formatDateTime } from "@/lib/datetime";
 import { REQUEST_LABEL, REQUEST_STATUS, TOPIC_LABEL } from "@/lib/requests/topics";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { QUEUE_NAME as LEVEL_NAME } from "@/lib/tickets/queues";
+import { QUEUE_NAME as LEVEL_NAME, queueHref } from "@/lib/tickets/queues";
 import { RaiseIncidentPanel, RelatedLink, RequesterCard, ResolutionBox, ResolvePanel } from "@/components/service/record-panels";
 
 export const metadata: Metadata = { title: "Ticket" };
@@ -72,7 +73,7 @@ export default async function SupportTicketAdminPage({ params }: PageProps<"/ser
   const rs = rq ? REQUEST_STATUS[rq.status] : null;
   return (
     <>
-      <Link href={`/service/queues?level=${k.level}`} className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> Ticket queues</Link>
+      <Link href={queueHref(k.level)} className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> {LEVEL_NAME[k.level]}</Link>
       <PageHeader title={`${k.ticket_number} · ${k.subject}`} description={`Request (${SOURCE[k.source] ?? k.source}) · ${TICKET_TOPIC[k.category] ?? TOPIC_LABEL[k.category] ?? k.category} · opened ${formatDateTime(k.created_at, "en")}${k.legacy_number ? ` · was ${k.legacy_number}` : ""}`}
         actions={<div className="flex gap-2"><PriorityBadge priority={k.priority} long /><Badge variant="info" data-testid="ticket-level">{LEVEL_NAME[k.level]}</Badge><Badge variant={TICKET_VARIANT[k.status] ?? "secondary"} data-testid="ticket-status">{TICKET_LABEL[k.status] ?? k.status}</Badge></div>} />
       <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
@@ -134,15 +135,20 @@ export default async function SupportTicketAdminPage({ params }: PageProps<"/ser
               </div>
             </Panel>
           )}
+          {/* 0182: the chat holds only the conversation with the requester; internal notes are a separate list. */}
+          {chat && !system && k.source !== "visitor" && (
+            <TicketChat ticketId={k.id} initial={chat} side="staff" requesterOnly poll={staffChatPoll} send={staffChatSend}
+              placeholder={`Write to the ${SOURCE[k.source].toLowerCase()}… (they see it within seconds, with a red dot)`} />
+          )}
           {chat && (
-            <TicketChat ticketId={k.id} initial={chat} side="staff" poll={staffChatPoll} send={staffChatSend}
-              placeholder={system ? "Internal note (automatic ticket — staff only)" : k.source === "visitor" ? "Note for staff (the visitor has no account and does not see this — call or email them)" : `Write to the ${SOURCE[k.source].toLowerCase()}… (they see it within seconds, with a red dot)`} />
+            <TicketNotes ticketId={k.id} initial={chat} canWrite={canWrite && k.status !== "closed"} poll={staffChatPoll} send={staffChatSend} everything={system || k.source === "visitor"}
+              hint={k.source === "visitor" ? "The visitor has no account and never sees notes — call or email them, then note it here." : undefined} />
           )}
           {canWrite ? (
             <>
-              {!k.assigned_to && k.level > 3 && (k.status === "open" || k.status === "in_progress") && (
+              {!k.assigned_to && (k.status === "open" || k.status === "in_progress") && (
                 <Panel title="Waiting in the queue">
-                  <p className="mb-2 text-xs text-muted-foreground">{LEVEL_NAME[k.level]} tickets are never given out automatically — they stay in the queue until someone takes them.</p>
+                  <p className="mb-2 text-xs text-muted-foreground">Tickets are never given out automatically — they stay in {LEVEL_NAME[k.level]} until someone takes them.</p>
                   <div data-testid="take-ticket">
                     <ActionForm action={updateTicket} hidden={{ ticketId: k.id, assignee: ctx.userId }} submitLabel="Take this ticket" locked={false} size="sm" className="space-y-0" />
                   </div>
@@ -184,7 +190,7 @@ export default async function SupportTicketAdminPage({ params }: PageProps<"/ser
                 </Panel>
               )}
             </>
-          ) : <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground" data-testid="read-only">This ticket is in {LEVEL_NAME[k.level]}. Only people of that queue answer it.</p>}
+          ) : <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground" data-testid="read-only">Read only: this ticket is in {LEVEL_NAME[k.level]} and you are not a member of that queue. You can read it; only its members answer and change it.</p>}
         </div>
         <div className="space-y-4">
           <ResolutionBox code={k.resolution_code} notes={k.resolution_notes} by={null} at={k.resolved_at ?? k.closed_at} />

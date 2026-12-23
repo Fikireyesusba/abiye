@@ -11,10 +11,10 @@ select (public.customer_create_ticket('other', '', 'Salary question', 'Who do I 
 reset role;
 
 select pg_temp.login(:manager);
-select pg_temp.ok(private.ticket_readable(1::smallint) and not private.ticket_readable(4::smallint) and not private.ticket_readable(5::smallint),
-  'support staff see L1 but not HR / Finance');
-select pg_temp.throws($$select * from public.admin_ticket_queue(4)$$, 'forbidden', 'support staff cannot open the HR queue');
-select pg_temp.ok((public.admin_ticket_counts() ->> 'l4') is null and (public.admin_ticket_counts() ->> 'l1') is not null, 'counts: HR hidden from support staff');
+-- 0182: everyone in the service portal reads every queue; changing an HR / Finance ticket needs membership.
+select pg_temp.ok(private.ticket_readable(1::smallint) and private.ticket_readable(4::smallint) and private.ticket_readable(5::smallint),
+  'support staff read every queue, HR and Finance included (0182)');
+select pg_temp.ok((public.admin_ticket_counts() ->> 'l4') is not null and (public.admin_ticket_counts() ->> 'l1') is not null, 'counts for every queue');
 reset role;
 
 select pg_temp.login(:super);
@@ -27,8 +27,8 @@ select pg_temp.ok((select body from public.support_ticket_messages where ticket_
   'the note names the queues');
 select pg_temp.ok((select action from public.audit_logs where entity_id = :'t' order by id desc limit 1) = 'ticket_moved', 'logged as moved');
 select pg_temp.login(:manager);
-select pg_temp.throws(format('select public.admin_ticket(%L)', :'t'), 'not_found', 'support staff can no longer open it');
-select pg_temp.ok(not exists (select 1 from public.support_tickets where id = :'t'), 'RLS: Finance ticket hidden from support staff');
+select pg_temp.ok(not (public.admin_ticket(:'t') ->> 'can_write')::boolean, 'moved to Finance: support staff still read it, but only Finance members change it (0182)');
+select pg_temp.throws(format($$select public.admin_update_ticket(%L, null, null, false, 'hello')$$, :'t'), 'forbidden', 'support staff cannot answer a Finance ticket');
 reset role;
 select pg_temp.login(:customer);
 select pg_temp.ok(exists (select 1 from public.support_tickets where id = :'t'), 'the customer still sees their own ticket');

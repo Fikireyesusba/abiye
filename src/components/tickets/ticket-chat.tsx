@@ -24,11 +24,14 @@ const IMAGE_MAX = 4 * 1024 * 1024;
 /**
  * One chat per ticket between the courier / shop and the staff member handling it. New messages appear within a
  * few seconds on both sides (checks every 5 s while the page is open); no separate notification per message.
- * Staff ("staff" side) also see and can write internal notes.
+ * Staff ("staff" side) also see and can write internal notes — unless `requesterOnly`: then the chat holds only the
+ * conversation with the requester and internal notes live in <TicketNotes> (service portal, 0182).
  */
 export function TicketChat({
-  ticketId, initial, side, opening, poll, send, placeholder, labels, locale: localeProp,
+  ticketId, initial, side, opening, poll, send, placeholder, labels, locale: localeProp, requesterOnly = false,
 }: {
+  /** Staff side: hide internal notes and the "internal" switch (notes are shown separately). */
+  requesterOnly?: boolean;
   ticketId: string;
   initial: ChatState;
   side: "partner" | "staff";
@@ -47,7 +50,8 @@ export function TicketChat({
   const appLang = useAppLang();
   const locale = localeProp ?? appLang;
   const L = { ...(Object.fromEntries(Object.entries(DEFAULT_LABELS).map(([k, v]) => [k, tr(v)])) as ChatLabels), ...labels };
-  const [messages, setMessages] = useState<ChatMessage[]>(initial.messages);
+  const keep = useCallback((m: ChatMessage) => !(requesterOnly && m.internal), [requesterOnly]);
+  const [messages, setMessages] = useState<ChatMessage[]>(() => initial.messages.filter(keep));
   const [status, setStatus] = useState(initial.status);
   const [handler, setHandler] = useState(initial.handler ?? null);
   const [text, setText] = useState("");
@@ -76,11 +80,11 @@ export function TicketChat({
     if (!s.messages.length) return;
     setMessages((cur) => {
       const seen = new Set(cur.map((m) => m.id));
-      const next = [...cur, ...s.messages.filter((m) => !seen.has(m.id))];
-      lastId.current = next.at(-1)?.id ?? lastId.current;
+      const next = [...cur, ...s.messages.filter((m) => !seen.has(m.id) && keep(m))];
+      lastId.current = Math.max(lastId.current, s.messages.at(-1)?.id ?? 0);
       return next;
     });
-  }, []);
+  }, [keep]);
 
   const refresh = useCallback(() => poll(ticketId, lastId.current).then(merge).catch(() => {}), [poll, ticketId, merge]);
 
@@ -151,7 +155,9 @@ export function TicketChat({
             <Button type="submit" size="icon" disabled={pending || (!text.trim() && !image)} aria-label={L.send} data-testid="chat-send"><SendHorizontal className="size-4" /></Button>
           </div>
           <div className="flex items-center justify-between text-xs text-muted-foreground">
-            {side === "staff"
+            {side === "staff" && requesterOnly
+              ? <span>Enter = send · the requester sees it · internal notes go in Notes</span>
+              : side === "staff"
               ? <label className="flex items-center gap-2"><input type="checkbox" checked={internal} onChange={(e) => setInternal(e.target.checked)} className="size-4 accent-[var(--primary)]" data-testid="chat-internal" /> Internal note (only staff)</label>
               : <span>{L.hint}</span>}
           </div>

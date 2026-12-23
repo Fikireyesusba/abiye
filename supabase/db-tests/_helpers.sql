@@ -92,3 +92,11 @@ insert into public.website_settings (key, value, is_public) values ('identity_ve
 -- Most tests check the "payment waiting for approval" alerts: switch them on (production default is off since 0057).
 insert into public.website_settings (key, value, is_public) values ('telegram_feed', '{"pending_payments": true}', false)
   on conflict (key) do update set value = public.website_settings.value || excluded.value;
+-- 0182: changing a ticket needs membership of its queue. The test staff join every queue their permissions allow;
+-- pg_temp.join_queues(id) does the same after a test changes someone's permissions.
+create or replace function pg_temp.join_queues(p uuid) returns void language sql as $$
+  insert into private.ticket_queue_members (profile_id, level)
+  select p, l::smallint from generate_series(1, 5) l where private.profile_ticket_writable(p, l::smallint)
+  on conflict do nothing;
+$$;
+select pg_temp.join_queues(id) from public.profiles where id::text like 'aaaaaaaa-%';

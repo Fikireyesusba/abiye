@@ -805,19 +805,27 @@
   "slug": "queues",
   "title": "Ticket queues (L1 / L2 / L3 / HR / Finance)",
   "group": "Support",
-  "route": "/service/queues",
+  "route": "/service/queues/l1",
   "also": [
    "/admin/requests"
   ],
-  "summary": "Every ticket — from customers, couriers, shops and staff — sits in a queue. Agents take tickets from their queue.",
+  "summary": "Every ticket — from customers, couriers, shops and staff — waits in a queue until a member of that queue takes it.",
   "sources": [
    "src/app/service/queues",
-   "src/app/admin/(panel)/requests"
+   "src/app/admin/(panel)/requests",
+   "src/components/tickets/ticket-notes.tsx",
+   "supabase/migrations/20261231000182_queue_pickup.sql"
   ],
   "shots": [
    {
     "name": "queues",
-    "path": "/service/queues"
+    "path": "/service/queues/l1"
+   },
+   {
+    "name": "queues-ticket-notes",
+    "path": "/service/queues/l1?state=done",
+    "click": "[data-testid=queue-ticket] a",
+    "then": "[data-testid=ticket-notes] h2"
    },
    {
     "name": "queues-priorities",

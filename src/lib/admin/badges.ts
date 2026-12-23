@@ -5,7 +5,7 @@ import { isCustomerAlert, isEmailAlert } from "./security-alerts";
 
 /** Things waiting for an admin's action, per menu entry (only what this role may see; RLS applies). */
 export type AdminBadges = Partial<Record<"/admin/payments" | "/admin/wallet" | "/admin/orders" | "/admin/notifications" | "/admin/security" | "/admin/inventory" | "/admin/reviews" | "/service/customer"
-  | "/admin/approvals" | "/admin/couriers" | "/admin/delivery-monitor" | "/admin/documents" | "/admin/app-users/shop-users" | "/service/internal" | "/admin/product-approvals" | "/service/queues" | "/admin/applications" | "/admin/promotions" | "/admin/identity" | "/admin/service", number>>;
+  | "/admin/approvals" | "/admin/couriers" | "/admin/delivery-monitor" | "/admin/documents" | "/admin/app-users/shop-users" | "/service/internal" | "/admin/product-approvals" | "/service/queues" | "/service/queues/l1" | "/service/queues/l2" | "/service/queues/l3" | "/service/queues/hr" | "/service/queues/finance" | "/admin/applications" | "/admin/promotions" | "/admin/identity" | "/admin/service", number>>;
 
 export async function getAdminBadges(ctx: AdminContext): Promise<AdminBadges> {
   const supabase = await createSupabaseServerClient();
@@ -63,14 +63,10 @@ export async function getAdminBadges(ctx: AdminContext): Promise<AdminBadges> {
       : 0,
     // Marketplace: shop products, changes and photos waiting for approval.
     has("products.approve") ? Promise.resolve(supabase.rpc("admin_product_approval_count")).then((r) => Number(r.data ?? 0), () => 0) : 0,
-    // Ticket queues: open tickets in the queues this person works (L1 / L2 / L3).
-    has("queue.level_one") || has("queue.level_two") || has("queue.level_three") || has("queue.hr") || has("queue.finance")
-      ? Promise.resolve(supabase.rpc("admin_ticket_counts")).then((r) => {
-          const c = (r.data ?? {}) as Record<string, number | null>;
-          return (has("queue.level_one") ? Number(c.l1 ?? 0) : 0) + (has("queue.level_two") ? Number(c.l2 ?? 0) : 0) + (has("queue.level_three") ? Number(c.l3 ?? 0) : 0)
-            + (has("queue.hr") ? Number(c.l4 ?? 0) : 0) + (has("queue.finance") ? Number(c.l5 ?? 0) : 0);
-        }, () => 0)
-      : 0,
+    // Ticket queues (0182): open tickets per queue (every queue is visible); the total counts the queues this person works.
+    has("support.view") || has("support.manage") || has("queue.level_one") || has("queue.level_two") || has("queue.level_three") || has("queue.hr") || has("queue.finance")
+      ? Promise.resolve(supabase.rpc("admin_ticket_counts")).then((r) => (r.data ?? {}) as Record<string, number | null>, () => ({} as Record<string, number | null>))
+      : ({} as Record<string, number | null>),
     // New shop / courier applications from the website (RLS shows only the kinds this role manages).
     has("partners.manage") || has("couriers.manage")
       ? count(supabase.from("partner_applications").select("id", { count: "exact", head: true }).eq("status", "new")) : 0,
@@ -80,6 +76,10 @@ export async function getAdminBadges(ctx: AdminContext): Promise<AdminBadges> {
     // Identity checks (selfie + ID) waiting for review.
     has("identity.verify") ? count(supabase.from("identity_checks").select("id", { count: "exact", head: true }).eq("status", "pending")) : 0,
   ]);
+  const queueTotal = (has("queue.level_one") || has("support.manage") ? Number(queues.l1 ?? 0) : 0) + (has("queue.level_two") ? Number(queues.l2 ?? 0) : 0)
+    + (has("queue.level_three") ? Number(queues.l3 ?? 0) : 0) + (has("queue.hr") ? Number(queues.l4 ?? 0) : 0) + (has("queue.finance") ? Number(queues.l5 ?? 0) : 0);
   return { "/admin/payments": payments, "/admin/wallet": wallet, "/admin/orders": orders, "/admin/notifications": notifications, "/admin/security": security, "/admin/inventory": lowStock, "/admin/reviews": reviews, "/service/customer": support,
-    "/admin/approvals": approvals, "/admin/couriers": dispatch, "/admin/delivery-monitor": late, "/admin/documents": expiring, "/admin/app-users/shop-users": unlinked, "/service/internal": internal, "/admin/product-approvals": productApprovals, "/service/queues": queues, "/admin/service": (support ?? 0) + (internal ?? 0) + (queues ?? 0), "/admin/applications": applications, "/admin/promotions": shopPromos, "/admin/identity": identity };
+    "/admin/approvals": approvals, "/admin/couriers": dispatch, "/admin/delivery-monitor": late, "/admin/documents": expiring, "/admin/app-users/shop-users": unlinked, "/service/internal": internal, "/admin/product-approvals": productApprovals, "/service/queues": queueTotal, "/admin/service": (support ?? 0) + (internal ?? 0) + queueTotal,
+    "/service/queues/l1": Number(queues.l1 ?? 0), "/service/queues/l2": Number(queues.l2 ?? 0), "/service/queues/l3": Number(queues.l3 ?? 0),
+    "/service/queues/hr": Number(queues.l4 ?? 0), "/service/queues/finance": Number(queues.l5 ?? 0), "/admin/applications": applications, "/admin/promotions": shopPromos, "/admin/identity": identity };
 }

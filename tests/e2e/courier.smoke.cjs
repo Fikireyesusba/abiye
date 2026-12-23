@@ -424,10 +424,11 @@ async function tryLogin(page, base, email, password) {
     await os.fill("[data-testid=chat-input]", "Is it the same as on your ID?");
     await os.press("[data-testid=chat-input]", "Enter");
     await os.waitForSelector("[data-testid=chat-message][data-from=staff]:has-text('same as on your ID')");
-    await os.check("[data-testid=chat-internal]");
-    await os.fill("[data-testid=chat-input]", "Staff only: compare with the HR file");
-    await os.click("[data-testid=chat-send]");
-    await os.waitForSelector("[data-testid=chat-message][data-internal=true]:has-text('compare with the HR file')");
+    // 0182: internal notes are a separate list, not part of the chat
+    await os.click("[data-testid=note-add]");
+    await os.fill("[data-testid=note-input]", "Staff only: compare with the HR file");
+    await os.click("[data-testid=note-save]");
+    await os.waitForSelector("[data-testid=note]:has-text('compare with the HR file')");
     check(sql(`select count(*) from courier_notifications where ticket_id = '${bankTicket}'`) === "0", "no courier notification for ticket answers");
     await c.goto(`${U("courier")}/courier`);
     check(await c.locator("[data-testid=app-menu-dot]").count() === 1, "courier app: red dot on ☰ for the unread answers");

@@ -6,6 +6,14 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
 
+## Ticket queues: no automatic assignment, one menu entry per queue, notes apart from the chat (0182 — waiting for Supabase)
+
+- **No automatic assignment** (0182): new, moved and unassigned tickets stay in their queue until a member presses **Take** (in the queue list) or **Take this ticket** (on the ticket). The auto-assign triggers are dropped; `private.auto_assign_ticket` / `assign_waiting_tickets` do nothing. Paid **orders** are still given out automatically (unchanged).
+- **Every queue visible, only members change**: `private.ticket_readable` lets anyone with support.view / support.manage / any queue.* permission read all five queues (HR and Finance included). `private.ticket_writable` now needs the queue's permission **and** membership (`private.queue_member`: member of `ticket_queue_members` or active Super Admin). So after an escalation the old queue still reads the ticket but cannot answer, move or resolve it. **Assigned to** only offers members of the ticket's queue; assigning someone else fails with `invalid_assignee`.
+- **Service portal menu**: a "Ticket queues" group with **L1**, **L2**, **L3**, **HR**, **Finance** (each `/service/queues/<l1|l2|l3|hr|finance>`, red count of open tickets), plus Queue members and Priority rules. The banner on each queue says "member" or "Read only". `/service/queues?level=…` redirects (old links, Telegram).
+- **Internal notes are notes**: on a ticket, the chat shows only the conversation with the requester (no internal switch); **Internal notes** is a separate list under it (author, time, newest first, **Add note**). Automatic and visitor tickets show notes only.
+- Owner: paste **0182** in the Supabase SQL Editor. Then add the right people to each queue in Service portal → Queue members (people who are not members can only read).
+
 ## Customers stay signed in for 30 days
 
 - Customer website / app inactivity sign-out changed from 20 minutes to **30 days** (`IDLE_MINUTES.customer` in `src/lib/security/idle.ts`). Admin (3 h) and Courier / Business apps (48 h) unchanged. Activity cookies now live 60 days (`ACTIVE_COOKIE_DAYS`) so a visit after 30 days still signs out. Message: "signed out after 30 days without use". One device per account still applies. No database change; e2e idle-signout updated.

@@ -156,7 +156,7 @@ type AdminRoute = { href: string; label: string; group: string; anyOf: readonly 
 /** Who may open the service portal (0177): everyone who can raise tickets or works a ticket queue. */
 export const SERVICE_ANY_OF: readonly Permission[] = ["internal_tickets.create", "internal_tickets.engineering", "support.view", "queue.level_one", "queue.level_two",
   "queue.level_three", "queue.hr", "queue.finance", "queue.manage", "changes.approve"];
-const QUEUE_ANY_OF: readonly Permission[] = ["support.view", "queue.level_one", "queue.level_two", "queue.level_three", "queue.hr", "queue.finance", "queue.manage"];
+const QUEUE_ANY_OF: readonly Permission[] = ["support.view", "support.manage", "queue.level_one", "queue.level_two", "queue.level_three", "queue.hr", "queue.finance", "queue.manage"];
 
 /** The service portal's menu (service.abiye.site, or /service until SERVICE_HOST is set). */
 export const SERVICE_ROUTES: AdminRoute[] = [
@@ -167,7 +167,14 @@ export const SERVICE_ROUTES: AdminRoute[] = [
   { href: "/service/requests", label: "Requests", group: "Records", anyOf: SERVICE_ANY_OF },
   { href: "/service/changes", label: "Changes", group: "Records", anyOf: SERVICE_ANY_OF },
   { href: "/service/approvals", label: "Change approvals", group: "Records", anyOf: ["changes.approve"] },
-  { href: "/service/queues", label: "Ticket queues (L1 / L2 / L3 / HR / Finance)", group: "Customer service", anyOf: QUEUE_ANY_OF },
+  // 0182: one entry per queue; everyone in customer service sees every queue (only members change tickets).
+  { href: "/service/queues/l1", label: "L1 — first line", group: "Ticket queues", anyOf: QUEUE_ANY_OF },
+  { href: "/service/queues/l2", label: "L2 — Engineering", group: "Ticket queues", anyOf: QUEUE_ANY_OF },
+  { href: "/service/queues/l3", label: "L3 — Super Admin", group: "Ticket queues", anyOf: QUEUE_ANY_OF },
+  { href: "/service/queues/hr", label: "HR", group: "Ticket queues", anyOf: QUEUE_ANY_OF },
+  { href: "/service/queues/finance", label: "Finance", group: "Ticket queues", anyOf: QUEUE_ANY_OF },
+  { href: "/service/queues/members", label: "Queue members", group: "Ticket queues", anyOf: ["queue.manage"] },
+  { href: "/service/queues/priorities", label: "Priority rules", group: "Ticket queues", anyOf: ["queue.manage"] },
   { href: "/service/customer", label: "Customer tickets", group: "Customer service", anyOf: ["support.view"] },
   { href: "/service/internal", label: "Internal tickets & templates", group: "Internal", anyOf: ["internal_tickets.create", "internal_tickets.engineering"] },
 ];
@@ -252,7 +259,11 @@ const ROUTE_EDIT: Record<string, readonly Permission[]> = {
   "/admin/app-users/couriers": ["app_users.manage"],
   "/admin/app-users/shop-users": ["app_users.manage"],
   "/admin/performance": ["kpi.manage"],
-  "/service/queues": ["support.manage", "queue.level_one", "queue.level_two", "queue.level_three", "queue.hr", "queue.finance", "queue.manage"],
+  "/service/queues/l1": ["support.manage", "queue.level_one"],
+  "/service/queues/l2": ["queue.level_two"],
+  "/service/queues/l3": ["queue.level_three"],
+  "/service/queues/hr": ["queue.hr"],
+  "/service/queues/finance": ["queue.finance"],
   "/service/customer": ["support.manage"],
   "/admin/analytics": [],
   "/admin/reports": [],

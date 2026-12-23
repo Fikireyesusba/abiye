@@ -163,7 +163,8 @@ async function resolve(page, code, notes, status) {
     check(sql(`select t.status || '/' || c.phase || '/' || t.resolution_code from internal_tickets t join service_changes c on c.ticket_id = t.id where t.id = '${chg}'`) === "closed/closed/successful", "change closed after Review");
 
     // Customer ticket in the service portal: requester card, linked incident, resolution notes sent to the customer.
-    sql(`insert into profile_permissions (profile_id, permission_key) values ('${eng}', 'queue.level_one'), ('${eng}', 'support.view'), ('${eng}', 'support.manage') on conflict do nothing`);
+    sql(`insert into profile_permissions (profile_id, permission_key) values ('${eng}', 'queue.level_one'), ('${eng}', 'support.view'), ('${eng}', 'support.manage') on conflict do nothing;
+         insert into private.ticket_queue_members (profile_id, level) values ('${eng}', 1) on conflict do nothing`); // 0182: only queue members work its tickets
     await e.goto(`${B}/service/customer/${custTicket}`);
     const custNo = sql(`select ticket_number from support_tickets where id = '${custTicket}'`);
     check(/^REQ-\d{6}$/.test(custNo) && (await e.locator("h1").first().innerText()).includes(custNo), `customer ticket is a request (${custNo})`);

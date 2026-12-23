@@ -430,3 +430,10 @@ Both SQL functions refuse anyone but the Super Admin with two-step login (aal2),
 - Couriers / shop users: `src/lib/auth/app-second-step.ts` runs after the password (trusted device → done; else a device code → `/admin/mfa` AppCodeForm). `public.app_session_verify` records the session in `private.app_verified_sessions`; `private.mfa_verified()` = aal2 or such a row (courier/partner only).
 - Reset by code: `/admin/password` (app surfaces or `?by=code`, `src/lib/auth/app-reset-actions.ts`) and `/account/forgot` for customers; `code_reset_ok` gates the new password for 15 minutes; `app_reset_done` ends sessions.
 - Branded emails: `src/lib/email/branded.ts`; Auth templates generated into `supabase/templates/` and pasted into Supabase by the owner.
+
+
+## Ticket queues without auto-assignment (0182)
+
+- Tickets are only assigned by people: `Take` (self-assign through `admin_update_ticket`) or a member assigning another member. Triggers `support_tickets_auto_assign_staff` / `support_tickets_requeue_assign` were dropped; `private.auto_assign_ticket` returns null and `private.assign_waiting_tickets` returns 0 (kept so older callers such as `staff_heartbeat` keep working).
+- Read vs write: `private.ticket_readable(level)` = any customer-service permission (all queues); `private.ticket_writable(level)` = queue permission AND `private.queue_member(auth.uid(), level)` (Super Admin always). `admin_ticket.staff` lists only queue members; `admin_update_ticket` rejects a non-member assignee (`invalid_assignee`).
+- UI: `/service/queues/[queue]` (slugs in `src/lib/tickets/queues.ts` `QUEUE_SLUG`), one `SERVICE_ROUTES` entry per queue, per-queue badges from `admin_ticket_counts`. Ticket page: `TicketChat requesterOnly` + `TicketNotes` (both poll `admin_ticket_chat`; notes are `support_ticket_messages.internal`).

@@ -8,7 +8,7 @@ import {
   Inbox,
   Receipt,
   BadgeCheck, ClipboardList, Smartphone, KeyRound, ToggleRight, Ticket, Power, LifeBuoy, UserCheck, Truck, Building2, Activity, FileText, Star, LineChart, DatabaseBackup, MonitorSmartphone, FileSpreadsheet, ScrollText, Target, BookOpen, Volume2,
-  AlertTriangle, GitPullRequest, ListChecks, PlusCircle, CalendarDays,
+  AlertTriangle, GitPullRequest, ListChecks, ListOrdered, PlusCircle, CalendarDays, ShieldCheck, Wrench,
   BarChart3, Bell, Boxes, ShieldAlert, Wallet, Clock, History, Megaphone, CreditCard, FolderTree, LayoutDashboard, Menu, Package, Settings, ShoppingCart, UserCog, Users, UsersRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CountBadge, badgeTotal, useAdminBadges } from "./admin-badges";
@@ -63,7 +63,13 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   "/admin/couriers": Truck,
   "/admin/partners": Building2,
   "/admin/finance": Landmark,
-  "/service/queues": Inbox,
+  "/service/queues/l1": Inbox,
+  "/service/queues/l2": Wrench,
+  "/service/queues/l3": ShieldCheck,
+  "/service/queues/hr": Users,
+  "/service/queues/finance": Landmark,
+  "/service/queues/members": UserCog,
+  "/service/queues/priorities": ListOrdered,
   "/admin/delivery-monitor": Activity,
   "/admin/documents": FileText,
   "/admin/reviews": Star,
@@ -101,6 +107,8 @@ const BADGE_LABEL: Record<string, string> = {
   "/service/internal": "internal requests needing you (new answers, engineering queue, approvals)",
   "/admin/product-approvals": "shop products, changes or photos waiting for approval",
   "/service/queues": "tickets waiting in your queues",
+  "/service/queues/l1": "open tickets in L1", "/service/queues/l2": "open tickets in L2", "/service/queues/l3": "open tickets in L3",
+  "/service/queues/hr": "open tickets in HR", "/service/queues/finance": "open tickets in Finance",
 };
 export { BADGE_LABEL };
 

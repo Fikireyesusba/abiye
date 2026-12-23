@@ -1,4 +1,4 @@
--- 0116: queue members, availability (0166: automatic while on duty), longest-idle assignment, waiting tickets, moves between levels.
+-- 0116: queue members, availability (0166: automatic while on duty); 0182: no automatic assignment, every queue readable, only members change tickets.
 \ir _helpers.sql
 update public.profiles set on_duty = false;
 -- three L1 agents (support.manage), one engineer (L2), and a staff member without ticket access
@@ -76,111 +76,57 @@ update public.profiles set on_duty = false where id = '77777777-0000-0000-0000-0
 select pg_temp.ok(not (select available from private.ticket_agents where profile_id = '77777777-0000-0000-0000-0000000000a9'), 'their shift ends: not available');
 select pg_temp.ticket('First question') as t1 \gset
 select pg_temp.ticket('Second question') as t2 \gset
-select pg_temp.ok(pg_temp.owner(:'t1') is null and pg_temp.owner(:'t2') is null, 'nobody available: tickets wait unassigned in L1');
+select pg_temp.ok(pg_temp.owner(:'t1') is null and pg_temp.owner(:'t2') is null, 'new tickets wait unassigned in L1');
 
--- an agent becomes available: waiting tickets are given out (oldest first); also puts them on duty
+-- 0182: nothing is handed out automatically, not even to an available agent
 select pg_temp.login(:a2);
-select (public.staff_set_ticket_available(true) ->> 'assigned')::int as got \gset
-select pg_temp.ok((public.my_ticket_queue() ->> 'available')::boolean and (public.my_ticket_queue() ->> 'on_duty')::boolean
-                  and (public.my_ticket_queue() ->> 'my_open')::int = 2, 'available: on duty and has the waiting tickets');
-reset role;
-select pg_temp.ok(:got = 2 and pg_temp.owner(:'t1') = :a2 and pg_temp.owner(:'t2') = :a2, 'becoming available picks up the waiting tickets');
-
--- two agents available: each new ticket goes to the one idle the longest
-select pg_temp.login(:a3);
 select public.staff_set_ticket_available(true);
 reset role;
 select pg_temp.ticket('Third question') as t3 \gset
-select pg_temp.ok(pg_temp.owner(:'t3') = :a3, 'new ticket → the agent idle longest (Agent Three had none yet)');
-select pg_temp.ticket('Fourth question') as t4 \gset
-select pg_temp.ok(pg_temp.owner(:'t4') = :a2, 'next ticket → Agent Two (idle since their last ticket, longer than Agent Three)');
-select pg_temp.ticket('Fifth question') as t5 \gset
-select pg_temp.ok(pg_temp.owner(:'t5') = :a3, 'rotation continues by idle time');
--- Agent One is on duty but not available → never picked
-select pg_temp.ok((select count(*) from public.support_tickets where assigned_to = :a1) = 0, 'on duty but not available: no tickets');
+select pg_temp.ok(pg_temp.owner(:'t1') is null and pg_temp.owner(:'t3') is null, 'an available agent gets nothing automatically: tickets stay in the queue');
+update public.support_tickets set assigned_to = null where id = :'t3';
+update public.support_tickets set level = 2 where id = :'t3';
+update public.support_tickets set level = 1 where id = :'t3';
+select pg_temp.ok(pg_temp.owner(:'t3') is null, 'moving between queues assigns nobody');
 
--- courier and shop tickets go the same way
-update public.profiles set role_id = (select id from public.admin_roles where key = 'courier') where id = :staff2;
-select pg_temp.login(:staff2);
-select public.partner_ticket_create('earnings', 'Next payment', 'When is my next payment please?', null, null);
+-- a member takes a ticket; only members of the queue can be given one
+select pg_temp.login(:a2);
+select public.admin_update_ticket(:'t1', null, :a2, false);
 reset role;
-select pg_temp.ok((select assigned_to from public.support_tickets where source = 'courier' and user_id = :staff2) = :a2, 'courier ticket → longest idle L1 agent');
+select pg_temp.ok(pg_temp.owner(:'t1') = :a2, 'a queue member takes a ticket');
+select pg_temp.login(:a2);
+select pg_temp.throws(format($$select public.admin_update_ticket(%L, null, %L, false)$$, :'t2', :eng), '%invalid_assignee%', 'an L1 ticket cannot go to someone outside L1');
+select pg_temp.ok(not exists (select 1 from jsonb_array_elements(public.admin_ticket(:'t2') -> 'staff') x where x ->> 'id' = :eng), 'Assigned to offers only members of the queue');
+reset role;
 
--- moved to L2: waits until an L2 member is available, then given to them
-select pg_temp.login(:a3);
-select public.admin_ticket_move(:'t3', 2, 'Needs an engineering fix');
+-- escalated: the old queue still reads the ticket but no longer changes it
+select pg_temp.login(:a2);
+select public.admin_ticket_move(:'t1', 2, 'Needs an engineering fix');
+select pg_temp.ok((select count(*) from public.admin_ticket_queue(2)) >= 1, 'moved to L2: L1 can still see the L2 queue');
+select pg_temp.ok(not (public.admin_ticket(:'t1') ->> 'can_write')::boolean, 'after the move L1 reads it only');
+select pg_temp.throws(format($$select public.admin_update_ticket(%L, null, null, false, 'still mine?')$$, :'t1'), 'forbidden', 'L1 cannot answer it any more');
 reset role;
-select pg_temp.ok(pg_temp.owner(:'t3') is null and (select level from public.support_tickets where id = :'t3') = 2, 'moved to L2: no L2 member available, waits in L2');
+
+-- the queue's permission without membership: read only; after joining: can work it
+select pg_temp.login(:eng);
+select pg_temp.ok(not (public.admin_ticket(:'t1') ->> 'can_write')::boolean and (select count(*) from public.admin_ticket_queue(1)) >= 1,
+  'L2 permission but not a member: reads every queue, changes nothing');
+select pg_temp.throws(format($$select public.admin_ticket_move(%L, 1, 'back')$$, :'t1'), 'forbidden', 'not a member: cannot move it');
+reset role;
 select pg_temp.login(:super);
 select public.admin_queue_member_set(:eng, 2, true);
 reset role;
-select pg_temp.ok(pg_temp.owner(:'t3') is null, 'member but not available: still waits');
 select pg_temp.login(:eng);
-select public.staff_set_ticket_available(true);
+select public.admin_update_ticket(:'t1', 'in_progress', :eng, false);
+select pg_temp.ok((public.admin_ticket(:'t1') ->> 'can_write')::boolean, 'L2 member works the ticket');
 reset role;
-select pg_temp.ok(pg_temp.owner(:'t3') = :eng, 'L2 engineer becomes available → gets the L2 ticket');
-select pg_temp.ticket('Sixth question') as t6 \gset
-select pg_temp.ok(pg_temp.owner(:'t6') in (:a2, :a3), 'L1 tickets never go to L2 members');
+select pg_temp.ok(pg_temp.owner(:'t1') = :eng, 'L2 member takes it');
 
--- sent back to the queue (unassigned) → another agent, never the one who let it go
-select pg_temp.login(:a2);
-select public.admin_update_ticket(:'t4', null, null, true);
+-- staff without any ticket permission see no queue
+select pg_temp.login(:noaccess);
+select pg_temp.throws($$select public.admin_ticket_queue(1)$$, 'forbidden', 'no ticket permission: no queue');
 reset role;
-select pg_temp.ok(pg_temp.owner(:'t4') = :a3, 'unassigned ticket goes to the next available agent, not back to the same person');
-
--- off duty → not available; their next tickets go to others
-select pg_temp.login(:a3);
-select public.staff_set_duty(false);
-select pg_temp.ok(not (public.my_ticket_queue() ->> 'available')::boolean, 'off duty → not available for tickets');
-reset role;
-select pg_temp.ticket('Seventh question') as t7 \gset
-select pg_temp.ok(pg_temp.owner(:'t7') = :a2, 'only available agents get tickets');
-
--- 3 hours without activity → off duty → not available
-update public.profiles set last_active_at = now() - interval '4 hours', on_duty_since = now() - interval '4 hours' where id = :a2;
-select private.expire_idle_duty();
-select pg_temp.ok(not (select available from private.ticket_agents where profile_id = :a2), 'idle 3 hours: off duty and not available');
-select pg_temp.ticket('Eighth question') as t8 \gset
-select pg_temp.ok(pg_temp.owner(:'t8') is null, 'nobody available in L1 again: ticket waits');
-
--- available again but the L1 permission is taken away → not picked
-select pg_temp.login(:a3);
-select public.staff_set_ticket_available(true);
-reset role;
-select pg_temp.ok(pg_temp.owner(:'t8') = :a3, 'waiting ticket given out when an agent is available again');
-delete from public.profile_permissions where profile_id = :a3 and permission_key = 'queue.level_one';
-select pg_temp.ticket('Ninth question') as t9 \gset
-select pg_temp.ok(pg_temp.owner(:'t9') is null, 'an agent who lost the queue permission gets no tickets');
-
--- removed from the last queue → not available
-select pg_temp.login(:super);
-select public.admin_queue_member_set(:a3, 1, false);
-reset role;
-select pg_temp.ok(not (select available from private.ticket_agents where profile_id = :a3), 'removed from every queue: not available');
-
--- 0117: sound alert data — the newest ticket given to me (not ones I took myself)
-select pg_temp.login(:super);
-select public.admin_queue_member_set(:a1, 1, true);
-reset role;
-select pg_temp.login(:a1);
-select public.staff_set_ticket_available(true);
-select pg_temp.ok(public.my_ticket_queue() -> 'latest' = 'null'::jsonb, 'tickets you pick up yourself (going available) do not ring');
-reset role;
-select pg_temp.ticket('Tenth question') as t10 \gset
-select pg_temp.ok((select assigned_at is not null and assigned_by is distinct from assigned_to from public.support_tickets where id = :'t10'), 'automatic assignment records when and by whom');
-select pg_temp.login(:a1);
-select pg_temp.ok(public.my_ticket_queue() -> 'latest' ->> 'id' = :'t10', 'my_ticket_queue: latest = the ticket just given to me');
-reset role;
-select pg_temp.login(:super);
-select public.admin_update_ticket(:'t10', null, :a2, false);
-reset role;
-select pg_temp.ok((select assigned_to = :a2 and assigned_by = :super from public.support_tickets where id = :'t10'), 'manual assignment by a colleague is recorded (rings for the new owner)');
-select pg_temp.ok((select count(*) from public.audit_logs where action in ('queue_member_added', 'queue_member_removed', 'ticket_available_on', 'ticket_available_off', 'ticket_auto_assigned')) >= 10,
-  'membership, availability and assignments in the Activity log');
-select pg_temp.login(:super);
-select pg_temp.ok((select count(*) from public.admin_ticket_queue(1, 'mine')) = 0 and (select count(*) from public.admin_ticket_queue(1, 'waiting')) = 0,
-  'queue views: mine / waiting');
-reset role;
+select pg_temp.ok((select count(*) from public.audit_logs where action in ('queue_member_added', 'queue_member_removed')) >= 4, 'membership changes in the Activity log');
 set role anon;
 select pg_temp.throws($$select public.staff_set_ticket_available(true)$$, '%permission denied%', 'visitors cannot');
 reset role;

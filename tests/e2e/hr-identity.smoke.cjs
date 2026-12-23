@@ -85,7 +85,7 @@ const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10
     const tf = sql(`select id from support_tickets where source = 'system' and about_profile = '${pid}'`);
     const ts = sql(`select id from support_tickets where source = 'system' and about_shop = '${shop}' and subject like 'Expired: Business licence%'`);
     check(tf.length === 36 && ts.length === 36, "HR tickets opened: the person's Fayda and the shop's expired licence");
-    await os.goto(`${B}/service/queues?level=4`);
+    await os.goto(`${B}/service/queues/hr`);
     check((await os.locator("[data-testid=queue-about]").innerText()).includes("automatically"), "HR queue tab with its explanation");
     check(await os.locator(`[data-testid=queue-ticket][data-source=system]:has-text("Hr Person ${RUN}")`).count() === 1, "HR queue lists the automatic ticket");
     await os.goto(`${B}/service/customer/${tf}`);
