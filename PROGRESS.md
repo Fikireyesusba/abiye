@@ -6,6 +6,11 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
 
+## Customers stay signed in for 30 days
+
+- Customer website / app inactivity sign-out changed from 20 minutes to **30 days** (`IDLE_MINUTES.customer` in `src/lib/security/idle.ts`). Admin (3 h) and Courier / Business apps (48 h) unchanged. Activity cookies now live 60 days (`ACTIVE_COOKIE_DAYS`) so a visit after 30 days still signs out. Message: "signed out after 30 days without use". One device per account still applies. No database change; e2e idle-signout updated.
+- Owner: Supabase → Authentication → Sessions — keep "Time-box user sessions" and "Inactivity timeout" off (or at least 30 days), or Supabase signs customers out earlier.
+
 ## Visitors: new sign-in and create account design
 
 - `/account/login`, `/account/signup`, `/account/forgot-password`, reset and code pages share a new layout (`src/components/account/auth-card.tsx`): on laptops a green brand panel (welcome text, three benefits) beside the form; on phones a slim brand strip. A **Sign in / Create account** switch at the top (keeps `?next=`; Create account greyed out when sign-ups are off).

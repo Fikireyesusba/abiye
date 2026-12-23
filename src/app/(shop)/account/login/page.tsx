@@ -22,7 +22,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/account/lo
     <AuthCard mode="signin" signupOn={signupOn} next={next} title={t("signInTitle")} intro={next === "/checkout" ? t("signInToOrder") : t("signInIntro")}>
       {sp.error === "link" && <p className="mb-4 rounded-md bg-destructive/5 p-3 text-sm text-destructive">{t("linkError")}</p>}
       {sp.reason === "elsewhere" && <p className="mb-4 rounded-md bg-muted p-3 text-sm" role="status">{t("signedInElsewhere")}</p>}
-      {sp.reason === "idle" && <p className="mb-4 rounded-md bg-muted p-3 text-sm" role="status">{t("idleSignedOut", { minutes: IDLE_MINUTES.customer })}</p>}
+      {sp.reason === "idle" && <p className="mb-4 rounded-md bg-muted p-3 text-sm" role="status">{t("idleSignedOut", { days: Math.round(IDLE_MINUTES.customer / 1440) })}</p>}
       <SignInForm next={next} />
     </AuthCard>
   );

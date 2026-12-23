@@ -2,14 +2,14 @@
 import { useEffect } from "react";
 import { toast } from "sonner";
 import { idleSignOut, staffHeartbeat } from "@/lib/security/idle-actions";
-import { ACTIVE_COOKIE } from "@/lib/security/idle";
+import { ACTIVE_COOKIE, ACTIVE_COOKIE_DAYS } from "@/lib/security/idle";
 
 const readActive = () => {
   const m = document.cookie.match(new RegExp(`(?:^|; )${ACTIVE_COOKIE}=(\\d+)`));
   return m ? Number(m[1]) : null;
 };
 const writeActive = (t: number) => {
-  document.cookie = `${ACTIVE_COOKIE}=${t}; path=/; max-age=2592000; samesite=lax${location.protocol === "https:" ? "; secure" : ""}`;
+  document.cookie = `${ACTIVE_COOKIE}=${t}; path=/; max-age=${ACTIVE_COOKIE_DAYS * 86400}; samesite=lax${location.protocol === "https:" ? "; secure" : ""}`;
 };
 
 /**

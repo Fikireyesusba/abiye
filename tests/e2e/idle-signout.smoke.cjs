@@ -1,5 +1,5 @@
 /**
- * Inactivity sign-out: admin after 3 hours, customers after 20 (server check + browser timer).
+ * Inactivity sign-out: admin after 3 hours, customers after 30 days (server check + browser timer).
  * Time is simulated by back-dating the last-activity cookie.
  *   NODE_PATH=$(npm root -g):$(pwd)/node_modules node --env-file=.env.local tests/e2e/idle-signout.smoke.cjs
  */
@@ -57,33 +57,36 @@ const backdate = async (page, minutes) => {
     await n.goto(`${B}/admin/orders`);
     check(new URL(n.url()).pathname === "/admin/orders", "fresh sign-in starts a new inactivity count");
 
-    // ---- customer: 19 minutes ok, 21 minutes signed out (returns to the page after signing in)
+    // ---- customer: 29 days ok, 31 days signed out (returns to the page after signing in)
     const email = `idle-${RUN}@example.com`;
     await ensureCustomer(email, "IdleE2E2026x");
     const cctx = await b.newContext();
     const c = await cctx.newPage();
     await loginCustomer(c, B, email, "IdleE2E2026x");
     await c.goto(`${B}/account/settings`);
-    await backdate(c, 19);
+    await backdate(c, 29 * 1440);
     await c.goto(`${B}/account/settings`);
-    check(new URL(c.url()).pathname === "/account/settings", "customer 19 minutes idle: still signed in");
-    await backdate(c, 21);
+    check(new URL(c.url()).pathname === "/account/settings", "customer 29 days idle: still signed in");
+    await backdate(c, 31 * 1440);
     await c.goto(`${B}/account/wallet`);
     const u = new URL(c.url());
-    check(u.pathname === "/account/login" && u.searchParams.get("reason") === "idle" && u.searchParams.get("next") === "/account/wallet", "customer 21 minutes idle: signed out, comes back to the page after signing in");
-    check((await c.locator("main").innerText()).includes("signed out after 20 minutes of inactivity"), "customer sees why");
+    check(u.pathname === "/account/login" && u.searchParams.get("reason") === "idle" && u.searchParams.get("next") === "/account/wallet", "customer 31 days idle: signed out, comes back to the page after signing in");
+    check((await c.locator("main").innerText()).includes("signed out after 30 days without use"), "customer sees why");
 
-    // ---- reopening the app hours later (home page, not a protected page): signed out, not "activity"
+    // ---- reopening the app 31 days later (home page, not a protected page): signed out, not "activity"
     const h = await (await b.newContext()).newPage();
     await loginCustomer(h, B, email, "IdleE2E2026x");
     await h.goto(`${B}/account/settings`);
-    await h.goto("about:blank"); // the app is closed while the time passes
     await h.context().addCookies([{ name: "abiye_active", value: String(Date.now() - 5 * 3600_000), url: B }]);
+    await h.goto(`${B}/account/settings`);
+    check(new URL(h.url()).pathname === "/account/settings", "customer 5 hours idle: still signed in (30 days now)");
+    await h.goto("about:blank"); // the app is closed while the time passes
+    await h.context().addCookies([{ name: "abiye_active", value: String(Date.now() - 31 * 86400_000), url: B }]);
     await h.goto(`${B}/`);
     await h.mouse.move(10, 10);
     await h.waitForURL(/\/account\/login\?reason=idle/, { timeout: 15000 });
     await h.goto(`${B}/account/settings`);
-    check(new URL(h.url()).pathname === "/account/login", "opened again after 5 hours: signed out (the visit does not count as activity)");
+    check(new URL(h.url()).pathname === "/account/login", "opened again after 31 days: signed out (the visit does not count as activity)");
 
     // ---- warning one minute before (admin tab)
     const w = await (await b.newContext()).newPage();
