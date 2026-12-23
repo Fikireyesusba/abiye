@@ -37,10 +37,10 @@ grant select on t_tk to authenticated;
 reset role;
 select pg_temp.login(:manager);
 select public.admin_update_ticket((select (r ->> 'ticket_id')::uuid from t_tk), null, :manager, false, 'On it', false);
-select public.admin_update_ticket((select (r ->> 'ticket_id')::uuid from t_tk), 'resolved');
+select public.service_resolve('customer', (select (r ->> 'ticket_id')::uuid from t_tk), 'resolved', 'solved_permanently', 'Fixed for the customer.');
 create temp table t_k as select * from public.admin_staff_kpis(now() - interval '1 day', now() + interval '1 minute');
 grant select on t_k to authenticated;
-select pg_temp.ok((select payments_approved = 1 and orders_completed = 1 and order_steps = 3 and tickets_resolved = 1 and ticket_replies = 1
+select pg_temp.ok((select payments_approved = 1 and orders_completed = 1 and order_steps = 3 and tickets_resolved = 1 and ticket_replies = 2
                      and ticket_first_reply_hours is not null and ticket_resolution_hours is not null and payment_review_minutes is not null
                    from t_k where user_id = :manager), 'manager: payment approved, order completed, ticket resolved, times measured');
 select pg_temp.ok((select count(*) from t_k) >= 3 and (select member_id ~ '^[1-9][0-9]{5}$' from t_k where user_id = :manager), 'one row per staff member with User ID');

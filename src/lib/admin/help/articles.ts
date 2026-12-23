@@ -2,7 +2,7 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import manifest from "@/content/admin-help/manifest.json";
-import { ADMIN_ROUTES, SUPER_ADMIN_ONLY, type AdminContext, type Permission } from "@/lib/auth/permissions";
+import { ADMIN_ROUTES, SERVICE_ROUTES, SUPER_ADMIN_ONLY, type AdminContext, type Permission } from "@/lib/auth/permissions";
 import type { HelpArticleMeta } from "./types";
 
 export const HELP_ARTICLES = manifest as HelpArticleMeta[];
@@ -12,7 +12,7 @@ const SLUG = /^[a-z0-9][a-z0-9-]{0,79}$/;
 /** Can this staff member read the article? Same rule as the menu: the section's permission (Super Admin-only sections too). */
 export function canRead(ctx: Pick<AdminContext, "permissions" | "role">, a: HelpArticleMeta): boolean {
   if (a.route) {
-    const r = ADMIN_ROUTES.find((x) => x.href === a.route);
+    const r = [...ADMIN_ROUTES, ...SERVICE_ROUTES].find((x) => x.href === a.route);
     if (!r) return false;
     return r.anyOf.some((p) => ctx.permissions.has(p)) && (!SUPER_ADMIN_ONLY.includes(r.href) || ctx.role === "super_admin");
   }

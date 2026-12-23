@@ -73,11 +73,11 @@ export default async function AdminSearchPage({ searchParams }: PageProps<"/admi
     if (term.length < 2) return [];
     if (has("support.view")) {
       const { data } = await supabase.rpc("admin_support_tickets", { p_search: raw, p_limit: LIMIT });
-      return (data ?? []).map((t) => ({ href: `/admin/support/${t.id}`, title: `${t.ticket_number} — ${t.subject}`, sub: t.customer_name ?? "", badge: t.status }));
+      return (data ?? []).map((t) => ({ href: `/service/customer/${t.id}`, title: `${t.ticket_number} — ${t.subject}`, sub: t.customer_name ?? "", badge: t.status }));
     }
     const levels = QUEUE_LEVELS.filter((l) => has(QUEUE_PERMISSION[l] as Permission));
     const lists = await Promise.all(levels.map((l) => supabase.rpc("admin_ticket_queue", { p_level: l, p_state: "active", p_search: raw })
-      .then(({ data }) => (data ?? []).slice(0, LIMIT).map((t) => ({ href: `/admin/support/${t.id}`, title: `${t.ticket_number} — ${t.subject}`, sub: t.requester ?? "", badge: `${QUEUE_SHORT[l]} · ${t.status}` })))));
+      .then(({ data }) => (data ?? []).slice(0, LIMIT).map((t) => ({ href: `/service/customer/${t.id}`, title: `${t.ticket_number} — ${t.subject}`, sub: t.requester ?? "", badge: `${QUEUE_SHORT[l]} · ${t.status}` })))));
     return lists.flat().slice(0, LIMIT);
   };
 

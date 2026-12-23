@@ -41,6 +41,11 @@ function fromWall(value: string): string {
   return new Date(t).toISOString();
 }
 
+/** A form's Warsaw date-time ("YYYY-MM-DDTHH:mm", datetime-local) → ISO, or null when it is not one. */
+export function zonedToIso(value: string): string | null {
+  return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}:00Z`)) ? fromWall(value) : null;
+}
+
 /** Midnight at the start of a Warsaw day, as an ISO timestamp (for date-range filters). */
 export function zoneDayStartIso(day: string): string {
   return fromWall(`${day}T00:00:00`);

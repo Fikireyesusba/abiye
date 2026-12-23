@@ -1,4 +1,6 @@
-Requests between staff: problems for Engineering, access requests, and things that need the Super Admin's approval.
+Requests between staff: problems for Engineering, access requests, and things that need the Super Admin's approval. The ticket templates for Engineering are here too.
+
+This page is in the **service portal** (service.abiye.site). Engineering tickets get `INC-` (incidents) or `REQ-` (requests) numbers, changes `CHG-`; old `IT-…` numbers are kept. Engineering resolves a ticket with a **resolution code** and **notes** in the **Resolve** panel (Resolved and Closed are not in the plain status list). See **Service portal**.
 
 ![Internal requests](internal-tickets)
 

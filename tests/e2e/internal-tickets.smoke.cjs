@@ -6,7 +6,7 @@
  */
 const { chromium } = require("playwright");
 const { execSync } = require("child_process");
-const { adminLogin } = require("./_admin.cjs");
+const { adminLogin, badgesReady } = require("./_admin.cjs");
 const { ensureCustomer } = require("./_customer.cjs");
 
 const B = process.env.BASE_URL ?? "http://localhost:3100";
@@ -19,7 +19,7 @@ const RUN = Date.now().toString(36);
 const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text("${text}")`, { timeout: 20000 });
 
 async function newRequest(page, kind, title, opts = {}) {
-  await page.goto(`${B}/admin/internal-tickets?tab=new`);
+  await page.goto(`${B}/service/internal?tab=new`);
   await page.locator(`label:has([data-testid=kind-${kind}])`).click();
   if (opts.for) await page.selectOption("[data-testid=ticket-for]", opts.for);
   if (opts.permission) await page.selectOption("[data-testid=ticket-permission]", opts.permission);
@@ -35,7 +35,7 @@ async function newRequest(page, kind, title, opts = {}) {
   await page.fill("[data-testid=ticket-title]", title);
   await page.fill("[data-testid=ticket-body]", `${title} — details for the test run ${RUN}`);
   await page.click("button:has-text('Send request')");
-  await page.waitForURL(/\/admin\/internal-tickets\/[0-9a-f-]{36}$/, { timeout: 15000 });
+  await page.waitForURL(/\/service\/internal\/[0-9a-f-]{36}$/, { timeout: 15000 });
   return new URL(page.url()).pathname.split("/").pop();
 }
 
@@ -57,14 +57,16 @@ async function newRequest(page, kind, title, opts = {}) {
     // staff: three requests
     const s = await (await b.newContext({ viewport: { width: 1280, height: 1000 } })).newPage();
     await adminLogin(s, B, staffEmail, "ItStaffE2E2026x");
-    check(await s.locator('aside a[href="/admin/internal-tickets"]').count() === 1, "staff: “Internal requests” in the menu");
+    check(await s.locator('aside a[href="/admin/service"]').count() === 1, "staff: “Service portal” in the admin menu");
+    await s.goto(`${B}/service`);
+    check(await s.locator('aside a[href="/service/internal"]').count() === 1, "staff: “Internal tickets” in the service portal menu");
     const eng = await newRequest(s, "engineering", `Receipt upload spins ${RUN}`, { category: "bug", priority: "high", label: "Payment page" });
     check(sql(`select fields ->> 'Page or app' from internal_tickets where id = '${eng}'`) === "Payment page" && await s.locator("[data-testid=iticket-fields]").count() === 1,
       "template: its labels are filled in and shown on the request");
     const num = sql(`select number from internal_tickets where id = '${eng}'`);
-    check(/^IT-\d{4,}$/.test(num) && (await s.locator("[data-testid=iticket-status]").innerText()) === "Open", `engineering ticket opened (${num})`);
+    check(/^REQ-\d{6}$/.test(num) && (await s.locator("[data-testid=iticket-status]").innerText()) === "Open", `engineering ticket opened (${num})`);
     // access: only the manager asks, for a team member
-    await s.goto(`${B}/admin/internal-tickets?tab=new`);
+    await s.goto(`${B}/service/internal?tab=new`);
     check(await s.locator("[data-testid=kind-access]").count() === 0, "a staff member without a team cannot ask for access");
     const m = await (await b.newContext({ viewport: { width: 1280, height: 1000 } })).newPage();
     await adminLogin(m, B, mgrEmail, "ItMgrE2E2026x");
@@ -79,7 +81,7 @@ async function newRequest(page, kind, title, opts = {}) {
       && (await s.locator("[data-testid=iticket-caller]").innerText()).includes(`Courier ${RUN}`), "caller ticket: the courier is found by phone and shown");
     check(!sql(`select payload::text from notifications_outbox where event_type = 'internal_ticket' and payload->>'ticket_id' = '${call}'`).includes(cphone),
       "caller ticket: Telegram has no phone number");
-    await s.goto(`${B}/admin/internal-tickets?tab=new`);
+    await s.goto(`${B}/service/internal?tab=new`);
     await s.check("[data-testid=caller-toggle]");
     await s.selectOption("[data-testid=caller-kind]", "customer");
     await s.fill("[data-testid=caller-user-id]", "12");
@@ -91,25 +93,27 @@ async function newRequest(page, kind, title, opts = {}) {
     const apr = await newRequest(s, "approval", `Toner ${RUN}`, { category: "purchase" });
     check(sql(`select count(*) from notifications_outbox where event_type = 'internal_ticket' and payload->>'ticket_id' in ('${eng}', '${acc}', '${apr}')`) === "3",
       "each request announced in the security & admin Telegram group");
-    await s.goto(`${B}/admin/internal-tickets`);
+    await s.goto(`${B}/service/internal`);
     check(await s.locator(`[data-testid=iticket-${num}]`).count() === 1 && (await s.locator("[data-row]").count()) === 4, "My requests lists all four");
 
     // engineering: queue, take, ask the requester
     const e = await (await b.newContext({ viewport: { width: 1280, height: 1000 } })).newPage();
     await adminLogin(e, B, engEmail, "ItEngE2E2026x");
-    const enav = e.locator('aside a[href="/admin/internal-tickets"]');
+    await e.goto(`${B}/service`);
+    await badgesReady(e);
+    const enav = e.locator('aside a[href="/service/internal"]');
     check(await enav.getAttribute("data-action-needed") === "true", "engineering: menu marked yellow (open tickets in the queue)");
-    await e.goto(`${B}/admin/internal-tickets?tab=engineering`);
+    await e.goto(`${B}/service/internal?tab=engineering`);
     const q = await e.locator("tbody").innerText();
     check(q.includes(num) && !q.includes(`Need payments ${RUN}`) && !q.includes(`Toner ${RUN}`), "engineering sees the engineering ticket, not access / approval requests");
-    check((await e.goto(`${B}/admin/internal-tickets/${acc}`)).status() === 404, "engineering cannot open someone's access request");
-    await e.goto(`${B}/admin/internal-tickets/${eng}`);
+    check((await e.goto(`${B}/service/internal/${acc}`)).status() === 404, "engineering cannot open someone's access request");
+    await e.goto(`${B}/service/internal/${eng}`);
     await e.selectOption("[data-testid=iticket-set-status]", "waiting");
     await e.fill("input[name=note]", "Which phone?");
     await e.click("button:has-text('Update')");
     await toast(e, "Ticket updated");
     check(sql(`select status || ' ' || (assignee_id is null) from internal_tickets where id = '${eng}'`) === "waiting true", "status changed to waiting (note in the conversation)");
-    await e.goto(`${B}/admin/internal-tickets/${eng}`);
+    await e.goto(`${B}/service/internal/${eng}`);
     await e.selectOption("[data-testid=iticket-set-status]", "in_progress");
     await e.click("button:has-text('Update')");
     await toast(e, "Ticket updated");
@@ -119,30 +123,30 @@ async function newRequest(page, kind, title, opts = {}) {
     await toast(e, "Message sent");
 
     // requester sees the answer, replies
-    await s.goto(`${B}/admin/internal-tickets`);
+    await s.goto(`${B}/service/internal`);
     check(await s.locator(`[data-testid=iticket-${num}]`).locator("text=New answer").count() === 1, "requester: “New answer” marker on the ticket");
-    await s.goto(`${B}/admin/internal-tickets/${eng}`);
+    await s.goto(`${B}/service/internal/${eng}`);
     const thread = await s.locator("[data-testid=iticket-messages]").innerText();
     check(thread.includes("Which phone?") && thread.includes("Please send a screenshot"), "requester sees the engineer's note and message");
     await s.fill("[data-testid=iticket-reply]", "Samsung A14");
     await s.click("button:has-text('Send')");
     await toast(s, "Message sent");
-    await s.goto(`${B}/admin/internal-tickets`);
+    await s.goto(`${B}/service/internal`);
     check(await s.locator(`[data-testid=iticket-${num}]`).locator("text=New answer").count() === 0, "marker cleared once read");
 
     // Super Admin: approvals
     const o = await (await b.newContext({ viewport: { width: 1280, height: 1000 } })).newPage();
     await adminLogin(o, B, OWNER.email, OWNER.password);
-    await o.goto(`${B}/admin/internal-tickets?tab=approvals`);
+    await o.goto(`${B}/service/internal?tab=approvals`);
     const ap = await o.locator("tbody").innerText();
     check(ap.includes(`Manager ${RUN}`) && ap.includes("See payments"), "Super Admin: Approvals lists the requests with who asked and for what");
-    await o.goto(`${B}/admin/internal-tickets/${apr}`);
+    await o.goto(`${B}/service/internal/${apr}`);
     await o.locator("form:has(button:has-text('Reject'))").locator("button[type=submit]").click();
     check(sql(`select status from internal_tickets where id = '${apr}'`) === "pending", "reject without a reason is not possible");
     await o.fill("[data-testid=iticket-reject-note]", "Next month");
     await o.click("button:has-text('Reject')");
     await toast(o, "Rejected");
-    await o.goto(`${B}/admin/internal-tickets/${acc}`);
+    await o.goto(`${B}/service/internal/${acc}`);
     await o.click("button:has-text('Approve')");
     await toast(o, "Approved");
     check(sql(`select count(*) from profile_permissions where profile_id = '${sid}' and permission_key = 'payments.view'`) === "1", "access approved → the permission is given at once");
@@ -150,14 +154,14 @@ async function newRequest(page, kind, title, opts = {}) {
       === "internal_ticket_approved,internal_ticket_created,internal_ticket_created,internal_ticket_rejected", "Activity log: opened, approved, rejected");
 
     // requester now has Payments
-    await s.goto(`${B}/admin/internal-tickets/${apr}`);
+    await s.goto(`${B}/service/internal/${apr}`);
     check((await s.locator("[data-testid=iticket-status]").innerText()) === "Rejected" && (await s.locator("text=Next month").count()) >= 1, "requester sees the rejection and the reason");
     check((await s.goto(`${B}/admin/payments`)).status() === 200, "requester can now open Payments");
 
     // couriers cannot open it
     const c = await (await b.newContext()).newPage();
     await adminLogin(c, B, courEmail, "ItCourE2E2026x").catch(() => {});
-    check((await c.goto(`${B}/admin/internal-tickets`)).status() !== 200 || !c.url().includes("/admin/internal-tickets"), "couriers cannot open Internal requests");
+    check((await c.goto(`${B}/service/internal`)).status() !== 200 || !c.url().includes("/service/internal"), "couriers cannot open Internal requests");
   } catch (err) {
     check(false, `crashed: ${err.message.split("\n")[0]}`);
   } finally {

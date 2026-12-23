@@ -1,4 +1,5 @@
 import type { OrderBreakdown } from "@/lib/orders/breakdown";
+import { surfaceUrl } from "@/lib/security/hosts";
 /**
  * Telegram message builders (parse_mode = HTML). Every value that can come from
  * a customer is escaped: Telegram's HTML mode would otherwise let a crafted
@@ -353,7 +354,12 @@ function opsLines(event: string, p: Record<string, unknown>): string[] {
 
 function buildBody(row: OutboxRow, appUrl: string): BuiltMessage {
   const p = row.payload ?? {};
-  const admin = (path: string) => (appUrl ? `\n\n<a href="${esc(`${appUrl}${path}`)}">Open in admin</a>` : "");
+  // Ticket pages live in the service portal (0177): its own address when SERVICE_HOST is set.
+  const admin = (path: string) => {
+    const service = path.startsWith("/service") ? surfaceUrl("service") : null;
+    const base = service ?? appUrl;
+    return base ? `\n\n<a href="${esc(`${base}${path}`)}">${service ? "Open in the service portal" : "Open in admin"}</a>` : "";
+  };
   const orderLink = p.order_id ? admin(`/admin/orders/${p.order_id}`) : p.order_number ? admin(`/admin/orders?q=${encodeURIComponent(String(p.order_number))}`) : "";
   const attachment = row.attachment_bucket && row.attachment_path ? { bucket: row.attachment_bucket, path: row.attachment_path } : null;
 
@@ -607,7 +613,7 @@ function buildBody(row: OutboxRow, appUrl: string): BuiltMessage {
           "",
           line("Request", p.number),
           line("From", p.party === "courier" ? `Courier, User ID ${String(p.user_id ?? "")}` : `${String(p.shop ?? "Shop")}, User ID ${String(p.user_id ?? "")}`),
-        ].join("\n") + (p.ticket_id ? admin(`/admin/support/${String(p.ticket_id)}`) : admin("/admin/queues")),
+        ].join("\n") + (p.ticket_id ? admin(`/service/customer/${String(p.ticket_id)}`) : admin("/service/queues")),
       };
     case "internal_ticket":
       return {
@@ -624,7 +630,7 @@ function buildBody(row: OutboxRow, appUrl: string): BuiltMessage {
           ...(p.step !== "created" && p.by_user_id ? [line("By User ID", p.by_user_id)] : []),
           ...(p.note ? [line("Note", p.note)] : []),
           line("When", addisTime(p.at)),
-        ].join("\n") + admin(`/admin/internal-tickets/${String(p.ticket_id ?? "")}`),
+        ].join("\n") + admin(`/service/internal/${String(p.ticket_id ?? "")}`),
       };
     case "monitoring_alert": {
       const def = ALERTS[String(p.alert)];
@@ -823,7 +829,7 @@ function buildBody(row: OutboxRow, appUrl: string): BuiltMessage {
           ...(p.visitor ? [] : [line("User ID", p.user_id ?? "—")]),
           "",
           esc(short(isNew ? p.details : p.message, 1500)),
-        ].join("\n") + (p.ticket_id ? admin(`/admin/support/${p.ticket_id}`) : ""),
+        ].join("\n") + (p.ticket_id ? admin(`/service/customer/${p.ticket_id}`) : ""),
       };
     }
     case "ticket_level":
@@ -839,7 +845,7 @@ function buildBody(row: OutboxRow, appUrl: string): BuiltMessage {
           line("Moved by", p.by ?? "—"),
           "",
           esc(short(p.note, 1000)),
-        ].join("\n") + (p.ticket_id ? admin(`/admin/support/${String(p.ticket_id)}`) : ""),
+        ].join("\n") + (p.ticket_id ? admin(`/service/customer/${String(p.ticket_id)}`) : ""),
       };
     case "support_rating": {
       const n = Math.max(1, Math.min(5, Number(p.rating) || 0));
@@ -853,7 +859,7 @@ function buildBody(row: OutboxRow, appUrl: string): BuiltMessage {
           line("User ID", p.user_id ?? "—"),
           ...(p.assigned ? [line("Handled by", p.assigned)] : []),
           line("Feedback", p.feedback ?? "—"),
-        ].join("\n") + (p.ticket_id ? admin(`/admin/support/${p.ticket_id}`) : ""),
+        ].join("\n") + (p.ticket_id ? admin(`/service/customer/${p.ticket_id}`) : ""),
       };
     }
     case "ops_shop_overdue":

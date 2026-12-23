@@ -70,10 +70,10 @@ export const useAdminBadges = () => useContext(BadgesContext);
 const NEW_LABEL: Record<string, string> = {
   "/admin/payments": "payment(s) to verify", "/admin/identity": "identity check(s) to review", "/admin/wallet": "top-up(s) to verify", "/admin/orders": "paid order(s) to process",
   "/admin/notifications": "failed notification(s)", "/admin/security": "security alert(s)",
-  "/admin/inventory": "product(s) low on stock", "/admin/reviews": "review(s) to approve", "/admin/support": "support ticket(s)",
+  "/admin/inventory": "product(s) low on stock", "/admin/reviews": "review(s) to approve", "/service/customer": "support ticket(s)",
   "/admin/approvals": "account(s) to approve", "/admin/couriers": "paid order(s) without a courier", "/admin/delivery-monitor": "late / locked deliveries",
   "/admin/documents": "document(s) expiring", "/admin/app-users/shop-users": "shop users to link",
-  "/admin/internal-tickets": "internal request(s) needing you", "/admin/promotions": "shop promotion(s) to approve",
+  "/service/internal": "internal request(s) needing you", "/admin/promotions": "shop promotion(s) to approve",
 };
 function announce(href: string, added: number) {
   toast(`${added} new ${NEW_LABEL[href] ?? "item(s) waiting"}`, {

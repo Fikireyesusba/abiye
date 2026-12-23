@@ -32,7 +32,7 @@ function entityHref(type: string, id: string | null): string | null {
     case "order": return `/admin/orders/${id}`;
     case "customer_account": return `/admin/customers/${id}`;
     case "products": return `/admin/products/${id}`;
-    case "support_ticket": return `/admin/support/${id}`;
+    case "support_ticket": return `/service/customer/${id}`;
     default: return null;
   }
 }

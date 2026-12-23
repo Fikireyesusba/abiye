@@ -394,9 +394,9 @@ async function tryLogin(page, base, email, password) {
     check((await c.locator("[data-testid=request]").first().getAttribute("data-status")) === "pending", "courier app: request waiting under Help & tickets");
     const bankTicket = sql(`select id from support_tickets where source = 'courier' and user_id = '${courierId}' and request_kind = 'bank_change' order by created_at desc limit 1`);
     check(sql(`select level || ':' || status from support_tickets where id = '${bankTicket}'`) === "1:open", "the bank request is a ticket in the L1 queue");
-    await o.goto(`${U("ops")}/admin/queues`);
+    await o.goto(`${U("ops")}/service/queues`);
     check(await o.locator(`[data-testid=queue-ticket][data-source=courier]`).count() >= 1, "Admin → Ticket queues: courier ticket listed in L1");
-    await o.goto(`${U("ops")}/admin/support/${bankTicket}`);
+    await o.goto(`${U("ops")}/service/customer/${bankTicket}`);
     const br = o.locator(`[data-testid=ticket-request][data-kind=bank_change]`);
     const cmp = await br.locator("[data-testid=bank-compare]").innerText();
     check(cmp.includes("0130 555 1234") && cmp.includes("5000 1111 2222"), "Admin ticket: current and new account side by side (Finance)");

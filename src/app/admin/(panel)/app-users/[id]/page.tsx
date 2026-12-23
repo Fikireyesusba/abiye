@@ -464,7 +464,7 @@ export default async function AppUserPage({ params, searchParams }: PageProps<"/
         <Table scroll head={["Ticket", "Subject", "Status", "Opened", "Last message"]} empty="No support tickets.">
           {(u.tickets ?? []).map((t) => (
             <tr key={t.id}>
-              <Td>{ctx.permissions.has("support.view") ? <Link href={`/admin/support/${t.id}`} className="font-mono text-primary hover:underline">{t.ticket_number}</Link> : <span className="font-mono">{t.ticket_number}</span>}</Td>
+              <Td>{ctx.permissions.has("support.view") ? <Link href={`/service/customer/${t.id}`} className="font-mono text-primary hover:underline">{t.ticket_number}</Link> : <span className="font-mono">{t.ticket_number}</span>}</Td>
               <Td className="text-sm">{t.subject} <span className="block text-xs text-muted-foreground">{t.category}</span></Td>
               <Td className="capitalize">{t.status.replaceAll("_", " ")}</Td>
               <Td className="text-xs">{when(t.created_at)}</Td>

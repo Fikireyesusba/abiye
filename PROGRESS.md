@@ -26,6 +26,15 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
+
+## Service portal: INC / REQ / CHG (0177 — waiting for the owner to run the SQL, after 0175 and 0176)
+- Own address `SERVICE_HOST` (service.abiye.site; until set, /service on the staff and Super Admin addresses). Same admin password; its sessions are their own kind (`private.portal_sessions`), so one-device-per-account does not kick the admin session. Shared frame `src/components/staff/staff-shell.tsx` (admin layout uses it too); menu `SERVICE_ROUTES`.
+- Ticket pages moved: `/admin/support` → `/service/customer`, `/admin/internal-tickets` → `/service/internal`, `/admin/queues` → `/service/queues`; the old addresses forward (`[[...rest]]` redirect pages). Admin menu: one **Service portal** entry (`/admin/service`) with the combined badge. On the service address, `/admin/*` links go through `/service/open-admin` to the person's admin address.
+- Numbers: `INC-` (incidents, staff only), `REQ-` (requests: staff + every customer / courier / shop ticket), `CHG-` (changes, staff only), 6 digits from sequences starting at 1001; old `IT-…` / `T-…` kept in `legacy_number` (searchable).
+- New pages: dashboard (my work, counters, overdue, approvals), Incidents / Requests / Changes lists (`service_list`), Create new (`service_create`, required fields per type, priority = impact × urgency, SLA P1 4 h / P2 8 h / P3 3 d / P4 5 d), Change approvals, lookup `/service/r?q=` and `/service/r/<number>`.
+- Records: requester card (`service_requester`), classification (`service_update`), mandatory resolution code + notes ≥ 10 (`service_resolve`; customer tickets get the notes as the reply), change phases Assess → Authorize → Scheduled → Implement → Review → Closed (`service_change_move`, approver needs `changes.approve`, never the requester), Raise incident from a customer ticket (`service_raise_incident`, linked both ways).
+- Owner: run 0177 in the SQL Editor; in Vercel add `SERVICE_HOST=service.abiye.site` and the domain service.abiye.site to the project (DNS like hr.abiye.site).
+- Next: HR self-service (0178): company news, learning courses (URL + quiz + confirm), leave requests (manager → HR), my details / documents.
 ## HR portal: own password, own sessions (0176 — waiting for the owner to run the SQL, after 0175)
 - Same email, separate **HR password** (`private.hr_passwords`, bcrypt), set in admin My account → HR portal password (confirmed with the admin password, must differ from it; `set_hr_password`). Super Admin sees / removes them on System → HR portal (`admin_hr_password_list`, `admin_clear_hr_password`).
 - HR sign-in (`hrSignIn`, login page in HR mode on hr.abiye.site or `?next=/hr`): `hr_password_check` (server only, rate limited) → server opens a session with a never-sent sign-in link (`generateLink` + `verifyOtp`) → `hr_mark_session` records it in `private.hr_sessions` → authenticator code as usual.

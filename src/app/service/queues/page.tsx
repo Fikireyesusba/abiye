@@ -24,10 +24,10 @@ const LEVELS = [
 ] as const;
 const SOURCE: Record<string, string> = { customer: "Customer", courier: "Courier", shop: "Shop", system: "Automatic", visitor: "Visitor (not signed in)" };
 
-export default async function TicketQueuesPage({ searchParams }: PageProps<"/admin/queues">) {
+export default async function TicketQueuesPage({ searchParams }: PageProps<"/service/queues">) {
   const ctx = await requirePermission("support.view", "queue.level_one", "queue.level_two", "queue.level_three", "queue.hr", "queue.finance", "queue.manage");
   const canSee = ["support.view", "queue.level_one", "queue.level_two", "queue.level_three", "queue.hr", "queue.finance"].some((p) => ctx.permissions.has(p as never));
-  if (!canSee) redirect("/admin/queues/members");
+  if (!canSee) redirect("/service/queues/members");
   const sp = await searchParams;
   const q = (first(sp.q) ?? "").trim().slice(0, 60);
   const supabase = await createSupabaseServerClient();
@@ -50,25 +50,25 @@ export default async function TicketQueuesPage({ searchParams }: PageProps<"/adm
       <PageHeader title="Ticket queues"
         actions={ctx.permissions.has("queue.manage") ? (
           <div className="flex gap-2">
-            <Button asChild variant="outline"><Link href="/admin/queues/priorities" data-testid="priority-rules-link">Priority rules</Link></Button>
-            <Button asChild variant="outline"><Link href="/admin/queues/members" data-testid="queue-members-link">Queue members</Link></Button>
+            <Button asChild variant="outline"><Link href="/service/queues/priorities" data-testid="priority-rules-link">Priority rules</Link></Button>
+            <Button asChild variant="outline"><Link href="/service/queues/members" data-testid="queue-members-link">Queue members</Link></Button>
           </div>
         ) : undefined} />
-      <SubTabs base="/admin/queues" param="level" tabs={tabs} active={level} keep={{ state, q: q || undefined }} />
+      <SubTabs base="/service/queues" param="level" tabs={tabs} active={level} keep={{ state, q: q || undefined }} />
       <p className="mb-3 text-sm text-muted-foreground" data-testid="queue-about">{L.about}</p>
-      <SubTabs base="/admin/queues" param="state" level={2} tabs={[{ key: "active", label: "All open" }, { key: "mine", label: "Assigned to me" }, { key: "waiting", label: "Waiting for an agent" }, { key: "done", label: "Resolved & closed" }]} active={state} keep={{ level, q: q || undefined }} />
+      <SubTabs base="/service/queues" param="state" level={2} tabs={[{ key: "active", label: "All open" }, { key: "mine", label: "Assigned to me" }, { key: "waiting", label: "Waiting for an agent" }, { key: "done", label: "Resolved & closed" }]} active={state} keep={{ level, q: q || undefined }} />
       <form method="get" className="mb-4 flex flex-wrap items-end gap-2">
         <input type="hidden" name="level" value={level} /><input type="hidden" name="state" value={state} />
         <label className="text-sm">Search<input name="q" defaultValue={q} placeholder="Ticket, User ID, name, shop, title" maxLength={60} className={`${fieldClass} mt-1 block w-64`} /></label>
         <Button type="submit" variant="outline">Show</Button>
-        {q && <Button asChild variant="ghost"><Link href={`/admin/queues?level=${level}&state=${state}`}>Clear</Link></Button>}
+        {q && <Button asChild variant="ghost"><Link href={`/service/queues?level=${level}&state=${state}`}>Clear</Link></Button>}
       </form>
       <Table scroll head={["Priority", "Ticket", "From", "Topic / request", "Status", "Assigned", "Last message"]} empty="No tickets in this queue.">
         {(rows ?? []).map((r) => (
           <tr key={r.id} data-row data-testid="queue-ticket" data-source={r.source} data-priority={r.priority}>
             <Td><PriorityBadge priority={r.priority} /></Td>
             <Td>
-              <Link href={`/admin/support/${r.id}`} className="font-medium text-primary hover:underline">{r.ticket_number}</Link>
+              <Link href={`/service/customer/${r.id}`} className="font-medium text-primary hover:underline">{r.ticket_number}</Link>
               <span className="block max-w-xs truncate text-xs">{r.subject}</span>
             </Td>
             <Td className="text-xs">

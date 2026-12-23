@@ -2,7 +2,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import manifest from "../../src/content/admin-help/manifest.json";
-import { ADMIN_ROUTES } from "../../src/lib/auth/permissions";
+import { ADMIN_ROUTES, SERVICE_ROUTES } from "../../src/lib/auth/permissions";
 import type { HelpArticleMeta } from "../../src/lib/admin/help/types";
 import { parseHelp } from "../../src/components/admin/help-body";
 // plain JS module (typed via allowJs)
@@ -25,7 +25,7 @@ describe("admin help", () => {
     const shots = list.flatMap((a) => a.shots.map((s) => s.name));
     expect(new Set(shots).size).toBe(shots.length);
     for (const a of list) {
-      expect(a.route === undefined || ADMIN_ROUTES.some((r) => r.href === a.route), `${a.slug}: unknown route ${a.route}`).toBe(true);
+      expect(a.route === undefined || [...ADMIN_ROUTES, ...SERVICE_ROUTES].some((r) => r.href === a.route), `${a.slug}: unknown route ${a.route}`).toBe(true);
       expect(a.sources.length, `${a.slug}: no sources`).toBeGreaterThan(0);
       for (const s of a.sources) expect(existsSync(join(__dirname, "../..", s)), `${a.slug}: missing source ${s}`).toBe(true);
       const body = readFileSync(join(DIR, "articles", `${a.slug}.md`), "utf8");

@@ -34,7 +34,7 @@ export function ShiftTimer({ since, myOpen }: { since: string | null; myOpen: nu
         </span>
       )}
       {myOpen > 0 && (
-        <Link href="/admin/queues?state=mine" className="rounded-full bg-destructive px-2 py-0.5 text-xs font-semibold text-white" title="Your open tickets" data-testid="my-open-tickets">{myOpen}</Link>
+        <Link href="/service/queues?state=mine" className="rounded-full bg-destructive px-2 py-0.5 text-xs font-semibold text-white" title="Your open tickets" data-testid="my-open-tickets">{myOpen}</Link>
       )}
     </span>
   );

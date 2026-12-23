@@ -2,10 +2,10 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { buildContentSecurityPolicy } from "@/lib/security/csp";
 import { ACTIVE_COOKIE, IDLE_MINUTES, SESSION_COOKIE } from "@/lib/security/idle";
-import { homePathForSurface, pathAllowed, surfaceForHost } from "@/lib/security/hosts";
+import { homePathForSurface, pathAllowed, surfaceForHost, surfaceHosts } from "@/lib/security/hosts";
 
 /** Paths that read the Supabase session (cookie refresh needed). */
-const SESSION_PATHS = [/^\/hr(\/|$)/, /^\/courier(\/|$)/, /^\/business(\/|$)/, /^\/track-order$/, /^\/support(\/|$)/, /^\/admin(\/|$)/, /^\/account(\/|$)/, /^\/checkout$/, /^\/order-success\//];
+const SESSION_PATHS = [/^\/hr(\/|$)/, /^\/service(\/|$)/, /^\/courier(\/|$)/, /^\/business(\/|$)/, /^\/track-order$/, /^\/support(\/|$)/, /^\/admin(\/|$)/, /^\/account(\/|$)/, /^\/checkout$/, /^\/order-success\//];
 
 /**
  * Runs before every page:
@@ -24,10 +24,20 @@ export async function proxy(request: NextRequest) {
   // Separate addresses (customers / staff / Super Admin / couriers): each opens only its own part.
   const surface = surfaceForHost(request.headers.get("host"));
   if (surface && !pathAllowed(surface, path)) {
+    // Service portal ⇄ admin portal (0177): links between them go to the right address instead of the home page.
+    const serviceHost = surfaceHosts()?.service;
+    if (surface === "service" && /^\/admin(\/|$)/.test(path)) {
+      const to = new URL("/service/open-admin", request.url);
+      to.searchParams.set("to", `${path}${request.nextUrl.search}`);
+      return NextResponse.redirect(to);
+    }
+    if ((surface === "staff" || surface === "super") && serviceHost && /^\/service(\/|$)/.test(path)) {
+      return NextResponse.redirect(`https://${serviceHost}${path}${request.nextUrl.search}`);
+    }
     if (surface === "customer") return new NextResponse("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
     return NextResponse.redirect(new URL(homePathForSurface(surface), request.url));
   }
-  const isAdmin = /^\/(admin|courier|business|hr)(\/|$)/.test(path); // staff areas (courier, Business and HR included)
+  const isAdmin = /^\/(admin|courier|business|hr|service)(\/|$)/.test(path); // staff areas (courier, Business, HR and the service portal included)
   const isLogin = path === "/admin/login" || path === "/admin/password"; // open without being signed in
   const needsSession = SESSION_PATHS.some((re) => re.test(path));
 

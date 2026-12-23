@@ -43,6 +43,7 @@ export const PERMISSIONS = [
   "vehicles.manage",
   "identity.verify",
   "hr.manage",
+  "changes.approve",
   "refunds.manage",
   "internal_tickets.create",
   "internal_tickets.engineering",
@@ -149,6 +150,26 @@ export const EXPORTS_ANY_OF: readonly Permission[] = ["orders.view_all", "paymen
 /** Who may download "everything about one account / shop" (the database checks the permission for that kind of account). */
 export const ACCOUNT_EXPORT_PERMS: readonly Permission[] = ["customers.view", "app_users.manage", "couriers.manage", "partners.manage", "staff.manage", "hr.manage"];
 
+type AdminRoute = { href: string; label: string; group: string; anyOf: readonly Permission[] };
+
+/** Who may open the service portal (0177): everyone who can raise tickets or works a ticket queue. */
+export const SERVICE_ANY_OF: readonly Permission[] = ["internal_tickets.create", "internal_tickets.engineering", "support.view", "queue.level_one", "queue.level_two",
+  "queue.level_three", "queue.hr", "queue.finance", "queue.manage", "changes.approve"];
+const QUEUE_ANY_OF: readonly Permission[] = ["support.view", "queue.level_one", "queue.level_two", "queue.level_three", "queue.hr", "queue.finance", "queue.manage"];
+
+/** The service portal's menu (service.abiye.site, or /service until SERVICE_HOST is set). */
+export const SERVICE_ROUTES: AdminRoute[] = [
+  { href: "/service", label: "Dashboard", group: "", anyOf: SERVICE_ANY_OF },
+  { href: "/service/new", label: "Create new", group: "", anyOf: ["internal_tickets.create"] },
+  { href: "/service/incidents", label: "Incidents", group: "Records", anyOf: SERVICE_ANY_OF },
+  { href: "/service/requests", label: "Requests", group: "Records", anyOf: SERVICE_ANY_OF },
+  { href: "/service/changes", label: "Changes", group: "Records", anyOf: SERVICE_ANY_OF },
+  { href: "/service/approvals", label: "Change approvals", group: "Records", anyOf: ["changes.approve"] },
+  { href: "/service/queues", label: "Ticket queues (L1 / L2 / L3 / HR / Finance)", group: "Customer service", anyOf: QUEUE_ANY_OF },
+  { href: "/service/customer", label: "Customer tickets", group: "Customer service", anyOf: ["support.view"] },
+  { href: "/service/internal", label: "Internal tickets & templates", group: "Internal", anyOf: ["internal_tickets.create", "internal_tickets.engineering"] },
+];
+
 export const ADMIN_ROUTES: ReadonlyArray<{ href: string; label: string; group: AdminGroup; anyOf: readonly Permission[] }> = [
   { href: "/admin", label: "Dashboard", group: "", anyOf: ["dashboard.view"] },
 
@@ -192,10 +213,8 @@ export const ADMIN_ROUTES: ReadonlyArray<{ href: string; label: string; group: A
   { href: "/admin/duty", label: "Duty board", group: "Staff tools", anyOf: ["staff.duty_manage"] },
   { href: "/admin/performance", label: "Staff performance", group: "Staff tools", anyOf: ["kpi.view"] },
 
-  { href: "/admin/queues", label: "Ticket queues (L1 / L2 / L3 / HR / Finance)", group: "Support", anyOf: ["support.view", "queue.level_one", "queue.level_two", "queue.level_three", "queue.hr", "queue.finance", "queue.manage"] },
-  { href: "/admin/support", label: "Support tickets", group: "Support", anyOf: ["support.view"] },
+  { href: "/admin/service", label: "Service portal", group: "Support", anyOf: SERVICE_ANY_OF },
   { href: "/admin/knowledge-base", label: "Knowledge base & Fiki", group: "Support", anyOf: ["kb.manage", "fikir.settings", "fikir.rules", "fikir.insights", "fikir.conversations"] },
-  { href: "/admin/internal-tickets", label: "Internal requests", group: "Support", anyOf: ["internal_tickets.create", "internal_tickets.engineering"] },
   // Reports
   { href: "/admin/analytics", label: "Analytics", group: "Reports", anyOf: ["analytics.view", "reports.operational"] },
   { href: "/admin/reports", label: "Sales reports", group: "Reports", anyOf: ["analytics.view"] },
@@ -230,8 +249,8 @@ const ROUTE_EDIT: Record<string, readonly Permission[]> = {
   "/admin/app-users/couriers": ["app_users.manage"],
   "/admin/app-users/shop-users": ["app_users.manage"],
   "/admin/performance": ["kpi.manage"],
-  "/admin/queues": ["support.manage", "queue.level_one", "queue.level_two", "queue.level_three", "queue.hr", "queue.finance", "queue.manage"],
-  "/admin/support": ["support.manage"],
+  "/service/queues": ["support.manage", "queue.level_one", "queue.level_two", "queue.level_three", "queue.hr", "queue.finance", "queue.manage"],
+  "/service/customer": ["support.manage"],
   "/admin/analytics": [],
   "/admin/reports": [],
   "/admin/exports": [],
@@ -255,7 +274,7 @@ export function routeEditPermissions(href: string): readonly Permission[] {
 
 /** Menu sections this person can open but not change (View only). */
 export function viewOnlyRoutes(ctx: AdminContext): string[] {
-  return [...ADMIN_ROUTES, ...EXTRA_SECTIONS].filter((r) => r.anyOf.some((p) => ctx.permissions.has(p)))
+  return [...ADMIN_ROUTES, ...SERVICE_ROUTES, ...EXTRA_SECTIONS].filter((r) => r.anyOf.some((p) => ctx.permissions.has(p)))
     .filter((r) => { const edit = routeEditPermissions(r.href); return edit.length > 0 && !edit.some((p) => ctx.editable.has(p)); })
     .map((r) => r.href);
 }
@@ -263,8 +282,8 @@ export function viewOnlyRoutes(ctx: AdminContext): string[] {
 /** The menu section a page belongs to (longest match; "/admin" only for the dashboard itself). */
 export function sectionOf(pathname: string): string | null {
   let best: string | null = null;
-  for (const r of [...ADMIN_ROUTES, ...EXTRA_SECTIONS]) {
-    const hit = r.href === "/admin" ? pathname === "/admin" : pathname === r.href || pathname.startsWith(`${r.href}/`);
+  for (const r of [...ADMIN_ROUTES, ...SERVICE_ROUTES, ...EXTRA_SECTIONS]) {
+    const hit = r.href === "/admin" || r.href === "/service" ? pathname === r.href : pathname === r.href || pathname.startsWith(`${r.href}/`);
     if (hit && (!best || r.href.length > best.length)) best = r.href;
   }
   return best;

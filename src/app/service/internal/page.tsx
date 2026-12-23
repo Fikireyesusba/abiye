@@ -15,7 +15,7 @@ import { TemplateForm } from "./template-form";
 export const metadata: Metadata = { title: "Internal requests" };
 const MIGRATION = "20261202000082_internal_tickets.sql";
 
-export default async function InternalTicketsPage({ searchParams }: PageProps<"/admin/internal-tickets">) {
+export default async function InternalTicketsPage({ searchParams }: PageProps<"/service/internal">) {
   const ctx = await requirePermission("internal_tickets.create", "internal_tickets.engineering");
   const sp = await searchParams;
   const canCreate = ctx.permissions.has("internal_tickets.create");
@@ -64,8 +64,8 @@ export default async function InternalTicketsPage({ searchParams }: PageProps<"/
   return (
     <>
       <PageHeader title="Internal requests"
-        actions={canCreate && tab !== "new" ? <Button asChild><Link href="/admin/internal-tickets?tab=new" data-testid="new-ticket">New request</Link></Button> : undefined} />
-      <SubTabs base="/admin/internal-tickets" tabs={tabs} active={tab} />
+        actions={canCreate && tab !== "new" ? <Button asChild><Link href="/service/internal?tab=new" data-testid="new-ticket">New request</Link></Button> : undefined} />
+      <SubTabs base="/service/internal" tabs={tabs} active={tab} />
       {tab === "new" ? (
         <NewTicketForm permissions={requestable} templates={templates.filter((t) => t.is_active)} team={team} initialKind={kindParam} caller={callerPrefill} />
       ) : tab === "templates" ? (
@@ -83,7 +83,7 @@ export default async function InternalTicketsPage({ searchParams }: PageProps<"/
           {list.map((t) => (
             <tr key={t.id} data-row data-testid={`iticket-${t.number}`} className={finished.has(t.status) ? "opacity-70" : undefined}>
               <Td>
-                <Link href={`/admin/internal-tickets/${t.id}`} className="font-medium text-primary hover:underline">{t.number}</Link>
+                <Link href={`/service/internal/${t.id}`} className="font-medium text-primary hover:underline">{t.number}</Link>
                 {isNew(t) && <Badge variant="warning" className="ml-2">New answer</Badge>}
                 <span className="block max-w-xs truncate text-xs">{t.title}</span>
               </Td>

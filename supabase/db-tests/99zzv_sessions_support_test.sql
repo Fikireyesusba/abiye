@@ -59,7 +59,7 @@ select pg_temp.throws($$select public.customer_create_ticket('other', '', '', 'S
 select pg_temp.throws($$select public.customer_create_ticket('app', '', '', 'short')$$, 'invalid_request', 'details are required (10+ characters)');
 create temp table t_tk as select public.customer_create_ticket('order', lower((select order_number from public.orders where idempotency_key = 'b9900000-0000-0000-0000-000000000001')), '', 'Payment was rejected but I paid the right amount') as r;
 grant select on t_tk to authenticated;
-select pg_temp.ok((select (r ->> 'ticket_number') ~ '^T-[0-9]+$' from t_tk), 'ticket created with a number');
+select pg_temp.ok((select (r ->> 'ticket_number') ~ '^REQ-[0-9]{6}$' from t_tk), 'ticket created with a number');
 select public.customer_create_ticket('other', '', 'Suggestion', 'Please add more colours of phone cases');
 select pg_temp.ok((select count(*) from public.support_tickets) = 2, 'customer sees their own tickets');
 reset role;
@@ -87,7 +87,9 @@ select public.customer_reply_ticket((select (r ->> 'ticket_id')::uuid from t_tk)
 select pg_temp.ok((select status from public.support_tickets where id = (select (r ->> 'ticket_id')::uuid from t_tk)) = 'open', 'customer reply re-opens it');
 reset role;
 select pg_temp.login(:manager);
-select public.admin_update_ticket((select (r ->> 'ticket_id')::uuid from t_tk), 'closed');
+select pg_temp.throws(format($$select public.admin_update_ticket(%L, 'closed')$$, (select (r ->> 'ticket_id') from t_tk)), '%invalid_request%', 'staff close only with a resolution code (0177)');
+select public.service_resolve('customer', (select (r ->> 'ticket_id')::uuid from t_tk), 'closed', 'information_provided', 'Explained how to resend the photo.');
+select pg_temp.ok((select resolution_code from public.support_tickets where id = (select (r ->> 'ticket_id')::uuid from t_tk)) = 'information_provided', 'resolution code kept');
 select pg_temp.ok((select closed_at is not null from public.support_tickets where id = (select (r ->> 'ticket_id')::uuid from t_tk)), 'closed');
 reset role;
 select pg_temp.login(:customer);

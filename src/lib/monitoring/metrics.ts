@@ -31,7 +31,7 @@ export const ALERT_PAGES: Record<string, string> = {
   documents_expiring: "/admin/documents?tab=expiring",
   documents_expired: "/admin/documents?tab=expiring",
   accounts_waiting_2h: "/admin/approvals",
-  support_open: "/admin/support",
+  support_open: "/service/customer",
   refunds_due_1d: "/admin/orders?status=cancelled",
   signin_customer: "/admin/security",
   signin_staff: "/admin/security",

@@ -55,14 +55,14 @@ export async function decideTicketRequest(_prev: ActionResult | null, fd: FormDa
       return decideError(error);
     }
     dispatchSoon();
-    revalidatePath(`/admin/support/${v.data.id}`);
+    revalidatePath(`/service/customer/${v.data.id}`);
     return ok(`Agent account created for ${c.full_name} (${c.email}). Temporary password (shown once): ${password} — give it to the agent by phone or in person; they set up two-step login when they first sign in.`);
   }
 
   const { data, error } = await supabase.rpc("admin_ticket_decide", { p_ticket_id: v.data.id, p_approve: approve, p_note: note });
   if (error) return decideError(error);
   dispatchSoon();
-  revalidatePath(`/admin/support/${v.data.id}`);
+  revalidatePath(`/service/customer/${v.data.id}`);
   const st = (data as unknown as { status: string; number: string });
   return ok(`${st.number}: ${st.status === "approved" ? "approved" : "not approved"} — they are told in their app.`);
 }

@@ -81,10 +81,10 @@ const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10
     const tf = sql(`select id from support_tickets where source = 'system' and about_profile = '${pid}'`);
     const ts = sql(`select id from support_tickets where source = 'system' and about_shop = '${shop}' and subject like 'Expired: Business licence%'`);
     check(tf.length === 36 && ts.length === 36, "HR tickets opened: the person's Fayda and the shop's expired licence");
-    await o.goto(`${B}/admin/queues?level=4`);
+    await o.goto(`${B}/service/queues?level=4`);
     check((await o.locator("[data-testid=queue-about]").innerText()).includes("automatically"), "HR queue tab with its explanation");
     check(await o.locator(`[data-testid=queue-ticket][data-source=system]:has-text("Hr Person ${RUN}")`).count() === 1, "HR queue lists the automatic ticket");
-    await o.goto(`${B}/admin/support/${tf}`);
+    await o.goto(`${B}/service/customer/${tf}`);
     check((await o.locator("[data-testid=template-description]").innerText()).includes("Fayda (national ID) of Hr Person"), "ticket says which document of whom");
     check((await o.locator("[data-testid=ticket-about]").first().innerText()).includes(`Hr Person ${RUN}`), "ticket shows who it is about");
     sql(`update staff_hr set fayda_expiry = '${day(900)}' where profile_id = '${pid}'; select private.expiry_ticket_scan();`);
@@ -105,7 +105,7 @@ const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10
 
     // ---- move a customer ticket from L1 to Finance
     const t = sql(`insert into support_tickets (user_id, category, subject, details) values ('${buyer}', 'payment', 'Refund ${RUN}', 'Where is my refund for last week?') returning id`);
-    await o.goto(`${B}/admin/support/${t}`);
+    await o.goto(`${B}/service/customer/${t}`);
     await o.selectOption("[data-testid=move-level]", "5");
     check(await o.locator("[data-testid=escalation-template]").count() === 0, "to Finance: a transfer note, not the escalation template");
     await o.fill("[data-testid=move-note]", "Refund question for Finance");
@@ -118,7 +118,7 @@ const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10
          insert into private.ticket_agents (profile_id, available, available_since) select ${me}, true, now() on conflict (profile_id) do update set available = true, available_since = now();
          update profiles set on_duty = true, on_duty_since = now(), last_active_at = now() where id = ${me}; select private.assign_waiting_tickets();`);
     check(sql(`select coalesce(assigned_to::text, 'none') from support_tickets where id = '${t}'`) === "none", "Finance: waits in the queue although a member is available");
-    await o.goto(`${B}/admin/support/${t}`);
+    await o.goto(`${B}/service/customer/${t}`);
     await o.click("[data-testid=take-ticket] button:has-text('Take this ticket')");
     await toast(o, "Ticket updated");
     check(sql(`select assigned_to = ${me} from support_tickets where id = '${t}'`) === "t", "Finance: a member takes the ticket");

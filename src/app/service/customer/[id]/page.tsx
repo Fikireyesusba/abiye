@@ -21,6 +21,7 @@ import { formatDateTime } from "@/lib/datetime";
 import { REQUEST_LABEL, REQUEST_STATUS, TOPIC_LABEL } from "@/lib/requests/topics";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { QUEUE_NAME as LEVEL_NAME } from "@/lib/tickets/queues";
+import { RaiseIncidentPanel, RelatedLink, RequesterCard, ResolutionBox, ResolvePanel } from "@/components/service/record-panels";
 
 export const metadata: Metadata = { title: "Ticket" };
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -32,6 +33,7 @@ type AdminTicket = {
     user_id: string; order_id: string | null; order_number: string | null; assigned_to: string | null; rating: number | null; rating_comment: string | null;
     created_at: string; resolved_at: string | null; closed_at: string | null; level_changed_at: string | null;
     priority: number; impact: string; priority_set_by: string | null; waiting_since: string | null;
+    legacy_number: string | null; resolution_code: string | null; resolution_notes: string | null; resolved_by: string | null; related_number: string | null;
   };
   requester: { name: string | null; member_id: string | null; email: string | null; phone: string | null; is_owner: boolean | null };
   shop: { id: string; name: string } | null;
@@ -46,7 +48,7 @@ const SOURCE: Record<string, string> = { customer: "Customer", courier: "Courier
 const NEEDS: Record<string, string> = { "finance.payouts": "the finance team (Users → Payouts due)", "partners.manage": "partner shops staff" };
 const bankLine = (b: Bank) => (b ? `${b.bank_name ?? ""} · ${b.account_holder ?? ""} · ${b.account_number ?? `ending ${b.account_ending ?? ""}`}` : "none");
 
-export default async function SupportTicketAdminPage({ params }: PageProps<"/admin/support/[id]">) {
+export default async function SupportTicketAdminPage({ params }: PageProps<"/service/customer/[id]">) {
   const ctx = await requirePermission("support.view", "queue.level_one", "queue.level_two", "queue.level_three", "queue.hr", "queue.finance");
   const { id } = await params;
   if (!GUID.test(id)) notFound();
@@ -70,8 +72,8 @@ export default async function SupportTicketAdminPage({ params }: PageProps<"/adm
   const rs = rq ? REQUEST_STATUS[rq.status] : null;
   return (
     <>
-      <Link href={`/admin/queues?level=${k.level}`} className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> Ticket queues</Link>
-      <PageHeader title={`${k.ticket_number} · ${k.subject}`} description={`${TICKET_TOPIC[k.category] ?? TOPIC_LABEL[k.category] ?? k.category} · opened ${formatDateTime(k.created_at, "en")}`}
+      <Link href={`/service/queues?level=${k.level}`} className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> Ticket queues</Link>
+      <PageHeader title={`${k.ticket_number} · ${k.subject}`} description={`Request (${SOURCE[k.source] ?? k.source}) · ${TICKET_TOPIC[k.category] ?? TOPIC_LABEL[k.category] ?? k.category} · opened ${formatDateTime(k.created_at, "en")}${k.legacy_number ? ` · was ${k.legacy_number}` : ""}`}
         actions={<div className="flex gap-2"><PriorityBadge priority={k.priority} long /><Badge variant="info" data-testid="ticket-level">{LEVEL_NAME[k.level]}</Badge><Badge variant={TICKET_VARIANT[k.status] ?? "secondary"} data-testid="ticket-status">{TICKET_LABEL[k.status] ?? k.status}</Badge></div>} />
       <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
         <div className="space-y-4">
@@ -152,7 +154,7 @@ export default async function SupportTicketAdminPage({ params }: PageProps<"/adm
                     <label className="text-sm">Status
                       <select name="status" defaultValue="" className={`${fieldClass} mt-1 block w-auto`}>
                         <option value="">{k.status === "open" || k.status === "in_progress" ? "Keep (a reply → waiting for them)" : "Keep as is"}</option>
-                        {Object.entries(TICKET_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                        {Object.entries(TICKET_LABEL).filter(([v]) => (v !== "resolved" && v !== "closed") || v === k.status).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                       </select>
                     </label>
                     <label className="text-sm">Assigned to
@@ -175,6 +177,7 @@ export default async function SupportTicketAdminPage({ params }: PageProps<"/adm
                   </select>
                 </ActionForm>
               </Panel>
+              {k.status !== "resolved" && k.status !== "closed" && <ResolvePanel source="customer" id={k.id} customer={k.source !== "system" && k.source !== "visitor"} />}
               {k.status !== "closed" && (
                 <Panel title="Move to another queue">
                   <MoveTicketForm ticketId={k.id} level={k.level} />
@@ -184,6 +187,9 @@ export default async function SupportTicketAdminPage({ params }: PageProps<"/adm
           ) : <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground" data-testid="read-only">This ticket is in {LEVEL_NAME[k.level]}. Only people of that queue answer it.</p>}
         </div>
         <div className="space-y-4">
+          <ResolutionBox code={k.resolution_code} notes={k.resolution_notes} by={null} at={k.resolved_at ?? k.closed_at} />
+          <RelatedLink number={k.related_number} />
+          {canWrite && !k.related_number && k.status !== "closed" && ctx.permissions.has("internal_tickets.create") && <RaiseIncidentPanel id={k.id} title={k.subject} />}
           {system ? (
             <Panel title="Automatic ticket">
               <p className="text-sm" data-testid="system-ticket-note">Opened by Abiye because a document expires. {aboutLine}</p>
@@ -201,6 +207,7 @@ export default async function SupportTicketAdminPage({ params }: PageProps<"/adm
             </dl>
           </Panel>
           )}
+          {!system && <RequesterCard source="customer" id={k.id} />}
           <Panel title="Details">
             <dl className="space-y-1 text-sm">
               <div>Queue: {LEVEL_NAME[k.level]}{k.level_changed_at && <span className="block text-xs text-muted-foreground">moved {formatDateTime(k.level_changed_at, "en")}</span>}</div>

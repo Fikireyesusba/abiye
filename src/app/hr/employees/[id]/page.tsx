@@ -53,7 +53,7 @@ export default async function EmployeePage({ params, searchParams }: PageProps<"
   const { data: byNames } = byIds.length ? await supabase.from("employees").select("profile_id, full_name").in("profile_id", byIds) : { data: [] };
   const byName = new Map((byNames ?? []).map((b) => [b.profile_id, b.full_name]));
   const mid = e.profile_id ? (await memberIds([e.profile_id])).get(e.profile_id) : null;
-  const ticketBase = `${surfaceUrl("staff") ?? ""}/admin/internal-tickets/`;
+  const ticketBase = `${surfaceUrl("staff") ?? ""}/service/internal/`;
   const team = (e.team as { name?: string } | null)?.name;
   const today = new Date().toISOString().slice(0, 10);
   const statusLine = e.status === "onboarding" ? `Starts ${formatDay(e.start_date)}`

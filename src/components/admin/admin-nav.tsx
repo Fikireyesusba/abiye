@@ -8,6 +8,7 @@ import {
   Inbox,
   Receipt,
   BadgeCheck, ClipboardList, Smartphone, KeyRound, ToggleRight, Ticket, Power, LifeBuoy, UserCheck, Truck, Building2, Activity, FileText, Star, LineChart, DatabaseBackup, MonitorSmartphone, FileSpreadsheet, ScrollText, Target, BookOpen, Volume2,
+  AlertTriangle, GitPullRequest, ListChecks, PlusCircle,
   BarChart3, Bell, Boxes, ShieldAlert, Wallet, Clock, History, Megaphone, CreditCard, FolderTree, LayoutDashboard, Menu, Package, Settings, ShoppingCart, UserCog, Users, UsersRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CountBadge, badgeTotal, useAdminBadges } from "./admin-badges";
@@ -16,6 +17,13 @@ import { cn } from "@/lib/utils";
 
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   "/admin": LayoutDashboard,
+  "/service": LayoutDashboard,
+  "/service/new": PlusCircle,
+  "/service/incidents": AlertTriangle,
+  "/service/requests": ClipboardList,
+  "/service/changes": GitPullRequest,
+  "/service/approvals": ListChecks,
+  "/admin/service": LifeBuoy,
   "/admin/orders": ShoppingCart,
   "/admin/payments": CreditCard,
   "/admin/wallet": Wallet,
@@ -40,8 +48,8 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   "/admin/analytics": BarChart3,
   "/admin/activity": History,
   "/admin/security": ShieldAlert,
-  "/admin/support": LifeBuoy,
-  "/admin/internal-tickets": Ticket,
+  "/service/customer": LifeBuoy,
+  "/service/internal": Ticket,
   "/admin/product-approvals": BadgeCheck,
   "/admin/duty": Power,
   "/admin/users": MonitorSmartphone,
@@ -54,7 +62,7 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   "/admin/couriers": Truck,
   "/admin/partners": Building2,
   "/admin/finance": Landmark,
-  "/admin/queues": Inbox,
+  "/service/queues": Inbox,
   "/admin/delivery-monitor": Activity,
   "/admin/documents": FileText,
   "/admin/reviews": Star,
@@ -80,7 +88,7 @@ const BADGE_LABEL: Record<string, string> = {
   "/admin/orders": "paid orders waiting to be processed",
   "/admin/notifications": "failed Telegram notifications",
   "/admin/security": "high-risk emails to review",
-  "/admin/support": "open support tickets",
+  "/service/customer": "open support tickets",
   "/admin/inventory": "products low or out of stock",
   "/admin/reviews": "reviews waiting for approval",
   "/admin/approvals": "new accounts waiting for approval",
@@ -88,9 +96,9 @@ const BADGE_LABEL: Record<string, string> = {
   "/admin/delivery-monitor": "late or locked deliveries",
   "/admin/documents": "documents / licences / insurance expiring",
   "/admin/app-users/shop-users": "shop users not linked to a shop",
-  "/admin/internal-tickets": "internal requests needing you (new answers, engineering queue, approvals)",
+  "/service/internal": "internal requests needing you (new answers, engineering queue, approvals)",
   "/admin/product-approvals": "shop products, changes or photos waiting for approval",
-  "/admin/queues": "tickets waiting in your queues",
+  "/service/queues": "tickets waiting in your queues",
 };
 export { BADGE_LABEL };
 
@@ -119,7 +127,7 @@ function Links({ items, onNavigate }: { items: NavItem[]; onNavigate?: boolean }
     try { window.localStorage.setItem(COLLAPSED_KEY, JSON.stringify(next)); } catch { /* ignore */ }
     return next;
   });
-  const isActive = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname.startsWith(href));
+  const isActive = (href: string) => (href === "/admin" || href === "/service" ? pathname === href : pathname.startsWith(href));
   return (
     <div className="space-y-3">
       {groups.map((g) => {
@@ -169,7 +177,10 @@ function Links({ items, onNavigate }: { items: NavItem[]; onNavigate?: boolean }
   );
 }
 
-export function AdminSidebar({ items }: { items: NavItem[] }) {
+export type ShellBrand = { name: string; home: string; letter: string };
+const ADMIN_BRAND: ShellBrand = { name: "Abiye Admin", home: "/admin", letter: "A" };
+
+export function AdminSidebar({ items, brand = ADMIN_BRAND }: { items: NavItem[]; brand?: ShellBrand }) {
   return (
     <aside className="relative hidden w-60 shrink-0 overflow-hidden bg-sidebar text-sidebar-foreground lg:block print:hidden">
       {/* Same soft light and lines as the website banner and the app menus. */}
@@ -177,9 +188,9 @@ export function AdminSidebar({ items }: { items: NavItem[] }) {
       <div aria-hidden className="pointer-events-none fixed -top-20 -left-20 size-60 rounded-full bg-accent/15 blur-3xl" />
       <div aria-hidden className="pointer-events-none fixed bottom-0 left-0 size-56 -translate-x-1/3 translate-y-1/3 rounded-full bg-primary/40 blur-3xl" />
       <div className="sticky top-0 flex h-screen flex-col">
-        <Link href="/admin" className="relative flex h-16 items-center gap-2 border-b border-white/10 px-5 font-semibold">
-          <span className="flex size-8 items-center justify-center rounded-lg bg-gradient-to-br from-accent to-primary text-primary-foreground shadow-md">A</span>
-          Abiye Admin
+        <Link href={brand.home} className="relative flex h-16 items-center gap-2 border-b border-white/10 px-5 font-semibold" data-testid="shell-brand">
+          <span className="flex size-8 items-center justify-center rounded-lg bg-gradient-to-br from-accent to-primary text-primary-foreground shadow-md">{brand.letter}</span>
+          {brand.name}
         </Link>
         <nav className="relative flex-1 overflow-y-auto px-3 py-3" aria-label="Admin">
           <Links items={items} />
@@ -189,7 +200,7 @@ export function AdminSidebar({ items }: { items: NavItem[] }) {
   );
 }
 
-export function AdminMobileNav({ items }: { items: NavItem[] }) {
+export function AdminMobileNav({ items, brand = ADMIN_BRAND }: { items: NavItem[]; brand?: ShellBrand }) {
   const total = badgeTotal(useAdminBadges());
   return (
     <Sheet>
@@ -201,7 +212,7 @@ export function AdminMobileNav({ items }: { items: NavItem[] }) {
       </SheetTrigger>
       <SheetContent side="left" className="bg-sidebar text-sidebar-foreground" closeLabel="Close menu">
         <SheetHeader>
-          <SheetTitle className="text-white">Abiye Admin</SheetTitle>
+          <SheetTitle className="text-white">{brand.name}</SheetTitle>
         </SheetHeader>
         <nav className="overflow-y-auto px-3 pb-6" aria-label="Admin mobile">
           <Links items={items} onNavigate />

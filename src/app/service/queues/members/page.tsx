@@ -23,7 +23,7 @@ export default async function QueueMembersPage() {
   const availableIn = (l: number) => rows.filter((r) => r.levels.includes(l) && r.available).length;
   return (
     <>
-      <Link href="/admin/queues" className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> Ticket queues</Link>
+      <Link href="/service/queues" className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> Ticket queues</Link>
       <PageHeader title="Queue members" />
       <p className="mb-3 flex flex-wrap gap-2 text-sm" data-testid="queue-available-now">
         {QUEUE_LEVELS.map((l) => <Badge key={l} variant={availableIn(l) > 0 ? "success" : "secondary"}>{LEVEL[l]}: {availableIn(l)} available now</Badge>)}

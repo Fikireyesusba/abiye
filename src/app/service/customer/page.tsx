@@ -24,7 +24,7 @@ const TABS = [
   { key: "all", label: "All" },
 ] as const;
 
-export default async function SupportTicketsPage({ searchParams }: PageProps<"/admin/support">) {
+export default async function SupportTicketsPage({ searchParams }: PageProps<"/service/customer">) {
   await requirePermission("support.view");
   const sp = await searchParams;
   const q = (first(sp.q) ?? "").trim().slice(0, 60);
@@ -47,20 +47,20 @@ export default async function SupportTicketsPage({ searchParams }: PageProps<"/a
     <>
       <PageHeader title="Support tickets" />
       {avg && <p className="mb-3 text-sm" data-testid="rating-avg">Customer rating: <strong>{avg} / 5</strong> ★ from {rated.length} rated ticket(s){q || from || to ? " (this search)" : ""}.</p>}
-      <SubTabs base="/admin/support" tabs={tabs} active={tab} keep={{ q: q || undefined, from: from || undefined, to: to || undefined }} />
+      <SubTabs base="/service/customer" tabs={tabs} active={tab} keep={{ q: q || undefined, from: from || undefined, to: to || undefined }} />
       <form method="get" className="mb-4 flex flex-wrap items-end gap-2">
         <input type="hidden" name="tab" value={tab} />
         <label className="text-sm">Search<input name="q" defaultValue={q} placeholder="Ticket, User ID, name, email, order" maxLength={60} className={`${fieldClass} mt-1 block w-64`} /></label>
         <label className="text-sm">From<DateInput name="from" defaultValue={from} max={today} className={`${fieldClass} mt-1 block`} /></label>
         <label className="text-sm">To<DateInput name="to" defaultValue={to} max={today} className={`${fieldClass} mt-1 block`} /></label>
         <Button type="submit" variant="outline">Show</Button>
-        {(q || from || to) && <Button asChild variant="ghost"><Link href={`/admin/support?tab=${tab}`}>Clear</Link></Button>}
+        {(q || from || to) && <Button asChild variant="ghost"><Link href={`/service/customer?tab=${tab}`}>Clear</Link></Button>}
       </form>
       <Table scroll dates={false} head={["Ticket", "User ID", "Topic", "Status", "Assigned", "Last message", "Rating & feedback"]} empty="No tickets here.">
         {list.map((r) => (
           <tr key={r.id} data-row>
             <Td>
-              <Link href={`/admin/support/${r.id}`} className="font-medium text-primary hover:underline">{r.ticket_number}</Link>
+              <Link href={`/service/customer/${r.id}`} className="font-medium text-primary hover:underline">{r.ticket_number}</Link>
               <span className="block max-w-xs truncate text-xs">{r.subject}</span>
             </Td>
             <Td><UserIdLink id={r.member_id} /></Td>

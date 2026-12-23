@@ -15,7 +15,7 @@ export async function setQueueMember(_prev: ActionResult | null, fd: FormData): 
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.rpc("admin_queue_member_set", { p_profile: d.profileId, p_level: d.level, p_member: d.member === "true" });
   if (error) return dbError(error);
-  revalidatePath("/admin/queues", "layout");
+  revalidatePath("/service/queues", "layout");
   return ok(d.member === "true" ? `Added to L${d.level}.` : `Removed from L${d.level}.`);
 }
 
@@ -41,6 +41,6 @@ export async function setPriorityRule(_prev: ActionResult | null, fd: FormData):
   const d = parsed.data;
   const { error } = await (await createSupabaseServerClient()).rpc("admin_set_priority_rule", { p_scope: d.scope, p_category: d.category, p_impact: d.impact, p_priority: d.priority });
   if (error) return dbError(error);
-  revalidatePath("/admin/queues/priorities");
+  revalidatePath("/service/queues/priorities");
   return ok(`Saved: P${d.priority}.`);
 }

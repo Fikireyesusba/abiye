@@ -1,5 +1,7 @@
 Every ticket — from customers, couriers, shops and staff — sits in a queue. Agents take tickets from their queue.
 
+This page is in the **service portal** (service.abiye.site). Tickets have `REQ-` numbers; a ticket is resolved with a resolution code and notes (see **Service portal**).
+
 ![Ticket queues](queues)
 
 ## Queues

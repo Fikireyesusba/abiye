@@ -36,8 +36,8 @@ const CALLER_ERRORS: Record<string, string> = {
 };
 
 const refresh = (id?: string) => {
-  revalidatePath("/admin/internal-tickets");
-  if (id) revalidatePath(`/admin/internal-tickets/${id}`);
+  revalidatePath("/service/internal");
+  if (id) revalidatePath(`/service/internal/${id}`);
   revalidatePath("/admin", "layout"); // yellow menu marker
 };
 
@@ -86,7 +86,7 @@ export async function createInternalTicket(_prev: ActionResult | null, fd: FormD
   }
   dispatchSoon(); // Telegram (security & admin group)
   refresh();
-  redirect(`/admin/internal-tickets/${id}`);
+  redirect(`/service/internal/${id}`);
 }
 
 /** Requester or handler writes in the ticket's conversation. */
@@ -151,7 +151,7 @@ export async function saveTicketTemplate(_prev: ActionResult | null, fd: FormDat
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.rpc("admin_save_ticket_template", { p: { ...parsed.data, id: parsed.data.id === "" ? null : parsed.data.id, labels } });
   if (error) return dbError(error);
-  revalidatePath("/admin/internal-tickets");
+  revalidatePath("/service/internal");
   return ok(parsed.data.id === "" ? "Template added." : "Template saved.");
 }
 

@@ -765,49 +765,86 @@
   ]
  },
  {
+  "slug": "service-portal",
+  "title": "Service portal (incidents, requests, changes)",
+  "group": "Support",
+  "route": "/admin/service",
+  "also": [
+   "/service",
+   "/service/new",
+   "/service/incidents",
+   "/service/requests",
+   "/service/changes",
+   "/service/approvals"
+  ],
+  "summary": "Incidents (INC), requests (REQ) and changes (CHG) for staff, customers, couriers and shops: required fields, priorities, resolution codes and change approval.",
+  "sources": [
+   "src/app/service/page.tsx",
+   "src/app/service/layout.tsx",
+   "src/app/service/new",
+   "src/app/service/incidents",
+   "src/app/service/requests",
+   "src/app/service/changes",
+   "src/app/service/approvals",
+   "src/components/service",
+   "src/lib/service",
+   "src/app/admin/(panel)/service"
+  ],
+  "shots": [
+   {
+    "name": "service-dashboard",
+    "path": "/service"
+   },
+   {
+    "name": "service-new-change",
+    "path": "/service/new?type=change"
+   }
+  ]
+ },
+ {
   "slug": "queues",
   "title": "Ticket queues (L1 / L2 / L3 / HR / Finance)",
   "group": "Support",
-  "route": "/admin/queues",
+  "route": "/service/queues",
   "also": [
    "/admin/requests"
   ],
   "summary": "Every ticket — from customers, couriers, shops and staff — sits in a queue. Agents take tickets from their queue.",
   "sources": [
-   "src/app/admin/(panel)/queues",
+   "src/app/service/queues",
    "src/app/admin/(panel)/requests"
   ],
   "shots": [
    {
     "name": "queues",
-    "path": "/admin/queues"
+    "path": "/service/queues"
    },
    {
     "name": "queues-priorities",
-    "path": "/admin/queues/priorities"
+    "path": "/service/queues/priorities"
    }
   ]
  },
  {
   "slug": "support",
-  "title": "Support tickets",
+  "title": "Customer tickets",
   "group": "Support",
-  "route": "/admin/support",
+  "route": "/service/customer",
   "summary": "Support tickets from customers, couriers and shops (from the apps, the website and Fiki the chat bot).",
   "sources": [
-   "src/app/admin/(panel)/support",
+   "src/app/service/customer",
    "src/components/admin/move-ticket-form.tsx",
    "src/components/admin/shift-timer.tsx"
   ],
   "shots": [
    {
     "name": "support-list",
-    "path": "/admin/support?status=all"
+    "path": "/service/customer?status=all"
    },
    {
     "name": "support-detail",
-    "path": "/admin/support?status=all",
-    "click": "a[href^=\"/admin/support/\"] >> nth=0"
+    "path": "/service/customer?status=all",
+    "click": "a[href^=\"/service/customer/\"] >> nth=0"
    }
   ]
  },
@@ -829,17 +866,17 @@
  },
  {
   "slug": "internal-tickets",
-  "title": "Internal requests",
+  "title": "Internal tickets & templates",
   "group": "Support",
-  "route": "/admin/internal-tickets",
+  "route": "/service/internal",
   "summary": "Requests between staff: problems for Engineering, access requests, and things that need the Super Admin's approval.",
   "sources": [
-   "src/app/admin/(panel)/internal-tickets"
+   "src/app/service/internal"
   ],
   "shots": [
    {
     "name": "internal-tickets",
-    "path": "/admin/internal-tickets"
+    "path": "/service/internal"
    }
   ]
  },

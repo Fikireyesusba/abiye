@@ -320,7 +320,7 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     await s.goto(`${B}/business/requests`);
     check((await s.locator("[data-testid=request]").first().getAttribute("data-status")) === "pending", "owner sees the agent request waiting under Help & tickets");
     const agentTicket = sql(`select id from support_tickets where shop_id = '${shop}' and request_kind = 'new_agent' order by created_at desc limit 1`);
-    await o.goto(`${B}/admin/support/${agentTicket}`);
+    await o.goto(`${B}/service/customer/${agentTicket}`);
     const ar = o.locator(`[data-testid=ticket-request][data-kind=new_agent]`);
     check((await ar.innerText()).includes(agentEmail), "Admin ticket: the agent request is in the ticket");
     check((await ar.innerText()).includes("+251912345678"), "Admin ticket: the agent's name, phone and email");

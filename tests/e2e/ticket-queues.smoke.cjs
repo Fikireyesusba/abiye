@@ -33,7 +33,7 @@ const owner = (id) => sql(`select coalesce(assigned_to::text, 'none') from suppo
     // Super Admin adds the agent to L1
     const o = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
     await adminLogin(o, B, "owner@abiye.local", process.env.ADMIN_E2E_PASSWORD ?? "LocalDevOwner2026");
-    await o.goto(`${B}/admin/queues`);
+    await o.goto(`${B}/service/queues`);
     await o.click("[data-testid=queue-members-link]");
     const row = o.locator(`[data-testid=queue-member][data-person="${mid}"]`);
     check((await row.innerText()).includes("not in a queue"), "Queue members: the agent is listed, not in a queue yet");
@@ -64,9 +64,9 @@ const owner = (id) => sql(`select coalesce(assigned_to::text, 'none') from suppo
     check((await ringBanner.innerText()).includes(t2Number) && Number(await s.evaluate(() => document.documentElement.dataset.ticketRing ?? 0)) >= 1,
       "assigned ticket: the portal rings and shows the ticket number");
     await ringBanner.click();
-    await s.waitForURL(new RegExp(`/admin/support/${t2}`));
+    await s.waitForURL(new RegExp(`/service/customer/${t2}`));
     check(await s.locator("[data-testid=ticket-ringing]").count() === 0, "opening the ticket stops the alert");
-    await s.goto(`${B}/admin/queues`);
+    await s.goto(`${B}/service/queues`);
     await s.reload();
     check((await s.locator("[data-testid=my-open-tickets]").innerText()).trim() === "2", "header: 2 open tickets");
     await s.click("[data-testid=my-open-tickets]");
@@ -91,7 +91,7 @@ const owner = (id) => sql(`select coalesce(assigned_to::text, 'none') from suppo
     check(sql(`select available from private.ticket_agents where profile_id = '${uid}'`) === "f", "signing out (off duty) ends availability");
 
     // ---- priority: rules page (Super Admin) and changing a ticket's priority
-    await o.goto(`${B}/admin/queues`);
+    await o.goto(`${B}/service/queues`);
     await o.click("[data-testid=priority-rules-link]");
     await o.waitForSelector("[data-testid=priority-rules]");
     check((await o.locator("[data-testid=rule-app-critical]").inputValue()) === "1" && (await o.locator("[data-testid=rule-payment-other]").inputValue()) === "2",
@@ -101,11 +101,11 @@ const owner = (id) => sql(`select coalesce(assigned_to::text, 'none') from suppo
     await o.waitForSelector("[data-sonner-toast]:has-text('Saved: P2')");
     check(sql(`select priority from private.ticket_priority_rules where scope = 'support' and category = 'product' and impact = 'other'`) === "2", "rule changed");
     sql(`update private.ticket_priority_rules set priority = 3 where scope = 'support' and category = 'product' and impact = 'other'`);
-    await o.goto(`${B}/admin/support/${t3}`);
+    await o.goto(`${B}/service/customer/${t3}`);
     await o.selectOption("[data-testid=priority-select]", "1");
     await o.click("button:has-text('Change priority')");
     await o.waitForSelector("[data-sonner-toast]:has-text('Priority set to P1')");
-    await o.goto(`${B}/admin/queues?level=1`);
+    await o.goto(`${B}/service/queues?level=1`);
     check((await o.locator("[data-testid=queue-ticket]").first().getAttribute("data-priority")) === "1", "staff set P1: it is listed first in the queue");
   } catch (err) {
     check(false, `crashed: ${err.message.split("\n")[0]}`);

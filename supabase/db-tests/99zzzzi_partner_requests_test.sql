@@ -18,7 +18,7 @@ select pg_temp.throws($$select public.courier_set_bank('Other Bank', 'Someone', 
 select pg_temp.throws($$select public.partner_ticket_create('bank', '', '', 'bank_change', '{"bank_name":"Dashen","account_holder":"Courier Two","account_number":"5555 444 3333"}')$$,
   '%invalid_request%', 'a bank change needs a reason');
 select pg_temp.ok(public.partner_ticket_create('bank', '', 'Changed my bank', 'bank_change', '{"bank_name":"Dashen Bank","account_holder":"Courier Two","account_number":"5555 444 3333"}')
-  ->> 'ticket_number' ~ '^T-[0-9]+$', 'courier opens a bank change ticket');
+  ->> 'ticket_number' ~ '^REQ-[0-9]{6}$', 'courier opens a bank change ticket');
 select pg_temp.throws($$select public.partner_ticket_create('bank', '', 'Again please', 'bank_change', '{"bank_name":"Dashen Bank","account_holder":"Courier Two","account_number":"5555 444 3334"}')$$,
   '%request_open%', 'only one bank change waiting at a time');
 select pg_temp.throws($$select public.partner_ticket_create('team', '', '', 'new_agent', '{}')$$, 'forbidden', 'couriers cannot ask for shop agents');
@@ -77,7 +77,7 @@ select pg_temp.throws(format($$select public.admin_ticket_move(%L, 1, 'back')$$,
 reset role;
 select pg_temp.login(:super);
 select pg_temp.ok((select count(*) from public.admin_ticket_queue(3)) = 1, 'Super Admin sees L3');
-select public.admin_update_ticket(:'q_t', 'resolved', null, false, 'Paid on the 15th.', false);
+select public.service_resolve('customer', :'q_t', 'resolved', 'information_provided', 'Paid on the 15th.');
 reset role;
 select pg_temp.login(:staff2);
 select pg_temp.ok((select count(*) from jsonb_array_elements(public.partner_ticket(:'q_t') -> 'messages') m) = 2

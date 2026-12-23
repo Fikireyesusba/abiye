@@ -4,8 +4,8 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isCustomerAlert, isEmailAlert } from "./security-alerts";
 
 /** Things waiting for an admin's action, per menu entry (only what this role may see; RLS applies). */
-export type AdminBadges = Partial<Record<"/admin/payments" | "/admin/wallet" | "/admin/orders" | "/admin/notifications" | "/admin/security" | "/admin/inventory" | "/admin/reviews" | "/admin/support"
-  | "/admin/approvals" | "/admin/couriers" | "/admin/delivery-monitor" | "/admin/documents" | "/admin/app-users/shop-users" | "/admin/internal-tickets" | "/admin/product-approvals" | "/admin/queues" | "/admin/applications" | "/admin/promotions" | "/admin/identity", number>>;
+export type AdminBadges = Partial<Record<"/admin/payments" | "/admin/wallet" | "/admin/orders" | "/admin/notifications" | "/admin/security" | "/admin/inventory" | "/admin/reviews" | "/service/customer"
+  | "/admin/approvals" | "/admin/couriers" | "/admin/delivery-monitor" | "/admin/documents" | "/admin/app-users/shop-users" | "/service/internal" | "/admin/product-approvals" | "/service/queues" | "/admin/applications" | "/admin/promotions" | "/admin/identity" | "/admin/service", number>>;
 
 export async function getAdminBadges(ctx: AdminContext): Promise<AdminBadges> {
   const supabase = await createSupabaseServerClient();
@@ -80,6 +80,6 @@ export async function getAdminBadges(ctx: AdminContext): Promise<AdminBadges> {
     // Identity checks (selfie + ID) waiting for review.
     has("identity.verify") ? count(supabase.from("identity_checks").select("id", { count: "exact", head: true }).eq("status", "pending")) : 0,
   ]);
-  return { "/admin/payments": payments, "/admin/wallet": wallet, "/admin/orders": orders, "/admin/notifications": notifications, "/admin/security": security, "/admin/inventory": lowStock, "/admin/reviews": reviews, "/admin/support": support,
-    "/admin/approvals": approvals, "/admin/couriers": dispatch, "/admin/delivery-monitor": late, "/admin/documents": expiring, "/admin/app-users/shop-users": unlinked, "/admin/internal-tickets": internal, "/admin/product-approvals": productApprovals, "/admin/queues": queues, "/admin/applications": applications, "/admin/promotions": shopPromos, "/admin/identity": identity };
+  return { "/admin/payments": payments, "/admin/wallet": wallet, "/admin/orders": orders, "/admin/notifications": notifications, "/admin/security": security, "/admin/inventory": lowStock, "/admin/reviews": reviews, "/service/customer": support,
+    "/admin/approvals": approvals, "/admin/couriers": dispatch, "/admin/delivery-monitor": late, "/admin/documents": expiring, "/admin/app-users/shop-users": unlinked, "/service/internal": internal, "/admin/product-approvals": productApprovals, "/service/queues": queues, "/admin/service": (support ?? 0) + (internal ?? 0) + (queues ?? 0), "/admin/applications": applications, "/admin/promotions": shopPromos, "/admin/identity": identity };
 }

@@ -13,12 +13,14 @@ import { requirePermission } from "@/lib/auth/guards";
 import { formatDateTime } from "@/lib/datetime";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
+import { ChangePanel, ClassificationPanel, RelatedLink, RequesterCard, ResolutionBox, ResolvePanel, type ChangeRow } from "@/components/service/record-panels";
+import { TYPE_LABEL, type RecordType } from "@/lib/service/service";
 
-export const metadata: Metadata = { title: "Internal request" };
+export const metadata: Metadata = { title: "Record" };
 const CALLER_LABEL: Record<string, string> = { customer: "Customer", courier: "Courier", shop: "Shop" };
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export default async function InternalTicketPage({ params }: PageProps<"/admin/internal-tickets/[id]">) {
+export default async function InternalTicketPage({ params }: PageProps<"/service/internal/[id]">) {
   const ctx = await requirePermission("internal_tickets.create", "internal_tickets.engineering");
   const { id } = await params;
   if (!GUID.test(id)) notFound();
@@ -27,11 +29,14 @@ export default async function InternalTicketPage({ params }: PageProps<"/admin/i
   if (!t) notFound();
   const mine = t.requester_id === ctx.userId;
   if (mine) await supabase.rpc("staff_ticket_seen", { p_ticket: id }); // clears the "new answer" marker
-  const [{ data: messages }, { data: people }, { data: callerRaw }] = await Promise.all([
+  const [{ data: messages }, { data: people }, { data: callerRaw }, { data: change }, { data: groups }] = await Promise.all([
     supabase.from("internal_ticket_messages").select("id, author_id, body, is_system, created_at").eq("ticket_id", id).order("id"),
     supabase.rpc("internal_ticket_people"),
     t.caller_kind ? supabase.rpc("internal_ticket_caller", { p_ticket: id }) : Promise.resolve({ data: null }),
+    t.record_type === "change" ? supabase.from("service_changes").select("*").eq("ticket_id", id).maybeSingle() : Promise.resolve({ data: null }),
+    supabase.from("staff_teams").select("id, name").order("sort_order").order("name"),
   ]);
+  const type = t.record_type as RecordType;
   const caller = callerRaw as { kind: string; user_id: string | null; name: string | null; phone: string | null; order_id: string | null; order_number: string | null; shop: string | null } | null;
   const name = new Map((people ?? []).map((p) => [p.id, p.full_name || `User ${p.user_id ?? ""}`]));
   const userId = new Map((people ?? []).map((p) => [p.id, p.user_id]));
@@ -41,12 +46,15 @@ export default async function InternalTicketPage({ params }: PageProps<"/admin/i
   const canDecide = !engineering && ctx.role === "super_admin" && t.status === "pending";
   const open = !["closed", "approved", "rejected"].includes(t.status);
   const canPrioritize = open && (canWork || ctx.role === "super_admin");
+  const finished = ["resolved", "closed", "approved", "rejected"].includes(t.status);
+  // Resolving needs a code + notes (0177): engineers, or the Super Admin. A change closes only after Review (or is cancelled).
+  const canResolve = engineering && !finished && (canWork || ctx.role === "super_admin") && (type !== "change" || ["review", "assess", "authorize", "scheduled"].includes((change as ChangeRow | null)?.phase ?? ""));
   const canReply = open && ctx.permissions.has("internal_tickets.create") && (mine || canWork || ctx.role === "super_admin");
   return (
     <>
-      <Link href="/admin/internal-tickets" className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" aria-hidden /> Internal requests</Link>
+      <Link href="/service/internal" className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" aria-hidden /> Internal tickets</Link>
       <PageHeader title={`${t.number} · ${t.title}`}
-        description={`${KIND_LABEL[t.kind as TicketKind] ?? t.kind} · ${CATEGORY_LABEL[t.category] ?? t.category} · opened ${formatDateTime(t.created_at, "en")}`}
+        description={`${TYPE_LABEL[type] ?? "Request"}${engineering ? "" : ` (${KIND_LABEL[t.kind as TicketKind] ?? t.kind})`} · ${CATEGORY_LABEL[t.category] ?? t.category} · opened ${formatDateTime(t.created_at, "en")}${t.legacy_number ? ` · was ${t.legacy_number}` : ""}`}
         actions={<div className="flex gap-1">
           <Badge variant={PRIORITY_VARIANT[t.priority] ?? "secondary"} data-testid="internal-priority">{PRIORITY_LABEL[t.priority]}</Badge>
           <Badge variant={STATUS_VARIANT[t.status] ?? "secondary"} data-testid="iticket-status">{STATUS_LABEL[t.status] ?? t.status}</Badge>
@@ -66,7 +74,10 @@ export default async function InternalTicketPage({ params }: PageProps<"/admin/i
               </dl>
             )}
             <p className="text-sm whitespace-pre-wrap">{t.body}</p>
+            <RelatedLink number={t.related_number} />
           </Panel>
+          {change && <ChangePanel id={t.id} c={change as ChangeRow} canWork={canWork} approverName={change.approved_by ? name.get(change.approved_by) ?? null : null}
+            canApprove={ctx.permissions.has("changes.approve") && t.requester_id !== ctx.userId} />}
           <Panel title="Conversation">
             <ol className="space-y-3" data-testid="iticket-messages">
               {(messages ?? []).length === 0 && <li className="text-sm text-muted-foreground">No messages yet.</li>}
@@ -91,6 +102,10 @@ export default async function InternalTicketPage({ params }: PageProps<"/admin/i
           </Panel>
         </div>
         <div className="space-y-4">
+          <RequesterCard source="internal" id={t.id} />
+          <ResolutionBox code={t.resolution_code} notes={t.resolution_notes} by={t.resolved_by ? name.get(t.resolved_by) ?? null : null} at={t.resolved_at} />
+          {canResolve && <ResolvePanel source="internal" id={t.id} change={type === "change"} />}
+          {engineering && <ClassificationPanel t={t} groups={groups ?? []} editable={canWork && !finished} />}
           {caller && (
             <Panel title="Reported by (phoned in)">
               <dl className="space-y-1 text-sm" data-testid="iticket-caller">
@@ -114,11 +129,11 @@ export default async function InternalTicketPage({ params }: PageProps<"/admin/i
             </dl>
           </Panel>
           {canWork && (
-            <Panel title="Engineering">
+            <Panel title="Work">
               <ActionForm action={updateInternalTicket} hidden={{ ticketId: t.id }} submitLabel="Update" resetOnSuccess className="space-y-3">
                 <label className="block text-sm">Status
                   <select name="status" defaultValue={t.status === "open" ? "in_progress" : t.status} className={`${fieldClass} mt-1 block`} data-testid="iticket-set-status">
-                    {ENGINEERING_STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
+                    {ENGINEERING_STATUSES.filter((s) => (s !== "resolved" && s !== "closed") || s === t.status).map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
                   </select>
                 </label>
                 <label className="block text-sm">Handled by
@@ -133,7 +148,7 @@ export default async function InternalTicketPage({ params }: PageProps<"/admin/i
               </ActionForm>
             </Panel>
           )}
-          {canPrioritize && (
+          {canPrioritize && type === "request" && (
             <Panel title="Priority">
               <ActionForm action={setInternalTicketPriority} hidden={{ ticketId: t.id }} submitLabel="Change priority" locked={false} size="sm" className="flex flex-wrap items-end gap-2 space-y-0">
                 <select name="priority" defaultValue={String({ urgent: 1, high: 2, normal: 3, low: 4 }[t.priority] ?? 3)} className={`${fieldClass} block w-auto`} data-testid="internal-priority-select">

@@ -67,7 +67,7 @@ export function TicketRinger({ userId, initial, serverNow }: { userId: string; i
 
   // Opening the ticket counts as seen.
   useEffect(() => {
-    if (ticket && pathname === `/admin/support/${ticket.id}`) { writeAck(userId, ms(ticket.at)); queueMicrotask(() => setTicket(null)); }
+    if (ticket && pathname === `/service/customer/${ticket.id}`) { writeAck(userId, ms(ticket.at)); queueMicrotask(() => setTicket(null)); }
   }, [pathname, ticket, userId]);
 
   // Ring (and blink the tab title) while the banner is up.
@@ -92,7 +92,7 @@ export function TicketRinger({ userId, initial, serverNow }: { userId: string; i
     <div role="alert" data-testid="ticket-ringing"
       className="fixed top-20 right-4 z-50 flex w-[min(24rem,calc(100vw-2rem))] items-start gap-3 rounded-xl border border-info/40 bg-card p-4 shadow-xl">
       <BellRing className="mt-0.5 size-6 shrink-0 animate-pulse text-info" aria-hidden />
-      <button type="button" className="min-w-0 flex-1 text-left" onClick={() => { seen(); router.push(`/admin/support/${ticket.id}`); }}>
+      <button type="button" className="min-w-0 flex-1 text-left" onClick={() => { seen(); router.push(`/service/customer/${ticket.id}`); }}>
         <span className="block font-semibold">{ticket.kind === "message" ? "New message on your ticket" : "New ticket assigned to you"}</span>
         <span className="block truncate text-sm">{ticket.number} · L{ticket.level} · {ticket.subject}</span>
         <span className="block text-xs text-muted-foreground">Click to open it.</span>

@@ -69,20 +69,22 @@ const OK = "20000000-0000-0000-0000-000000000007";
     await c.fill("#subject", "Photos missing");
     await c.fill("#details", "The product photos do not load on my phone.");
     await c.click("[data-testid=support-form] button[type=submit]");
-    await c.waitForSelector("text=/ticket T-\\d+ was created/");
+    await c.waitForSelector("text=/ticket REQ-\\d{6} was created/");
     const tk = sql(`select id from support_tickets where user_id = '${uid}' order by created_at desc limit 1`);
     const number = sql(`select ticket_number from support_tickets where id = '${tk}'`);
 
     const o = await (await b.newContext({ acceptDownloads: true, viewport: { width: 1280, height: 1000 } })).newPage();
     o.on("dialog", (d) => d.accept());
     await adminLogin(o, B, OWNER.email, OWNER.password);
-    await o.goto(`${B}/admin/support/${tk}`);
+    await o.goto(`${B}/service/customer/${tk}`);
     await o.fill("[data-testid=chat-input]", "Fixed — please try again.");
     await o.click("[data-testid=chat-send]");
     await o.waitForSelector("[data-testid=chat-message][data-from=staff]:has-text('please try again')");
-    await o.selectOption("select[name=status]", "closed");
-    await o.click("form button:has-text('Save')");
-    await o.waitForSelector("[data-sonner-toast]");
+    await o.selectOption("[data-testid=resolve-status]", "closed");
+    await o.selectOption("[data-testid=resolve-code]", "solved_permanently");
+    await o.fill("[data-testid=resolve-notes]", "Fixed the photo loading, please try again.");
+    await o.click("form:has([data-testid=resolve-notes]) button[type=submit]");
+    await o.waitForSelector("[data-sonner-toast]:has-text('Closed')");
 
     await c.goto(`${B}/`);
     await c.waitForSelector("[data-testid=rate-prompt]", { timeout: 10000 });
@@ -109,7 +111,7 @@ const OK = "20000000-0000-0000-0000-000000000007";
     check(Number(sql(`select count(*) from support_ticket_messages where ticket_id = '${tk}'`)) >= 1, "the conversation is kept in the database");
 
     // ---- admin: rating shown, Excel export, clear after export
-    await o.goto(`${B}/admin/support?tab=all`);
+    await o.goto(`${B}/service/customer?tab=all`);
     check((await o.locator("[data-testid=rating-avg]").count()) === 1, "average rating shown");
     check((await o.locator("main").innerText()).includes("Thanks!"), "the customer's rating feedback is shown in the list");
     check(await o.locator("[data-testid=tickets-export]").count() === 0, "no Excel on the Support page (only on Excel exports)");

@@ -33,7 +33,7 @@ export async function updateTicket(_prev: ActionResult | null, fd: FormData): Pr
   });
   if (error) return dbError(error);
   dispatchSoon(); // email + phone notification to the customer
-  revalidatePath(`/admin/support/${d.ticketId}`);
+  revalidatePath(`/service/customer/${d.ticketId}`);
   revalidatePath("/admin", "layout");
   return ok(d.message ? (d.internal ? "Internal note saved." : "Reply sent.") : "Ticket updated.");
 }
@@ -60,7 +60,7 @@ export async function moveTicket(_prev: ActionResult | null, fd: FormData): Prom
   const { error } = await (await createSupabaseServerClient()).rpc("admin_ticket_move", { p_ticket_id: d.ticketId, p_level: d.level, p_note: note });
   if (error) return error.message === "note_required" ? fail("Say why (at least 3 characters).") : dbError(error);
   dispatchSoon();
-  revalidatePath(`/admin/support/${d.ticketId}`);
+  revalidatePath(`/service/customer/${d.ticketId}`);
   revalidatePath("/admin", "layout");
   return ok(`Moved to ${QUEUE_SHORT[d.level]}.`);
 }
@@ -72,8 +72,8 @@ export async function setTicketPriority(_prev: ActionResult | null, fd: FormData
   if (!v.success) return fail("Choose P1–P4.");
   const { error } = await (await createSupabaseServerClient()).rpc("admin_ticket_set_priority", { p_ticket_id: v.data.ticketId, p_priority: v.data.priority });
   if (error) return dbError(error);
-  revalidatePath(`/admin/support/${v.data.ticketId}`);
-  revalidatePath("/admin/queues");
+  revalidatePath(`/service/customer/${v.data.ticketId}`);
+  revalidatePath("/service/queues");
   return ok(`Priority set to P${v.data.priority}.`);
 }
 
@@ -88,7 +88,7 @@ export async function clearTickets(_prev: ActionResult | null, fd: FormData): Pr
   if (error) return error.message === "invalid_request"
     ? fail("Download the Support tickets Excel export of these dates first (same or wider dates), then clear within 30 minutes.") : dbError(error);
   await removeOrphanChatImages().catch(() => {});
-  revalidatePath("/admin/support");
+  revalidatePath("/service/customer");
   revalidatePath("/admin/exports");
   return ok(`Cleared ${data ?? 0} closed ticket(s).`);
 }

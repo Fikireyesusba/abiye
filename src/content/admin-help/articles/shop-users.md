@@ -6,4 +6,4 @@ People who sign in to the Abiye Business app: shop owners and their agents.
 - **No shop** — users not linked to a shop yet: they cannot do anything until you link them (the menu shows a red number).
 - **Add new** creates the account.
 - On their page: **Shop** (**Their shop** → **Save shop**; **In the Business app now**), **Shop orders**, **Shop earnings**, plus Profile, Support, Sign-in & devices, Activity and Manage account as for [customers](help:customers).
-- The **owner** manages the shop's staff in the Business app; new agents arrive as requests in [Internal requests / Support](/admin/support).
+- The **owner** manages the shop's staff in the Business app; new agents arrive as requests in [Internal requests / Support](/service/customer).

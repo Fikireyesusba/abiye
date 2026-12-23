@@ -20,7 +20,7 @@ const IMPACTS = [
 ] as const;
 
 /** Super Admin (queue.manage): topic × "how bad" → P1–P4, for support tickets and internal tickets. */
-export default async function PriorityRulesPage({ searchParams }: PageProps<"/admin/queues/priorities">) {
+export default async function PriorityRulesPage({ searchParams }: PageProps<"/service/queues/priorities">) {
   await requirePermission("queue.manage");
   const sp = await searchParams;
   const tabs = [{ key: "support", label: "Support tickets (customers, couriers, shops)" }, { key: "internal", label: "Internal tickets" }];
@@ -31,9 +31,9 @@ export default async function PriorityRulesPage({ searchParams }: PageProps<"/ad
   const label = (c: string) => (scope === "support" ? TICKET_TOPIC[c] : CATEGORY_LABEL[c]) ?? c;
   return (
     <>
-      <Link href="/admin/queues" className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> Ticket queues</Link>
+      <Link href="/service/queues" className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> Ticket queues</Link>
       <PageHeader title="Priority rules" />
-      <SubTabs base="/admin/queues/priorities" param="scope" tabs={tabs} active={scope} />
+      <SubTabs base="/service/queues/priorities" param="scope" tabs={tabs} active={scope} />
       <Panel title="Topic × how bad it is">
         <div className="overflow-x-auto">
           <table className="w-full text-sm" data-testid="priority-rules">

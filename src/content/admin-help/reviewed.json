@@ -1,10 +1,10 @@
 {
   "system-overview": {
-    "code": "faaa8d039a729352",
-    "article": "85b74086579ef79e"
+    "code": "90ff40d211f91a72",
+    "article": "eda5f845e8a24237"
   },
   "order-lifecycle": {
-    "code": "e3bd0e118bee613b",
+    "code": "a73640ec6dc4de18",
     "article": "218970a9595c23b5"
   },
   "money-flow": {
@@ -16,8 +16,8 @@
     "article": "4fc05b82ad485faa"
   },
   "permissions-model": {
-    "code": "e5e16aeda01e7252",
-    "article": "5eca6a71463248e4"
+    "code": "8402db1f1a77cb20",
+    "article": "2442970662cd6855"
   },
   "my-account": {
     "code": "8b6289722b51ad0a",
@@ -32,7 +32,7 @@
     "article": "b7712b81259625f3"
   },
   "orders": {
-    "code": "afe17231a6ee5a13",
+    "code": "c5b28ec93cc99b05",
     "article": "2bb2d303a1b282c9"
   },
   "payments": {
@@ -44,7 +44,7 @@
     "article": "ef878f5ceb6bae6c"
   },
   "customers": {
-    "code": "9d4513b0d29c60f2",
+    "code": "0a8bb7c2e60ba845",
     "article": "bed410d914c540ce"
   },
   "staff": {
@@ -61,7 +61,7 @@
   },
   "shop-users": {
     "code": "8e558bd3d5db1fec",
-    "article": "e5bb6aae37d08af0"
+    "article": "5288a2fb3f8435e0"
   },
   "approvals": {
     "code": "eff982c195db1900",
@@ -155,21 +155,25 @@
     "code": "19eecc2fab3ba223",
     "article": "ec0cd43e50bbf6c5"
   },
+  "service-portal": {
+    "code": "0641920492ec6ec3",
+    "article": "7a323016bc22ca0c"
+  },
   "queues": {
-    "code": "2976efa406291870",
-    "article": "586a7a972f5db22f"
+    "code": "1134def48b715c65",
+    "article": "db7660f392391ca8"
   },
   "support": {
-    "code": "d0c8ec0dbbff8acd",
-    "article": "8c049eaae198d11f"
+    "code": "0a8dca61f1206ea1",
+    "article": "83d633a5bd21e727"
   },
   "knowledge-base": {
     "code": "3e00e2b18a40c491",
     "article": "7eace02d2078f50f"
   },
   "internal-tickets": {
-    "code": "c8fc156a42567a1b",
-    "article": "c8b27bd2e2a36c97"
+    "code": "538a89a2d46e7182",
+    "article": "283abe3a32089a5d"
   },
   "analytics": {
     "code": "65ebc2a520322b87",
@@ -188,7 +192,7 @@
     "article": "17189fa3c3e71eee"
   },
   "activity": {
-    "code": "029c2ac00cc2f0f4",
+    "code": "634bac9a07ddb7f9",
     "article": "0f03379d64db92ed"
   },
   "users": {

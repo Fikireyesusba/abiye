@@ -15,8 +15,9 @@ export default async function AdminLoginPage({ searchParams }: PageProps<"/admin
   const sp = await searchParams;
   const asked = safeAdminRedirect(sp.next);
   // HR portal (0176): its own password. On hr.abiye.site, or when going to /hr.
-  const hr = (await currentSurface()) === "hr" || asked === "/hr" || asked.startsWith("/hr/");
-  const next = hr && !asked.startsWith("/hr") ? "/hr" : asked;
+  const surface = await currentSurface();
+  const hr = surface === "hr" || asked === "/hr" || asked.startsWith("/hr/");
+  const next = hr && !asked.startsWith("/hr") ? "/hr" : surface === "service" && !asked.startsWith("/service") ? "/service" : asked;
   const ctx = await getAdminContext();
   if (ctx && (hr ? ctx.hrSession : !ctx.hrSession)) redirect(next);
   return (
@@ -26,7 +27,7 @@ export default async function AdminLoginPage({ searchParams }: PageProps<"/admin
           <span className="flex size-12 items-center justify-center rounded-xl bg-primary text-primary-foreground">
             <ShieldCheck className="size-6" aria-hidden />
           </span>
-          <h1 className="text-xl font-semibold">{hr ? "Abiye HR" : "Abiye Admin"}</h1>
+          <h1 className="text-xl font-semibold">{hr ? "Abiye HR" : surface === "service" ? "Abiye Service" : "Abiye Admin"}</h1>
           <p className="text-sm text-muted-foreground">{hr ? "Sign in with your HR password" : "Staff sign in"}</p>
         </div>
         {sp.reason === "elsewhere" && <p className="mb-4 rounded-md bg-muted p-3 text-sm" role="status">You were signed out because this account signed in on another device or browser. Only one device can be signed in at a time.</p>}
