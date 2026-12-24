@@ -6,7 +6,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
 
-## Commission hidden from shops and couriers; seller hidden until payment (0189 — waiting for Supabase)
+## Commission hidden from shops and couriers; seller hidden until payment (0189 — live in Supabase)
 
 - **Commission**: the Business app (Billing, order cards, Telegram order messages) shows only what the shop receives. Statements show "Your share", without Abiye's commission or the sales total. `partner_me`, `merchant_billing`, `merchant_parts` and `shop_order_message` no longer return commission. With a user key, `order_shop_parts.commission_*`, `partner_shops.commission_pct` and `courier_earnings.commission_etb` cannot be read (column grants). Admin reads a shop's % with `admin_shop_commission()`.
 - **Seller hidden**: no "Sold by" on product pages and no `/sellers/<slug>` page (`public_shop` / `public_shops` are dropped). The Business app has no "My shop page" link. At checkout, "Collect it myself from the seller" shows only the city (`collect_shop` returns id/zone/city). The trigger `orders_collect_seller` keeps the seller's name, address, phone and map off a collect order until payment is approved. The order page and the confirmation email show them after that.
