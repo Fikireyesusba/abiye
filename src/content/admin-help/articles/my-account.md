@@ -12,4 +12,4 @@ Your own staff account: password and screen-lock PIN.
 - **HR and Service portal passwords** are not set here: a Super Admin or Engineering gives them to you (System → Portal sign-ins). Forgot it or locked out? Open a ticket for the technical team.
 - **Screen lock PIN** — the PIN you type to open the portal after **Lock screen** (top right). Lock the screen whenever you leave your computer.
 
-> Lost your phone with the authenticator? Ask a Super Admin to reset your two-step login (Staff → the person).
+> Signing in: work email + password, then the 6-digit code we email to your work email, then your authenticator code. No email? Check spam, wait a minute and press **Send a new code**. Lost your phone with the authenticator? Ask a Super Admin to reset your two-step login (All employees → the person).

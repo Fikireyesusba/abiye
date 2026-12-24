@@ -12,7 +12,8 @@ import { toAppError } from "@/lib/errors";
 import { isSmsProviderId, type SmsProviderId } from "./providers";
 import { smsProviderReady, smsSender } from "./registry";
 
-export type SmsPurpose = "signin" | "signup" | "reset" | "device";
+/** "staff" (0186): the emailed code in the office staff sign-in (admin, HR and Service portals). */
+export type SmsPurpose = "signin" | "signup" | "reset" | "device" | "staff";
 /** 0181: codes go by SMS (once an SMS company is connected) or by email (always). */
 export type CodeChannel = "sms" | "email";
 

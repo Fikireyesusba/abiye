@@ -107,6 +107,18 @@ async function lastCode(target, sinceMs = 0) {
 
 async function passMfa(page, email) {
   if (!new URL(page.url()).pathname.startsWith("/admin/mfa")) return;
+  // Office staff (0186): first the 6-digit code sent to the work email, then the authenticator.
+  if (await page.locator("[data-testid=staff-code]").count()) {
+    const since = Date.now() - 60000;
+    if (!(await page.locator("[data-testid=staff-code-input]").count())) {
+      await page.click("[data-testid=staff-code-send]");
+      await page.waitForSelector("[data-testid=staff-code-input]");
+    }
+    await page.fill("[data-testid=staff-code-input]", await lastCode(email, since));
+    await page.click("[data-testid=staff-code-submit]");
+    await page.waitForFunction(() => !document.querySelector("[data-testid=staff-code]") || !location.pathname.startsWith("/admin/mfa"), null, { timeout: 15000 });
+    if (!new URL(page.url()).pathname.startsWith("/admin/mfa")) return;
+  }
   // Couriers and shop users (0181): a 6-digit code by email / SMS on a new phone, no authenticator.
   if (await page.locator("[data-testid=app-code]").count()) {
     const since = Date.now() - 60000;

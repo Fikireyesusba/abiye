@@ -1,4 +1,4 @@
-Who may sign in to the **HR portal** (hr.abiye.site) and the **Service portal** (service.abiye.site). Each portal has its own password (same email as the admin portal), and nobody sets their own: a Super Admin, or Engineering with **Portal sign-ins** (`portal_access.manage`), manages them here.
+Who may sign in to the **HR portal** (hr.abiye.site) and the **Service portal** (service.abiye.site). Each portal has its own password (same email as the admin portal), and nobody sets their own: a Super Admin, or Engineering with **Portal sign-ins** (`portal_access.manage`), manages them here. After the portal password, everyone also enters a 6-digit code sent to their work email, then their authenticator code.
 
 ![Portal sign-ins](portal-access)
 

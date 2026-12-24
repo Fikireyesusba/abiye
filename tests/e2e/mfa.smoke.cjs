@@ -6,7 +6,7 @@
  */
 const { chromium } = require("playwright");
 const { execSync } = require("child_process");
-const { adminLogin, nextCode, resetFactors } = require("./_admin.cjs");
+const { adminLogin, lastCode, nextCode, resetFactors } = require("./_admin.cjs");
 const { ensureCustomer, loginCustomer } = require("./_customer.cjs");
 
 const B = process.env.BASE_URL ?? "http://localhost:3100";
@@ -28,6 +28,14 @@ async function passwordStep(page, email, password) {
   await page.waitForURL(/\/admin\/mfa/, { timeout: 15000 });
 }
 
+/** 0186: the 6-digit code sent to the work email comes before the authenticator. */
+async function emailStep(page, email, since) {
+  await page.waitForSelector("[data-testid=staff-code-input]");
+  await page.fill("[data-testid=staff-code-input]", await lastCode(email, since));
+  await page.click("[data-testid=staff-code-submit]");
+  await page.waitForSelector("[data-testid=staff-code]", { state: "detached", timeout: 15000 });
+}
+
 (async () => {
   sql("delete from rate_limits");
   const email = `mfa-staff-${RUN}@example.com`;
@@ -38,10 +46,21 @@ async function passwordStep(page, email, password) {
   try {
     // ---- password only: no admin access anywhere
     const p = await (await b.newContext()).newPage();
+    let since = Date.now();
     await passwordStep(p, email, pw);
-    check(await p.locator("button:has-text('Set up two-step login')").count() === 1, "first sign-in asks to set up an authenticator");
+    check(await p.locator("[data-testid=staff-code-input]").count() === 1 && (await p.locator("[data-testid=mfa-intro]").innerText()).includes("mf•••@example.com"),
+      "after the password: a code was sent to the work email");
+    check(await p.locator("button:has-text('Set up two-step login')").count() === 0, "the authenticator waits until the email code is entered");
     await p.goto(`${B}/admin/orders`);
     check(new URL(p.url()).pathname === "/admin/mfa", "admin pages redirect to the code step");
+    await p.fill("[data-testid=staff-code-input]", "000000");
+    await p.click("[data-testid=staff-code-submit]");
+    await p.waitForSelector("[data-testid=staff-code-error]");
+    check((await p.locator("[data-testid=staff-code-error]").innerText()).includes("not right"), "a wrong email code is refused");
+    await emailStep(p, email, since);
+    check(await p.locator("button:has-text('Set up two-step login')").count() === 1, "first sign-in: after the email code, set up an authenticator");
+    await p.goto(`${B}/admin/orders`);
+    check(new URL(p.url()).pathname === "/admin/mfa", "email code alone: still no admin pages");
     const tok = await (await fetch(`${SUPA}/auth/v1/token?grant_type=password`, {
       method: "POST", headers: { apikey: KEY, "content-type": "application/json" }, body: JSON.stringify({ email, password: pw }),
     })).json();
@@ -71,7 +90,9 @@ async function passwordStep(page, email, password) {
 
     // ---- next sign-in asks for the code
     const p2 = await (await b.newContext()).newPage();
+    since = Date.now();
     await passwordStep(p2, email, pw);
+    await emailStep(p2, email, since);
     check(await p2.locator("#code").count() === 1 && await p2.locator("button:has-text('Set up')").count() === 0, "later sign-ins ask for the code");
     await p2.fill("#code", "123456");
     await p2.click("form button[type=submit]");
@@ -81,6 +102,7 @@ async function passwordStep(page, email, password) {
     await p2.click("form button[type=submit]");
     await p2.waitForURL((u) => u.pathname === "/admin");
     check(await p2.locator("h1:has-text('Welcome')").count() === 1, "correct code opens the dashboard");
+    check(Number(sql(`select count(*) from private.staff_code_sessions where user_id = '${staffId}'`)) >= 1, "database: the session is marked as email-verified");
 
     // ---- Super Admin resets it (lost phone)
     const o = await (await b.newContext({ viewport: { width: 1400, height: 900 } })).newPage();
@@ -95,7 +117,9 @@ async function passwordStep(page, email, password) {
     await o.goto(`${B}/admin/activity?q=mfa_reset`);
     check((await o.locator("table").innerText()).includes("Two-step login reset"), "reset recorded in the Activity log");
     const p3 = await (await b.newContext()).newPage();
+    since = Date.now();
     await passwordStep(p3, email, pw);
+    await emailStep(p3, email, since);
     check(await p3.locator("button:has-text('Set up two-step login')").count() === 1, "after a reset the staff member sets it up again");
     resetFactors(email);
 

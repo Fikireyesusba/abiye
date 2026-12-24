@@ -6,6 +6,14 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
 
+## 0186: staff sign-in code by work email (waiting for Supabase)
+
+- Admin, HR and Service portals: work email + password → a **6-digit code emailed to the work email** (10 minutes, new code after 1 minute, 5 tries) → the authenticator code (or its set-up). Same `/admin/mfa` page: the email step shows first (`StaffCodeForm`, `src/lib/auth/staff-code*.ts`).
+- Database (`20261231000186_staff_email_code.sql`): `sms_codes` purpose `staff` (email only; 10 per address per 10 min, 40/day, no per-network limit); `private.staff_code_sessions` + `staff_code_verify()` (service role); `private.mfa_verified()` now needs aal2 **and** the emailed code for office staff (couriers / shop users / customers unchanged); `my_staff_status()` returns `email_code`.
+- The code is tolerant of a database without 0186 (no `email_code` → step skipped), so deploy first, then paste the SQL.
+- The customer code page refuses staff codes (a staff code could otherwise open a session without the password).
+- Tests: db `…_staff_email_code_test.sql` (20 checks; `_helpers.sql` marks test sessions as email-verified); e2e mfa 21/21 (new email-step checks), team-chat, service-portal, hr-portal, app-users, staff-teams, courier, admin-help all pass. `passMfa` handles the email step.
+
 ## Team chat moved into the service portal (no database change)
 
 - Abiye Chat now lives at `/service/chat` inside the service portal frame (its menu, sign-in and idle sign-out); **Team chat** is the second menu item. Old `/admin/chat` links (and the admin menu item) forward there via `src/proxy.ts`. The HR portal top-bar chat button is gone.

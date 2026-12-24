@@ -30,20 +30,25 @@ export interface MfaState {
   factorId: string | null;
   /** Permission set key (courier / partner use a code on a new phone instead of the authenticator, 0181). */
   role: string | null;
+  /** Office staff (0186): this session still has to enter the 6-digit code sent to the work email (before the authenticator). */
+  needsEmailCode: boolean;
 }
 
 export async function getMfaState(): Promise<MfaState> {
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase.auth.getClaims();
   const userId = typeof data?.claims?.sub === "string" ? data.claims.sub : null;
-  if (!userId) return { userId: null, staff: false, biometricIds: [], verified: false, factorId: null, role: null };
+  if (!userId) return { userId: null, staff: false, biometricIds: [], verified: false, factorId: null, role: null, needsEmailCode: false };
   const [status, factors] = await Promise.all([supabase.rpc("my_staff_status"), supabase.auth.mfa.listFactors()]);
-  const st = status.error ? null : (status.data as { staff?: boolean; role?: string | null } | null);
+  const st = status.error ? null : (status.data as { staff?: boolean; role?: string | null; mfa_verified?: boolean; email_code?: boolean } | null);
   const staff = st ? !!st.staff : await isStaffAccount(supabase);
   const factorId = factors.data?.totp.find((f) => f.status === "verified")?.id ?? null;
   const biometricIds = staff && biometricRole(st?.role) ? (factors.data?.webauthn ?? []).filter((f) => f.status === "verified").map((f) => f.id) : [];
   const app = staff && biometricRole(st?.role);
   // Couriers / shop users: verified by a code or a remembered phone (the database knows, 0181).
-  const verified = data?.claims?.aal === "aal2" || (app && !!(st as { mfa_verified?: boolean } | null)?.mfa_verified);
-  return { userId, staff, biometricIds, verified, factorId, role: st?.role ?? null };
+  // Office staff (0186): the emailed code first (a database without 0186 has no email_code: the step is skipped there).
+  const needsEmailCode = staff && !app && st?.email_code === false;
+  // The database decides (private.mfa_verified: the authenticator, plus the emailed code for office staff).
+  const verified = st && typeof st.mfa_verified === "boolean" ? st.mfa_verified : data?.claims?.aal === "aal2";
+  return { userId, staff, biometricIds, verified, factorId, role: st?.role ?? null, needsEmailCode };
 }

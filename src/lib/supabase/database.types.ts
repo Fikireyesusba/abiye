@@ -3892,6 +3892,9 @@ isOneToOne: false
               "email": string,"id": string
             }[]
                            },
+"staff_code_verify":
+{ Args: { "p_session_id": string,"p_user_id": string }; Returns: boolean
+                           },
 "staff_create_ticket":
 { Args: { "p": Json }; Returns: string
                            },

@@ -4,7 +4,7 @@ The service portal is where every ticket lives: staff incidents, requests and ch
 
 ## Signing in
 
-- Same email as the admin portal, but its **own Service portal password** (then the 6-digit authenticator code). Nobody sets their own: Engineering or a Super Admin creates, resets, unlocks and removes it on **System → Portal sign-ins** in the admin portal.
+- Same email as the admin portal, but its **own Service portal password**, then a **6-digit code sent to the work email**, then the 6-digit authenticator code. Nobody sets their own: Engineering or a Super Admin creates, resets, unlocks and removes it on **System → Portal sign-ins** in the admin portal.
 - **3 wrong passwords within 10 minutes lock it.** A ticket for the technical team is opened in the person's name; its number is shown on the sign-in page.
 - Signing in to the service portal does **not** sign you out of the admin portal, and the other way round.
 - The service portal has no **Help** button; this help stays in the admin portal.

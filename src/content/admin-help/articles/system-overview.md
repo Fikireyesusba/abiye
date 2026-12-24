@@ -46,7 +46,7 @@ Read more: [An order from start to finish](help:order-lifecycle) · [Money](help
 
 - Prices, totals and delivery fees are always calculated by the system, never taken from the customer's browser.
 - Every important change is written to the [Activity log](/admin/activity) with who did it.
-- Super Admins sign in with a password and an authenticator code (two-step login).
+- Office staff (Super Admins included) sign in to the admin, HR and Service portals in three steps: work email + password, a 6-digit code sent to the work email (valid 10 minutes, **Send a new code** after a minute), then the authenticator code. Without the emailed code the authenticator alone opens nothing.
 - Couriers and Business app users can turn on **Biometric login** in the app's Settings: after the password, that phone asks for the fingerprint / face (or phone PIN) instead of the code. The code still works, and keys are per phone.
 - Excel downloads are for the Super Admin only.
 

@@ -77,12 +77,13 @@ export function brandedHtml(p: BrandedParts): string {
 </body></html>`;
 }
 
-export type CodePurpose = "signup" | "reset" | "signin" | "device";
+export type CodePurpose = "signup" | "reset" | "signin" | "device" | "staff";
 
 const COPY: Record<CodePurpose, { subject: string; eyebrow: string; title: string; intro: string }> = {
   signup: { subject: "confirm your email", eyebrow: "Welcome", title: "Confirm your email", intro: "Enter this code to finish creating your account." },
   reset: { subject: "reset your password", eyebrow: "Password reset", title: "Reset your password", intro: "Enter this code to choose a new password." },
   signin: { subject: "your sign-in code", eyebrow: "Sign in", title: "Your sign-in code", intro: "Enter this code to finish signing in." },
+  staff: { subject: "your staff sign-in code", eyebrow: "Staff sign-in", title: "Your sign-in code", intro: "Enter this code to continue signing in to Abiye. Then you enter the code from your authenticator app. If you did not just sign in, tell the technical team right away." },
   device: { subject: "sign in on a new phone", eyebrow: "New device", title: "Signing in on a new phone?", intro: "Enter this code in the app to confirm it is you. We will remember this phone for 30 days." },
 };
 

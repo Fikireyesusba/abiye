@@ -15,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function VerifyCodePage() {
   if (!(await rateLimit(`sms-page:${await clientIpKey()}`, 60, 600))) redirect("/account/login");
   const ch = await readChallenge();
-  if (!ch || ch.purpose === "device") redirect("/account/login");
+  if (!ch || ch.purpose === "device" || ch.purpose === "staff") redirect("/account/login");
   const t = await getTranslations("account");
   const gate = ch.channel === "sms" ? await smsGate(ch.phone) : null;
   const resendIn = resendWaitSeconds(ch.createdAt);

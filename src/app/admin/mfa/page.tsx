@@ -7,6 +7,8 @@ import { signOut } from "@/lib/auth/actions";
 import { biometricRole, getMfaState } from "@/lib/auth/mfa";
 import { maskTarget, readChallenge, resendWaitSeconds } from "@/lib/sms/service";
 import { AppCodeForm } from "./app-code-form";
+import { StaffCodeForm } from "./staff-code-form";
+import { waitingStaffCode } from "@/lib/auth/staff-code";
 import { safeAdminRedirect } from "@/lib/auth/safe-redirect";
 import { MfaSetupForm, MfaVerifyForm } from "./mfa-forms";
 import { BiometricVerify } from "./biometric-verify";
@@ -24,6 +26,9 @@ export default async function AdminMfaPage({ searchParams }: PageProps<"/admin/m
   const app = state.staff && biometricRole(state.role);
   const ch = app ? await readChallenge() : null;
   const waiting = !!ch && ch.purpose === "device" && ch.userId === state.userId;
+  // Office staff (0186): first the code sent to the work email, then the authenticator.
+  const emailStep = state.needsEmailCode;
+  const staffCh = emailStep ? await waitingStaffCode(state.userId) : null;
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-sidebar px-4 py-8">
@@ -32,10 +37,12 @@ export default async function AdminMfaPage({ searchParams }: PageProps<"/admin/m
           <span className="flex size-12 items-center justify-center rounded-xl bg-primary text-primary-foreground">
             <KeyRound className="size-6" aria-hidden />
           </span>
-          <h1 className="text-xl font-semibold">{app ? "Confirm it is you" : "Two-step login"}</h1>
+          <h1 className="text-xl font-semibold">{app ? "Confirm it is you" : emailStep ? "Check your email" : "Two-step login"}</h1>
           <p className="text-sm text-muted-foreground" data-testid="mfa-intro">
             {!state.staff
               ? "This account does not have access to the admin dashboard."
+              : emailStep
+                ? (staffCh ? `We sent a 6-digit code to ${maskTarget(staffCh)}. Enter it to continue — then the code from your authenticator app.` : "We send a 6-digit code to your work email. Then you enter the code from your authenticator app.")
               : app
                 ? (waiting ? `New phone: we sent a 6-digit code to ${maskTarget(ch!)}.` : "New phone: we send you a 6-digit code to confirm it is you.")
               : state.factorId
@@ -43,7 +50,9 @@ export default async function AdminMfaPage({ searchParams }: PageProps<"/admin/m
                 : "Admin accounts are protected with a code from an authenticator app. Set it up once — it takes a minute."}
           </p>
         </div>
-        {app ? (
+        {emailStep ? (
+          <StaffCodeForm next={next} waiting={!!staffCh} resendIn={staffCh ? resendWaitSeconds(staffCh.createdAt) : 0} />
+        ) : app ? (
           state.biometricIds.length > 0
             ? <BiometricVerify userId={state.userId} ids={state.biometricIds} next={next}><AppCodeForm next={next} waiting={waiting} resendIn={waiting ? resendWaitSeconds(ch!.createdAt) : 0} /></BiometricVerify>
             : <AppCodeForm next={next} waiting={waiting} resendIn={waiting ? resendWaitSeconds(ch!.createdAt) : 0} />

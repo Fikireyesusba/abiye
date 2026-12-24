@@ -26,6 +26,7 @@ export async function verifyAdminCode(_prev: MfaFormState, fd: FormData): Promis
   const state = await getMfaState();
   if (!state.userId) redirect("/admin/login");
   if (!state.staff || !state.factorId) return { error: "This account cannot use the admin dashboard." };
+  if (state.needsEmailCode) redirect("/admin/mfa"); // the emailed code comes first (0186)
   const c = code.safeParse(fd.get("code"));
   if (!c.success) return { error: "Enter the 6-digit code from your authenticator app." };
   if (await limited(state.userId)) return { error: "Too many attempts. Please wait 15 minutes and try again." };
@@ -48,6 +49,7 @@ export async function startAdminMfaSetup(): Promise<MfaSetup> {
   const state = await getMfaState();
   if (!state.userId || !state.staff) return { ok: false, error: "This account cannot use the admin dashboard." };
   if (state.factorId) return { ok: false, error: "An authenticator is already set up. Enter its code instead." };
+  if (state.needsEmailCode) return { ok: false, error: "Enter the code from your email first." };
   if (await limited(state.userId)) return { ok: false, error: "Too many attempts. Please wait 15 minutes and try again." };
   const supabase = await createSupabaseServerClient();
   // Remove half-finished set-ups (QR shown but never confirmed).
@@ -71,6 +73,7 @@ export async function confirmAdminMfaSetup(_prev: MfaFormState, fd: FormData): P
   const state = await getMfaState();
   if (!state.userId) redirect("/admin/login");
   if (!state.staff) return { error: "This account cannot use the admin dashboard." };
+  if (state.needsEmailCode) redirect("/admin/mfa");
   const factorId = z.guid().safeParse(fd.get("factorId"));
   const c = code.safeParse(fd.get("code"));
   if (!factorId.success) return { error: "Start the set-up again." };

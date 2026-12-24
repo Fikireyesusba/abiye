@@ -4,7 +4,7 @@ The HR portal is a separate website (hr.abiye.site) for the HR team and, since 0
 
 - **Address** — the HR portal's own address. Until `HR_HOST` is set in Vercel, the portal opens at **/hr** on the admin addresses.
 - **Who can use it** — every employee whose employee record is linked to their sign-in (User ID) gets the employee pages. The HR pages need **HR** (hr.manage) in their permission set (or own permissions); change this on **Permission sets**. Anyone else sees "No access to HR".
-- **Sign-ins** — the HR portal signs in with the same email but its **own HR password** (then the 6-digit authenticator code). Nobody sets their own: a Super Admin (or Engineering with **Portal sign-ins**) creates, resets, unlocks and removes them on **System → Portal sign-ins**. The link on this page opens it.
+- **Sign-ins** — the HR portal signs in with the same email but its **own HR password**, then a **6-digit code sent to the work email**, then the 6-digit authenticator code. Nobody sets their own: a Super Admin (or Engineering with **Portal sign-ins**) creates, resets, unlocks and removes them on **System → Portal sign-ins**. The link on this page opens it.
 - **Ticket templates for Engineering** — one each for **Onboarding**, **Offboarding (termination)**, **Leave starts** and **Back from leave**. Press **Edit**, change the **Title**, **Ticket text** or **Priority**, then **Save template**.
   - Placeholders such as `{name}`, `{job_title}`, `{department}`, `{manager}`, `{start_date}` or `{last_day}` are filled in with the employee's details.
   - Untick **Create this ticket** to stop that ticket being created.

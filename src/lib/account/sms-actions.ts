@@ -21,15 +21,15 @@ export async function verifySmsCode(_prev: SmsState, fd: FormData): Promise<SmsS
   const ip = await clientIpKey();
   if (!(await rateLimitAll([[`sms-verify:ip:${ip}`, 30, 900]]))) return { error: "rateLimited" };
   const ch = await readChallenge();
-  if (!ch) return { error: "smsExpired" };
+  // Device codes (courier / shop apps) and staff sign-in codes (0186) are entered on their own page, never here.
+  if (!ch || ch.purpose === "device" || ch.purpose === "staff") return { error: "smsExpired" };
   const r = await checkSmsCode(ch, code);
   if (r.status === "wrong") return { error: "smsWrong", tries: r.triesLeft };
   if (r.status === "locked") {
     await recordSecurityEvent("customer_login_failed", { metadata: { code: "sms_code_locked", purpose: ch.purpose } });
     return { error: "smsLocked" };
   }
-  // Device codes (courier / shop apps) are entered on their own page.
-  if (r.status !== "ok" || !r.userId || r.purpose === "device") return { error: "smsExpired" };
+  if (r.status !== "ok" || !r.userId || r.purpose === "device" || r.purpose === "staff") return { error: "smsExpired" };
   await clearChallenge();
 
   // Sign this browser in to the account the code was sent for (a one-time sign-in token made by the server).
@@ -78,7 +78,7 @@ export async function resendSmsCode(): Promise<SmsState> {
   const ip = await clientIpKey();
   if (!(await rateLimitAll([[`sms-resend:ip:${ip}`, 10, 3600]]))) return { error: "rateLimited" };
   const ch = await readChallenge();
-  if (!ch) return { error: "smsExpired" };
+  if (!ch || ch.purpose === "device" || ch.purpose === "staff") return { error: "smsExpired" };
   if (Date.now() - Date.parse(ch.createdAt) < RESEND_AFTER_SECONDS * 1000) return { error: "smsWait" };
   const gate = ch.channel === "sms" ? await smsGate(ch.phone) : null;
   if (ch.channel === "sms" && !gate) return { error: "smsOff" };

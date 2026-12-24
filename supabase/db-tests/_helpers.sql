@@ -3,6 +3,14 @@
 begin;
 -- Couriers need a vehicle to go on duty (0140); only 99zzzzzzzzzz_vehicles_lock_test.sql checks that rule.
 alter table public.courier_profiles disable trigger courier_profiles_duty_vehicle;
+-- Sessions made by tests count as having entered the emailed staff code (0186); only
+-- 99zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_staff_email_code_test.sql drops this to check that rule.
+create function private.test_mark_staff_code() returns trigger language plpgsql security definer set search_path = '' as $t$
+begin
+  insert into private.staff_code_sessions (session_id, user_id) values (new.id, new.user_id) on conflict do nothing;
+  return new;
+end $t$;
+create trigger test_mark_staff_code after insert on auth.sessions for each row execute function private.test_mark_staff_code();
 set client_min_messages = notice;
 \o /dev/null
 

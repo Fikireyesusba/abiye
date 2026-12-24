@@ -11,6 +11,7 @@ import { isEmailBlocked, recordSecurityEvent } from "@/lib/security/events";
 import { LOCKED_MESSAGE, isLoginLocked, recordLoginFailure, recordLoginSuccess } from "@/lib/security/login-lock";
 import { biometricRole, isStaffAccount } from "./mfa";
 import { startAppSecondStep } from "./app-second-step";
+import { startStaffEmailStep } from "./staff-code";
 import { safeAdminRedirect } from "./safe-redirect";
 import { telegramSoon } from "@/lib/telegram/dispatch";
 
@@ -71,7 +72,8 @@ export async function signIn(_prev: LoginState, formData: FormData): Promise<Log
   }
   // Couriers and shop users (0181): a remembered phone goes straight in, a new phone gets a 6-digit code.
   if (biometricRole(role)) await startAppSecondStep(supabase, safeAdminRedirect(formData.get("next")));
-  // Second step: the authenticator code (or setting one up on first sign-in).
+  // Office staff (0186): a 6-digit code to the work email, then the authenticator code (or setting one up on first sign-in).
+  await startStaffEmailStep(supabase);
   redirect(`/admin/mfa?next=${encodeURIComponent(safeAdminRedirect(formData.get("next")))}`);
 }
 
@@ -146,6 +148,7 @@ async function portalSignIn(portal: "hr" | "service", formData: FormData): Promi
     await supabase.auth.signOut({ scope: "local" });
     return { error: `This account does not have access to the ${portal === "hr" ? "HR portal" : "Service portal"}.`, email };
   }
+  await startStaffEmailStep(supabase); // 0186: the emailed code, then the authenticator
   redirect(`/admin/mfa?next=${portal === "hr" ? "/hr" : encodeURIComponent(safeServiceRedirect(formData.get("next")))}`);
 }
 
