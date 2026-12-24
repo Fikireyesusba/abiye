@@ -6,7 +6,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
 
-## 0188 Terms and privacy accepted at account creation (waiting for Supabase)
+## 0188 Terms and privacy accepted at account creation (0188 — live in Supabase)
 
 - Shop sign-up: two separate required boxes, **terms and conditions** and **privacy policy** (server checks both; new error `privacy`, en/am). `record_signup_consent()` (server only) records the privacy policy (`privacy_acceptances`, source `signup`, sha256 of the privacy text) and the current customer terms version, so the first visit does not ask again.
 - Must-accept screen (shop site, Courier, Business): also shows the privacy policy with its own box for anyone who never accepted it (`accept_privacy()`, source `app`). Terms already accepted → privacy-only screen. A later change to the privacy text does not ask again (terms keep their versions).
@@ -14,7 +14,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Couriers and shop users are created by staff; they accept both at their first sign-in (nothing of the app is shown before).
 - Order: deploy, then paste `20261231000188_privacy_consent.sql` (before it, the privacy part is skipped quietly).
 
-## 0187 Security fixes from the review (waiting for Supabase)
+## 0187 Security fixes from the review (0187 — live in Supabase)
 
 - Wrong-password locks are temporary: 3 wrong passwords lock for 15 minutes, the next lock 1 hour, then 24 hours (steps forgotten after a right password or 24 h without a lock). Password-reset link / staff Unlock still open at once. Staff locks from All employees stay until unlocked (`locked_until` null).
 - One network counts toward locks for at most 10 wrong passwords an hour (`login-fail:net:<ip>` rate limit in `recordLoginFailure`), so nobody can lock many accounts.
@@ -36,7 +36,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Admin app-user page: "Sign-in: email or phone number + password"; **Forget their phones** now only removes fingerprint keys. Help: couriers, shop-users, permissions-model, system-overview.
 - e2e app-codes 23/23, app-users 17/17, courier 112/112, mfa 21/21, admin pass.
 
-## 0186: staff sign-in code by work email (waiting for Supabase)
+## 0186: staff sign-in code by work email (0186 — live in Supabase)
 
 - Admin, HR and Service portals: work email + password → a **6-digit code emailed to the work email** (10 minutes, new code after 1 minute, 5 tries) → the authenticator code (or its set-up). Same `/admin/mfa` page: the email step shows first (`StaffCodeForm`, `src/lib/auth/staff-code*.ts`).
 - Database (`20261231000186_staff_email_code.sql`): `sms_codes` purpose `staff` (email only; 10 per address per 10 min, 40/day, no per-network limit); `private.staff_code_sessions` + `staff_code_verify()` (service role); `private.mfa_verified()` now needs aal2 **and** the emailed code for office staff (couriers / shop users / customers unchanged); `my_staff_status()` returns `email_code`.
