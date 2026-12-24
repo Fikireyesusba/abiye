@@ -10,6 +10,12 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
+
+## Android apps: app link for PWABuilder packages (no migration)
+
+- `/.well-known/assetlinks.json` (`src/app/.well-known/assetlinks.json/route.ts`, `src/lib/pwa/asset-links.ts`) is served on every address (allowed in `pathAllowed`) and names that address's Android app from Vercel `ANDROID_APP_<COURIER|BUSINESS|CUSTOMER>` + `ANDROID_CERT_<…>` (public values); unset → `[]`.
+- Staff-app manifests got a description and a full short name ("Abiye Courier", not "Abiye Courie").
+- Owner guide: `docs/ANDROID_APPS.md` (PWABuilder test .apk for the Courier app first; Business and shop later; Google Play later).
 ## Checkout: type your area to find pick-up points (no migration)
 
 - Pick-up point step: next to "Use my current location" the customer can type their area (e.g. Bole). `searchPickupPlaces` (`src/lib/geo/pickup-search-action.ts`, no sign-in, 20 searches / 10 min per IP, Ethiopia only via the existing Nominatim `searchPlaces`) returns matches; one match is used straight away, several are listed. The chosen place (or the phone's position) sorts every pick-up point nearest first, chooses the nearest and shows "Nearest to … first". Points without a location stay at the bottom.

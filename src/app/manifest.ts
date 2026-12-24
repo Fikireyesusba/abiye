@@ -14,7 +14,9 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     const start = homePathForSurface(surface);
     // Scope = the whole address, so signing in (/admin/login) stays inside the installed app.
     return {
-      id: start, name: appName, short_name: appName.slice(0, 12), start_url: start, scope: "/",
+      id: start, name: appName, short_name: appName.length <= 15 ? appName : appName.split(" ").pop()!.slice(0, 15), start_url: start, scope: "/",
+      description: surface === "courier" ? `${appName}: take delivery jobs, collect from shops and deliver to pick-up points.`
+        : surface === "business" ? `${appName}: manage your shop's orders and products.` : `${appName} for the ${name} team.`,
       display: "standalone", orientation: "portrait", background_color: "#faf9f6", theme_color: "#14523f", lang: "en",
       icons: [
         { src: "/app-icon/192", sizes: "192x192", type: "image/png", purpose: "any" },

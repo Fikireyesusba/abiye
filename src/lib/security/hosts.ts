@@ -84,6 +84,7 @@ export function homePathForSurface(surface: Surface): string {
 /** Paths each address may open (pages only; API routes and static files are not affected). */
 export function pathAllowed(surface: Surface, path: string): boolean {
   if (path === "/offline") return true; // the installed app's offline page, on every address
+  if (path === "/.well-known/assetlinks.json") return true; // the Android app link, on every address
   const admin = /^\/admin(\/|$)/.test(path);
   const courier = /^\/courier(\/|$)/.test(path);
   const business = /^\/business(\/|$)/.test(path);

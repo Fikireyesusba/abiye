@@ -490,3 +490,7 @@ Both SQL functions refuse anyone but the Super Admin with two-step login (aal2),
 ### Checkout area search
 
 `searchPickupPlaces` is a public server action (validated, rate-limited per IP hash) that only forwards the typed text to the geocoder. The position it returns, like the browser's own location, stays in the browser and only sorts the pick-up points client-side (`kmBetween`); prices still come from the server.
+
+### Android apps (Trusted Web Activity)
+
+The store/test apps are PWABuilder TWAs of each address. `/.well-known/assetlinks.json` is answered per host from `ANDROID_APP_*` / `ANDROID_CERT_*` so the app opens without a browser bar; see `docs/ANDROID_APPS.md`.
