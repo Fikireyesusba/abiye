@@ -82,6 +82,24 @@ const PW = "PricingE2E2026x";
     const farText = await p.locator(`[data-testid=pickup-point][data-value="${far}"] [data-testid=pickup-fee]`).innerText();
     check(nearText.includes("79") && farText.includes("195"), `fee by distance from the selling shop: near 50 + 10 × 2.89 ≈ 79 ETB, far 50 + 10 × 14.46 ≈ 195 ETB (${nearText.trim()} | ${farText.trim()})`);
     check((await p.locator("[data-testid=pickup-distance]").innerText()).includes("2.89"), "chosen shop: delivery distance shown");
+    // Or type the area: choose a place → every pick-up point sorted from it, nearest chosen again.
+    await p.locator(`[data-testid=pickup-point][data-value="${far}"]`).click();
+    await p.waitForSelector(`[data-testid=pickup-point][data-value="${far}"][data-selected]`);
+    await p.fill("[data-testid=place-search]", "xy");
+    await p.press("[data-testid=place-search]", "Enter");
+    check((await p.locator("[data-testid=place-error]").innerText()).includes("at least 3 letters"), "area search: too short is refused (Enter does not place the order)");
+    await p.fill("[data-testid=place-search]", "Bole");
+    await p.click("[data-testid=place-search-go]");
+    await p.waitForSelector("[data-testid=place-result]");
+    check(await p.locator("[data-testid=place-result]").count() === 2, "area search: matching places listed");
+    await p.locator("[data-testid=place-result]").first().click();
+    await p.waitForSelector(`[data-testid=pickup-point][data-value="${near}"][data-selected]`, { timeout: 10000 });
+    const order = await p.locator("[data-testid=pickup-point]").evaluateAll((els) => els.map((e) => e.getAttribute("data-value")));
+    check(order.indexOf(near) < order.indexOf(far) && (await p.locator("[data-testid=sorted-from]").innerText()).includes("Bole Medhanialem"),
+      "typed area: pick-up points nearest to it first, nearest chosen, the place named");
+    await p.fill("[data-testid=place-search]", "nowhere-at-all");
+    await p.click("[data-testid=place-search-go]");
+    check((await p.waitForSelector("[data-testid=place-error]")) && (await p.locator("[data-testid=place-error]").innerText()).includes("No place found"), "area search: nothing found is said");
     await p.check("label:has-text('I agree') input[type=checkbox]");
     await p.click("button[type=submit]");
     await p.waitForURL(/\/order-success\//, { timeout: 20000 });

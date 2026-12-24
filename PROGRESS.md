@@ -9,6 +9,11 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
+
+## Checkout: type your area to find pick-up points (no migration)
+
+- Pick-up point step: next to "Use my current location" the customer can type their area (e.g. Bole). `searchPickupPlaces` (`src/lib/geo/pickup-search-action.ts`, no sign-in, 20 searches / 10 min per IP, Ethiopia only via the existing Nominatim `searchPlaces`) returns matches; one match is used straight away, several are listed. The chosen place (or the phone's position) sorts every pick-up point nearest first, chooses the nearest and shows "Nearest to … first". Points without a location stay at the bottom.
+- e2e: delivery-pricing (12/12) covers too-short text, Enter not placing the order, the result list, nearest first and nothing found.
 ## Identity check emails in the password-reset design (no migration)
 
 - `customer_identity_approved` / `customer_identity_rejected` emails now use the branded account-email frame (`buildIdentityEmail` in `src/lib/email/branded.ts`): dark green header, eyebrow + title, a Selfie / ID document progress box (Approved / Checking / To send / Not accepted), a red "Reason" box when not accepted, a button straight into the right app (courier/business address from `surfaceUrl`, shop site for customers), a security note and an identity-specific footer. The not-accepted email lists only the refused part (its payload has no status for the other part).

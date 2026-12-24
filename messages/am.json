@@ -412,7 +412,15 @@
     "nearMeUnavailable": "አካባቢዎ አሁን አይገኝም። ከዝርዝሩ ሱቅ ይምረጡ።",
     "kmAway": "{km} ኪ.ሜ",
     "deliveryDistance": "ከሻጩ ሱቅ ያለው የማድረሻ ርቀት፦ ወደ {km} ኪ.ሜ",
-    "nearest": "በጣም ቅርብ"
+    "nearest": "በጣም ቅርብ",
+    "placeSearch": "ወይም አካባቢዎን ይጻፉ (ለምሳሌ ቦሌ፣ ፒያሳ)",
+    "placeSearchGo": "ፈልግ",
+    "place_short": "የአካባቢውን ቢያንስ 3 ፊደላት ይጻፉ።",
+    "place_busy": "በጣም ብዙ ፍለጋ። እባክዎ ጥቂት ደቂቃዎች ይጠብቁ።",
+    "place_unavailable": "የአካባቢ ፍለጋ አሁን አይሰራም። የአሁኑን አካባቢዎን ይጠቀሙ።",
+    "place_none": "ቦታ አልተገኘም። ሌላ ስም ይሞክሩ።",
+    "sortedFrom": "ለ{place} ቅርብ የሆኑት በመጀመሪያ",
+    "myLocation": "የአሁኑ አካባቢዎ"
   },
   "order": {
     "title": "ትዕዛዝ {number}",

@@ -3,7 +3,7 @@ import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { AlertTriangle, Loader2, LocateFixed, Lock, Tag, X } from "lucide-react";
+import { AlertTriangle, Loader2, LocateFixed, Lock, MapPin, Search, Tag, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -18,6 +18,7 @@ import type { ServiceNotices } from "./cart-view";
 import type { AppErrorCode } from "@/lib/errors";
 import { formatETB, santim, toSantim } from "@/lib/money";
 import { placeOrder, previewPromotion, type PromoPreview } from "@/lib/orders/checkout-action";
+import { searchPickupPlaces } from "@/lib/geo/pickup-search-action";
 import { computeCartTotals, pickupStops } from "@/lib/pricing/cart";
 import { localized, type Locale } from "@/i18n/config";
 import { cn } from "@/lib/utils";
@@ -86,6 +87,12 @@ export function CheckoutForm({
   const [myPos, setMyPos] = useState<{ lat: number; lng: number } | null>(null);
   const [locating, setLocating] = useState(false);
   const [locError, setLocError] = useState<"denied" | "unavailable" | null>(null);
+  // Or the area the customer types (address search): the chosen place sorts the pick-up points the same way.
+  const [placeQuery, setPlaceQuery] = useState("");
+  const [places, setPlaces] = useState<{ label: string; lat: number; lng: number }[] | null>(null);
+  const [placeError, setPlaceError] = useState<"short" | "busy" | "unavailable" | "none" | null>(null);
+  const [placeLabel, setPlaceLabel] = useState<string | null>(null);
+  const [searching, startSearch] = useTransition();
 
   const view = useMemo(() => {
     if (!details) return null;
@@ -157,18 +164,36 @@ export function CheckoutForm({
     const list = (details?.partnerShops ?? []).map((s) => ({ ...s, away: myPos && s.lat != null && s.lng != null ? kmBetween(myPos, { lat: s.lat, lng: s.lng }) : null }));
     return myPos ? [...list].sort((a, b) => (a.away ?? Infinity) - (b.away ?? Infinity)) : list;
   }, [details, myPos]);
+  // Sort every pick-up point from this position (nearest first) and choose the nearest (the customer can pick another).
+  const sortFrom = (pos: { lat: number; lng: number }, label: string | null) => {
+    setMyPos(pos);
+    setPlaceLabel(label);
+    const nearest = (details?.partnerShops ?? []).filter((s) => s.lat != null && s.lng != null)
+      .sort((a, b) => kmBetween(pos, { lat: a.lat!, lng: a.lng! }) - kmBetween(pos, { lat: b.lat!, lng: b.lng! }))[0];
+    if (nearest) updatePrefs({ ...prefs, method: "partner", partnerShopId: nearest.id });
+  };
+  const findPlace = () => {
+    setPlaceError(null);
+    setPlaces(null);
+    const q = placeQuery.trim();
+    if (q.length < 3) { setPlaceError("short"); return; }
+    startSearch(async () => {
+      const res = await searchPickupPlaces(q).catch(() => ({ ok: false as const, error: "unavailable" as const }));
+      if (!res.ok) { setPlaceError(res.error); return; }
+      if (res.places.length === 0) { setPlaceError("none"); return; }
+      // One clear match: use it straight away; several: the customer picks one.
+      if (res.places.length === 1) sortFrom(res.places[0], res.places[0].label);
+      else setPlaces(res.places);
+    });
+  };
   const findNearMe = () => {
     setLocError(null);
+    setPlaces(null);
     if (!("geolocation" in navigator)) { setLocError("unavailable"); return; }
     setLocating(true);
     navigator.geolocation.getCurrentPosition((p) => {
       setLocating(false);
-      const pos = { lat: p.coords.latitude, lng: p.coords.longitude };
-      setMyPos(pos);
-      // Choose the nearest pick-up shop (the customer can still pick another one).
-      const nearest = (details?.partnerShops ?? []).filter((s) => s.lat != null && s.lng != null)
-        .sort((a, b) => kmBetween(pos, { lat: a.lat!, lng: a.lng! }) - kmBetween(pos, { lat: b.lat!, lng: b.lng! }))[0];
-      if (nearest) updatePrefs({ ...prefs, method: "partner", partnerShopId: nearest.id });
+      sortFrom({ lat: p.coords.latitude, lng: p.coords.longitude }, null);
     }, (e) => { setLocating(false); setLocError(e.code === e.PERMISSION_DENIED ? "denied" : "unavailable"); },
     { enableHighAccuracy: false, maximumAge: 300_000, timeout: 20_000 });
   };
@@ -375,6 +400,36 @@ export function CheckoutForm({
                   </Button>
                 </div>
                 {locError && <p role="alert" className="text-xs text-destructive" data-testid="near-me-error">{t(locError === "denied" ? "checkoutPage.nearMeDenied" : "checkoutPage.nearMeUnavailable")}</p>}
+                {/* Or type the area: pick-up points nearest to it first. Enter searches (not the order form's submit). */}
+                <div className="flex gap-2">
+                  <div className="relative min-w-0 flex-1">
+                    <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+                    <Input value={placeQuery} onChange={(e) => setPlaceQuery(e.target.value)} maxLength={120} enterKeyHint="search"
+                      onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); findPlace(); } }}
+                      placeholder={t("checkoutPage.placeSearch")} aria-label={t("checkoutPage.placeSearch")} className="pl-9" data-testid="place-search" />
+                  </div>
+                  <Button type="button" variant="outline" onClick={findPlace} disabled={searching} data-testid="place-search-go">
+                    {searching ? <Loader2 className="size-4 animate-spin" aria-hidden /> : t("checkoutPage.placeSearchGo")}
+                  </Button>
+                </div>
+                {placeError && <p role="alert" className="text-xs text-destructive" data-testid="place-error">{t(`checkoutPage.place_${placeError}`)}</p>}
+                {places && (
+                  <ul className="divide-y overflow-hidden rounded-xl border bg-card text-sm" data-testid="place-results">
+                    {places.map((pl, i) => (
+                      <li key={i}>
+                        <button type="button" onClick={() => { setPlaces(null); sortFrom(pl, pl.label); }}
+                          className="flex w-full items-start gap-2 px-3 py-2 text-left hover:bg-muted" data-testid="place-result">
+                          <MapPin className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden /> <span className="min-w-0">{pl.label}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {myPos && (
+                  <p className="text-xs text-muted-foreground" data-testid="sorted-from">
+                    {t("checkoutPage.sortedFrom", { place: placeLabel ? placeLabel.split(",").slice(0, 2).join(",") : t("checkoutPage.myLocation") })}
+                  </p>
+                )}
                 {/* Pick-up points as tappable cards (nearest first after "Use my current location"); the chosen one shows its details. */}
                 <div role="radiogroup" id="partnerShop" aria-labelledby="partnerShop-label" aria-invalid={error === "invalid_pickup_point"}
                   className="max-h-[28rem] space-y-2 overflow-y-auto p-0.5" data-testid="pickup-points">

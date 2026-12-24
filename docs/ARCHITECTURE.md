@@ -486,3 +486,7 @@ Both SQL functions refuse anyone but the Super Admin with two-step login (aal2),
 ### Identity check emails (branded)
 
 `buildCustomerEmail` hands the two identity events to `buildIdentityEmail` (`src/lib/email/branded.ts`), so they share the account-email frame with the code emails. `EmailContext` carries optional `courierUrl` / `businessUrl` (from `surfaceUrl`) so the button opens the courier or business app; without an address the email names the app instead.
+
+### Checkout area search
+
+`searchPickupPlaces` is a public server action (validated, rate-limited per IP hash) that only forwards the typed text to the geocoder. The position it returns, like the browser's own location, stays in the browser and only sorts the pick-up points client-side (`kmBetween`); prices still come from the server.

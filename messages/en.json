@@ -412,7 +412,15 @@
     "nearMeUnavailable": "Your location is not available right now. Choose a shop from the list.",
     "kmAway": "{km} km",
     "deliveryDistance": "Delivery distance from the selling shop: about {km} km",
-    "nearest": "Nearest"
+    "nearest": "Nearest",
+    "placeSearch": "Or type your area (e.g. Bole, Piassa)",
+    "placeSearchGo": "Search",
+    "place_short": "Type at least 3 letters of the area.",
+    "place_busy": "Too many searches. Please wait a few minutes.",
+    "place_unavailable": "The area search is not available right now. Use your current location instead.",
+    "place_none": "No place found. Try another name.",
+    "sortedFrom": "Nearest to {place} first",
+    "myLocation": "your current location"
   },
   "order": {
     "title": "Order {number}",
