@@ -28,6 +28,7 @@ export function AppDrawer({ person, groups, amharic, signOut, label }: {
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
+  const [zoom, setZoom] = useState(false);
   const pathname = usePathname();
   const [seen, setSeen] = useState(pathname);
   const panel = useRef<HTMLDivElement>(null);
@@ -39,7 +40,7 @@ export function AppDrawer({ person, groups, amharic, signOut, label }: {
     document.body.style.overflow = "hidden";
     panel.current?.querySelector<HTMLElement>("a, button")?.focus();
     return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = ""; };
-  }, [open]);
+  }, [open, zoom]);
   const waiting = groups.some((g) => g.rows.some((r) => !!r.badge || r.dot));
   const initials = person.name.split(/\s+/).map((w) => w[0]).filter(Boolean).slice(0, 2).join("").toUpperCase() || "?";
   const isActive = (href: string) => (href.split("/").length <= 2 ? pathname === href : pathname === href || pathname.startsWith(`${href}/`));
@@ -55,7 +56,7 @@ export function AppDrawer({ person, groups, amharic, signOut, label }: {
           <button type="button" className="absolute inset-0 bg-black/40 animate-in fade-in" aria-label={t("Close")} onClick={() => setOpen(false)} />
           <div ref={panel} id="app-menu" data-testid="app-menu"
             className="absolute inset-y-0 left-0 flex w-[86%] max-w-sm flex-col overflow-y-auto rounded-r-2xl bg-background shadow-2xl animate-in slide-in-from-left">
-            <div className="relative isolate overflow-hidden bg-sidebar px-5 pt-9 pb-6 text-sidebar-foreground">
+            <div className="relative isolate shrink-0 overflow-hidden bg-sidebar px-5 pt-9 pb-6 text-sidebar-foreground">
               <span className="absolute inset-0 -z-10 bg-lines" aria-hidden />
               <span className="absolute -top-16 -right-12 -z-10 size-48 rounded-full bg-accent/30 blur-3xl" aria-hidden />
               <span className="absolute -bottom-20 -left-12 -z-10 size-44 rounded-full bg-primary/60 blur-3xl" aria-hidden />
@@ -70,10 +71,17 @@ export function AppDrawer({ person, groups, amharic, signOut, label }: {
                     <span className="text-[11px] leading-none font-semibold">{t("Verify")}</span>
                   </Link>
                 ) : (
-                  <span className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full border-4 border-white/80 bg-white/90 text-xl font-semibold text-primary" aria-hidden>
-                    {/* eslint-disable-next-line @next/next/no-img-element -- the approved selfie (signed URL) */}
-                    {person.photoUrl ? <img src={person.photoUrl} alt="" className="size-full object-cover" data-testid="app-photo" /> : initials}
-                  </span>
+                  person.photoUrl ? (
+                    <button type="button" onClick={() => setZoom(true)} aria-label={t("Open profile picture")} data-testid="app-photo-open"
+                      className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full border-4 border-white/80 bg-white/90">
+                      {/* eslint-disable-next-line @next/next/no-img-element -- the approved selfie (signed URL) */}
+                      <img src={person.photoUrl} alt="" className="size-full object-cover" data-testid="app-photo" />
+                    </button>
+                  ) : (
+                    <span className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full border-4 border-white/80 bg-white/90 text-xl font-semibold text-primary" aria-hidden>
+                      {initials}
+                    </span>
+                  )
                 )}
                 <div className="min-w-0">
                   <p className="truncate font-semibold" data-testid="app-menu-name">{person.name}</p>
@@ -113,7 +121,7 @@ export function AppDrawer({ person, groups, amharic, signOut, label }: {
                 </div>
               ))}
             </nav>
-            <div className="space-y-3 border-t px-6 py-4">
+            <div className="shrink-0 space-y-3 border-t px-6 py-4">
               {amharic && (
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-muted-foreground">{t("Language")}</span>
@@ -127,6 +135,19 @@ export function AppDrawer({ person, groups, amharic, signOut, label }: {
               </form>
             </div>
           </div>
+          {zoom && person.photoUrl && (
+            <div className="fixed inset-0 z-[60] flex flex-col bg-black/95 animate-in fade-in" role="dialog" aria-modal="true" aria-label={t("Profile picture")} data-testid="app-photo-full">
+              <div className="flex justify-end p-3">
+                <button type="button" onClick={() => setZoom(false)} className="rounded-full p-2 text-white hover:bg-white/15" aria-label={t("Close")} data-testid="app-photo-close">
+                  <X className="size-6" aria-hidden />
+                </button>
+              </div>
+              <button type="button" className="flex min-h-0 flex-1 items-center justify-center p-4" onClick={() => setZoom(false)} aria-label={t("Close")}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- the approved selfie (signed URL) */}
+                <img src={person.photoUrl} alt={person.name} className="max-h-full max-w-full rounded-xl object-contain" />
+              </button>
+            </div>
+          )}
         </div>,
         document.body,
       )}

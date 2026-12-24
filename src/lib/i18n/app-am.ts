@@ -729,6 +729,8 @@ export const AM: Record<string, string> = {
   "Usually within one working day. You can continue as soon as it is approved.": "ብዙውን ጊዜ በአንድ የሥራ ቀን ውስጥ። እንደጸደቀ መቀጠል ይችላሉ።",
   "Verify now": "አሁን ያረጋግጡ",
   "Verify": "ያረጋግጡ",
+  "Open profile picture": "የመገለጫ ፎቶውን ክፈት",
+  "Profile picture": "የመገለጫ ፎቶ",
   "Send selfie": "ሰልፊውን ይላኩ",
   "Send ID document": "የመታወቂያ ሰነዱን ይላኩ",
   "Selfie sent — waiting for review.": "ሰልፊው ተልኳል — ግምገማ በመጠበቅ ላይ።",

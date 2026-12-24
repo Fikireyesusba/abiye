@@ -6,6 +6,10 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
 
+## App menu: header no longer cut off; full profile picture
+
+- `AppDrawer` (Courier + Business apps): the header and footer no longer shrink when the menu is long (the Business menu cut off the photo / Verify circle and name). Tapping the profile picture opens it full screen (`app-photo-open` → `app-photo-full`, Close returns to the menu). Shop users already verify their identity like couriers (Verify circle → /business/verification when Identity checks are on).
+
 ## Courier / Business apps: email or phone number + password, no code (no database change)
 
 - Couriers and shop users sign in with **email or phone number + password** and go straight in: no emailed / SMS code on a new phone, no authenticator. A phone number is looked up server-side (`code_account_for`, courier / shop accounts only, after validation + rate limit); errors never show the account's email.
