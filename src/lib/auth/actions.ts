@@ -10,7 +10,9 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isEmailBlocked, recordSecurityEvent } from "@/lib/security/events";
 import { LOCKED_MESSAGE, isLoginLocked, recordLoginFailure, recordLoginSuccess } from "@/lib/security/login-lock";
 import { biometricRole, isStaffAccount } from "./mfa";
-import { startAppSecondStep } from "./app-second-step";
+import { finishAppSecondStep } from "./app-second-step";
+import { codeAccountFor } from "@/lib/sms/service";
+import { normalizeEthiopianPhone } from "@/lib/validation/phone";
 import { startStaffEmailStep } from "./staff-code";
 import { safeAdminRedirect } from "./safe-redirect";
 import { telegramSoon } from "@/lib/telegram/dispatch";
@@ -21,9 +23,12 @@ const loginSchema = z.object({ email: z.email().max(254), password: z.string().m
 const GENERIC = "Incorrect email or password.";
 
 export async function signIn(_prev: LoginState, formData: FormData): Promise<LoginState> {
-  const email = String(formData.get("email") ?? "").trim().toLowerCase().slice(0, 254);
-  const parsed = loginSchema.safeParse({ email, password: formData.get("password") });
-  if (!parsed.success) return { error: GENERIC, email };
+  const typed = String(formData.get("email") ?? "").trim().toLowerCase().slice(0, 254);
+  // Courier / Business apps: email or phone number + password (no code). A phone number is looked up below.
+  const phone = typed.includes("@") ? null : normalizeEthiopianPhone(typed);
+  if (!phone && !z.email().safeParse(typed).success) return { error: GENERIC, email: typed };
+  if (typeof formData.get("password") !== "string" || !formData.get("password")) return { error: GENERIC, email: typed };
+  let email = typed;
 
   const ip = await clientIpKey();
   const allowed = await rateLimitAll([
@@ -32,16 +37,24 @@ export async function signIn(_prev: LoginState, formData: FormData): Promise<Log
   ]);
   if (!allowed) {
     await recordSecurityEvent("rate_limited", { email, metadata: { where: "admin_login" } });
-    return { error: "Too many sign-in attempts. Please wait 15 minutes and try again.", email };
+    return { error: "Too many sign-in attempts. Please wait 15 minutes and try again.", email: typed };
   }
+  // A phone number signs in only couriers and shop users (secret key only after validation + the rate limit above).
+  if (phone) {
+    const acc = await codeAccountFor({ phone });
+    if (acc?.kind !== "app") return { error: GENERIC, email: typed };
+    email = acc.login;
+  }
+  const parsed = loginSchema.safeParse({ email, password: formData.get("password") });
+  if (!parsed.success) return { error: GENERIC, email: typed };
 
   // Blocked email: refused quietly, without trying the password (no alert, no event).
-  if (await isEmailBlocked(email)) return { error: "You're not allowed to use this website.", email };
+  if (await isEmailBlocked(email)) return { error: "You're not allowed to use this website.", email: typed };
   // The service and HR portals sign in with their own passwords (0180), never the admin password.
   const here = surfaceForHost((await headers()).get("host"));
-  if (here === "service" || here === "hr") return { error: "Use your portal password on this page.", email };
+  if (here === "service" || here === "hr") return { error: "Use your portal password on this page.", email: typed };
   // 3 wrong passwords lock the account (even the right password is refused until it is unlocked).
-  if (await isLoginLocked(email)) return { error: LOCKED_MESSAGE, email };
+  if (await isLoginLocked(email)) return { error: LOCKED_MESSAGE, email: typed };
 
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
@@ -49,8 +62,8 @@ export async function signIn(_prev: LoginState, formData: FormData): Promise<Log
     // Visitors get one generic message; the server log keeps the real reason (never the password).
     console.warn(`[admin-login] failed: ${error.code ?? "unknown"} (status ${error.status ?? "?"})`);
     await recordSecurityEvent("admin_login_failed", { email, metadata: { code: error.code ?? "unknown" } });
-    if (await recordLoginFailure(email, "admin_login", error)) return { error: LOCKED_MESSAGE, email };
-    return { error: GENERIC, email };
+    if (await recordLoginFailure(email, "admin_login", error)) return { error: LOCKED_MESSAGE, email: typed };
+    return { error: GENERIC, email: typed };
   }
   await recordLoginSuccess(email);
 
@@ -59,7 +72,7 @@ export async function signIn(_prev: LoginState, formData: FormData): Promise<Log
     await recordSecurityEvent("admin_login_not_staff", { email });
     console.warn("[admin-login] signed in but no active staff profile (run bootstrap_super_admin / add in /admin/staff)");
     await supabase.auth.signOut();
-    return { error: "This account does not have access to the admin dashboard.", email };
+    return { error: "This account does not have access to the admin dashboard.", email: typed };
   }
   // Each permission set signs in at its own address (when the address split is switched on).
   const { data: status } = await supabase.rpc("my_staff_status");
@@ -68,10 +81,10 @@ export async function signIn(_prev: LoginState, formData: FormData): Promise<Log
   if (role && !roleAllowedOn(surface, role)) {
     await recordSecurityEvent("admin_login_not_staff", { email, metadata: { where: "wrong_address", role } });
     await supabase.auth.signOut();
-    return { error: "This account signs in at a different address. Please use the sign-in address you were given.", email };
+    return { error: "This account signs in at a different address. Please use the sign-in address you were given.", email: typed };
   }
-  // Couriers and shop users (0181): a remembered phone goes straight in, a new phone gets a 6-digit code.
-  if (biometricRole(role)) await startAppSecondStep(supabase, safeAdminRedirect(formData.get("next")));
+  // Couriers and shop users: the password is enough (no code, no authenticator).
+  if (biometricRole(role)) await finishAppSecondStep(supabase, "device", safeAdminRedirect(formData.get("next")));
   // Office staff (0186): a 6-digit code to the work email, then the authenticator code (or setting one up on first sign-in).
   await startStaffEmailStep(supabase);
   redirect(`/admin/mfa?next=${encodeURIComponent(safeAdminRedirect(formData.get("next")))}`);

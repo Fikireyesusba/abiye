@@ -480,7 +480,7 @@ export default async function AppUserPage({ params, searchParams }: PageProps<"/
             <dl className="space-y-1 text-sm" data-testid="app-user-sign-in">
               <div>Last sign-in: {when(u.last_sign_in_at)}</div>
               <div>Signed in now: {u.sessions > 0 ? `yes (${u.sessions} device${u.sessions === 1 ? "" : "s"}, last active ${when(u.last_session_at)})` : "no"}</div>
-              {!isCustomer && <div>Sign-in: password, then a 6-digit code on a new phone{u.two_step ? " (fingerprint on)" : ""}</div>}
+              {!isCustomer && <div>Sign-in: email or phone number + password{u.two_step ? " (fingerprint on)" : ""}</div>}
               {isCustomer && <div>Email confirmed: {u.email_confirmed_at ? when(u.email_confirmed_at) : "not yet"}</div>}
               {u.banned_until && new Date(u.banned_until) > new Date() && <div className="text-destructive">Sign-in blocked</div>}
             </dl>
@@ -563,7 +563,7 @@ export default async function AppUserPage({ params, searchParams }: PageProps<"/
                     <p className="text-xs text-muted-foreground">You see it once — tell it to them by phone.</p>
                   </ActionForm>
                   <ActionForm action={appUserResetTwoStep} hidden={hidden} submitLabel="Forget their phones" variant="outline" size="sm"
-                    confirm="Forget their remembered phones? The next sign-in on any phone asks for a 6-digit code, and fingerprint sign-in is switched off (lost phone).">
+                    confirm="Forget their phones? Fingerprint / face sign-in saved on their phones is removed (lost phone). They sign in with their password.">
                     <p className="text-xs text-muted-foreground">For a lost or new phone.</p>
                   </ActionForm>
                 </>

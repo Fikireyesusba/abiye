@@ -1,7 +1,7 @@
 /**
  * 0181: 6-digit codes by email (and SMS once an SMS company is connected).
  *  - Customer: sign up with email → code → signed in; forgot password by email or by phone → code → new password.
- *  - Courier: password, then a code on a new phone (no authenticator); a remembered phone goes straight in; forgot
+ *  - Courier: email or phone number + password (no code, no authenticator); forgot
  *    password by phone → code → new password, every device signed out.
  *  - Orders, payments and deliveries: push only, no email.
  * Needs the test server with EMAIL_DEV_OUTBOX=/tmp/email-outbox.log (codes are read from there).
@@ -80,46 +80,39 @@ const digits = String(Date.now()).slice(-8);
     check(await r2.locator("[data-testid=sms-verify][data-purpose=reset][data-channel=email]").count() === 1, "forgot password (phone number): code to the account's email while SMS is not connected");
     check(!!(await lastCode(mail, since)), "…and it arrives");
 
-    // ---- courier: password → code on a new phone → remembered phone goes straight in
+    // ---- courier: email or phone number + password, no code and no authenticator
     const cmail = `codes-courier-${RUN}@example.com`;
     const cphone = `+2517${digits}`;
     const cid = await ensureCustomer(cmail, "CodeCourier2026x");
     sql(`insert into profiles (id, full_name, role_id, phone) select '${cid}', 'Code Courier ${RUN}', id, '${cphone}' from admin_roles where key = 'courier'`);
     const phoneCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const k = await phoneCtx.newPage();
-    const courierSignIn = async (page, pw) => {
+    const courierSignIn = async (page, pw, who = cmail) => {
       await page.goto(`${B}/admin/login?next=/courier`);
-      await page.fill("#email", cmail);
+      await page.fill("#email", who);
       await page.fill("#password", pw);
       await page.click("button[type=submit]");
-      await page.waitForURL((u) => !u.pathname.startsWith("/admin/login"), { timeout: 15000 });
+      await page.waitForURL((u) => !u.pathname.startsWith("/admin/login"), { timeout: 15000 }).catch(() => {});
     };
+    await k.goto(`${B}/admin/login?next=/courier`);
+    check((await k.locator("label[for=email]").innerText()).includes("phone number") && await k.locator("#email").getAttribute("type") === "text", "courier sign-in: email or phone number field");
     since = Date.now();
     await courierSignIn(k, "CodeCourier2026x");
-    check(new URL(k.url()).pathname === "/admin/mfa" && (await k.locator("h1").innerText()) === "Confirm it is you"
-      && (await k.locator("[data-testid=mfa-intro]").innerText()).includes("co•••@example.com"), "courier: new phone → a 6-digit code by email (no authenticator)");
-    check(await k.locator("text=authenticator").count() === 0, "no authenticator app mentioned");
-    check((await k.goto(`${B}/courier`)) && new URL(k.url()).pathname !== "/courier", "the courier app stays closed before the code");
-    await k.goto(`${B}/admin/mfa?next=/courier`);
-    const kc = await lastCode(cmail, since);
-    await k.fill("[data-testid=app-code-input]", kc === "000000" ? "111111" : "000000");
-    await k.click("[data-testid=app-code-submit]");
-    await k.waitForSelector("[data-testid=app-code-error]");
-    check((await k.locator("[data-testid=app-code-error]").innerText()).includes("tries left"), "wrong code refused");
-    await k.fill("[data-testid=app-code-input]", kc);
-    await k.click("[data-testid=app-code-submit]");
-    await k.waitForURL((u) => u.pathname.startsWith("/courier"), { timeout: 15000 }).catch(() => {});
-    check(new URL(k.url()).pathname.startsWith("/courier"), "right code → the courier app");
+    check(new URL(k.url()).pathname.startsWith("/courier"), "courier: email + password opens the app (no code)");
     check(sql(`select count(*) from auth.mfa_factors where user_id = '${cid}'`) === "0", "no authenticator set up");
-    // same phone again: remembered for 30 days
-    await phoneCtx.clearCookies({ name: /^sb-/ });
-    since = Date.now();
-    await courierSignIn(k, "CodeCourier2026x");
-    check(new URL(k.url()).pathname.startsWith("/courier"), "the same phone signs in with the password only (remembered)");
-    // another phone: a code again
+    await new Promise((r) => setTimeout(r, 1500));
+    check(sql(`select count(*) from sms_codes where user_id = '${cid}' and created_at > to_timestamp(${since} / 1000.0)`) === "0", "no code sent");
+    // another phone, signing in with the phone number
     const k2 = await ctx();
-    await courierSignIn(k2, "CodeCourier2026x");
-    check(new URL(k2.url()).pathname === "/admin/mfa", "another phone asks for a code again");
+    await courierSignIn(k2, "CodeCourier2026x", `07${digits}`);
+    check(new URL(k2.url()).pathname.startsWith("/courier"), "courier: phone number + password opens the app");
+    const k3 = await ctx();
+    await courierSignIn(k3, "WrongPassword2026x", `07${digits}`);
+    check(new URL(k3.url()).pathname.startsWith("/admin/login") && (await k3.locator("[role=alert]").innerText()).includes("Incorrect")
+      && (await k3.locator("#email").inputValue()) === `07${digits}`, "wrong password with the phone number: refused, the email is not shown");
+    const k4 = await ctx();
+    await courierSignIn(k4, "CodeCourier2026x", "0911000000");
+    check(new URL(k4.url()).pathname.startsWith("/admin/login"), "an unknown phone number is refused");
 
     // ---- courier: forgot password by phone → code (email) → new password, every device signed out
     const f = await ctx();
@@ -143,7 +136,7 @@ const digits = String(Date.now()).slice(-8);
     await k.goto(`${B}/courier`);
     check(new URL(k.url()).pathname.startsWith("/admin/login"), "the old phone session is gone");
     await courierSignIn(k, "NewCourierPass2026");
-    check(new URL(k.url()).pathname.startsWith("/courier"), "signs in with the new password (phone still remembered)");
+    check(new URL(k.url()).pathname.startsWith("/courier"), "signs in with the new password");
     check(sql(`select count(*) from audit_logs where action = 'password_reset_by_code' and entity_id = '${cid}'`) === "1", "Activity log: password reset by code");
 
     // ---- orders / payments / deliveries: push only

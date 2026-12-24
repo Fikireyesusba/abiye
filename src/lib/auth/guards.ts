@@ -17,7 +17,7 @@ export const getAdminContext = cache(async (): Promise<AdminContext | null> => {
   const { data: claims, error } = await supabase.auth.getClaims();
   if (error || !claims?.claims?.sub) return null;
   // Two-step login: the database (my_admin_context → private.mfa_verified) answers only after the second step — the
-  // authenticator code, or for couriers / shop users a code on a new phone or a remembered phone (0181).
+  // emailed code + authenticator for office staff (0186); couriers / shop users right after the password.
   const { data, error: rpcError } = await supabase.rpc("my_admin_context");
   if (rpcError) return null;
   const ctx = parseAdminContext(data);

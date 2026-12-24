@@ -28,7 +28,7 @@ export interface MfaState {
   verified: boolean;
   /** The verified authenticator to ask a code for, if one is set up. */
   factorId: string | null;
-  /** Permission set key (courier / partner use a code on a new phone instead of the authenticator, 0181). */
+  /** Permission set key (courier / partner: email or phone number + password, no second step). */
   role: string | null;
   /** Office staff (0186): this session still has to enter the 6-digit code sent to the work email (before the authenticator). */
   needsEmailCode: boolean;
@@ -45,7 +45,7 @@ export async function getMfaState(): Promise<MfaState> {
   const factorId = factors.data?.totp.find((f) => f.status === "verified")?.id ?? null;
   const biometricIds = staff && biometricRole(st?.role) ? (factors.data?.webauthn ?? []).filter((f) => f.status === "verified").map((f) => f.id) : [];
   const app = staff && biometricRole(st?.role);
-  // Couriers / shop users: verified by a code or a remembered phone (the database knows, 0181).
+  // Couriers / shop users: verified right after the password (the database knows, 0181).
   // Office staff (0186): the emailed code first (a database without 0186 has no email_code: the step is skipped there).
   const needsEmailCode = staff && !app && st?.email_code === false;
   // The database decides (private.mfa_verified: the authenticator, plus the emailed code for office staff).
