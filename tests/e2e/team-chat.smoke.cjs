@@ -6,7 +6,7 @@
  */
 const { chromium } = require("playwright");
 const { execSync } = require("child_process");
-const { adminLogin, serviceLogin } = require("./_admin.cjs");
+const { adminLogin, hrLogin, serviceLogin } = require("./_admin.cjs");
 const { ensureCustomer } = require("./_customer.cjs");
 
 const B = process.env.BASE_URL ?? "http://localhost:3100";
@@ -32,19 +32,19 @@ async function staffAccount(kind, role) {
   const agent = await staffAccount("agent", "staff");
   const b = await chromium.launch();
   try {
-    // ---- team lead: Team chat in the admin menu → new channel + group
+    // ---- team lead: Team chat in the service portal menu (0186) → new channel + group
     const l = await (await b.newContext({ viewport: { width: 1280, height: 860 } })).newPage();
     l.on("dialog", (d) => d.accept());
-    await adminLogin(l, B, lead.mail, "ChatE2E2026x");
-    await l.goto(`${B}/admin`);
-    await l.click('nav a[href="/admin/chat"]');
+    await serviceLogin(l, B, lead.mail);
+    await l.goto(`${B}/service`);
+    await l.click('nav a[href="/service/chat"]');
     await l.waitForSelector("[data-testid=chat-portal]");
     check(await l.locator("[data-testid=chat-sidebar] [data-testid=chat-new-link]").count() === 1 && await l.locator("[data-testid=chat-sidebar] [data-testid=chat-manage-link]").count() === 0, "team lead: can create rooms, no Manage chat");
     await l.click("[data-testid=chat-sidebar] [data-testid=chat-new-link]");
     await l.fill("[data-testid=chat-room-name-input]", `Support ${RUN}`);
     await l.fill("input[name=topic]", "Customer service team");
     await l.click("button:has-text('Create')");
-    await l.waitForURL(/\/admin\/chat\/[0-9a-f-]{36}$/);
+    await l.waitForURL(/\/service\/chat\/[0-9a-f-]{36}$/);
     const channel = l.url().split("/").pop();
     check((await l.locator("[data-testid=chat-room-name]").innerText()).includes(`Support ${RUN}`), "channel created and opened");
     await l.fill("[data-testid=team-input]", `Welcome to the support channel ${RUN}`);
@@ -52,12 +52,12 @@ async function staffAccount(kind, role) {
     await l.waitForSelector(`[data-testid=team-message-body]:has-text("Welcome to the support channel ${RUN}")`);
     check(sql(`select count(*) from chat_messages where room_id = '${channel}'`) === "1", "message saved");
     // group with the agent
-    await l.goto(`${B}/admin/chat/new`);
+    await l.goto(`${B}/service/chat/new`);
     await l.check("[data-testid=chat-kind-group]");
     await l.fill("[data-testid=chat-room-name-input]", `Night team ${RUN}`);
     await l.check(`[data-testid=chat-member-pick] input[data-person="${agent.id}"]`);
     await l.click("button:has-text('Create')");
-    await l.waitForURL(/\/admin\/chat\/[0-9a-f-]{36}$/);
+    await l.waitForURL(/\/service\/chat\/[0-9a-f-]{36}$/);
     const group = l.url().split("/").pop();
     check(sql(`select is_private || ':' || (select count(*) from chat_members where room_id = '${group}') from chat_rooms where id = '${group}'`) === "true:2", "group: private, lead + agent");
     // text only: a pasted file is refused
@@ -72,14 +72,14 @@ async function staffAccount(kind, role) {
     // ---- agent: cannot create; browse → view → join → write; group with unread
     const a = await (await b.newContext({ viewport: { width: 1280, height: 860 } })).newPage();
     a.on("dialog", (d) => d.accept());
-    await adminLogin(a, B, agent.mail, "ChatE2E2026x", "/admin/chat");
-    await a.goto(`${B}/admin/chat`);
+    await serviceLogin(a, B, agent.mail);
+    await a.goto(`${B}/service/chat`);
     check(await a.locator("[data-testid=chat-new-link]").count() === 0, "staff: no New channel or group");
     const groupLink = a.locator(`[data-testid=chat-sidebar] [data-testid=chat-room-link][data-room="${group}"]`);
     check(await groupLink.count() === 1, "agent sees the group in the side bar");
-    await a.goto(`${B}/admin/chat/new`);
+    await a.goto(`${B}/service/chat/new`);
     check((await a.locator("body").innerText()).includes("404") || (await a.title()).includes("404") || await a.locator("[data-testid=chat-room-name-input]").count() === 0, "staff cannot open New channel");
-    await a.goto(`${B}/admin/chat/browse`);
+    await a.goto(`${B}/service/chat/browse`);
     await a.click(`[data-testid=chat-channel][data-room="${channel}"] a`);
     await a.waitForURL(new RegExp(channel));
     check(await a.locator("[data-testid=team-read-only]").count() === 1 && (await a.locator("[data-testid=team-messages]").innerText()).includes("Welcome to the support channel"),
@@ -100,23 +100,23 @@ async function staffAccount(kind, role) {
     check(sql(`select edited_at is not null from chat_messages where room_id = '${channel}' and author_id = '${agent.id}'`) === "t", "edited (marked as edited)");
 
     // lead sees the new message arrive without reloading (polling) and an unread count for the channel
-    await l.goto(`${B}/admin/chat/${group}`);
+    await l.goto(`${B}/service/chat/${group}`);
     await l.waitForSelector(`[data-testid=chat-room-link][data-room="${channel}"][data-unread="1"]`, { timeout: 15000 });
     check(true, "lead: unread count on the channel");
     await l.click(`[data-testid=chat-room-link][data-room="${channel}"]`);
     await l.waitForSelector(`[data-testid=team-message-body]:has-text("glad to help ${RUN}")`);
     await l.waitForSelector(`[data-testid=chat-sidebar] [data-testid=chat-room-link][data-room="${channel}"][data-unread="0"]`, { timeout: 15000 });
     check(true, "opening the channel reads it");
-    await a.goto(`${B}/admin/chat/${channel}`);
+    await a.goto(`${B}/service/chat/${channel}`);
     await l.fill("[data-testid=team-input]", `Live message ${RUN}`);
     await l.press("[data-testid=team-input]", "Enter");
     await a.waitForSelector(`[data-testid=team-message-body]:has-text("Live message ${RUN}")`, { timeout: 15000 });
     check(true, "new messages appear for others within seconds");
 
     // ---- direct message
-    await a.goto(`${B}/admin/chat/browse?q=${encodeURIComponent(`lead ${RUN}`)}`);
+    await a.goto(`${B}/service/chat/browse?q=${encodeURIComponent(`lead ${RUN}`)}`);
     await a.click(`[data-testid=chat-person][data-person="${lead.id}"] button:has-text('Message')`);
-    await a.waitForURL(/\/admin\/chat\/[0-9a-f-]{36}$/);
+    await a.waitForURL(/\/service\/chat\/[0-9a-f-]{36}$/);
     const dm = a.url().split("/").pop();
     check(sql(`select kind from chat_rooms where id = '${dm}'`) === "direct" && await a.locator("[data-testid=chat-details]").count() === 0, "direct chat opened (no member panel)");
     await a.fill("[data-testid=team-input]", `Private note for you ${RUN}`);
@@ -126,29 +126,35 @@ async function staffAccount(kind, role) {
     // ---- Super Admin: Manage chat — rooms listed, direct chats only counted, archive
     const o = await (await b.newContext({ viewport: { width: 1280, height: 860 } })).newPage();
     o.on("dialog", (d) => d.accept());
-    await adminLogin(o, B, OWNER.email, OWNER.password, "/admin/chat");
-    await o.goto(`${B}/admin/chat/manage`);
+    await serviceLogin(o, B, OWNER.email);
+    await o.goto(`${B}/service/chat/manage`);
     check(await o.locator(`[data-testid=chat-admin-room][data-room="${channel}"]`).count() === 1 && await o.locator(`[data-testid=chat-admin-room][data-room="${group}"]`).count() === 1,
       "Manage chat lists the channel and the group");
     check(await o.locator(`[data-testid=chat-admin-room][data-room="${dm}"]`).count() === 0 && (await o.locator("[data-testid=chat-admin-summary]").innerText()).includes("direct chats (private"), "direct chats are only counted");
-    await o.goto(`${B}/admin/chat/${dm}`);
+    await o.goto(`${B}/service/chat/${dm}`);
     check(await o.locator("[data-testid=chat-room]").count() === 0, "admin cannot open a direct chat");
-    await o.goto(`${B}/admin/chat/${channel}`);
+    await o.goto(`${B}/service/chat/${channel}`);
     check(await o.locator("[data-testid=team-read-only]").count() === 1, "admin (not a member) reads the channel");
-    await o.goto(`${B}/admin/chat/manage`);
+    await o.goto(`${B}/service/chat/manage`);
     await o.locator(`[data-testid=chat-admin-room][data-room="${channel}"] button:has-text('Archive')`).click();
     await toast(o, "Archived");
     check(sql(`select archived_at is not null from chat_rooms where id = '${channel}'`) === "t", "channel archived");
-    await a.goto(`${B}/admin/chat/${channel}`);
+    await a.goto(`${B}/service/chat/${channel}`);
     check((await a.locator("[data-testid=team-read-only]").innerText()).includes("archived") && await a.locator(`[data-testid=chat-room-link][data-room="${channel}"]`).count() === 0,
       "archived: read only, gone from the side bar");
 
-    // ---- link from the service portal
-    const s = await (await b.newContext({ viewport: { width: 1280, height: 860 } })).newPage();
-    await serviceLogin(s, B, OWNER.email);
-    check(await s.locator('nav a[href="/admin/chat"]').count() >= 1, "service portal: Team chat link");
+    // ---- old admin links forward to the service portal; the HR portal has no chat button
+    const ad = await (await b.newContext({ viewport: { width: 1280, height: 860 } })).newPage();
+    await adminLogin(ad, B, OWNER.email, OWNER.password);
+    await ad.goto(`${B}/admin`);
+    await ad.click('nav a[href="/admin/chat"]');
+    await ad.waitForURL((u) => u.pathname.startsWith("/service/chat") || u.searchParams.get("next") === "/service/chat", { timeout: 15000 });
+    check(true, "admin menu Team chat opens the service portal chat");
+    const h = await (await b.newContext({ viewport: { width: 1280, height: 860 } })).newPage();
+    await hrLogin(h, B, OWNER.email);
+    check(await h.locator("[data-testid=hr-team-chat]").count() === 0, "HR portal: no Team chat button");
   } catch (err) {
-    check(false, `crashed: ${err.message.split("\n")[0]}`);
+    check(false, `crashed: ${err.message.split("\n")[0]} ${err.stack.split("\n").find((l) => l.includes("team-chat.smoke")) ?? ""}`);
   } finally {
     await b.close();
     sql(`update profiles set is_active = false where id in ('${lead.id}', '${agent.id}')`);

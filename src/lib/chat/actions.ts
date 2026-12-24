@@ -15,7 +15,9 @@ import type { ChatResult, ChatRoomState, ChatRooms } from "./types";
  */
 export async function requireChat() {
   const ctx = await requireAdmin();
-  if (ctx.hrSession || ctx.serviceSession) redirect("/admin/login?next=/admin/chat");
+  // 0186: the chat is part of the service portal (its own sign-in).
+  if (ctx.hrSession) redirect("/hr");
+  if (!ctx.serviceSession) redirect("/admin/login?next=/service/chat");
   if (ctx.role === "courier" || ctx.role === "partner") notFound();
   return ctx;
 }
@@ -66,11 +68,11 @@ export async function chatDelete(messageId: number): Promise<ChatResult> {
 export async function chatOpenDirect(fd: FormData): Promise<void> {
   const ctx = await requireChat();
   const v = z.guid().safeParse(fd.get("profile"));
-  if (!v.success) redirect("/admin/chat/browse");
-  if (!(await rateLimit(`chat-room:${ctx.userId}`, 30, 3600))) redirect("/admin/chat/browse?limited=1");
+  if (!v.success) redirect("/service/chat/browse");
+  if (!(await rateLimit(`chat-room:${ctx.userId}`, 30, 3600))) redirect("/service/chat/browse?limited=1");
   const { data, error } = await (await createSupabaseServerClient()).rpc("chat_direct", { p_profile: v.data });
-  if (error || !data) redirect("/admin/chat/browse");
-  redirect(`/admin/chat/${String(data)}`);
+  if (error || !data) redirect("/service/chat/browse");
+  redirect(`/service/chat/${String(data)}`);
 }
 
 export async function createChatRoom(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
@@ -88,7 +90,7 @@ export async function createChatRoom(_prev: ActionResult | null, fd: FormData): 
     p_kind: v.data.kind, p_name: v.data.name, p_topic: v.data.topic || undefined, p_private: v.data.private, p_members: v.data.members,
   });
   if (error) return dbError(error);
-  redirect(`/admin/chat/${String(data)}`);
+  redirect(`/service/chat/${String(data)}`);
 }
 
 export async function updateChatRoom(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
@@ -98,7 +100,7 @@ export async function updateChatRoom(_prev: ActionResult | null, fd: FormData): 
   if (!v.success) return fail("Name: 2–60 characters; topic: at most 200.");
   const { error } = await (await createSupabaseServerClient()).rpc("chat_update_room", { p_room: v.data.room, p_name: v.data.name, p_topic: v.data.topic });
   if (error) return dbError(error);
-  revalidatePath(`/admin/chat/${v.data.room}`);
+  revalidatePath(`/service/chat/${v.data.room}`);
   return ok("Saved.");
 }
 
@@ -108,7 +110,7 @@ export async function setChatMember(_prev: ActionResult | null, fd: FormData): P
   if (!v.success) return fail("Choose a person.");
   const { error } = await (await createSupabaseServerClient()).rpc("chat_set_member", { p_room: v.data.room, p_profile: v.data.profile, p_member: v.data.member === "add" });
   if (error) return dbError(error);
-  revalidatePath(`/admin/chat/${v.data.room}`);
+  revalidatePath(`/service/chat/${v.data.room}`);
   return ok(v.data.member === "add" ? "Added." : "Removed.");
 }
 
@@ -118,7 +120,7 @@ export async function joinChatRoom(_prev: ActionResult | null, fd: FormData): Pr
   if (!v.success) return fail("Invalid request.");
   const { error } = await (await createSupabaseServerClient()).rpc("chat_join", { p_room: v.data });
   if (error) return dbError(error);
-  revalidatePath("/admin/chat", "layout");
+  revalidatePath("/service/chat", "layout");
   return ok("Joined.");
 }
 
@@ -128,7 +130,7 @@ export async function leaveChatRoom(_prev: ActionResult | null, fd: FormData): P
   if (!v.success) return fail("Invalid request.");
   const { error } = await (await createSupabaseServerClient()).rpc("chat_leave", { p_room: v.data });
   if (error) return dbError(error);
-  redirect("/admin/chat");
+  redirect("/service/chat");
 }
 
 export async function archiveChatRoom(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
@@ -137,6 +139,6 @@ export async function archiveChatRoom(_prev: ActionResult | null, fd: FormData):
   if (!v.success) return fail("Invalid request.");
   const { error } = await (await createSupabaseServerClient()).rpc("chat_archive_room", { p_room: v.data.room, p_archived: v.data.archived === "yes" });
   if (error) return dbError(error);
-  revalidatePath("/admin/chat", "layout");
+  revalidatePath("/service/chat", "layout");
   return ok(v.data.archived === "yes" ? "Archived." : "Restored.");
 }

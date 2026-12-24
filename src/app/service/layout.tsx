@@ -8,6 +8,9 @@ import { getAdminBadges } from "@/lib/admin/badges";
 import { staffAppMetadata } from "@/lib/security/app-meta";
 import { surfaceUrl } from "@/lib/security/hosts";
 
+/** Office staff (not couriers / shop users, who never reach this layout). */
+const CHAT_ROLES_OK = (role: string | null | undefined) => !!role && role !== "courier" && role !== "partner";
+
 const BASE_METADATA: Metadata = { title: { default: "Service", template: "%s · Abiye Service" }, robots: { index: false, follow: false } };
 export async function generateMetadata(): Promise<Metadata> {
   return staffAppMetadata(BASE_METADATA);
@@ -25,15 +28,17 @@ export default async function ServiceLayout({ children }: LayoutProps<"/service"
   if (!ctx.serviceSession) redirect("/admin/login?next=/service");
   if (ctx.role === "courier") redirect("/courier");
   if (ctx.role === "partner") redirect("/business");
-  if (!SERVICE_ANY_OF.some((p) => ctx.permissions.has(p))) notFound();
+  // Team chat (0186) is for every office staff member, so the portal opens for them even without ticket permissions
+  // (they see only the chat; every other page checks its own permission).
+  const ticketAccess = SERVICE_ANY_OF.some((p) => ctx.permissions.has(p));
+  if (!ticketAccess && !CHAT_ROLES_OK(ctx.role)) notFound();
   const items: NavItem[] = SERVICE_ROUTES.filter((r) => r.anyOf.some((p) => ctx.permissions.has(p))).map((r) => ({ href: r.href, label: r.label, group: r.group }));
+  items.splice(ticketAccess ? 1 : 0, 0, { href: "/service/chat", label: "Team chat", group: "" });
   // Same address as the admin portal (no SERVICE_HOST yet): a way back.
   if (!surfaceUrl("service")) items.push({ href: "/admin", label: "Admin portal", group: "Other portals" });
-  // Abiye Chat (0183) lives on the admin address with the admin sign-in (the proxy sends /admin links there).
-  items.push({ href: "/admin/chat", label: "Team chat", group: "Other portals" });
   const badges = getAdminBadges(ctx).catch(() => ({}));
   return (
-    <StaffShell ctx={ctx} items={items} badges={badges} brand={{ name: "Abiye Service", home: "/service", letter: "S" }}
+    <StaffShell ctx={ctx} items={items} badges={badges} brand={{ name: "Abiye Service", home: ticketAccess ? "/service" : "/service/chat", letter: "S" }}
       search={{ action: "/service/r", placeholder: "Find INC-, REQ-, CHG- or an old ticket number…" }} help={false}>
       {children}
     </StaffShell>

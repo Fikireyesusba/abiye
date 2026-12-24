@@ -3,7 +3,8 @@ import Link from "next/link";
 import { PageHeader, Panel, StatCard } from "@/components/admin/ui";
 import { RecordList } from "@/components/service/record-list";
 import { buttonVariants } from "@/components/ui/button";
-import { requirePermission } from "@/lib/auth/guards";
+import { redirect } from "next/navigation";
+import { requireAdmin, requirePermission } from "@/lib/auth/guards";
 import { SERVICE_ANY_OF } from "@/lib/auth/permissions";
 import type { ServiceRow } from "@/lib/service/service";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -12,6 +13,9 @@ export const metadata: Metadata = { title: "Dashboard" };
 
 /** Service portal home (0177): my work, the team's open work, overdue records and changes waiting for approval. */
 export default async function ServiceDashboard() {
+  // Staff without ticket permissions use the portal for Team chat only (0186).
+  const who = await requireAdmin();
+  if (!SERVICE_ANY_OF.some((p) => who.permissions.has(p))) redirect("/service/chat");
   const ctx = await requirePermission(...SERVICE_ANY_OF);
   const supabase = await createSupabaseServerClient();
   const [open, mine] = await Promise.all([

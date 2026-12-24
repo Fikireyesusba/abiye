@@ -33,11 +33,11 @@ export function ChatSidebar({ initial, poll }: { initial: ChatRooms; poll: () =>
         <ul className="space-y-0.5">
           {rooms.length === 0 && <li className="px-3 py-1 text-xs text-sidebar-foreground/50">{empty}</li>}
           {rooms.map((r) => {
-            const active = pathname === `/admin/chat/${r.id}`;
+            const active = pathname === `/service/chat/${r.id}`;
             const Icon = r.kind === "channel" ? (r.is_private ? Lock : Hash) : r.kind === "group" ? Users : null;
             return (
               <li key={r.id}>
-                <Link href={`/admin/chat/${r.id}`} aria-current={active ? "page" : undefined} data-testid="chat-room-link" data-room={r.id} data-unread={r.unread}
+                <Link href={`/service/chat/${r.id}`} aria-current={active ? "page" : undefined} data-testid="chat-room-link" data-room={r.id} data-unread={r.unread}
                   className={cn("flex items-center gap-2 rounded-md px-3 py-1.5 text-sm transition-colors",
                     active ? "bg-sidebar-primary text-sidebar-primary-foreground" : "text-sidebar-foreground/85 hover:bg-sidebar-accent",
                     r.unread > 0 && !active && "font-semibold text-sidebar-foreground")}>
@@ -63,10 +63,10 @@ export function ChatSidebar({ initial, poll }: { initial: ChatRooms; poll: () =>
   return (
     <nav className="space-y-5" aria-label="Conversations">
       <div className="space-y-0.5">
-        {tool("/admin/chat/browse", "Browse channels & people", Compass, "chat-browse-link")}
-        {data.can_create && tool("/admin/chat/new", "New channel or group", PlusCircle, "chat-new-link")}
-        {tool("/admin/chat/browse#people", "New direct message", MessageSquarePlus, "chat-dm-link")}
-        {data.can_manage && tool("/admin/chat/manage", "Manage chat", Settings2, "chat-manage-link")}
+        {tool("/service/chat/browse", "Browse channels & people", Compass, "chat-browse-link")}
+        {data.can_create && tool("/service/chat/new", "New channel or group", PlusCircle, "chat-new-link")}
+        {tool("/service/chat/browse#people", "New direct message", MessageSquarePlus, "chat-dm-link")}
+        {data.can_manage && tool("/service/chat/manage", "Manage chat", Settings2, "chat-manage-link")}
       </div>
       {section("Channels", "channel", "No channels yet")}
       {section("Groups", "group", "No groups yet")}

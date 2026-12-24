@@ -14,7 +14,7 @@ import { formatDate } from "@/lib/datetime";
 export const metadata = { title: "Conversation" };
 
 /** One conversation: messages, and its details (topic, members; owners and chat admins change them). */
-export default async function ChatRoomPage({ params }: PageProps<"/admin/chat/[room]">) {
+export default async function ChatRoomPage({ params }: PageProps<"/service/chat/[room]">) {
   await requireChat();
   const { room } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(room)) notFound();
@@ -30,7 +30,7 @@ export default async function ChatRoomPage({ params }: PageProps<"/admin/chat/[r
     <div className="flex min-h-0 flex-1">
       <section className="flex min-w-0 flex-1 flex-col" data-testid="chat-room" data-kind={r.kind}>
         <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
-          <Link href="/admin/chat" className="rounded p-1 hover:bg-muted md:hidden" aria-label="All conversations"><ArrowLeft className="size-4" /></Link>
+          <Link href="/service/chat" className="rounded p-1 hover:bg-muted md:hidden" aria-label="All conversations"><ArrowLeft className="size-4" /></Link>
           {Icon && <Icon className="size-4 text-muted-foreground" aria-hidden />}
           <div className="min-w-0 flex-1">
             <h1 className="truncate font-semibold" data-testid="chat-room-name">{r.name}{r.archived && <span className="ml-2 rounded bg-muted px-1.5 text-xs font-normal">Archived</span>}</h1>

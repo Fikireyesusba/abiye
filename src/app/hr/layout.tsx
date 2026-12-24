@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Lock, LogOut, MessagesSquare, UsersRound } from "lucide-react";
-import { homeSurfaceForRole, surfaceUrl } from "@/lib/security/hosts";
+import { Lock, LogOut, UsersRound } from "lucide-react";
 import { HrNav } from "@/components/hr/hr-nav";
 import { HR_ITEMS, MY_ITEMS } from "@/lib/hr/nav";
 import { myEmployee } from "@/lib/hr/self";
@@ -57,10 +56,6 @@ export default async function HrLayout({ children }: LayoutProps<"/hr">) {
           {allowed && <div className="ml-4 hidden min-w-0 lg:block"><HrNav groups={groups} /></div>}
           <div className="ml-auto flex items-center gap-1 sm:gap-2">
             <span className="hidden text-right text-sm leading-tight sm:block"><span className="block font-medium">{ctx.fullName}</span><span className="block text-xs text-muted-foreground">{ctx.roleName}</span></span>
-            {/* Abiye Chat (0183) is on the admin address with the admin sign-in. */}
-            <Button asChild variant="ghost" size="icon" aria-label="Team chat" title="Team chat (admin sign-in)">
-              <a href={`${surfaceUrl(homeSurfaceForRole(ctx.role ?? "")) ?? ""}/admin/chat`} data-testid="hr-team-chat"><MessagesSquare className="size-4" /></a>
-            </Button>
             <form action={lockScreen}>
               <Button type="submit" variant="ghost" size="icon" aria-label="Lock screen" title="Lock screen"><Lock className="size-4" /></Button>
             </form>

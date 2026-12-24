@@ -1,4 +1,4 @@
-The team's own chat: **channels**, **groups** and **direct messages** for everyone on the office staff (not couriers, shop users or customers). Open it with **Team chat** in the admin menu (also in the service portal menu and the HR portal top bar). It opens in its own full screen; the arrow at the bottom left goes back to the admin portal.
+The team's own chat: **channels**, **groups** and **direct messages** for everyone on the office staff (not couriers, shop users or customers). It is part of the **service portal** (service.abiye.site): **Team chat** at the top of its menu, with the service portal sign-in. **Team chat** in the admin menu opens it there too. Everyone on the office staff can use it, also people without ticket work (they see only the chat) — they need a service portal password (Engineering or the Super Admin set it on **Portal sign-ins**). The HR portal has no chat.
 
 ![A channel in Abiye Chat](team-chat)
 

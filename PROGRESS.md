@@ -6,6 +6,12 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
 
+## Team chat moved into the service portal (no database change)
+
+- Abiye Chat now lives at `/service/chat` inside the service portal frame (its menu, sign-in and idle sign-out); **Team chat** is the second menu item. Old `/admin/chat` links (and the admin menu item) forward there via `src/proxy.ts`. The HR portal top-bar chat button is gone.
+- Every office staff member can sign in to the service portal for the chat: without ticket permissions the menu shows only **Team chat** and `/service` sends them to it (they still need a service portal password from Portal sign-ins).
+- `requireChat()` now requires a service portal session. Help: team-chat (new screenshots), service-portal, hr-portal, system-overview. e2e team-chat 22/22, service-portal 36/36, hr-portal 30/30, admin-help 19/19, support-sessions 36/36.
+
 ## HR portal: emergency contact in the details, no separate HR details form (0185 — live in Supabase)
 
 - The HR portal employee page no longer shows the **HR details** form (Fayda / passport, address, end date…); **Documents** stay. The **emergency contact** (name + phone) is now part of **Edit details** and shown on the profile (`employees.emergency_name` / `emergency_phone`, saved by `hr_set_emergency` right after `hr_save_employee`). Copied once from the old HR details.

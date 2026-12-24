@@ -456,3 +456,7 @@ Both SQL functions refuse anyone but the Super Admin with two-step login (aal2),
 
 - `employees.emergency_name` / `emergency_phone` (+international), written by `hr_set_emergency` (hr.manage) from `saveEmployee` in `src/lib/hr/actions.ts`. The HR portal employee page renders only `DocumentList` (no `HrForm` / `staff_hr`); `PersonHr` stays for couriers and shop users in App users.
 
+## Team chat in the service portal (0186, code only)
+
+- `src/app/service/chat/*` (moved from `src/app/admin/chat`), rendered inside `src/app/service/layout.tsx` (`StaffShell`); the chat layout uses negative margins to fill the content area. `requireChat()` (`src/lib/chat/actions.ts`) needs `ctx.serviceSession`. The service layout no longer 404s office staff without `SERVICE_ANY_OF` (chat-only menu, brand home `/service/chat`); `/service` redirects them to the chat. Proxy forwards `/admin/chat…` → `/service/chat…`.
+

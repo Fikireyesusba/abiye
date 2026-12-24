@@ -31,7 +31,7 @@ export default async function ManageChat() {
         <Table scroll head={["Name", "Type", "Members", "Messages", "Last message", "Created", ""]} empty="No channels or groups yet.">
           {d.rooms.map((r) => (
             <tr key={r.id} data-row data-testid="chat-admin-room" data-room={r.id} data-archived={r.archived}>
-              <Td><Link href={`/admin/chat/${r.id}`} className="font-medium text-primary hover:underline">{r.kind === "channel" ? "# " : ""}{r.name}</Link>{r.topic && <span className="block text-xs text-muted-foreground">{r.topic}</span>}</Td>
+              <Td><Link href={`/service/chat/${r.id}`} className="font-medium text-primary hover:underline">{r.kind === "channel" ? "# " : ""}{r.name}</Link>{r.topic && <span className="block text-xs text-muted-foreground">{r.topic}</span>}</Td>
               <Td className="text-xs">{r.kind === "channel" ? (r.is_private ? "Private channel" : "Public channel") : "Group"}{r.archived && <span className="ml-1 rounded bg-muted px-1">Archived</span>}</Td>
               <Td>{r.members}</Td>
               <Td>{r.messages}</Td>

@@ -35,6 +35,7 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   "/admin/staff": UserCog,
   "/admin/team": UsersRound,
   "/admin/chat": MessagesSquare,
+  "/service/chat": MessagesSquare,
   "/admin/app-users/customers": Users,
   "/admin/app-users/couriers": Truck,
   "/admin/app-users/shop-users": Smartphone,

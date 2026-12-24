@@ -10,7 +10,7 @@ export const metadata = { title: "Browse" };
 type Channel = { id: string; name: string; topic: string | null; members: number; joined: boolean };
 
 /** Public channels to open and join, and colleagues to message directly. */
-export default async function ChatBrowse({ searchParams }: PageProps<"/admin/chat/browse">) {
+export default async function ChatBrowse({ searchParams }: PageProps<"/service/chat/browse">) {
   await requireChat();
   const q = (first((await searchParams).q) ?? "").trim().slice(0, 40);
   const supabase = await createSupabaseServerClient();
@@ -19,7 +19,7 @@ export default async function ChatBrowse({ searchParams }: PageProps<"/admin/cha
   const people = (pp ?? []) as unknown as ChatPerson[];
   return (
     <div className="flex-1 overflow-y-auto">
-      <header className="flex h-14 items-center gap-2 border-b px-4"><Link href="/admin/chat" className="text-sm text-muted-foreground md:hidden">←</Link><h1 className="font-semibold">Browse channels & people</h1></header>
+      <header className="flex h-14 items-center gap-2 border-b px-4"><Link href="/service/chat" className="text-sm text-muted-foreground md:hidden">←</Link><h1 className="font-semibold">Browse channels & people</h1></header>
       <div className="mx-auto max-w-3xl space-y-8 p-4 sm:p-6">
         <section>
           <h2 className="mb-2 font-semibold">Channels</h2>
@@ -30,7 +30,7 @@ export default async function ChatBrowse({ searchParams }: PageProps<"/admin/cha
                 <Hash className="size-4 text-muted-foreground" aria-hidden />
                 <div className="min-w-0 flex-1"><p className="font-medium">{c.name}</p>{c.topic && <p className="truncate text-xs text-muted-foreground">{c.topic}</p>}</div>
                 <span className="text-xs text-muted-foreground">{c.members} members{c.joined ? " · joined" : ""}</span>
-                <Button asChild size="sm" variant={c.joined ? "outline" : "default"}><Link href={`/admin/chat/${c.id}`}>{c.joined ? "Open" : "View"}</Link></Button>
+                <Button asChild size="sm" variant={c.joined ? "outline" : "default"}><Link href={`/service/chat/${c.id}`}>{c.joined ? "Open" : "View"}</Link></Button>
               </li>
             ))}
           </ul>

@@ -17,14 +17,13 @@ export default async function ChatHome() {
       <header className="flex h-14 items-center gap-2 border-b px-4 md:hidden">
         <span className="flex size-8 items-center justify-center rounded-lg bg-gradient-to-br from-accent to-primary text-primary-foreground">C</span>
         <span className="flex-1 font-semibold">Abiye Chat</span>
-        <Link href="/admin" className="text-sm text-muted-foreground">Admin</Link>
       </header>
       <div className="flex-1 overflow-y-auto bg-sidebar p-2 text-sidebar-foreground md:hidden"><ChatSidebar initial={rooms} poll={chatRoomsPoll} /></div>
       <div className="hidden flex-1 flex-col items-center justify-center gap-3 p-8 text-center md:flex" data-testid="chat-welcome">
         <MessagesSquare className="size-12 text-primary" aria-hidden />
         <h1 className="text-xl font-semibold">Welcome to Abiye Chat, {ctx.fullName.split(" ")[0]}</h1>
         <p className="max-w-md text-sm text-muted-foreground">Talk with your colleagues in channels, groups and direct messages. Pick a conversation on the left, browse the channels, or start a direct message. Text only — share files through the usual company tools.</p>
-        <Link href="/admin/chat/browse" className="text-sm font-medium text-primary hover:underline">Browse channels & people</Link>
+        <Link href="/service/chat/browse" className="text-sm font-medium text-primary hover:underline">Browse channels & people</Link>
       </div>
     </>
   );

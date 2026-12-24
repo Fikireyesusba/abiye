@@ -13,7 +13,7 @@ Abiye is one website with several parts. Each part has its own address and its o
 - **Portal passwords** — the HR and service portals each have their own password, created by Engineering or the Super Admin on **Portal sign-ins**; 3 wrong passwords in 10 minutes lock it and open a ticket for the technical team. Both portals have a **Calendar** (events, planned changes, who is away) that every employee sees.
 - **Timesheets and My team** — every employee's week is built from their duty time; they add corrections and submit it, their manager approves it in **My team** (where managers also see their agents live and their performance).
 - **The admin portal (operations.abiye.site for Super Admins, ocs.abiye.site for other staff)** — everything you manage: orders, payments, people, settings.
-- **Team chat (Abiye Chat)** — channels, groups and direct messages for the office staff, opened with **Team chat** in the menu (text only, no files). Team leads create channels and groups; the Super Admin manages them (see **Team chat**).
+- **Team chat (Abiye Chat)** — channels, groups and direct messages for the office staff, part of the service portal (**Team chat** in its menu; text only, no files). Team leads create channels and groups; the Super Admin manages them (see **Team chat**).
 - **The help centers** — public how-to articles for customers (`/kb`), couriers (`/help/courier`) and shops (`/help/business`). They open in the phone's browser, outside the apps. You write them in [Knowledge base & Fiki](/admin/knowledge-base).
 
 Each address only opens its own part. A Super Admin cannot sign in at the staff address, and staff cannot sign in at the Super Admin address.
