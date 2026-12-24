@@ -1,6 +1,6 @@
 "use client";
 
-export type BuiltInSound = "ring" | "online" | "offline" | "chime";
+export type BuiltInSound = "ring" | "online" | "offline" | "chime" | "message";
 
 type Ctx = AudioContext;
 let shared: Ctx | null = null;
@@ -21,6 +21,7 @@ const NOTES: Record<BuiltInSound, [number, number, number][]> = {
   online: [[523, 0, 0.14], [659, 0.14, 0.14], [784, 0.28, 0.26]],   // rising C–E–G
   offline: [[784, 0, 0.14], [659, 0.14, 0.14], [523, 0.28, 0.26]],  // falling G–E–C
   chime: [[988, 0, 0.16], [1319, 0.18, 0.3], [988, 0.6, 0.16], [1319, 0.78, 0.3]],
+  message: [[1047, 0, 0.1], [1568, 0.09, 0.22]],                    // team chat: short, soft C–G "pop"
 };
 
 export function playBuiltIn(kind: BuiltInSound) {

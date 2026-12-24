@@ -6,6 +6,12 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
 
+## Team chat: message tone and unread numbers (no database change)
+
+- `ChatNotifier` (admin and service portal layouts, office staff) polls `chatNotifyPoll()` (`chat_my_rooms`) every 8 s: plays the built-in `message` tone (`playChatTone`, `src/lib/chat/sound.ts`) when a conversation's unread count goes up, except the conversation open on screen while the window is in front; refreshes the menu numbers when the total changes.
+- Menu badges: `/service/chat` and `/admin/chat` = unread team chat messages (`getAdminBadges`). Chat side bar: unread total + **Message sound on/off** (localStorage `abiye-chat-sound`, this browser).
+- e2e team-chat: tone on a colleague's message, menu number (service + admin portal), muted = no tone.
+
 ## 0188 Terms and privacy accepted at account creation (0188 — live in Supabase)
 
 - Shop sign-up: two separate required boxes, **terms and conditions** and **privacy policy** (server checks both; new error `privacy`, en/am). `record_signup_consent()` (server only) records the privacy policy (`privacy_acceptances`, source `signup`, sha256 of the privacy text) and the current customer terms version, so the first visit does not ask again.

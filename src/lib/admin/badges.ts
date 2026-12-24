@@ -4,7 +4,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isCustomerAlert, isEmailAlert } from "./security-alerts";
 
 /** Things waiting for an admin's action, per menu entry (only what this role may see; RLS applies). */
-export type AdminBadges = Partial<Record<"/admin/payments" | "/admin/wallet" | "/admin/orders" | "/admin/notifications" | "/admin/security" | "/admin/inventory" | "/admin/reviews" | "/service/customer"
+export type AdminBadges = Partial<Record<"/service/chat" | "/admin/chat" | "/admin/payments" | "/admin/wallet" | "/admin/orders" | "/admin/notifications" | "/admin/security" | "/admin/inventory" | "/admin/reviews" | "/service/customer"
   | "/admin/approvals" | "/admin/couriers" | "/admin/delivery-monitor" | "/admin/documents" | "/admin/app-users/shop-users" | "/service/internal" | "/admin/product-approvals" | "/service/queues" | "/service/queues/l1" | "/service/queues/l2" | "/service/queues/l3" | "/service/queues/hr" | "/service/queues/finance" | "/admin/applications" | "/admin/promotions" | "/admin/identity" | "/admin/service", number>>;
 
 export async function getAdminBadges(ctx: AdminContext): Promise<AdminBadges> {
@@ -76,9 +76,13 @@ export async function getAdminBadges(ctx: AdminContext): Promise<AdminBadges> {
     // Identity checks (selfie + ID) waiting for review.
     has("identity.verify") ? count(supabase.from("identity_checks").select("id", { count: "exact", head: true }).eq("status", "pending")) : 0,
   ]);
+  // Team chat: unread messages from colleagues (office staff in the admin and service portals).
+  const chat = !ctx.hrSession && ctx.role && ctx.role !== "courier" && ctx.role !== "partner"
+    ? await Promise.resolve(supabase.rpc("chat_my_rooms")).then((r) => ((r.data as { rooms?: { unread: number }[] } | null)?.rooms ?? []).reduce((n, x) => n + Number(x.unread ?? 0), 0), () => 0)
+    : 0;
   const queueTotal = (has("queue.level_one") || has("support.manage") ? Number(queues.l1 ?? 0) : 0) + (has("queue.level_two") ? Number(queues.l2 ?? 0) : 0)
     + (has("queue.level_three") ? Number(queues.l3 ?? 0) : 0) + (has("queue.hr") ? Number(queues.l4 ?? 0) : 0) + (has("queue.finance") ? Number(queues.l5 ?? 0) : 0);
-  return { "/admin/payments": payments, "/admin/wallet": wallet, "/admin/orders": orders, "/admin/notifications": notifications, "/admin/security": security, "/admin/inventory": lowStock, "/admin/reviews": reviews, "/service/customer": support,
+  return { "/service/chat": chat, "/admin/chat": chat, "/admin/payments": payments, "/admin/wallet": wallet, "/admin/orders": orders, "/admin/notifications": notifications, "/admin/security": security, "/admin/inventory": lowStock, "/admin/reviews": reviews, "/service/customer": support,
     "/admin/approvals": approvals, "/admin/couriers": dispatch, "/admin/delivery-monitor": late, "/admin/documents": expiring, "/admin/app-users/shop-users": unlinked, "/service/internal": internal, "/admin/product-approvals": productApprovals, "/service/queues": queueTotal, "/admin/service": (support ?? 0) + (internal ?? 0) + queueTotal,
     "/service/queues/l1": Number(queues.l1 ?? 0), "/service/queues/l2": Number(queues.l2 ?? 0), "/service/queues/l3": Number(queues.l3 ?? 0),
     "/service/queues/hr": Number(queues.l4 ?? 0), "/service/queues/finance": Number(queues.l5 ?? 0), "/admin/applications": applications, "/admin/promotions": shopPromos, "/admin/identity": identity };

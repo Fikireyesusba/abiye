@@ -99,6 +99,8 @@ const BADGE_LABEL: Record<string, string> = {
   "/admin/notifications": "failed Telegram notifications",
   "/admin/security": "high-risk emails to review",
   "/service/customer": "open support tickets",
+  "/service/chat": "unread team chat messages",
+  "/admin/chat": "unread team chat messages",
   "/admin/inventory": "products low or out of stock",
   "/admin/reviews": "reviews waiting for approval",
   "/admin/approvals": "new accounts waiting for approval",

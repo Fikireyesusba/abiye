@@ -78,4 +78,4 @@ Assess → Authorize → Scheduled → Implement → Review → Closed.
 
 ## Team chat
 
-**Team chat** at the top of the menu opens Abiye Chat inside the service portal: channels, groups and direct messages (see **Team chat**). Everyone on the office staff can sign in to the service portal for the chat, also without ticket work — they then see only **Team chat**.
+**Team chat** at the top of the menu opens Abiye Chat inside the service portal: channels, groups and direct messages (see **Team chat**). Everyone on the office staff can sign in to the service portal for the chat, also without ticket work — they then see only **Team chat**. Its menu item shows how many messages are unread, and a short tone plays when a colleague writes (switch it off in the chat side bar).

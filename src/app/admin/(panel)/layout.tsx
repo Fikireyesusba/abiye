@@ -1,4 +1,6 @@
 import { deliveryMonitorSoon } from "@/lib/telegram/dispatch";
+import { ChatNotifier } from "@/components/chat/chat-notifier";
+import { chatNotifyPoll } from "@/lib/chat/actions";
 import type { Metadata } from "next";
 import { staffAppMetadata } from "@/lib/security/app-meta";
 import { redirect } from "next/navigation";
@@ -43,6 +45,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   items.splice(1, 0, { href: "/admin/chat", label: "Team chat", group: items[0]?.group });
   return (
     <StaffShell ctx={ctx} items={items} badges={badges} search={{ action: "/admin/search", placeholder: "Search pages, products, people, orders…" }}>
+      <ChatNotifier poll={chatNotifyPoll} />
       {children}
     </StaffShell>
   );

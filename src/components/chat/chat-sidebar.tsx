@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { Compass, Hash, Lock, MessageSquarePlus, PlusCircle, Settings2, Users } from "lucide-react";
+import { Bell, BellOff, Compass, Hash, Lock, MessageSquarePlus, PlusCircle, Settings2, Users } from "lucide-react";
+import { CHAT_SOUND_EVENT, chatSoundOn, setChatSound } from "@/lib/chat/sound";
 import type { ChatRoomItem, ChatRooms } from "@/lib/chat/types";
 import { cn } from "@/lib/utils";
 
@@ -21,6 +22,15 @@ export function ChatSidebar({ initial, poll }: { initial: ChatRooms; poll: () =>
   }, [refresh]);
   // Opening a room marks it read: refresh the counts after each navigation.
   useEffect(() => { void refresh(); }, [pathname, refresh]);
+
+  // New-message tone switch (this browser).
+  const [sound, setSound] = useState(true);
+  useEffect(() => {
+    const read = () => setSound(chatSoundOn());
+    read();
+    window.addEventListener(CHAT_SOUND_EVENT, read);
+    return () => window.removeEventListener(CHAT_SOUND_EVENT, read);
+  }, []);
 
   const total = data.rooms.reduce((s, r) => s + r.unread, 0);
   useEffect(() => { document.title = `${total ? `(${total}) ` : ""}Abiye Chat`; }, [total]);
@@ -67,7 +77,12 @@ export function ChatSidebar({ initial, poll }: { initial: ChatRooms; poll: () =>
         {data.can_create && tool("/service/chat/new", "New channel or group", PlusCircle, "chat-new-link")}
         {tool("/service/chat/browse#people", "New direct message", MessageSquarePlus, "chat-dm-link")}
         {data.can_manage && tool("/service/chat/manage", "Manage chat", Settings2, "chat-manage-link")}
+        <button type="button" onClick={() => setChatSound(!sound)} aria-pressed={sound} data-testid="chat-sound-toggle" data-on={sound}
+          className="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-sm text-sidebar-foreground/85 hover:bg-sidebar-accent">
+          {sound ? <Bell className="size-4 opacity-70" /> : <BellOff className="size-4 opacity-70" />} {sound ? "Message sound on" : "Message sound off"}
+        </button>
       </div>
+      {total > 0 && <p className="px-3 text-xs text-sidebar-foreground/70" data-testid="chat-unread-total">{total} unread {total === 1 ? "message" : "messages"}</p>}
       {section("Channels", "channel", "No channels yet")}
       {section("Groups", "group", "No groups yet")}
       {section("Direct messages", "direct", "No direct messages yet")}

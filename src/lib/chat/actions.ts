@@ -26,6 +26,14 @@ const room = z.guid();
 const body = z.string().trim().min(1, "Write a message.").max(4000, "At most 4000 characters.");
 const errorText = (e: { code?: string; message?: string } | null) => { const r = dbError(e); return r.ok ? "Could not send." : r.error; };
 
+/** Unread counts for the tone and the menu number in the admin and service portals (office staff, not the HR portal). */
+export async function chatNotifyPoll(): Promise<ChatRooms | null> {
+  const ctx = await requireAdmin();
+  if (ctx.hrSession || !ctx.role || ctx.role === "courier" || ctx.role === "partner") return null;
+  const { data, error } = await (await createSupabaseServerClient()).rpc("chat_my_rooms");
+  return error ? null : (data as unknown as ChatRooms);
+}
+
 export async function chatRoomsPoll(): Promise<ChatRooms | null> {
   await requireChat();
   const { data, error } = await (await createSupabaseServerClient()).rpc("chat_my_rooms");

@@ -5,6 +5,8 @@ import { StaffShell } from "@/components/staff/staff-shell";
 import { requireAdmin } from "@/lib/auth/guards";
 import { SERVICE_ANY_OF, SERVICE_ROUTES } from "@/lib/auth/permissions";
 import { getAdminBadges } from "@/lib/admin/badges";
+import { ChatNotifier } from "@/components/chat/chat-notifier";
+import { chatNotifyPoll } from "@/lib/chat/actions";
 import { staffAppMetadata } from "@/lib/security/app-meta";
 import { surfaceUrl } from "@/lib/security/hosts";
 
@@ -40,6 +42,7 @@ export default async function ServiceLayout({ children }: LayoutProps<"/service"
   return (
     <StaffShell ctx={ctx} items={items} badges={badges} brand={{ name: "Abiye Service", home: ticketAccess ? "/service" : "/service/chat", letter: "S" }}
       search={{ action: "/service/r", placeholder: "Find INC-, REQ-, CHG- or an old ticket number…" }} help={false}>
+      {CHAT_ROLES_OK(ctx.role) && <ChatNotifier poll={chatNotifyPoll} />}
       {children}
     </StaffShell>
   );

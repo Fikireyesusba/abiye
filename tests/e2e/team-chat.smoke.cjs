@@ -113,6 +113,30 @@ async function staffAccount(kind, role) {
     await a.waitForSelector(`[data-testid=team-message-body]:has-text("Live message ${RUN}")`, { timeout: 15000 });
     check(true, "new messages appear for others within seconds");
 
+    // ---- tone + unread number on the menu (while on another page)
+    await a.goto(`${B}/service/chat`);
+    await a.click("body"); // browsers allow sound only after a click
+    await a.waitForFunction(() => document.documentElement.dataset.chatUnread !== undefined, null, { timeout: 15000 });
+    const tones = async () => Number(await a.evaluate(() => document.documentElement.dataset.chatTone ?? 0));
+    const before = await tones();
+    await l.fill("[data-testid=team-input]", `Ping ${RUN}`);
+    await l.press("[data-testid=team-input]", "Enter");
+    await a.waitForFunction((n) => Number(document.documentElement.dataset.chatTone ?? 0) > n, before, { timeout: 20000 });
+    check(await a.evaluate(() => document.documentElement.dataset.lastSound) === "message", "a colleague's message plays the chat tone");
+    await a.waitForSelector("nav a[href='/service/chat'] span[aria-label*='unread team chat']", { timeout: 20000 });
+    check(Number(await a.locator("nav a[href='/service/chat'] span[aria-label*='unread team chat']").first().innerText()) >= 1, "Team chat menu item shows the unread number");
+    check((await a.locator("[data-testid=chat-unread-total]").first().innerText()).includes("unread"), "the chat side bar shows the unread total");
+    // switched off: no tone (the number still counts)
+    await a.click("[data-testid=chat-sidebar] [data-testid=chat-sound-toggle]");
+    check(await a.locator("[data-testid=chat-sidebar] [data-testid=chat-sound-toggle][data-on=false]").count() === 1, "message sound can be switched off");
+    const muted = await tones();
+    const unreadBefore = Number(await a.evaluate(() => document.documentElement.dataset.chatUnread));
+    await l.fill("[data-testid=team-input]", `Ping again ${RUN}`);
+    await l.press("[data-testid=team-input]", "Enter");
+    await a.waitForFunction((n) => Number(document.documentElement.dataset.chatUnread ?? 0) > n, unreadBefore, { timeout: 20000 });
+    check(await tones() === muted, "sound off: no tone");
+    await a.click("[data-testid=chat-sidebar] [data-testid=chat-sound-toggle]");
+
     // ---- direct message
     await a.goto(`${B}/service/chat/browse?q=${encodeURIComponent(`lead ${RUN}`)}`);
     await a.click(`[data-testid=chat-person][data-person="${lead.id}"] button:has-text('Message')`);
@@ -153,6 +177,13 @@ async function staffAccount(kind, role) {
     const h = await (await b.newContext({ viewport: { width: 1280, height: 860 } })).newPage();
     await hrLogin(h, B, OWNER.email);
     check(await h.locator("[data-testid=hr-team-chat]").count() === 0, "HR portal: no Team chat button");
+    // the admin portal menu shows the unread number too (last: one device at a time signs the agent out elsewhere)
+    sql(`insert into chat_messages (room_id, author_id, body) values ('${dm}', '${lead.id}', 'Admin portal ping ${RUN}')`);
+    const adm = await (await b.newContext({ viewport: { width: 1280, height: 860 } })).newPage();
+    await adminLogin(adm, B, agent.mail, "ChatE2E2026x");
+    await adm.goto(`${B}/admin`);
+    await adm.waitForSelector("nav a[href='/admin/chat'] span[aria-label*='unread team chat']", { timeout: 20000 });
+    check(true, "admin portal: Team chat shows the unread number");
   } catch (err) {
     check(false, `crashed: ${err.message.split("\n")[0]} ${err.stack.split("\n").find((l) => l.includes("team-chat.smoke")) ?? ""}`);
   } finally {
