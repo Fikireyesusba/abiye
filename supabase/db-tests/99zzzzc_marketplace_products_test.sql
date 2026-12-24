@@ -35,8 +35,8 @@ reset role;
 
 -- the shop adds a product → pending, hidden
 select pg_temp.login(:staff);
-select pg_temp.ok((select (m ->> 'sells')::boolean and (m ->> 'commission_pct')::numeric = 12 and not (m ->> 'selling_live')::boolean from (select public.partner_me() m) x),
-  'Business app knows the shop sells, its 12% commission, and that selling is not live yet');
+select pg_temp.ok((select (m ->> 'sells')::boolean and not (m ? 'commission_pct') and not (m ->> 'selling_live')::boolean from (select public.partner_me() m) x),
+  'Business app knows the shop sells (not Abiye''s commission), and that selling is not live yet');
 select pg_temp.throws(format($$select public.merchant_create_product('{"name_en":"X","price_etb":"0","category_id":"%s"}', 1)$$, :'cat'), 'invalid_request%', 'bad product refused');
 select public.merchant_create_product(jsonb_build_object('name_en', 'Leather phone case', 'description_en', 'Fits most phones', 'price_etb', '300',
   'category_id', :'cat'), 7) as pid \gset

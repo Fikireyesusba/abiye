@@ -10,7 +10,7 @@ import { formatEthiopianPhone } from "@/lib/validation/phone";
 
 export type ShopPart = {
   id: string; order_number: string; status: "preparing" | "ready" | "collected" | "cancelled"; paid_at: string | null;
-  subtotal_etb: number; discount_etb?: number; commission_pct: number; commission_etb: number; payout_etb: number; refunded_etb?: number;
+  subtotal_etb: number; discount_etb?: number; payout_etb: number; refunded_etb?: number;
   ready_at: string | null; collected_at: string | null; locked: boolean;
   accepted_at?: string | null; accept_due_at?: string | null; house?: boolean;
   /** The customer collects it here (no courier): customer name/phone while open; hand over with their PIN. */
@@ -56,7 +56,7 @@ export async function ShopParts({ parts }: { parts: ShopPart[] }) {
           </ul>
           {!p.house && (
             <p className="text-sm">{t("You receive")} <span className="font-semibold" data-testid="part-payout">{etb(p.payout_etb)}</span>
-              <span className="text-xs text-muted-foreground"> ({etb(p.subtotal_etb)}{Number(p.discount_etb ?? 0) > 0 && <span data-testid="part-discount"> − {etb(Number(p.discount_etb))} {t("your promotion")}</span>} − {Number(p.commission_pct)}% {t("Abiye fee")})</span></p>
+              {Number(p.discount_etb ?? 0) > 0 && <span className="text-xs text-muted-foreground" data-testid="part-discount"> (− {etb(Number(p.discount_etb))} {t("your promotion")})</span>}</p>
           )}
           {p.collect && (
             <p className="text-sm" data-testid="part-customer">{t("Customer:")} <span className="font-medium">{p.customer_name}</span>

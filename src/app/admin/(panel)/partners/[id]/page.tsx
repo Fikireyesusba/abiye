@@ -41,13 +41,14 @@ export default async function PartnerShopPage({ params, searchParams }: PageProp
   const { data: all } = await supabase.rpc("admin_partner_shops");
   const s = (all ?? []).find((x) => x.id === id);
   if (!s) notFound();
-  const [{ data: earnings }, { data: payouts }, { data: open }, { data: zones }, { data: market }, { data: settings }, { count: liveProducts }, { data: staffRows }, { data: legal }] = await Promise.all([
+  const [{ data: earnings }, { data: payouts }, { data: open }, { data: zones }, { data: market }, { data: shopPct }, { data: settings }, { count: liveProducts }, { data: staffRows }, { data: legal }] = await Promise.all([
     supabase.from("partner_earnings").select("id, order_id, order_number, amount_etb, earned_at, payout_id, kind, reason").eq("shop_id", id).order("earned_at", { ascending: false }).limit(200),
     supabase.from("partner_payouts").select("id, amount_etb, orders, reference, note, paid_at").eq("shop_id", id).order("paid_at", { ascending: false }).limit(50),
     supabase.from("orders").select("id, order_number, status, at_shop_at").eq("partner_shop_id", id).eq("payment_status", "verified")
       .in("status", ["confirmed", "processing", "out_for_delivery", "ready_for_pickup"]).order("created_at"),
     supabase.from("delivery_zones").select("id, name_en, is_active, fee_etb").order("is_active", { ascending: false }).order("name_en"),
-    supabase.from("partner_shops").select("sells, is_pickup, commission_pct, lat, lng, location_label").eq("id", id).maybeSingle(),
+    supabase.from("partner_shops").select("sells, is_pickup, lat, lng, location_label").eq("id", id).maybeSingle(),
+    supabase.rpc("admin_shop_commission", { p_shop: id }),
     supabase.from("website_settings").select("value").eq("key", "marketplace").maybeSingle(),
     supabase.from("products").select("id", { count: "exact", head: true }).eq("shop_id", id).eq("status", "active"),
     supabase.rpc("admin_partner_staff"),
@@ -116,7 +117,7 @@ export default async function PartnerShopPage({ params, searchParams }: PageProp
             <label className="flex items-start gap-2"><input type="checkbox" name="is_pickup" defaultChecked={market?.is_pickup ?? true} className="mt-1" />
               <span><span className="font-medium">Pickup point</span><span className="block text-xs text-muted-foreground">Customers can choose to collect orders here at checkout.</span></span></label>
             <label className="block space-y-1"><span className="font-medium">Commission %</span>
-              <input name="commission_pct" type="number" min={0} max={100} step="0.01" defaultValue={market?.commission_pct ?? ""} placeholder={`Default: ${defaultPct}%`} className={fieldClass} aria-label="Commission percent" />
+              <input name="commission_pct" type="number" min={0} max={100} step="0.01" defaultValue={shopPct ?? ""} placeholder={`Default: ${defaultPct}%`} className={fieldClass} aria-label="Commission percent" />
               <span className="block text-xs text-muted-foreground">Abiye&apos;s share of each sale. Empty = the default ({defaultPct}%, set under Shops &amp; marketplace → Marketplace).</span></label>
           </ActionForm>
           {market?.sells && <p className="mt-3 text-xs text-muted-foreground" data-testid="shop-live-products">{liveProducts ?? 0} products live.</p>}

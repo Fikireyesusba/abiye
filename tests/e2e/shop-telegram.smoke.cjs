@@ -133,7 +133,7 @@ const mock = http.createServer((req, res) => {
     await waitFor(async () => received.some((r) => String(r.chat_id) === "5551" && r.text?.includes(orderNo)));
     const msg = received.find((r) => String(r.chat_id) === "5551" && r.text?.includes(orderNo))?.text ?? "";
     check(msg.includes(`New paid order ${orderNo}`) && msg.includes(`2 × Kettle ${RUN} (TGK-${RUN})`) && msg.includes("650.00 ETB each = <b>1,300.00 ETB</b>")
-      && msg.includes("Abiye fee (10%): −130.00 ETB") && msg.includes("You receive: 1,170.00 ETB"), "paid order: @username gets every product, price, fee and payout");
+      && !/fee|commission/i.test(msg) && msg.includes("You receive: 1,170.00 ETB"), "paid order: @username gets every product, price and payout (no Abiye fee)");
     check(!msg.includes("TG Customer") && !msg.includes("+251911223344") && !msg.includes("Bole, House 5"), "no customer details in the shop message");
     await biz.goto(`${U("business")}/business`);
     const part = await biz.locator("[data-testid=shop-part]", { hasText: orderNo }).innerText();

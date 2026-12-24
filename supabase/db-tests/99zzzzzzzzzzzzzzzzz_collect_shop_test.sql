@@ -20,10 +20,10 @@ create function pg_temp.collect(p_items jsonb, p_shop text) returns jsonb langua
     jsonb_build_object('method', 'pickup', 'collect_shop_id', p_shop, 'instructions', 'Coming at 5'))
 $$;
 
--- checkout details: anyone can read a selling shop's address; not a shop that does not sell
+-- checkout details: only the selling shop's city (0189: name and address come after payment); nothing for a shop that does not sell
 set role anon;
-select pg_temp.ok((select city = (select name_en from public.delivery_zones where id = '40000000-0000-0000-0000-000000000001') and address_line = 'Bole 1'
-                     from public.collect_shop('5c000000-0000-0000-0000-00000000000a')), 'collect_shop: the shop''s city and address');
+select pg_temp.ok((select city = (select name_en from public.delivery_zones where id = '40000000-0000-0000-0000-000000000001') and to_jsonb(c) - 'id' - 'zone_id' - 'city' - 'city_am' = '{}'::jsonb
+                     from public.collect_shop('5c000000-0000-0000-0000-00000000000a') c), 'collect_shop: the shop''s city only (no name, address or phone)');
 reset role;
 update public.partner_shops set sells = false where id = '5c000000-0000-0000-0000-00000000000b';
 set role anon;
@@ -44,18 +44,25 @@ select pg_temp.throws($$select public.create_order_for_user('cccccccc-0000-0000-
   '[{"type":"product","product_id":"5d000000-0000-0000-0000-00000000000a","quantity":1},{"type":"product","product_id":"5d000000-0000-0000-0000-00000000000b","quantity":1}]'::jsonb,
   '5c000000-0000-0000-0000-00000000000a'))$$, '%invalid_pickup_point%', 'not with items from two shops');
 
--- the order: free, no courier, shop address shown
+-- the order: free, no courier; the seller's name / address / phone stay off it until the payment is approved
 create temp table t_o as select public.create_order_for_user(:customer, pg_temp.collect(
   '[{"type":"product","product_id":"5d000000-0000-0000-0000-00000000000a","quantity":2}]'::jsonb, '5c000000-0000-0000-0000-00000000000a')) as r;
 reset role;
 select r ->> 'order_id' as oid from t_o \gset
 select pg_temp.ok((select fulfillment_method = 'pickup' and delivery_fee_etb = 0 and delivery_fee_full_etb is null and total_etb = 400
                           and collect_shop_id = '5c000000-0000-0000-0000-00000000000a' and partner_shop_id is null and delivery_zone_id is null
-                          and (partner_snapshot ->> 'collect')::boolean and partner_snapshot ->> 'address_line' = 'Bole 1' and city is not null
-                     from public.orders where id = :'oid'::uuid), 'collect order: 400, no delivery fee, shop address on the order');
+                          and (partner_snapshot ->> 'collect')::boolean and partner_snapshot ->> 'city' is not null and city is not null
+                          and not (partner_snapshot ?| array['name', 'address_line', 'landmark', 'phone', 'opening_hours', 'map_url'])
+                     from public.orders where id = :'oid'::uuid), 'collect order: 400, no delivery fee, the seller hidden before payment');
+set role service_role;
+update public.orders set payment_status = 'pending_verification' where id = :'oid'::uuid;
+reset role;
+select pg_temp.ok((select not (partner_snapshot ? 'name') from public.orders where id = :'oid'::uuid), 'payment sent but not approved yet: still hidden');
 
 -- paid: PIN for the customer, no courier rung even with auto-assign on
 update public.orders set status = 'confirmed', payment_status = 'verified', payment_verified_at = now() where id = :'oid'::uuid;
+select pg_temp.ok((select partner_snapshot ->> 'name' is not null and partner_snapshot ->> 'address_line' = 'Bole 1' and (partner_snapshot ->> 'collect')::boolean
+                     from public.orders where id = :'oid'::uuid), 'payment approved: the seller''s name and address join the order');
 select pg_temp.ok((select delivery_code ~ '^\d{4}$' and courier_id is null from public.orders where id = :'oid'::uuid)
                   and not exists (select 1 from public.courier_offers where order_id = :'oid'::uuid), 'paid: the customer gets a PIN, no courier is rung');
 select id as pa from public.order_shop_parts where order_id = :'oid'::uuid \gset

@@ -65,11 +65,11 @@ set role service_role;
 create temp table t_m as select public.shop_order_message(:'part'::uuid) as m;
 reset role;
 select pg_temp.ok((select (m ->> 'chat_id')::bigint = 1234 and m ->> 'shop' = 'Telegram Shop' and jsonb_array_length(m -> 'items') = 2
-                          and (m ->> 'subtotal_etb')::numeric = 1120 and (m ->> 'payout_etb')::numeric = 1008 and (m ->> 'commission_etb')::numeric = 112
+                          and (m ->> 'subtotal_etb')::numeric = 1120 and (m ->> 'payout_etb')::numeric = 1008 and not (m ? 'commission_etb') and not (m ? 'commission_pct')
                           and exists (select 1 from jsonb_array_elements(m -> 'items') i where i ->> 'sku' = 'TG-L1' and (i ->> 'quantity')::int = 2
                                       and (i ->> 'unit_price_etb')::numeric = 500 and (i ->> 'line_total_etb')::numeric = 1000)
                           and position('Mug' in m::text) = 0 and position('customer' in m::text) = 0 from t_m),
-  'message: this shop''s products with prices, subtotal, fee and payout; nothing of the other shop or the customer');
+  'message: this shop''s products with prices, subtotal and payout (no Abiye fee); nothing of the other shop or the customer');
 select pg_temp.login(:outsider);
 select pg_temp.ok((select (i ->> 'unit_price_etb')::numeric = 40 and (i ->> 'line_total_etb')::numeric = 120
                    from jsonb_array_elements(public.merchant_parts() -> 0 -> 'items') i where i ->> 'sku' = 'TG-B1'), 'Business app: unit price and line total of each product');

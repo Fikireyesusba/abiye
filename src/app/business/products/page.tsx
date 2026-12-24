@@ -22,7 +22,7 @@ export default async function BusinessProductsPage({ searchParams }: PageProps<"
   const supabase = await createSupabaseServerClient();
   const [{ data: me }, { data, error }, { data: access }] = await Promise.all([supabase.rpc("partner_me"), supabase.rpc("merchant_products"), supabase.rpc("merchant_access")]);
   const canEdit = (access as { can_manage_products?: boolean } | null)?.can_manage_products === true;
-  const m = (me ?? {}) as { sells?: boolean; selling_live?: boolean; commission_pct?: number };
+  const m = (me ?? {}) as { sells?: boolean; selling_live?: boolean };
   if (!m.sells || error) {
     return <p className="rounded-xl border bg-card p-6 text-center text-muted-foreground" data-testid="not-seller">{t("Your shop is not set up to sell yet.")}</p>;
   }

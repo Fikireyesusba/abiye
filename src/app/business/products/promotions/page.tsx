@@ -72,7 +72,7 @@ export default async function BusinessPromotionsPage() {
   const [{ data: me }, { data: promos, error }, { data: prods }] = await Promise.all([
     supabase.rpc("partner_me"), supabase.rpc("merchant_promotions"), supabase.rpc("merchant_products"),
   ]);
-  const m = (me ?? {}) as { sells?: boolean; is_owner?: boolean; commission_pct?: number };
+  const m = (me ?? {}) as { sells?: boolean; is_owner?: boolean };
   const back = <Link href="/business/products" className="inline-flex items-center gap-1 text-sm text-primary hover:underline"><ArrowLeft className="size-4" aria-hidden />{t("My products")}</Link>;
   if (!m.sells || error) {
     return <div className="space-y-4">{back}<p className="rounded-xl border bg-card p-6 text-center text-muted-foreground" data-testid="not-seller">{t("Your shop is not set up to sell yet.")}</p></div>;

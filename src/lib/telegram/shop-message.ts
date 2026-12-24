@@ -10,11 +10,11 @@ const when = (iso: unknown) =>
 
 export type ShopOrderMessage = {
   shop: string; order_number: string; paid_at: string | null; status: string;
-  subtotal_etb: number; commission_pct: number; commission_etb: number; payout_etb: number;
+  subtotal_etb: number; payout_etb: number;
   items: { name: string; sku: string | null; quantity: number; unit_price_etb: number; line_total_etb: number }[];
 };
 
-/** "New paid order": every product with price, subtotal, Abiye fee, what the shop receives, what to do next. No customer details. */
+/** "New paid order": every product with price, what the shop receives, what to do next. No customer details, no Abiye commission. */
 export function shopOrderPaidText(m: ShopOrderMessage, businessUrl: string | null): string {
   const lines = [
     `🛍️ <b>New paid order ${esc(m.order_number)}</b>`,
@@ -23,8 +23,6 @@ export function shopOrderPaidText(m: ShopOrderMessage, businessUrl: string | nul
     "<b>Products</b>",
     ...m.items.map((i) => `• ${i.quantity} × ${esc(i.name)}${i.sku ? ` (${esc(i.sku)})` : ""}\n   ${etb(i.unit_price_etb)} each = <b>${etb(i.line_total_etb)}</b>`),
     "",
-    `Subtotal: ${etb(m.subtotal_etb)}`,
-    `Abiye fee (${Number(m.commission_pct)}%): −${etb(m.commission_etb)}`,
     `<b>You receive: ${etb(m.payout_etb)}</b> (paid twice a month)`,
     "",
     "Next: accept the order in the Abiye Business app (Orders), then pack the items. An Abiye courier collects them — give them only after the courier's 4-digit code is accepted in the Business app.",

@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
 import { getAppLang } from "@/lib/i18n/app-lang";
 import { makeT } from "@/lib/i18n/app-text";
-import { Clock, Globe, Landmark as Fee, MapPin, Phone, Signpost, Store } from "lucide-react";
-import { MenuGroup, MenuRow } from "@/components/app-ui/menu";
+import { Clock, Landmark as Fee, MapPin, Phone, Signpost, Store } from "lucide-react";
 import { AppPageTitle, DetailGroup, DetailRow } from "@/components/app-ui/details";
 import { requirePermission } from "@/lib/auth/guards";
-import { surfaceUrl } from "@/lib/security/hosts";
 import { formatETB, toSantim } from "@/lib/money";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { ShopLocationPicker } from "@/components/geo/shop-location-picker";
@@ -45,11 +43,6 @@ export default async function BusinessShopPage() {
           here: t("Your current location"), save: t("Save shop location"), saving: t("Saving…"), saved: t("Shop location saved."),
           change: t("Change location"), cancel: t("Cancel"), openMap: t("Open map"), noResults: t("Nothing found. Try a nearby street or landmark."),
         }} />
-      {(m.sells as unknown as boolean) && m.slug && (
-        <MenuGroup>
-          <MenuRow href={`${surfaceUrl("customer") ?? ""}/sellers/${m.slug}`} icon={Globe} label={t("My shop page")} external testId="shop-page-link" />
-        </MenuGroup>
-      )}
     </div>
   );
 }

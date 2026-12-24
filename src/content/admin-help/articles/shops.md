@@ -12,7 +12,7 @@ Partner shops: shops that sell on Abiye, shops that are pick-up points, or both.
 
 ![A shop's page](shops-detail)
 
-- **Overview** — **Shop details** (with its location), **Open orders for this shop**, **Team** (owner and agents: **Make owner**, **Give product rights**), and **Marketplace**: **Sells on Abiye** (its products can be sold), **Pickup point** (customers can choose it at checkout), **Commission %** (empty = the default from [Marketplace](/admin/marketplace)).
+- **Overview** — **Shop details** (with its location), **Open orders for this shop**, **Team** (owner and agents: **Make owner**, **Give product rights**), and **Marketplace**: **Sells on Abiye** (its products can be sold), **Pickup point** (customers can choose it at checkout), **Commission %** (empty = the default from [Marketplace](/admin/marketplace)). Only Abiye staff see the commission: the shop sees only what it receives, and couriers never see it.
 - **Business licence & owner** — licence, TIN and the owner's ID.
 - **Products** — everything the shop listed, as the shop sees it in the Business app: **Live**, **Waiting for approval**, **Not approved**, **Hidden by the shop**, **Deleted by the shop** or **Removed by Abiye**, with price, stock, how many sold and the date added.
 
@@ -24,5 +24,7 @@ Partner shops: shops that sell on Abiye, shops that are pick-up points, or both.
 - **Payments** — **Pay this shop (last pay period)**, past payments, adjustments.
 - **Billing (commission & licences)** — fees for extra staff accounts and monthly statements.
 - **Documents** — licences and contracts with expiry dates.
+
+> Customers never see which shop sells a product: there is no "Sold by" and no public shop page. A customer who collects the order themselves sees the shop's name and address only once the payment is approved.
 
 > A shop's location is needed for distance prices and for ringing couriers near it. The owner sets it in the Business app (Shop settings), or staff on the shop's page.

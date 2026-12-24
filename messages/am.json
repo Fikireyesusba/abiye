@@ -77,7 +77,8 @@
     "setOnce": "እዚህ የሚያስገቡት መረጃ በመለያዎ ይቀመጣል፤ በኋላ መቀየር አይቻልም።",
     "partnerPickup": "በአቅራቢያዬ ካለ የመረከቢያ ቦታ እወስዳለሁ",
     "shopItemsDelivery": "በአጋር ሱቆች የሚሸጡ እቃዎች በመልእክተኛችን ወደ መረከቢያ ሱቅ ይደርሳሉ፤ ስለዚህ ለዚህ ቅርጫት ከቢሯችን መውሰድ አይቻልም።",
-    "collectAtShop": "ከ{shop} እራሴ እወስዳለሁ — ነጻ፣ ማድረስ የለም"
+    "collectAtShop": "ከ{shop} እራሴ እወስዳለሁ — ነጻ፣ ማድረስ የለም",
+    "collectFromSeller": "ከሻጩ እራሴ እወስዳለሁ — ነጻ፣ ማድረስ የለም"
   },
   "fulfillment": {
     "delivery": "ማድረስ",
@@ -397,6 +398,7 @@
     "discount": "ቅናሽ",
     "promoMinOrder": "ለዚህ ኮድ ዝቅተኛው የትዕዛዝ መጠን፦ {amount}።",
     "partnerShop": "የመረከቢያ ቦታ",
+    "sellerAfterPayment": "ክፍያዎ ሲጸድቅ የሻጩ ስም እና አድራሻ እዚህ ይታያል።",
     "choosePartner": "የመረከቢያ ቦታ የለም።",
     "landmark": "ምልክት",
     "openingHours": "የስራ ሰዓት",

@@ -299,8 +299,8 @@ export const getPartnerShops = cache(async (): Promise<PartnerShop[]> => {
   return (data ?? []).map((s) => ({ ...s, fee_etb: Number(s.fee_etb), lat: s.lat == null ? null : Number(s.lat), lng: s.lng == null ? null : Number(s.lng) }));
 });
 
-/** A selling marketplace shop's address and city, for "Collect at the shop" at checkout (null when it cannot be used). */
-export type CollectShop = Omit<PartnerShop, "fee_etb" | "lat" | "lng" | "km">;
+/** "Collect it myself" at checkout: only the selling shop's city — its name and address come after payment (0189). */
+export type CollectShop = { id: string; zone_id: string; city: string; city_am: string };
 export async function getCollectShop(shopId: string): Promise<CollectShop | null> {
   const { data, error } = await getSupabasePublic().rpc("collect_shop", { p_shop: shopId });
   if (error || !data?.[0]) return null;
@@ -322,23 +322,6 @@ export async function getMarketplaceExtraStopPct(): Promise<number> {
   if (error) return 100;
   const pct = Number((data as { extra_stop_pct?: number } | null)?.extra_stop_pct ?? 100);
   return Number.isFinite(pct) ? pct : 100;
-}
-
-export interface PublicShop { id: string; name: string; slug: string; city_en: string; city_am: string }
-
-/** A marketplace shop's public page (null when it does not sell / selling is off). Name and city only. */
-export async function getPublicShop(slug: string): Promise<PublicShop | null> {
-  const { data, error } = await getSupabasePublic().rpc("public_shop", { p_slug: slug });
-  if (error || !data) return null;
-  return data as unknown as PublicShop;
-}
-
-/** "Sold by": name + address of the selling shops among these ids. */
-export async function getSellers(ids: string[]): Promise<Map<string, { name: string; slug: string }>> {
-  const unique = [...new Set(ids.filter(Boolean))];
-  if (unique.length === 0) return new Map();
-  const { data } = await getSupabasePublic().rpc("public_shops", { p_ids: unique });
-  return new Map((data ?? []).map((s) => [s.id, { name: s.name, slug: s.slug }]));
 }
 
 /** The full delivery fee to each pick-up shop for these products (distance price, or the city price): same rule as create_order. */

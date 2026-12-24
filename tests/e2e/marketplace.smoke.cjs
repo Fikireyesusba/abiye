@@ -307,7 +307,7 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     await openAppMenu(s);
     check(await s.locator("[data-testid=team-link]").count() === 1, "owner: Staff in the menu");
     await s.keyboard.press("Escape");
-    check(((await s.locator("[data-testid=shop-page-link]").getAttribute("href")) ?? "").includes("/sellers/"), "My shop: link to the public shop page");
+    check(await s.locator("[data-testid=shop-page-link]").count() === 0, "My shop: no public shop page");
     await s.goto(`${B}/business/team`);
     const agentEmail = `agent${RUN}@gmail.com`;
     await s.fill("[data-testid=agent-request] input[name=first_name]", "Agent");
@@ -349,6 +349,8 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     check(await ag.locator("[data-testid=not-owner]").count() === 1, "agent cannot see Billing");
     await s.goto(`${B}/business/billing`);
     check((await s.locator("[data-testid=billing-plan]").innerText()).includes("300"), "owner sees the licence price under Billing");
+    const billingText = (await s.locator("main").innerText()).toLowerCase();
+    check(!billingText.includes("commission") && (await s.locator("[data-testid=statement-share]").count()) > 0, "Billing: the shop's share, never Abiye's commission");
     s.on("dialog", (d) => d.accept());
     await s.goto(`${B}/business/team`);
     check(await s.locator("[data-testid=licence-badge]:has-text('extra licence')").count() === 1, "Team shows which user has an extra licence");
@@ -356,13 +358,12 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     await toast(s, "Switched off");
     check(sql(`select is_active::text from profiles p join auth.users u on u.id = p.id where u.email = '${agentEmail}'`) === "false", "owner switches the agent off");
 
-    // ---- store: "Sold by" → the shop's page with its products
+    // ---- store: the seller stays hidden (no "Sold by", no shop page)
     await anon.goto(`${B}/products/${slug}`);
-    const soldBy = anon.locator("[data-testid=sold-by] a");
-    check((await soldBy.innerText()).includes(shopName), 'product page: "Sold by" the shop');
-    await soldBy.click();
-    await anon.waitForURL(/\/sellers\//);
-    check((await anon.locator("h1").first().innerText()).includes(shopName) && (await anon.locator("body").innerText()).includes(`Leather case ${RUN}`), "shop page lists its products");
+    check(await anon.locator("[data-testid=sold-by]").count() === 0 && !(await anon.locator("main").innerText()).includes(shopName), "product page: no shop name");
+    const shopSlug = sql(`select slug from partner_shops where id = '${shop}'`);
+    const res = await anon.goto(`${B}/sellers/${shopSlug}`);
+    check(res?.status() === 404, "no public shop page");
   } catch (e) {
     check(false, `crashed: ${e.message.split("\n")[0]}`);
   } finally {

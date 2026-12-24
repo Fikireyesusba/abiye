@@ -78,9 +78,11 @@ const ADAMA = "40000000-0000-0000-0000-000000000002";
     await p.goto(`${B}/checkout`);
     await p.waitForSelector("text=Order summary");
     await p.waitForSelector("[data-testid=collect-option]");
-    check((await p.locator("[data-testid=collect-option]").innerText()).includes(shopName), "checkout offers collecting at the shop (same city)");
+    check((await p.locator("[data-testid=collect-option]").innerText()).includes("Collect it myself from the seller"), "checkout offers collecting from the seller (same city)");
     await p.locator("[data-testid=collect-option] input").check();
-    check((await p.locator("[data-testid=collect-shop-details]").innerText()).includes("Bole road, shop 7"), "shop address shown");
+    const before = await p.locator("main").innerText();
+    check(!before.includes(shopName) && !before.includes("Bole road, shop 7") && (await p.locator("[data-testid=collect-shop-details]").innerText()).includes("once your payment is approved"),
+      "before payment: no shop name or address, only the city");
     check(await p.locator("#zone").count() === 0 && await p.locator("#addressLine").count() === 0, "no delivery city or address needed");
     check((await p.locator("text=Free").count()) > 0, "delivery: free");
     await p.check("label:has-text('I agree') input[type=checkbox]");
@@ -89,9 +91,10 @@ const ADAMA = "40000000-0000-0000-0000-000000000002";
     const oid = p.url().split("/order-success/")[1].split("?")[0];
     check(sql(`select fulfillment_method || '/' || delivery_fee_etb || '/' || total_etb || '/' || (collect_shop_id = '${shop}') from orders where id = '${oid}'`) === "pickup/0.00/1000.00/true",
       "order: pickup at the shop, no delivery fee, 1000 ETB");
-    await p.waitForSelector(`text=Collect at ${shopName}`, { timeout: 20000 }).catch(() => {});
+    await p.waitForSelector("text=Collect it myself from the seller", { timeout: 20000 }).catch(() => {});
     const body = await p.locator("body").innerText();
-    check(body.includes(`Collect at ${shopName}`), "order page: Collect at the shop");
+    check(body.includes("Collect it myself from the seller") && !body.includes(shopName) && !body.includes("Bole road, shop 7"), "order page before payment: the seller stays hidden");
+    check(sql(`select (partner_snapshot ? 'name')::text || (partner_snapshot ? 'address_line')::text from orders where id = '${oid}'`) === "falsefalse", "unpaid order: no seller details stored for the customer");
 
     // ---- other city: not offered
     sql(`update customer_accounts set default_zone_id = '${ADAMA}' where id = '${cust}'`);
@@ -108,6 +111,8 @@ const ADAMA = "40000000-0000-0000-0000-000000000002";
     await p.goto(`${B}/order-success/${oid}`);
     await p.waitForSelector("[data-testid=pickup-code]", { timeout: 20000 }).catch(() => {});
     check(await p.locator("[data-testid=pickup-code]").count() === 1 && (await p.locator("[data-testid=pickup-code]").innerText()).includes(pin), "customer sees the pickup PIN");
+    const paidBody = await p.locator("body").innerText();
+    check(paidBody.includes(`Collect at ${shopName}`) && paidBody.includes("Bole road, shop 7"), "paid: the shop's name and address appear");
     const s = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
     await adminLogin(s, B, clerkEmail, "CollectE2E2026x", "/business");
     await s.goto(`${B}/business`);

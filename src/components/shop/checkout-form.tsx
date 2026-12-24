@@ -318,7 +318,7 @@ export function CheckoutForm({
                 <label className="flex cursor-pointer items-center gap-2 rounded-xl border bg-card p-3 text-sm has-[:checked]:border-primary has-[:checked]:bg-primary/5 has-[:checked]:ring-1 has-[:checked]:ring-primary sm:col-span-2" data-testid="collect-option">
                   <input type="radio" name="method" className="accent-[var(--primary)]" checked={view.method === "collect"}
                     onChange={() => updatePrefs({ ...prefs, method: "collect" })} />
-                  {t("checkout.collectAtShop", { shop: view.collect.name })}
+                  {t("checkout.collectFromSeller")}
                 </label>
               )}
               {view.pickupOk && (
@@ -363,12 +363,8 @@ export function CheckoutForm({
               </>
             ) : view.method === "collect" && view.collect ? (
               <div className="space-y-1 rounded-md bg-muted p-3 text-sm" data-testid="collect-shop-details">
-                <p className="font-medium">{view.collect.name} · {locale === "am" && view.collect.city_am ? view.collect.city_am : view.collect.city}</p>
-                <p>{view.collect.address_line}</p>
-                {view.collect.landmark && <p className="text-muted-foreground">{t("checkoutPage.landmark")}: {view.collect.landmark}</p>}
-                {view.collect.opening_hours && <p className="text-muted-foreground">{t("checkoutPage.openingHours")}: {view.collect.opening_hours}</p>}
-                <p><a href={`tel:${view.collect.phone}`} className="text-primary hover:underline">{view.collect.phone}</a>
-                  {view.collect.map_url && <> · <a href={view.collect.map_url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">{t("checkoutPage.openMap")}</a></>}</p>
+                <p className="font-medium">{locale === "am" && view.collect.city_am ? view.collect.city_am : view.collect.city}</p>
+                <p className="text-muted-foreground">{t("checkoutPage.sellerAfterPayment")}</p>
               </div>
             ) : view.method === "partner" ? (
               <div className="space-y-2">

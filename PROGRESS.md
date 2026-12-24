@@ -6,6 +6,13 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
 
+## Commission hidden from shops and couriers; seller hidden until payment (0189 — waiting for Supabase)
+
+- **Commission**: the Business app (Billing, order cards, Telegram order messages) shows only what the shop receives. Statements show "Your share", without Abiye's commission or the sales total. `partner_me`, `merchant_billing`, `merchant_parts` and `shop_order_message` no longer return commission. With a user key, `order_shop_parts.commission_*`, `partner_shops.commission_pct` and `courier_earnings.commission_etb` cannot be read (column grants). Admin reads a shop's % with `admin_shop_commission()`.
+- **Seller hidden**: no "Sold by" on product pages and no `/sellers/<slug>` page (`public_shop` / `public_shops` are dropped). The Business app has no "My shop page" link. At checkout, "Collect it myself from the seller" shows only the city (`collect_shop` returns id/zone/city). The trigger `orders_collect_seller` keeps the seller's name, address, phone and map off a collect order until payment is approved. The order page and the confirmation email show them after that.
+- Not changed: the pick-up point list at checkout still names pick-up shops (they are delivery points, not marked as the seller).
+- Owner: paste `20261231000189_hide_commission_and_seller.sql` into the Supabase SQL Editor.
+
 ## Team chat: message tone and unread numbers (no database change)
 
 - `ChatNotifier` (admin and service portal layouts, office staff) polls `chatNotifyPoll()` (`chat_my_rooms`) every 8 s: plays the built-in `message` tone (`playChatTone`, `src/lib/chat/sound.ts`) when a conversation's unread count goes up, except the conversation open on screen while the window is in front; refreshes the menu numbers when the total changes.

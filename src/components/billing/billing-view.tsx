@@ -11,7 +11,7 @@ export const monthName = (m: string) => formatMonth(m);
 export type LicencePerson = { id: number; user_id: string; name: string; kind: "free" | "paid"; starts_on: string; ends_on: string | null; is_owner: boolean; note: string | null };
 export type LicenceLine = { user_id: string; name: string; kind: "free" | "paid"; from: string; to: string; days: number; amount_etb: number };
 export type Statement = {
-  month: string; orders: number; sales_etb: number; commission_etb: number; shop_share_etb: number;
+  month: string; orders: number; sales_etb?: number; commission_etb?: number; shop_share_etb: number;
   licence_billed: boolean; licence_etb: number; licence_lines: LicenceLine[];
 };
 
@@ -37,23 +37,28 @@ export function LicencePeople({ people, price, t = englishT }: { people: Licence
 }
 
 /** Month by month: sales, Abiye's commission, licences (billed, or the estimate so far). */
-export function Statements({ months, t = englishT }: { months: Statement[]; t?: T }) {
+/** `shopView` (Business app): only the shop's share — Abiye's commission and the sales total are not shown. */
+export function Statements({ months, t = englishT, shopView = false }: { months: Statement[]; t?: T; shopView?: boolean }) {
   return (
     <div className="space-y-2" data-testid="statements">
       {months.map((m, i) => (
         <details key={m.month} className="rounded-lg border p-3 text-sm" open={i === 0} data-testid="statement" data-month={m.month}>
           <summary className="flex cursor-pointer flex-wrap items-center gap-x-4 gap-y-1">
             <span className="font-medium">{monthName(m.month)}</span>
-            <span>{t("Sales")} {etb(m.sales_etb)}</span>
-            <span>{t("Commission")} {etb(m.commission_etb)}</span>
+            {shopView ? <span>{t("Your share")} {etb(m.shop_share_etb)}</span> : <>
+              <span>{t("Sales")} {etb(m.sales_etb)}</span>
+              <span>{t("Commission")} {etb(m.commission_etb)}</span>
+            </>}
             <span data-testid="statement-licence">{t("Licences")} {etb(m.licence_etb)}</span>
             <Badge variant={m.licence_billed ? "success" : "secondary"} className="ml-auto">{t(m.licence_billed ? "Billed" : i === 0 ? "So far" : "Not billed yet")}</Badge>
           </summary>
           <dl className="mt-3 grid gap-1 sm:grid-cols-[14rem_1fr]">
             <dt className="text-muted-foreground">{t("Orders handed over")}</dt><dd>{m.orders}</dd>
-            <dt className="text-muted-foreground">{t("Sales (customers paid)")}</dt><dd>{etb(m.sales_etb)}</dd>
-            <dt className="text-muted-foreground">{t("Abiye's commission")}</dt><dd>{etb(m.commission_etb)}</dd>
-            <dt className="text-muted-foreground">{t("Shop's share of the sales")}</dt><dd>{etb(m.shop_share_etb)}</dd>
+            {!shopView && <>
+              <dt className="text-muted-foreground">{t("Sales (customers paid)")}</dt><dd>{etb(m.sales_etb)}</dd>
+              <dt className="text-muted-foreground">{t("Abiye's commission")}</dt><dd>{etb(m.commission_etb)}</dd>
+            </>}
+            <dt className="text-muted-foreground">{t(shopView ? "Your share" : "Shop's share of the sales")}</dt><dd data-testid="statement-share">{etb(m.shop_share_etb)}</dd>
             <dt className="text-muted-foreground">{t("User licences")}</dt><dd>{etb(m.licence_etb)} <span className="text-xs text-muted-foreground">({t("taken from the next payment")})</span></dd>
           </dl>
           {m.licence_lines.length > 0 && (

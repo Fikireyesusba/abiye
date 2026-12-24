@@ -77,7 +77,8 @@
     "setOnce": "The details you enter here are saved to your account and cannot be changed later.",
     "partnerPickup": "Pick up at a pick-up point near you",
     "shopItemsDelivery": "Items sold by partner shops come to a pick-up point with our courier, so collecting at our office is not available for this cart.",
-    "collectAtShop": "Collect at {shop} myself — free, no delivery"
+    "collectAtShop": "Collect at {shop} myself — free, no delivery",
+    "collectFromSeller": "Collect it myself from the seller — free, no delivery"
   },
   "fulfillment": {
     "delivery": "Delivery",
@@ -397,6 +398,7 @@
     "discount": "Discount",
     "promoMinOrder": "Minimum order for this code: {amount}.",
     "partnerShop": "Pick-up point",
+    "sellerAfterPayment": "The seller’s name and address appear here once your payment is approved.",
     "choosePartner": "No pick-up point available.",
     "landmark": "Landmark",
     "openingHours": "Opening hours",

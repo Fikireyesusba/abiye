@@ -248,7 +248,7 @@ export default async function OrderSuccessPage({ params, searchParams }: PagePro
                     {localized(i, "name", locale)} <span className="text-muted-foreground">× {i.quantity}</span>
                     {order.payment_status === "verified" && i.product?.shop && (
                       <span className="block text-xs text-muted-foreground" data-testid="item-seller">
-                        <Link href={`/sellers/${i.product.shop.slug}`} className="hover:underline">{t("seller.soldBy", { shop: i.product.shop.name })}</Link>
+                        {t("seller.soldBy", { shop: i.product.shop.name })}
                       </span>
                     )}
                     {reviewsOn && order.status === "completed" && i.product?.slug && (
@@ -269,7 +269,7 @@ export default async function OrderSuccessPage({ params, searchParams }: PagePro
             <Separator />
             <dl className="space-y-1">
               <dt className="text-muted-foreground">{t("order.fulfillment")}</dt>
-              <dd className="font-medium">{order.partner_snapshot?.collect ? t("order.collectAt", { shop: order.partner_snapshot.name }) : order.partner_snapshot ? t("checkout.partnerPickup") : t(`fulfillment.${order.fulfillment_method}`)}</dd>
+              <dd className="font-medium">{order.partner_snapshot?.collect ? (order.partner_snapshot.name ? t("order.collectAt", { shop: order.partner_snapshot.name }) : t("checkout.collectFromSeller")) : order.partner_snapshot ? t("checkout.partnerPickup") : t(`fulfillment.${order.fulfillment_method}`)}</dd>
               {order.partner_snapshot && (
                 <>
                   <dt className="pt-2 text-muted-foreground">{t("checkoutPage.partnerShop")}</dt>

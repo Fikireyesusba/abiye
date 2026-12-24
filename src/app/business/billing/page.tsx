@@ -7,9 +7,9 @@ import { requirePermission } from "@/lib/auth/guards";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Payments" };
-type MerchantBilling = { price_etb: number | null; commission_pct: number | null; people: LicencePerson[]; months: Statement[] };
+type MerchantBilling = { price_etb: number | null; people: LicencePerson[]; months: Statement[] };
 
-/** Abiye Business app → Billing (owner): Abiye's commission on sales, user licences and who uses them. */
+/** Abiye Business app → Billing (owner): the shop's share, user licences and who uses them (never Abiye's commission). */
 export default async function BusinessBillingPage() {
   await requirePermission("partner.own");
   const t = makeT(await getAppLang());
@@ -22,7 +22,6 @@ export default async function BusinessBillingPage() {
     <div className="space-y-5">
       {back}
       <section className="space-y-2 rounded-xl border bg-card p-4 text-sm" data-testid="billing-plan">
-        <p><span className="font-medium">{t("Commission:")}</span> {b.commission_pct ?? "—"}%</p>
         <p><span className="font-medium">{t("Users:")}</span> {t("extra user licence")}{price !== null ? <> <strong>{etb(price)}</strong> {t("per month")}</> : ` — ${t("price set by Abiye")}`}.</p>
       </section>
       <section className="rounded-xl border bg-card p-4">
@@ -31,7 +30,7 @@ export default async function BusinessBillingPage() {
       </section>
       <section className="rounded-xl border bg-card p-4">
         <h2 className="mb-2 font-medium">{t("Statements")}</h2>
-        <Statements months={b.months} t={t} />
+        <Statements months={b.months} t={t} shopView />
       </section>
     </div>
   );

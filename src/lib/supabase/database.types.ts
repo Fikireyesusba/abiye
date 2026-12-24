@@ -2945,6 +2945,9 @@ isOneToOne: false
 "admin_shop_billing":
 { Args: { "p_shop": string }; Returns: Json
                            },
+"admin_shop_commission":
+{ Args: { "p_shop": string }; Returns: number
+                           },
 "admin_shop_products":
 { Args: { "p_shop": string }; Returns: Json
                            },
@@ -3305,7 +3308,7 @@ isOneToOne: false
                            },
 "collect_shop":
 { Args: { "p_shop": string }; Returns: {
-              "address_line": string,"city": string,"city_am": string,"id": string,"landmark": string,"map_url": string,"name": string,"opening_hours": string,"phone": string,"zone_id": string
+              "city": string,"city_am": string,"id": string,"zone_id": string
             }[]
                            },
 "complete_notification":
@@ -3792,14 +3795,6 @@ isOneToOne: false
 "public_partner_shops":
 { Args: Record<PropertyKey, never>; Returns: {
               "address_line": string,"city": string,"city_am": string,"fee_etb": number,"id": string,"landmark": string,"lat": number,"lng": number,"map_url": string,"name": string,"opening_hours": string,"phone": string,"zone_id": string
-            }[]
-                           },
-"public_shop":
-{ Args: { "p_slug": string }; Returns: Json
-                           },
-"public_shops":
-{ Args: { "p_ids": (string)[] }; Returns: {
-              "id": string,"name": string,"slug": string
             }[]
                            },
 "purge_security_events":

@@ -1,4 +1,4 @@
--- 0102/0113: the shop owner manages agents (adding them is a request to Abiye); public shop pages show name / city only while the shop sells.
+-- 0102/0113: the shop owner manages agents (adding them is a request to Abiye); (public shop pages were removed in 0189).
 \ir _helpers.sql
 update public.website_settings set value = value || '{"selling": true}' where key = 'marketplace';
 update public.profiles set role_id = (select id from public.admin_roles where key = 'partner') where id = :staff;
@@ -56,17 +56,8 @@ select pg_temp.throws($$select public.partner_ticket_create('team', '', '', 'new
   '%invalid_request%', 'no more than 10 active people per shop');
 reset role;
 
--- public shop pages
-select slug as quiet from public.partner_shops where id = '5c000000-0000-0000-0000-00000000000b' \gset
+-- public shop pages: removed in 0189 (customers never see who sells)
+select pg_temp.ok(not exists (select 1 from pg_proc where proname in ('public_shop', 'public_shops')), 'no public shop pages / "Sold by"');
 set role anon;
-select pg_temp.ok((select public.public_shop('merkato-phones-more-5c00') ->> 'name') = 'Merkato Phones & More'
-                  and not (public.public_shop('merkato-phones-more-5c00') ? 'phone'), 'shop page: name and city, no phone / address');
-select pg_temp.ok(public.public_shop(:'quiet') is null, 'shop that does not sell: no page');
-select pg_temp.ok((select count(*) from public.public_shops(array['5c000000-0000-0000-0000-00000000000a', '5c000000-0000-0000-0000-00000000000b']::uuid[])) = 1, '"Sold by" only for selling shops');
 select pg_temp.throws($$select * from public.partner_shops$$, '%permission denied%', 'shops table still closed to the public');
 reset role;
-update public.website_settings set value = value || '{"selling": false}' where key = 'marketplace';
-set role anon;
-select pg_temp.ok(public.public_shop('merkato-phones-more-5c00') is null, 'selling switched off: no shop pages');
-reset role;
-update public.website_settings set value = value || '{"selling": true}' where key = 'marketplace';

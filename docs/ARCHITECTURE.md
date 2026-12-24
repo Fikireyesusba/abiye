@@ -474,3 +474,7 @@ Both SQL functions refuse anyone but the Super Admin with two-step login (aal2),
 ### Privacy consent (0188)
 `public.privacy_acceptances (user_id, policy_hash, source signup|app, accepted_at)`; RLS: own rows readable, written only by `accept_privacy()` (signed-in) and `record_signup_consent(uuid)` (service_role, after sign-up validation + rate limit). `private.privacy_policy_hash()` = sha256 of `website_settings.legal -> privacy`. `getPendingTerms()` returns `{ terms, accepted, termsDone, privacy }`; the gate asks for whatever is missing.
 
+### Commission and seller privacy (0189)
+- Abiye's commission is staff-only. Partner/courier RPCs never return it. The commission columns of `order_shop_parts`, `partner_shops` and `courier_earnings` are excluded from `authenticated`'s column grants. **A new column on these tables needs an explicit `grant select (col)` to authenticated** before the app can read it directly.
+- Customers never learn which shop sells an item before payment. There are no public shop RPCs or pages. `collect_shop()` returns the city only. `private.orders_collect_seller` (BEFORE INSERT / UPDATE OF payment_status) strips seller details from `partner_snapshot` on unpaid collect orders and fills them in when `payment_status` becomes verified.
+
