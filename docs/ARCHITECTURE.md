@@ -464,3 +464,7 @@ Both SQL functions refuse anyone but the Super Admin with two-step login (aal2),
 
 - Office staff second step = emailed code (purpose `staff`, sent by `sendStaffCode` to the session's own email right after the password in `signIn` / `portalSignIn`) + authenticator. `getMfaState().needsEmailCode` drives the `/admin/mfa` page; `verifyStaffCode` checks the code and calls `staff_code_verify` (secret key, after the code) to mark the session in `private.staff_code_sessions`. `private.mfa_verified()` requires both for office staff, so every RLS/permission check enforces it; `getMfaState().verified` follows the database value.
 
+## App users: password only
+
+- `signIn` accepts an email or an Ethiopian phone number; phones resolve to the login via `code_account_for` (kind `app` only). Courier / partner roles call `finishAppSecondStep(…, "device")` right after the password (`app_session_verify` marks the session; `how` keeps its 0181 values). Biometric code stays but is not part of sign-in.
+

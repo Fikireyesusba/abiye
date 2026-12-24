@@ -108,7 +108,7 @@ const digits = String(Date.now()).slice(-8);
     check(new URL(k2.url()).pathname.startsWith("/courier"), "courier: phone number + password opens the app");
     const k3 = await ctx();
     await courierSignIn(k3, "WrongPassword2026x", `07${digits}`);
-    check(new URL(k3.url()).pathname.startsWith("/admin/login") && (await k3.locator("[role=alert]").innerText()).includes("Incorrect")
+    check(new URL(k3.url()).pathname.startsWith("/admin/login") && (await k3.locator("form [role=alert]").innerText()).includes("Incorrect")
       && (await k3.locator("#email").inputValue()) === `07${digits}`, "wrong password with the phone number: refused, the email is not shown");
     const k4 = await ctx();
     await courierSignIn(k4, "CodeCourier2026x", "0911000000");

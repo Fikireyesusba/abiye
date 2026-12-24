@@ -6,6 +6,14 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
 
+## Courier / Business apps: email or phone number + password, no code (no database change)
+
+- Couriers and shop users sign in with **email or phone number + password** and go straight in: no emailed / SMS code on a new phone, no authenticator. A phone number is looked up server-side (`code_account_for`, courier / shop accounts only, after validation + rate limit); errors never show the account's email.
+- `/admin/mfa` lets an app session that lands there straight in; `startAppSecondStep`, `AppCodeForm` and `app-code-actions` removed. Forgot password (6-digit code) unchanged.
+- Fingerprint / face setup kept for later (Settings switch, keys, `BiometricVerify`); sign-in does not ask for it. `biometric.smoke.cjs` is parked (`BIOMETRIC_E2E=1` to run).
+- Admin app-user page: "Sign-in: email or phone number + password"; **Forget their phones** now only removes fingerprint keys. Help: couriers, shop-users, permissions-model, system-overview.
+- e2e app-codes 23/23, app-users 17/17, courier 112/112, mfa 21/21, admin pass.
+
 ## 0186: staff sign-in code by work email (waiting for Supabase)
 
 - Admin, HR and Service portals: work email + password → a **6-digit code emailed to the work email** (10 minutes, new code after 1 minute, 5 tries) → the authenticator code (or its set-up). Same `/admin/mfa` page: the email step shows first (`StaffCodeForm`, `src/lib/auth/staff-code*.ts`).

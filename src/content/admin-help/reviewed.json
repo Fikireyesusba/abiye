@@ -1,7 +1,7 @@
 {
   "system-overview": {
     "code": "6fc12e5ddc6cf1a0",
-    "article": "834c7072b9e62d34"
+    "article": "53bec3efc6b91d67"
   },
   "order-lifecycle": {
     "code": "a73640ec6dc4de18",
@@ -16,8 +16,8 @@
     "article": "4fc05b82ad485faa"
   },
   "permissions-model": {
-    "code": "d5f765bccc3e5ffd",
-    "article": "5f33fb03f9d1a498"
+    "code": "52dd403268c174ab",
+    "article": "32ead15721122c08"
   },
   "my-account": {
     "code": "8b64c84f110f88ba",
@@ -44,7 +44,7 @@
     "article": "ef878f5ceb6bae6c"
   },
   "customers": {
-    "code": "52e457e312a5de64",
+    "code": "738f3e94c57e310d",
     "article": "72571a482b2b8611"
   },
   "staff": {
@@ -53,7 +53,7 @@
   },
   "couriers": {
     "code": "a96dfaffb81d2f38",
-    "article": "41790b3496953608"
+    "article": "a4337d84990ca465"
   },
   "shops": {
     "code": "c8bf2458c5d9606d",
@@ -61,7 +61,7 @@
   },
   "shop-users": {
     "code": "8e558bd3d5db1fec",
-    "article": "47a2cb91a6fa9c62"
+    "article": "6a7ef925d01488cf"
   },
   "approvals": {
     "code": "eff982c195db1900",
@@ -232,7 +232,7 @@
     "article": "570c827472190a7e"
   },
   "portal-access": {
-    "code": "b156129ab98f87ec",
+    "code": "a854de9c79a63cce",
     "article": "06f46b6d47bde332"
   },
   "data": {
