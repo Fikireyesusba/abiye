@@ -12,7 +12,7 @@ import { memberIds } from "@/lib/admin/member-ids";
 import { requirePermission } from "@/lib/auth/guards";
 import { formatDay, formatDateTime } from "@/lib/datetime";
 import { changeStatus, linkAccount, setEmployeePhoto, setPersonalDetails } from "@/lib/hr/actions";
-import { PersonHr } from "@/components/admin/person-hr";
+import { DocumentList, STAFF_KINDS } from "@/app/admin/(panel)/documents/doc-parts";
 import { maxBirthDate } from "@/lib/age";
 import { EVENT_LABEL, LEAVE_KINDS, LEAVE_LABEL, LEVEL_LABEL, STATUS_LABEL, STATUS_TONE, TERMINATION_KINDS, TERMINATION_LABEL, TYPE_LABEL, tenure } from "@/lib/hr/hr";
 import { photoUrls } from "@/lib/hr/photos";
@@ -44,7 +44,9 @@ export default async function EmployeePage({ params, searchParams }: PageProps<"
     e.profile_id ? supabase.from("profiles").select("is_active, date_of_birth, sex, role:admin_roles(name)").eq("id", e.profile_id).maybeSingle() : Promise.resolve({ data: null }),
   ]);
   // HR details + documents of the account (moved here from the admin Staff page).
-  const { data: staffHr } = e.profile_id ? await supabase.from("staff_hr").select("*").eq("profile_id", e.profile_id).maybeSingle() : { data: null };
+  const { data: docs } = e.profile_id
+    ? await supabase.from("documents").select("id, kind, title, file_path, mime, size_bytes, issued_on, expires_on, notes, created_at").eq("profile_id", e.profile_id).order("created_at", { ascending: false })
+    : { data: [] };
   const all = people ?? [];
   const manager = all.find((p) => p.id === e.manager_id);
   const reports = all.filter((p) => p.manager_id === e.id && p.status !== "terminated");
@@ -103,6 +105,7 @@ export default async function EmployeePage({ params, searchParams }: PageProps<"
               <Info icon={Mail} label="Work email">{e.work_email || "—"}</Info>
               <Info icon={Mail} label="Personal email">{e.personal_email || "—"}</Info>
               <Info icon={Phone} label="Phone">{e.phone || "—"}</Info>
+              <Info icon={Phone} label="Emergency contact">{e.emergency_name || e.emergency_phone ? [e.emergency_name, e.emergency_phone].filter(Boolean).join(" · ") : "—"}</Info>
               <Info icon={Briefcase} label="Manager">{manager ? <Link href={`/hr/employees/${manager.id}`} className="text-primary hover:underline">{manager.full_name}</Link> : "—"}</Info>
             </div>
           </Panel>
@@ -222,7 +225,11 @@ export default async function EmployeePage({ params, searchParams }: PageProps<"
           </Panel>
         </div>
       </div>
-      {e.profile_id && <div className="mt-6"><PersonHr profileId={e.profile_id} hr={staffHr} /></div>}
+      {e.profile_id && (
+        <Panel title="Documents" className="mt-6 min-w-0">
+          <div data-testid="employee-documents"><DocumentList supabase={supabase} docs={docs ?? []} target={{ profileId: e.profile_id }} kinds={STAFF_KINDS} /></div>
+        </Panel>
+      )}
     </>
   );
 }

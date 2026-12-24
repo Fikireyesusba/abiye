@@ -452,3 +452,7 @@ Both SQL functions refuse anyone but the Super Admin with two-step login (aal2),
 - Lock: `admin_lock_staff(user, lock)` writes / deletes `login_lockouts` for the account's email (same lock as 3 wrong passwords), ends sessions on lock; `admin_staff_locks()` for the list.
 - HR ownership: `private.require_staff_or_hr()` for `admin_save_team` / `admin_delete_team`; `private.employee_account_push` copies HR name and department to `profiles`; `hr_set_personal` sets date of birth / sex. UI: `src/app/hr/departments`, HR employee page renders `PersonHr` (staff_hr + documents).
 
+## Employee emergency contact (0185)
+
+- `employees.emergency_name` / `emergency_phone` (+international), written by `hr_set_emergency` (hr.manage) from `saveEmployee` in `src/lib/hr/actions.ts`. The HR portal employee page renders only `DocumentList` (no `HrForm` / `staff_hr`); `PersonHr` stays for couriers and shop users in App users.
+

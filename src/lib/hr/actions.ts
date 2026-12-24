@@ -21,7 +21,7 @@ const DETAIL: Record<string, string> = {
   "end date": "Temporary and contract employment need an end date after the start date.", department: "Choose a department from the list.",
   manager: "Choose another manager (not the employee, and not someone who left).", "account already linked": "That sign-in account is already linked to another employee.",
   status: "This change is not possible in the current status.", leave: "Choose the type of leave and its first day.", termination: "Choose the reason and the last day.",
-  photo: "Invalid photo.",
+  photo: "Invalid photo.", "emergency contact": "Emergency contact: a name up to 120 characters and a phone like +251911234567.",
 };
 function hrError(error: { code?: string; message?: string; details?: string | null }): ActionResult {
   if (error.message === "invalid_request" && error.details && DETAIL[error.details]) return fail(DETAIL[error.details]);
@@ -48,6 +48,8 @@ const employeeSchema = z.object({
   location: text(120),
   linkedin_url: z.union([z.literal(""), z.string().trim().max(300).regex(/^https:\/\/([a-z]{2,3}\.)?linkedin\.com\/[A-Za-z0-9/_%.-]+$/, "Paste the full LinkedIn link (https://www.linkedin.com/in/…).")]).default(""),
   about: text(2000),
+  emergency_name: text(120),
+  emergency_phone: z.union([z.literal(""), z.string().trim().regex(/^\+[0-9]{8,15}$/, "Emergency contact phone in international form, e.g. +251911234567.")]).default(""),
   member_id: z.union([z.literal(""), z.string().trim().regex(/^\d{6}$/, "A User ID has 6 digits.")]).default(""),
 });
 
@@ -72,6 +74,8 @@ export async function saveEmployee(_prev: ActionResult | null, fd: FormData): Pr
     p: { ...d, existing: d.existing === "on", profile_id: profile, weekly_hours: d.weekly_hours === "" ? "" : String(d.weekly_hours) },
   });
   if (error) return hrError(error);
+  const { error: eError } = await supabase.rpc("hr_set_emergency", { p_employee: id as string, p_name: d.emergency_name, p_phone: d.emergency_phone });
+  if (eError) return hrError(eError);
   revalidatePath("/hr", "layout");
   if (!d.id) redirect(`/hr/employees/${id}?added=1`);
   return ok("Saved.");

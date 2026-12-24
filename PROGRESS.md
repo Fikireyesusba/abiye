@@ -6,6 +6,13 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
 
+## HR portal: emergency contact in the details, no separate HR details form (0185 — waiting for the SQL in Supabase)
+
+- The HR portal employee page no longer shows the **HR details** form (Fayda / passport, address, end date…); **Documents** stay. The **emergency contact** (name + phone) is now part of **Edit details** and shown on the profile (`employees.emergency_name` / `emergency_phone`, saved by `hr_set_emergency` right after `hr_save_employee`). Copied once from the old HR details.
+- Couriers and shop users keep their HR tab in the admin portal (App users) unchanged.
+- Tests: db `99…_emergency_contact_test.sql`; e2e staff-teams 25/25, hr-identity 22/22, hr-portal 30/30, app-users 17/17.
+- Owner: paste `supabase/migrations/20261231000185_employee_emergency_contact.sql` into the Supabase SQL Editor.
+
 ## Work email sign-in, All employees, HR owns the rest (0184 — live in Supabase)
 
 - **Employees sign in with their work email.** The sign-in email of a staff account is the work email of its HR record: a trigger on `auth.users` keeps `employees.work_email` equal to it; HR cannot change the work email of a linked employee (read only in the HR form).

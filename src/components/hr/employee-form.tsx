@@ -8,6 +8,7 @@ export type EmployeeRow = {
   id: string; full_name: string; job_title: string; level: string | null; team_id: number | null; manager_id: string | null;
   employment_type: string; start_date: string; end_date: string | null; work_email: string | null; personal_email: string | null;
   phone: string | null; work_schedule: string | null; weekly_hours: number | null; location: string | null; linkedin_url: string | null; about: string | null;
+  emergency_name?: string | null; emergency_phone?: string | null;
 };
 type Option = { id: string | number; name: string };
 
@@ -65,6 +66,8 @@ export function EmployeeForm({ e, teams, managers, linked = false }: { e?: Emplo
       </Field>
       <Field label="Personal email" htmlFor={`${p}-pemail`}><input id={`${p}-pemail`} name="personal_email" type="email" maxLength={200} defaultValue={e?.personal_email ?? ""} className={fieldClass} /></Field>
       <Field label="Phone" htmlFor={`${p}-phone`}><input id={`${p}-phone`} name="phone" maxLength={16} defaultValue={e?.phone ?? ""} placeholder="+251911234567" className={fieldClass} /></Field>
+      <Field label="Emergency contact name" htmlFor={`${p}-ename`}><input id={`${p}-ename`} name="emergency_name" maxLength={120} defaultValue={e?.emergency_name ?? ""} className={fieldClass} data-testid="hr-emergency-name" /></Field>
+      <Field label="Emergency contact phone" htmlFor={`${p}-ephone`}><input id={`${p}-ephone`} name="emergency_phone" maxLength={16} defaultValue={e?.emergency_phone ?? ""} placeholder="+251911234567" className={fieldClass} data-testid="hr-emergency-phone" /></Field>
       <Field label="LinkedIn profile" htmlFor={`${p}-linkedin`} className="sm:col-span-2 lg:col-span-1"><input id={`${p}-linkedin`} name="linkedin_url" type="url" maxLength={300} defaultValue={e?.linkedin_url ?? ""} placeholder="https://www.linkedin.com/in/…" className={fieldClass} data-testid="hr-linkedin" /></Field>
       {!e && (
         <Field label="Sign-in account (User ID, optional)" htmlFor={`${p}-member`}><input id={`${p}-member`} name="member_id" inputMode="numeric" maxLength={6} placeholder="6 digits" className={fieldClass} data-testid="hr-member" /></Field>

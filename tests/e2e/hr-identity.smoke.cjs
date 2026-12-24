@@ -41,22 +41,15 @@ const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10
     const emp = sql(`select id from employees where profile_id = '${pid}'`);
     check(emp.length === 36, "the new staff account got an HR record");
 
-    // ---- HR details: an ID number is required; Fayda with an expiry date
+    // ---- the HR portal page has no separate HR details form (0185); the Fayda expiry is kept in the HR data
     await oh.goto(`${B}/hr/employees/${emp}`);
-    await oh.click("[data-testid=hr-form] [data-testid=edit-unlock]");
-    await oh.click("[data-testid=hr-form] button:has-text('Save HR details')");
-    await toast(oh, "Enter the Fayda number or the passport number");
-    check(true, "HR details: an ID number is required");
-    await oh.fill("[data-testid=hr-fayda]", "123456789012");
-    await oh.fill("[data-testid=hr-fayda-expiry]", day(12));
-    await oh.click("[data-testid=hr-form] button:has-text('Save HR details')");
-    await toast(oh, "HR details saved");
-    check(sql(`select fayda_expiry from staff_hr where profile_id = '${pid}'`) === day(12), "Fayda number and expiry saved");
+    check(await oh.locator("[data-testid=hr-form]").count() === 0, "HR portal: no separate HR details form");
+    sql(`insert into staff_hr (profile_id, fayda_number, fayda_expiry) values ('${pid}', '123456789012', '${day(12)}') on conflict (profile_id) do update set fayda_number = excluded.fayda_number, fayda_expiry = excluded.fayda_expiry`);
 
     // ---- documents uploaded on the same page (HR details & documents)
     const pdf = require("path").join(require("os").tmpdir(), `hr-${RUN}.pdf`);
     require("fs").writeFileSync(pdf, "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n");
-    const up = oh.locator("[data-testid=person-hr] form").filter({ has: oh.locator("input[name=file]") });
+    const up = oh.locator("[data-testid=employee-documents] form").filter({ has: oh.locator("input[name=file]") });
     await up.locator("select[name=kind]").selectOption("fayda");
     await up.locator("input[name=title]").fill("Fayda card");
     await up.locator("input[name=expires_on]").fill(day(400));
@@ -100,16 +93,8 @@ const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10
     sql(`update staff_hr set fayda_expiry = '${day(900)}' where profile_id = '${pid}'; select private.expiry_ticket_scan();`);
     check(sql(`select status from support_tickets where id = '${tf}'`) === "resolved", "renewed: the HR ticket resolves itself");
 
-    // ---- end date (left)
-    await oh.goto(`${B}/hr/employees/${emp}`);
-    await oh.click("[data-testid=hr-form] [data-testid=edit-unlock]");
-    await oh.fill("[data-testid=hr-form] [data-testid=hr-start]", day(-300));
-    await oh.fill("[data-testid=hr-form] [data-testid=hr-end]", day(0));
-    await oh.fill("[data-testid=hr-form] input[name=end_reason]", "Resigned");
-    await oh.click("[data-testid=hr-form] button:has-text('Save HR details')");
-    await toast(oh, "HR details saved");
-    await oh.reload();
-    check((await oh.locator("[data-testid=hr-left]").innerText()).includes("Resigned"), "end date: shown as left, with the reason");
+    // ---- end date (left): recorded in the HR data (set here directly; the HR portal ends employment with Terminate)
+    sql(`update staff_hr set start_date = '${day(-300)}', end_date = '${day(0)}', end_reason = 'Resigned' where profile_id = '${pid}'`);
     await o.goto(`${B}/admin/hr?tab=left`);
     check(await o.locator(`[data-testid=hr-person]:has-text("Hr Person ${RUN}")`).count() === 1, "HR → Left lists them");
 

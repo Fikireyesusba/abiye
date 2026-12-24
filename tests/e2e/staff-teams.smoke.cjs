@@ -91,7 +91,8 @@ const submitIn = async (page, form) => {
     await hrLogin(h, B, OWNER.email);
     await h.goto(`${B}/hr/employees/${emp}`);
     check(await h.locator("[data-testid=hr-work-email]").getAttribute("readonly") !== null, "HR: the work email of a linked employee is read only");
-    check(await h.locator("[data-testid=person-hr] [data-testid=hr-form]").count() === 1, "HR: HR details and documents are on the employee page");
+    check(await h.locator("[data-testid=hr-form]").count() === 0 && await h.locator("[data-testid=employee-documents] input[name=file]").count() === 1,
+      "HR: no separate HR details form; documents are on the employee page");
     const pd = h.locator("form:has([data-testid=hr-sex])");
     if (await pd.locator("[data-testid=edit-unlock]").count()) await pd.locator("[data-testid=edit-unlock]").click();
     await pd.locator("[data-testid=hr-sex]").selectOption("female");
@@ -112,10 +113,15 @@ const submitIn = async (page, form) => {
     if (await ef.locator("[data-testid=edit-unlock]").count()) await ef.locator("[data-testid=edit-unlock]").click();
     await h.locator("[data-testid=hr-team]").selectOption(tid);
     await h.fill("[data-testid=hr-name]", `Selam W. ${RUN}`);
+    await h.fill("[data-testid=hr-emergency-name]", "Almaz Kebede");
+    await h.fill("[data-testid=hr-emergency-phone]", "+251911223344");
     await ef.locator("button:has-text('Save changes')").click();
     await toast(h, "Saved");
     check(sql(`select team_id || '|' || full_name from profiles where id = '${uid}'`) === `${tid}|Selam W. ${RUN}`, "HR department and name reach the account");
     check(sql(`select work_email from employees where id = '${emp}'`) === work3, "saving in HR keeps the sign-in email");
+    check(sql(`select emergency_name || ' ' || emergency_phone from employees where id = '${emp}'`) === "Almaz Kebede +251911223344", "emergency contact saved with the details");
+    await h.reload();
+    check((await h.locator("main").innerText()).includes("Almaz Kebede · +251911223344"), "emergency contact shown on the profile");
     await h.goto(`${B}/hr/departments?team=${tid}`);
     check(await h.locator(`[data-department="${dept}"] a:has-text("Selam W. ${RUN}")`).count() === 1, "the department lists its people");
     await h.click("button:has-text('Remove department')");
