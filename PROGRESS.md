@@ -8,7 +8,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
-## ID document expiry date required (0191 — waiting for Supabase)
+## ID document expiry date required (0191 — live in Supabase)
 
 - Courier, Business and shop-site identity check: the document step now requires the **expiry date** (date picker, after today). The form, `submitIdentityDocument` and `submit_identity_document` all check it (the older `submit_identity_check` too, since it calls the same function). The label changed from "Expiry date (if shown)" to "Expiry date", with a new message `needExpiry` (en/am).
 - Owner: paste `20261231000191_identity_expiry_required.sql`.
