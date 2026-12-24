@@ -30,6 +30,9 @@ async function sendSelfie(page) {
 async function sendDocument(page, number) {
   await page.selectOption("[data-testid=identity-doc-type]", "fayda");
   await page.fill("[data-testid=identity-doc-number]", number);
+  // 0191: the expiry date is required (dd.mm.yyyy, after today).
+  const exp = new Date(Date.now() + 400 * 86400000);
+  await page.fill("[data-testid=identity-doc-expiry]", `${String(exp.getDate()).padStart(2, "0")}.${String(exp.getMonth() + 1).padStart(2, "0")}.${exp.getFullYear()}`);
   await page.setInputFiles("[data-testid=identity-front]", IMG);
   await page.setInputFiles("[data-testid=identity-back]", IMG);
   await page.click("[data-testid=identity-doc-send]");

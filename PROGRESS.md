@@ -7,6 +7,11 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
+
+## ID document expiry date required (0191 — waiting for Supabase)
+
+- Courier, Business and shop-site identity check: the document step now requires the **expiry date** (date picker, after today). The form, `submitIdentityDocument` and `submit_identity_document` all check it (the older `submit_identity_check` too, since it calls the same function). The label changed from "Expiry date (if shown)" to "Expiry date", with a new message `needExpiry` (en/am).
+- Owner: paste `20261231000191_identity_expiry_required.sql`.
 ## One password for every portal; portals stay signed in side by side (0190 — live in Supabase)
 
 - HR and Service portals now sign in with the account's normal email + password (then the emailed code and the authenticator), like Admin/OCS. Separate portal passwords and **System → Portal sign-ins** are removed (`portal_passwords`, `hr_passwords`, `portal_login_failures`, `portal_*` RPCs, `portal_access.manage`). Wrong passwords in any portal count towards the normal sign-in lock (Security → Locked accounts).

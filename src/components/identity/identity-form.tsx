@@ -9,7 +9,7 @@ import { DateInput } from "@/components/ui/date-input";
 export type IdentityFormText = {
   step1: string; selfieHelp: string; faceHint: string; tooDark: string; tooBright: string; blurry: string; openCamera: string; takePhoto: string; retake: string; cameraDenied: string; cameraMissing: string;
   step2: string; docType: string; fayda: string; passport: string; docNumber: string; docExpiry: string; front: string; back: string; uploadFront: string; uploadBack: string; changeFile: string;
-  fileHelp: string; sendSelfie: string; sendDocument: string; sending: string; needSelfie: string; needFront: string; needNumber: string; fileTooLarge: string;
+  fileHelp: string; sendSelfie: string; sendDocument: string; sending: string; needSelfie: string; needFront: string; needNumber: string; needExpiry: string; fileTooLarge: string;
   privacy: string; errors: Record<string, string>;
 };
 
@@ -204,7 +204,14 @@ function DocFile({ name, label, button, change, required, testid }: { name: stri
   );
 }
 
-/** Step 2: the ID document (Fayda or passport), sent and reviewed on its own. */
+/** Tomorrow as yyyy-mm-dd (local day): the earliest expiry date accepted. */
+function tomorrow(): string {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** Step 2: the ID document (Fayda or passport) with its expiry date, sent and reviewed on its own. */
 export function DocumentForm({ text }: { text: IdentityFormText }) {
   const router = useRouter();
   const [docType, setDocType] = useState<"fayda" | "passport">("fayda");
@@ -215,6 +222,9 @@ export function DocumentForm({ text }: { text: IdentityFormText }) {
     setError(null);
     const fd = new FormData(form);
     if (!String(fd.get("docNumber") ?? "").trim()) return setError(text.needNumber);
+    // The expiry date is required and must be after today (the database checks the same).
+    const expiry = String(fd.get("docExpiry") ?? "");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(expiry) || expiry < tomorrow()) return setError(text.needExpiry);
     const front = fd.get("front");
     const back = fd.get("back");
     if (!(front instanceof File) || front.size === 0) return setError(text.needFront);
@@ -250,7 +260,7 @@ export function DocumentForm({ text }: { text: IdentityFormText }) {
           <input name="docNumber" required maxLength={30} autoComplete="off" className={FIELD} data-testid="identity-doc-number" />
         </label>
         <label className="block text-sm">{text.docExpiry}
-          <DateInput name="docExpiry" className={`${FIELD} min-w-0 max-w-full appearance-none`} data-testid="identity-doc-expiry" />
+          <DateInput name="docExpiry" required min={tomorrow()} className={`${FIELD} min-w-0 max-w-full appearance-none`} data-testid="identity-doc-expiry" />
         </label>
         <p className="text-xs text-muted-foreground">{text.fileHelp}</p>
         <DocFile name="front" label={text.front} button={text.uploadFront} change={text.changeFile} required testid="identity-front" />

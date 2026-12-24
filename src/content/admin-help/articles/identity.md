@@ -1,4 +1,4 @@
-Customers, couriers and shop users take a live selfie and add their Fayda or passport. You compare them and decide.
+Customers, couriers and shop users take a live selfie and add their Fayda or passport, with its number and **expiry date** (required, after today). You compare them and decide.
 
 ![Identity checks](identity-list)
 

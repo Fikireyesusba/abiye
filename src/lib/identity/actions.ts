@@ -93,8 +93,8 @@ export async function submitIdentityDocument(fd: FormData): Promise<IdentityResu
   const v = z.object({
     docType: z.enum(["fayda", "passport"]),
     docNumber: z.string().trim().min(4).max(30).regex(/^[A-Za-z0-9][A-Za-z0-9 -]+$/),
-    docExpiry: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]).default(""),
-  }).safeParse({ docType: fd.get("docType"), docNumber: fd.get("docNumber"), docExpiry: fd.get("docExpiry") ?? "" });
+    docExpiry: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), // required (0191); the database refuses today or earlier
+  }).safeParse({ docType: fd.get("docType"), docNumber: fd.get("docNumber"), docExpiry: fd.get("docExpiry") });
   if (!v.success) return { ok: false, error: "invalid_request" };
   const b = await begin();
   if ("error" in b) return { ok: false, error: b.error! };
@@ -104,7 +104,7 @@ export async function submitIdentityDocument(fd: FormData): Promise<IdentityResu
   if (!paths) return { ok: false, error: "upload_failed" };
   const { error } = await b.supabase.rpc("submit_identity_document", {
     p_doc_type: v.data.docType, p_doc_number: v.data.docNumber, p_front_path: paths.front,
-    p_back_path: paths.back, p_doc_expiry: v.data.docExpiry || undefined,
+    p_back_path: paths.back, p_doc_expiry: v.data.docExpiry,
   });
   if (error) {
     await unstore(paths);

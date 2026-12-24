@@ -43,13 +43,17 @@ select pg_temp.throws($$select public.submit_identity_document('kebele', '1234 5
   '%invalid_request%', 'only Fayda or passport');
 select pg_temp.throws($$select public.submit_identity_document('passport', 'EP123456', 'cccccccc-0000-0000-0000-000000000001/22222222-2222-2222-2222-222222222222.jpg', null, current_date - 1)$$,
   '%invalid_request%', 'an expired document is refused');
+select pg_temp.throws($$select public.submit_identity_document('passport', 'EP123456', 'cccccccc-0000-0000-0000-000000000001/22222222-2222-2222-2222-222222222222.jpg', null, null)$$,
+  '%invalid_request%', '0191: no expiry date is refused');
+select pg_temp.throws($$select public.submit_identity_document('passport', 'EP123456', 'cccccccc-0000-0000-0000-000000000001/22222222-2222-2222-2222-222222222222.jpg', null, private.today_local())$$,
+  '%invalid_request%', '0191: a document that expires today is refused');
 create temp table t_s as select public.submit_identity_selfie('cccccccc-0000-0000-0000-000000000001/11111111-1111-1111-1111-111111111111.jpg') as id;
 select id as sel from t_s \gset
 select pg_temp.ok((select j ->> 'selfie_status' = 'pending' and j ->> 'document_status' = 'none' and j ->> 'status' = 'none' and (j ->> 'blocked')::boolean
                      from public.my_identity() j), 'selfie sent alone: selfie waiting, document still to send');
 select pg_temp.throws($$select public.submit_identity_selfie('cccccccc-0000-0000-0000-000000000001/44444444-4444-4444-4444-444444444444.jpg')$$, '%identity_pending%', 'one selfie at a time');
 create temp table t_d as select public.submit_identity_document('fayda', ' 1234 5678  9012 ', 'cccccccc-0000-0000-0000-000000000001/22222222-2222-2222-2222-222222222222.jpg',
-  'cccccccc-0000-0000-0000-000000000001/33333333-3333-3333-3333-333333333333.pdf') as id;
+  'cccccccc-0000-0000-0000-000000000001/33333333-3333-3333-3333-333333333333.pdf', current_date + 400) as id;
 select id as doc from t_d \gset
 select pg_temp.ok((select j ->> 'status' = 'pending' and j ->> 'document_status' = 'pending' and (j ->> 'blocked')::boolean from public.my_identity() j),
   'both sent: waiting for review, still blocked');
@@ -141,7 +145,7 @@ reset role;
 -- ---- the 0150 call (both at once) still works for an older app version
 select pg_temp.login(:customer2, 'aal1');
 select public.submit_identity_check('fayda', '9999 8888 7777', 'cccccccc-0000-0000-0000-000000000002/12121212-1212-1212-1212-121212121212.jpg',
-  'cccccccc-0000-0000-0000-000000000002/13131313-1313-1313-1313-131313131313.jpg');
+  'cccccccc-0000-0000-0000-000000000002/13131313-1313-1313-1313-131313131313.jpg', null, current_date + 400);
 select pg_temp.ok((select j ->> 'selfie_status' = 'pending' and j ->> 'document_status' = 'pending' from public.my_identity() j), 'old call: sends both parts');
 reset role;
 
@@ -160,7 +164,7 @@ select pg_temp.ok(exists (select 1 from public.notifications_outbox where event_
 
 -- 0153: a courier's rejection also shows in the courier app
 select pg_temp.login(:staff2);
-create temp table t_k2 as select public.submit_identity_document('fayda', '1234 5678 9012', (:staff2)::text || '/16161616-1616-1616-1616-161616161616.jpg', null, null) as id;
+create temp table t_k2 as select public.submit_identity_document('fayda', '1234 5678 9012', (:staff2)::text || '/16161616-1616-1616-1616-161616161616.jpg', null, current_date + 400) as id;
 reset role;
 select id as kdoc from t_k2 \gset
 select pg_temp.login(:super);
