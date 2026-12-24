@@ -141,12 +141,24 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     };
     for (let i = 0; i < 2; i++) await tryPw("WrongPassword1");
     check(sql(`select failures || ':' || (locked_at is null) from login_lockouts where email = '${lockEmail}'`) === "2:true", "two wrong passwords: counted, not locked");
-    check((await tryPw("WrongPassword1")).includes("locked after 3 wrong passwords"), "third wrong password locks the account");
-    check(sql(`select count(*) from notifications_outbox where event_type = 'account_locked' and payload->>'account' = 'customer' and payload->>'email' is null and created_at > now() - interval '5 minutes'`) === "1",
+    check((await tryPw("WrongPassword1")).includes("locked for a while"), "third wrong password locks the account");
+    check(sql(`select extract(epoch from locked_until - locked_at)::int / 60 from login_lockouts where email = '${lockEmail}'`) === "15", "first lock: 15 minutes");
+    check(sql(`select count(*) from notifications_outbox where event_type = 'account_locked' and payload->>'account' = 'customer' and payload->>'email' is null and created_at > now() - interval '20 seconds'`) === "1",
       "🔒 security Telegram alert queued (User ID, no customer email)");
-    check((await tryPw("LockCust2026x")).includes("locked after 3 wrong passwords"), "locked: even the right password is refused");
+    check((await tryPw("LockCust2026x")).includes("locked for a while"), "locked: even the right password is refused");
+    // The lock ends by itself (time moved forward): the right password works again, and the lock steps are forgotten.
+    sql(`update login_lockouts set locked_until = now() - interval '1 second' where email = '${lockEmail}'`);
+    const lkT = await (await b.newContext()).newPage();
+    await loginCustomer(lkT, B, lockEmail, "LockCust2026x");
+    check(new URL(lkT.url()).pathname !== "/account/login" && sql(`select count(*) from login_lockouts where email = '${lockEmail}'`) === "0",
+      "after the lock time the customer signs in again (no staff needed)");
+    // This test signs in wrongly many times from one computer; one network counts toward at most 10 locks an hour.
+    check(sql(`select count(*) from rate_limits where key like 'login-fail:net:%'`) !== "0", "wrong passwords are also counted per network");
+    sql(`delete from rate_limits where key like 'login-fail:net:%' or key like 'login:%'`);
+    for (let i = 0; i < 3; i++) await tryPw("WrongPassword1");
     await o.goto(`${B}/admin/security?tab=locked`);
     check(await o.locator("[data-testid=locked-row]", { hasText: lockEmail }).count() === 1, "Security → Locked accounts lists it");
+    check(/\d{2}\.\d{2}\.\d{4}/.test(await o.locator("[data-testid=locked-row]", { hasText: lockEmail }).locator("[data-testid=locked-until]").innerText()), "with the time it opens again");
     await o.locator("[data-testid=locked-row]", { hasText: lockEmail }).locator("button:has-text('Unlock')").click();
     await toast(o, `Unlocked ${lockEmail}`);
     check(sql(`select count(*) from audit_logs where action = 'account_unlocked' and created_at > now() - interval '5 minutes'`) !== "0", "unlock is in the Activity log");

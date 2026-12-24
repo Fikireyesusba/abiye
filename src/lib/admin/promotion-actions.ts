@@ -121,7 +121,7 @@ const bannerSchema = z.object({
   title_am: text(120).min(2),
   subtitle_en: text(240),
   subtitle_am: text(240),
-  link_href: z.string().trim().regex(/^(\/[A-Za-z0-9/_?=&.-]*)?$/, "Link: an address on this website starting with /, e.g. /cosmetics").transform((v) => v || null),
+  link_href: z.string().trim().regex(/^(\/([A-Za-z0-9_?=&.-][A-Za-z0-9/_?=&.-]*)?)?$/, "Link: an address on this website starting with /, e.g. /cosmetics").transform((v) => v || null),
   sort_order: z.coerce.number().int().min(0).max(1000).default(0),
   starts_at: z.string().optional(),
   ends_at: z.string().optional(),

@@ -586,7 +586,7 @@
       "phoneTaken": "This phone number is already used by another account (it may be deactivated). Sign in to that account, or contact us.",
       "phoneRequired": "Please enter your mobile number (+251 9… or +251 7…).",
       "blocked": "You're not allowed to use this website. If you think this is a mistake, please contact us.",
-      "locked": "This account is locked after 3 wrong passwords. Use “Forgot password” to set a new one, or contact us.",
+      "locked": "Too many wrong passwords. This account is locked for a while: try again later, or use “Forgot password” to set a new one now.",
       "phone": "Please enter a valid Ethiopian mobile number.",
       "linkExpired": "Your reset link has expired. Please request a new one.",
       "generic": "Something went wrong. Please try again.",

@@ -468,3 +468,6 @@ Both SQL functions refuse anyone but the Super Admin with two-step login (aal2),
 
 - `signIn` accepts an email or an Ethiopian phone number; phones resolve to the login via `code_account_for` (kind `app` only). Courier / partner roles call `finishAppSecondStep(…, "device")` right after the password (`app_session_verify` marks the session; `how` keeps its 0181 values). Biometric code stays but is not part of sign-in.
 
+### Wrong-password locks (0187)
+`login_lockouts` has `locked_until` and `lock_count`. `private.login_locked_now(row)` = locked_at set and (locked_until null or in the future). Automatic locks last 15 min → 1 h → 24 h; `last_where = 'staff'` (All employees → Lock) forces `locked_until` null (trigger). `recordLoginFailure` ignores failures beyond 10 an hour per network (rate limit `login-fail:net:<ip hash>`).
+

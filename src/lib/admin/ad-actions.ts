@@ -15,7 +15,7 @@ import { dbError, fail, formObject, ok, type ActionResult } from "./result";
  * A file that fails the check is deleted again.
  */
 const AD_PATH = /^ads\/[0-9a-f-]{36}\.(jpg|png|webp|gif|mp4|webm)$/;
-const LINK = /^(\/[A-Za-z0-9/_?=&.%-]*|https:\/\/[A-Za-z0-9.-]+\.[A-Za-z]{2,}(\/[A-Za-z0-9/_?=&.%+~#-]*)?)?$/;
+const LINK = /^(\/([A-Za-z0-9_?=&.%-][A-Za-z0-9/_?=&.%-]*)?|https:\/\/[A-Za-z0-9.-]+\.[A-Za-z]{2,}(\/[A-Za-z0-9/_?=&.%+~#-]*)?)?$/;
 
 const adSchema = z.object({
   id: z.union([z.literal(""), z.guid()]),

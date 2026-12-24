@@ -12,7 +12,7 @@ Every employee's sign-in account: access, sign-in lock, password, two-step login
 ## What you can do for each person
 
 - **Deactivate** / **Reactivate** — access off at once, or back on with their current permission set.
-- **Lock** / **Unlock** — locks the sign-in (they are signed out everywhere). The same lock is set after 3 wrong passwords; **Unlock** only after checking who is asking.
+- **Lock** / **Unlock** — locks the sign-in (they are signed out everywhere). A lock set here stays until you unlock it. 3 wrong passwords also lock the sign-in, for 15 minutes, then 1 hour, then 24 hours; **Unlock** only after checking who is asking.
 - **Reset** password — a new temporary password, shown once.
 - **Two-step login** — every sign-in asks for a 6-digit code sent to the person's sign-in (work) email, then the authenticator code. **Reset** when they lost their phone (they set up the authenticator again at the next sign-in). It also removes the fingerprint / face keys saved for **Biometric login**.
 

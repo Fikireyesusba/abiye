@@ -1143,14 +1143,14 @@ isOneToOne: false
                   ]
                 },"login_lockouts": {
                   Row: {
-                    "email": string,"failures": number,"last_failed_at": string | null,"last_where": string | null,"locked_at": string | null,"unlock_reason": string | null,"unlocked_at": string | null,"unlocked_by": string | null,"user_id": string | null
+                    "email": string,"failures": number,"last_failed_at": string | null,"last_where": string | null,"lock_count": number,"locked_at": string | null,"locked_until": string | null,"unlock_reason": string | null,"unlocked_at": string | null,"unlocked_by": string | null,"user_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "email": string,"failures"?: number,"last_failed_at"?: string | null,"last_where"?: string | null,"locked_at"?: string | null,"unlock_reason"?: string | null,"unlocked_at"?: string | null,"unlocked_by"?: string | null,"user_id"?: string | null
+                    "email": string,"failures"?: number,"last_failed_at"?: string | null,"last_where"?: string | null,"lock_count"?: number,"locked_at"?: string | null,"locked_until"?: string | null,"unlock_reason"?: string | null,"unlocked_at"?: string | null,"unlocked_by"?: string | null,"user_id"?: string | null
                   }
                   Update: {
-                    "email"?: string,"failures"?: number,"last_failed_at"?: string | null,"last_where"?: string | null,"locked_at"?: string | null,"unlock_reason"?: string | null,"unlocked_at"?: string | null,"unlocked_by"?: string | null,"user_id"?: string | null
+                    "email"?: string,"failures"?: number,"last_failed_at"?: string | null,"last_where"?: string | null,"lock_count"?: number,"locked_at"?: string | null,"locked_until"?: string | null,"unlock_reason"?: string | null,"unlocked_at"?: string | null,"unlocked_by"?: string | null,"user_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -2570,7 +2570,7 @@ isOneToOne: false
                            },
 "admin_locked_accounts":
 { Args: Record<PropertyKey, never>; Returns: {
-              "account": string,"email": string,"failures": number,"full_name": string,"last_failed_at": string,"last_where": string,"locked_at": string,"member_id": string,"user_id": string
+              "account": string,"email": string,"failures": number,"full_name": string,"last_failed_at": string,"last_where": string,"locked_at": string,"locked_until": string,"member_id": string,"user_id": string
             }[]
                            },
 "admin_log_customer_action":

@@ -328,13 +328,14 @@ export default async function SecurityPage({ searchParams }: PageProps<"/admin/s
     const ACCOUNT: Record<string, string> = { customer: "Customer", courier: "Courier", shop: "Shop user", staff: "Staff", unknown: "No account" };
     return (
       <div className="space-y-4">
-        <Table scroll dates={false} head={["Account", "Type", "Wrong passwords", "Locked", "Where", ""]} empty="No locked accounts." >
+        <Table scroll dates={false} head={["Account", "Type", "Wrong passwords", "Locked", "Opens again", "Where", ""]} empty="No locked accounts." >
           {locked.map((r) => (
             <tr key={r.email} className="align-top" data-testid="locked-row">
               <Td><span className="font-medium">{r.full_name || "—"}</span> <UserIdLink id={r.member_id} className="text-xs" /><span className="block text-xs break-all text-muted-foreground">{r.email}</span></Td>
               <Td className="text-sm">{ACCOUNT[r.account] ?? r.account}</Td>
               <Td className="text-sm">{r.failures}</Td>
               <Td className="text-xs whitespace-nowrap text-muted-foreground">{formatDateTime(r.locked_at, "en")}</Td>
+              <Td className="text-xs whitespace-nowrap"><span data-testid="locked-until">{r.locked_until ? formatDateTime(r.locked_until, "en") : "When unlocked"}</span></Td>
               <Td className="text-xs">{r.last_where === "customer_login" ? "Shop sign-in" : r.last_where === "admin_login" ? "Staff / courier / Business sign-in" : r.last_where ?? "—"}</Td>
               <Td><ActionForm action={unlockAccount} hidden={{ email: r.email }} submitLabel="Unlock" variant="outline" size="sm" confirm={`Unlock ${r.email}? Check who is asking first.`} className="space-y-0" /></Td>
             </tr>

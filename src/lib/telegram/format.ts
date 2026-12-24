@@ -536,7 +536,9 @@ function buildBody(row: OutboxRow, appUrl: string): BuiltMessage {
           line("Kind of account", ACCOUNT[String(p.account)] ?? p.account ?? "—"),
           line("Where", p.where === "customer_login" ? "Shop sign-in" : p.where === "admin_login" ? "Staff / courier / Business sign-in" : p.where ?? "—"),
           "",
-          "The account stays locked until the owner uses “Forgot password” or staff unlock it.",
+          line("Locked for", Number(p.minutes) >= 1440 ? "24 hours" : Number(p.minutes) >= 60 ? "1 hour" : Number(p.minutes) > 0 ? `${Number(p.minutes)} minutes` : "until unlocked"),
+          "",
+          "It opens again by itself, or at once when the owner uses “Forgot password” or staff unlock it.",
         ].join("\n") + admin("/admin/security?tab=locked"),
       };
     }

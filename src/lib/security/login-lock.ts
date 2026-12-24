@@ -1,14 +1,17 @@
 import "server-only";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
+import { clientIpKey, rateLimit } from "./rate-limit";
 import { telegramSoon } from "@/lib/telegram/dispatch";
 
 /**
- * Three wrong passwords in a row (within 24 hours) lock the sign-in name, for every kind of account.
+ * Three wrong passwords in a row (within 24 hours) lock the sign-in name, for every kind of account, for a while:
+ * 15 minutes, then 1 hour, then 24 hours (0187), so nobody can lock someone else out for good.
+ * One network counts toward locks for at most 10 wrong passwords an hour, so it can't lock many accounts.
  * The database keeps the count (login_lockouts) and sends the 🔒 alert to the security Telegram group.
- * Unlocked by the password-reset email link or by staff (Admin → Security → Locked accounts).
+ * Unlocked at once by the password-reset email link or by staff (Admin → Security → Locked accounts).
  * These checks run on the server only, after validation and rate limiting.
  */
-export const LOCKED_MESSAGE = "This account is locked after 3 wrong passwords. Use “Forgot password” to set a new one, or contact us.";
+export const LOCKED_MESSAGE = "Too many wrong passwords. This account is locked for a while: try again later, or use “Forgot password” to set a new one now.";
 
 /** Is this sign-in name locked? (Fails open only if the check itself is unavailable, e.g. before the database update.) */
 export async function isLoginLocked(email: string): Promise<boolean> {
@@ -22,6 +25,8 @@ export async function recordLoginFailure(email: string, where: string, error: { 
   if (!error) return false;
   const wrongPassword = error.code === "invalid_credentials" || (!error.code && error.status === 400);
   if (!wrongPassword) return false;
+  // One network can lock only a few accounts (the sign-in rate limits still slow its guesses down).
+  if (!(await rateLimit(`login-fail:net:${await clientIpKey()}`, 10, 3600))) return false;
   const { data, error: dbErr } = await getSupabaseAdmin().rpc("login_record_failure", { p_email: email, p_where: where });
   if (dbErr) {
     console.error("[login-lock] failure not recorded:", dbErr.code);

@@ -21,4 +21,4 @@ Who may sign in to the **HR portal** (hr.abiye.site) and the **Service portal** 
 - A ticket **"Unlock …"** is opened automatically in the Engineering queue in the person's name, and the sign-in page shows its number. Answer the ticket once you have unlocked or reset the password.
 - Every create, reset, unlock, remove and lock is in the **Activity log**.
 
-> The admin portal keeps its own rule: 3 wrong passwords lock the admin sign-in and the person resets it by email.
+> The admin portal keeps its own rule: 3 wrong passwords lock the admin sign-in for a while (15 minutes, then 1 hour, then 24 hours), or until the person resets it by email.

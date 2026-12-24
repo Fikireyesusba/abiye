@@ -6,6 +6,16 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
 
+## 0187 Security fixes from the review (waiting for Supabase)
+
+- Wrong-password locks are temporary: 3 wrong passwords lock for 15 minutes, the next lock 1 hour, then 24 hours (steps forgotten after a right password or 24 h without a lock). Password-reset link / staff Unlock still open at once. Staff locks from All employees stay until unlocked (`locked_until` null).
+- One network counts toward locks for at most 10 wrong passwords an hour (`login-fail:net:<ip>` rate limit in `recordLoginFailure`), so nobody can lock many accounts.
+- Security → Locked accounts lists running locks only, with **Opens again**. The Telegram 🔒 alert says for how long. New lock message (en/am).
+- Ad and banner links: `//other-site` refused (DB checks + admin forms). Site images storage: no SVG.
+- `unzipper` forced to 0.12.5 (npm audit: 0 vulnerabilities); `exceljs` is a `serverExternalPackages` entry (its optional S3 import broke the bundle).
+- Not changed: HR/Service portal passwords keep their own lock (ticket to the technical team), as designed in 0180.
+- Owner: paste `20261231000187_security_hardening.sql` (after 0186). The code works before and after it.
+
 ## App menu: header no longer cut off; full profile picture
 
 - `AppDrawer` (Courier + Business apps): the header and footer no longer shrink when the menu is long (the Business menu cut off the photo / Verify circle and name). Tapping the profile picture opens it full screen (`app-photo-open` → `app-photo-full`, Close returns to the menu). Shop users already verify their identity like couriers (Verify circle → /business/verification when Identity checks are on).

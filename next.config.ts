@@ -30,6 +30,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Admin help: articles and screenshots are read from disk by /admin/help (staff only).
   outputFileTracingIncludes: { "/admin/help/**": ["./src/content/admin-help/**/*"] },
+  // Excel exports: loaded by Node at run time (its zip reader mentions an optional Amazon S3 module that is never used).
+  serverExternalPackages: ["exceljs"],
   experimental: {
     // Chat screenshots (max 4 MB) are sent through a Server Action; the default is 1 MB.
     // Stays under Vercel's 4.5 MB request limit.

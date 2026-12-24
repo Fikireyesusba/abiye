@@ -20,7 +20,7 @@ Emails and customer accounts the security checks flagged (for example many faile
 
 ## Locked accounts
 
-Accounts locked after too many wrong passwords. **Unlock** a customer. A staff account is handled under Staff (**Reset two-step login**).
+Accounts locked after 3 wrong passwords. The lock opens by itself: 15 minutes the first time, then 1 hour, then 24 hours (**Opens again** shows when). One internet connection can lock only a few accounts an hour. **Unlock** opens it at once, after checking who is asking. A staff account is handled under Staff (**Reset two-step login**).
 
 ## Admin sign-ins, All events, File scans
 

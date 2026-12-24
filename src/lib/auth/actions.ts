@@ -53,7 +53,7 @@ export async function signIn(_prev: LoginState, formData: FormData): Promise<Log
   // The service and HR portals sign in with their own passwords (0180), never the admin password.
   const here = surfaceForHost((await headers()).get("host"));
   if (here === "service" || here === "hr") return { error: "Use your portal password on this page.", email: typed };
-  // 3 wrong passwords lock the account (even the right password is refused until it is unlocked).
+  // 3 wrong passwords lock the account for a while (even the right password is refused until the lock ends or is opened).
   if (await isLoginLocked(email)) return { error: LOCKED_MESSAGE, email: typed };
 
   const supabase = await createSupabaseServerClient();

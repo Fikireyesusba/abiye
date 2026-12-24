@@ -170,7 +170,7 @@ export async function signInCustomer(_prev: AccountState, fd: FormData): Promise
   }
   // Blocked email: refused quietly (no alert, no event — it is already handled).
   if (await isEmailBlocked(addr)) return { email: typed, error: "blocked" };
-  // 3 wrong passwords lock the account (even the right password is refused until it is unlocked).
+  // 3 wrong passwords lock the account for a while (even the right password is refused until the lock ends or is opened).
   if (await isLoginLocked(addr)) return { email: typed, error: "locked" };
   // Phone accounts with SMS verification on: password first (without signing this browser in), then a code by SMS.
   if (isPhoneLogin(addr)) {
