@@ -482,3 +482,7 @@ Both SQL functions refuse anyone but the Super Admin with two-step login (aal2),
 - One email + password for the Admin (operations), OCS (staff), HR and Service portals. Each portal has its own sign-in action. A just-opened session is recorded with `portal_mark_session` (service role, after the password check + rate limit) as 'admin' / 'ocs' / 'hr' / 'service'. Unmarked sessions (apps, shop, local dev without hosts) are kind 'main'.
 - `end_my_other_sessions` (after the second step) deletes only other sessions of the same kind. Staff sign-outs and sign-in refusals must use `signOut({ scope: "local" })`. The default global scope would end every portal.
 
+
+### Identity check emails (branded)
+
+`buildCustomerEmail` hands the two identity events to `buildIdentityEmail` (`src/lib/email/branded.ts`), so they share the account-email frame with the code emails. `EmailContext` carries optional `courierUrl` / `businessUrl` (from `surfaceUrl`) so the button opens the courier or business app; without an address the email names the app instead.

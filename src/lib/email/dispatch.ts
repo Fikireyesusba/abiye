@@ -4,6 +4,7 @@ import { getSiteSettings } from "@/lib/catalog/settings";
 import { getServerEnv } from "@/lib/env";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { buildCustomerEmail, type EmailContext } from "./templates";
+import { surfaceUrl } from "@/lib/security/hosts";
 
 /** Emails not sent within this time are dropped (e.g. email was not configured yet) instead of arriving days late. */
 const MAX_AGE_MS = 2 * 24 * 3600 * 1000;
@@ -64,7 +65,7 @@ export async function sendAccountEmail(to: string, built: { subject: string; htm
 export async function sendCustomerEmailNow(to: string, event: string, payload: Record<string, unknown>, key: string): Promise<boolean> {
   if (!emailConfigured()) return false;
   const s = await getSiteSettings();
-  const ctx: EmailContext = { appUrl: getServerEnv().APP_URL, business: s.business.name, phone: s.contact.phone, address: s.contact.address };
+  const ctx: EmailContext = { appUrl: getServerEnv().APP_URL, courierUrl: surfaceUrl("courier"), businessUrl: surfaceUrl("business") ?? surfaceUrl("courier"), business: s.business.name, phone: s.contact.phone, address: s.contact.address };
   const built = buildCustomerEmail({ event_type: event, payload }, ctx);
   if (!built) return false;
   const res = await send(to, built, key);
@@ -91,7 +92,7 @@ export async function dispatchCustomerEmails(limit = 20): Promise<EmailSummary> 
   const summary: EmailSummary = { configured: true, sent: 0, failed: 0 };
   if (!rows?.length) return summary;
   const s = await getSiteSettings();
-  const ctx: EmailContext = { appUrl: getServerEnv().APP_URL, business: s.business.name, phone: s.contact.phone, address: s.contact.address };
+  const ctx: EmailContext = { appUrl: getServerEnv().APP_URL, courierUrl: surfaceUrl("courier"), businessUrl: surfaceUrl("business") ?? surfaceUrl("courier"), business: s.business.name, phone: s.contact.phone, address: s.contact.address };
 
   const giveUp = async (id: number, reason: string) =>
     db.from("notifications_outbox").update({ status: "dead", last_error: reason.slice(0, 1000), locked_until: null }).eq("id", id).eq("status", "processing");

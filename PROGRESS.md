@@ -8,6 +8,11 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
+
+## Identity check emails in the password-reset design (no migration)
+
+- `customer_identity_approved` / `customer_identity_rejected` emails now use the branded account-email frame (`buildIdentityEmail` in `src/lib/email/branded.ts`): dark green header, eyebrow + title, a Selfie / ID document progress box (Approved / Checking / To send / Not accepted), a red "Reason" box when not accepted, a button straight into the right app (courier/business address from `surfaceUrl`, shop site for customers), a security note and an identity-specific footer. The not-accepted email lists only the refused part (its payload has no status for the other part).
+- `brandedHtml` got optional `steps`, `reason` and `footer`; the code emails and Supabase templates are unchanged byte for byte.
 ## ID document expiry date required (0191 — live in Supabase)
 
 - Courier, Business and shop-site identity check: the document step now requires the **expiry date** (date picker, after today). The form, `submitIdentityDocument` and `submit_identity_document` all check it (the older `submit_identity_check` too, since it calls the same function). The label changed from "Expiry date (if shown)" to "Expiry date", with a new message `needExpiry` (en/am).

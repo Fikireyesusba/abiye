@@ -25,6 +25,12 @@ export interface BrandedParts {
   button?: { href: string; label: string };
   /** Small grey note under the box. */
   note: string;
+  /** Progress list (identity check): each step with its state. */
+  steps?: { label: string; state: "done" | "waiting" | "todo" | "failed"; text: string }[];
+  /** A highlighted reason (e.g. why a photo was not accepted). */
+  reason?: string;
+  /** Replaces the default "why you get this email" line. */
+  footer?: string;
 }
 
 /** The HTML frame. `raw` values (the Supabase `{{ .X }}` placeholders) are passed through unescaped by the caller. */
@@ -35,6 +41,35 @@ export function brandedHtml(p: BrandedParts): string {
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${b.bg};border:1px solid ${b.line};border-radius:14px">
           <tr><td align="center" style="padding:22px 12px 8px;font:600 12px/1 Arial,Helvetica,sans-serif;letter-spacing:2px;text-transform:uppercase;color:${b.muted}">Your code</td></tr>
           <tr><td align="center" style="padding:4px 12px 22px;font:700 40px/1.1 'Courier New',Courier,monospace;letter-spacing:12px;color:${b.dark}">${esc(p.code)}</td></tr>
+        </table>
+      </td></tr>`
+    : "";
+  const STEP = {
+    done: { icon: "✓", fg: "#ffffff", bg: b.primary, text: b.primary },
+    waiting: { icon: "…", fg: b.dark, bg: b.accent, text: "#8a6512" },
+    todo: { icon: "○", fg: b.muted, bg: "#ffffff", text: b.muted },
+    failed: { icon: "!", fg: "#ffffff", bg: "#b42318", text: "#b42318" },
+  } as const;
+  const steps = p.steps?.length
+    ? `<tr><td style="padding:12px 40px 4px">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${b.bg};border:1px solid ${b.line};border-radius:14px">
+          ${p.steps.map((s, i) => {
+            const st = STEP[s.state];
+            return `<tr><td style="padding:${i === 0 ? 16 : 8}px 18px ${i === p.steps!.length - 1 ? 16 : 8}px">
+              <table role="presentation" cellpadding="0" cellspacing="0" width="100%"><tr>
+                <td width="28" style="width:28px;height:28px;border-radius:14px;border:1px solid ${s.state === "todo" ? b.line : st.bg};background:${st.bg};text-align:center;font:700 14px/28px Arial,Helvetica,sans-serif;color:${st.fg}">${st.icon}</td>
+                <td style="padding-left:12px;font:600 15px/1.3 Arial,Helvetica,sans-serif;color:${b.ink}">${esc(s.label)}</td>
+                <td align="right" style="font:600 13px/1.3 Arial,Helvetica,sans-serif;color:${st.text}">${esc(s.text)}</td>
+              </tr></table>
+            </td></tr>`;
+          }).join("")}
+        </table>
+      </td></tr>`
+    : "";
+  const reason = p.reason
+    ? `<tr><td style="padding:12px 40px 4px">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-left:3px solid #b42318;background:#fdf1f0;border-radius:6px">
+          <tr><td style="padding:12px 16px;font:400 15px/1.55 Arial,Helvetica,sans-serif;color:${b.ink}"><strong>Reason:</strong> ${esc(p.reason)}</td></tr>
         </table>
       </td></tr>`
     : "";
@@ -59,7 +94,7 @@ export function brandedHtml(p: BrandedParts): string {
     <tr><td style="padding:36px 40px 6px;font:700 12px/1 Arial,Helvetica,sans-serif;letter-spacing:2px;text-transform:uppercase;color:${b.primary}">${esc(p.eyebrow)}</td></tr>
     <tr><td style="padding:6px 40px 10px;font:700 26px/1.25 Arial,Helvetica,sans-serif;color:${b.ink}">${esc(p.title)}</td></tr>
     ${p.intro.map((t) => `<tr><td style="padding:6px 40px;font:400 16px/1.6 Arial,Helvetica,sans-serif;color:${b.ink}">${esc(t)}</td></tr>`).join("")}
-    ${codeBox}
+    ${reason}${steps}${codeBox}
     ${button}
     <tr><td style="padding:18px 40px 32px">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-left:3px solid ${b.accent};background:#fbf7ec;border-radius:6px">
@@ -69,7 +104,7 @@ export function brandedHtml(p: BrandedParts): string {
   </table>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px">
     <tr><td align="center" style="padding:20px 12px 0;font:400 12px/1.6 Arial,Helvetica,sans-serif;color:${b.muted}">
-      ${esc(p.business)} · <a href="${esc(p.appUrl)}" style="color:${b.muted}">${esc(p.appUrl.replace(/^https?:\/\//, ""))}</a><br>You get this email because someone used this address on ${esc(p.business)}.
+      ${esc(p.business)} · <a href="${esc(p.appUrl)}" style="color:${b.muted}">${esc(p.appUrl.replace(/^https?:\/\//, ""))}</a><br>${esc(p.footer ?? `You get this email because someone used this address on ${p.business}.`)}
     </td></tr>
   </table>
 </td></tr>
@@ -131,4 +166,74 @@ export function authTemplates(): { file: string; subject: string; html: string }
         note: "The link works for one hour and only once. Did not ask for it? Ignore this email — your password stays the same. Abiye staff will never ask for your password." }),
     },
   ];
+}
+
+/** The identity check emails (0152, 0153): selfie / ID document approved or not accepted, in the account-email design. */
+export function buildIdentityEmail(
+  event: "customer_identity_approved" | "customer_identity_rejected",
+  p: Record<string, unknown>,
+  ctx: { business: string; appUrl: string; courierUrl?: string | null; businessUrl?: string | null },
+): BuiltEmail {
+  const selfie = p.part === "selfie";
+  const what = selfie ? "selfie" : "ID document";
+  const other = selfie ? "ID document" : "selfie";
+  const first = typeof p.name === "string" && p.name.trim() ? `${p.name.trim().split(/\s+/)[0]}, ` : "";
+  const app = p.app === "courier" ? "courier" : p.app === "shop" ? "shop" : "customer";
+  const appName = app === "courier" ? "Abiye courier app" : app === "shop" ? "Abiye Business app" : "";
+  const appBase = app === "courier" ? ctx.courierUrl : app === "shop" ? ctx.businessUrl : ctx.appUrl;
+  const verifyPath = app === "courier" ? "/courier/verification" : app === "shop" ? "/business/verification" : "/account/verification";
+  const homePath = app === "courier" ? "/courier" : app === "shop" ? "/business" : "/";
+  const approved = event === "customer_identity_approved";
+  const verified = approved && p.verified === true;
+  const otherState: "done" | "waiting" | "todo" = verified ? "done" : p.other_status === "pending" ? "waiting" : p.other_status === "approved" ? "done" : "todo";
+  const STATE_TEXT = { done: "Approved", waiting: "Checking", todo: "To send", failed: "Not accepted" } as const;
+  const thisState: "done" | "failed" = approved ? "done" : "failed";
+  type StepState = "done" | "waiting" | "todo" | "failed";
+  const steps = ([
+    { label: "Selfie", state: selfie ? thisState : otherState },
+    { label: "ID document", state: selfie ? otherState : thisState },
+  ] as { label: string; state: StepState }[])
+    // The not-accepted email does not carry the other part's status: then only the refused part is listed.
+    .filter((s) => approved || typeof p.other_status === "string" || s.state === "failed")
+    .map((s) => ({ ...s, text: STATE_TEXT[s.state] }));
+
+  let subject: string, eyebrow: string, title: string, intro: string[], label: string, path: string;
+  if (verified) {
+    subject = "Your identity is verified";
+    eyebrow = "Identity verified";
+    title = `${first}you're verified ✓`;
+    intro = ["Your selfie and ID document are both approved.",
+      app === "courier" ? "You can go on duty and take deliveries." : app === "shop" ? "You can use Abiye Business again." : "You can order again."];
+    label = app === "courier" ? "Open the courier app" : app === "shop" ? "Open Abiye Business" : "Start shopping";
+    path = homePath;
+  } else if (approved) {
+    subject = `Your ${what} is approved`;
+    eyebrow = "Identity check";
+    title = `${first}your ${what} is approved ✓`;
+    intro = [otherState === "waiting" ? `We are still checking your ${other}. We will tell you when it is done.` : `One step left: send your ${other} to finish the check.`];
+    label = otherState === "waiting" ? "See my verification" : `Send my ${other}`;
+    path = verifyPath;
+  } else {
+    subject = `Your ${what} was not accepted`;
+    eyebrow = "Identity check";
+    title = `${first}we could not accept your ${what}`;
+    intro = [`Please send a new ${what}.`, selfie
+      ? "Use good light, look straight at the camera and keep your whole face inside the circle."
+      : "Make sure the whole ID is in the photo, sharp and easy to read, with no glare."];
+    label = `Send a new ${what}`;
+    path = verifyPath;
+  }
+  // Couriers and shop users open their own app: a button when its address is known, else the app's name.
+  const button = appBase ? { href: `${appBase}${path}`, label } : undefined;
+  if (!button && appName) intro.push(`Open the ${appName}${approved ? "" : " and tap Verify"}.`);
+  const reason = !approved && typeof p.note === "string" && p.note.trim() ? p.note.trim().slice(0, 500) : undefined;
+  const note = `Only ${ctx.business}'s verification team sees your photos. ${ctx.business} staff will never ask for your password or codes. Questions? Use Help in the app.`;
+  const html = brandedHtml({
+    business: ctx.business, appUrl: ctx.appUrl, preheader: verified ? "Your selfie and ID document are approved." : intro[0],
+    eyebrow, title, intro, steps, reason, button, note,
+    footer: `You get this email because you asked ${ctx.business} to check your identity.`,
+  });
+  const text = [title, "", ...(reason ? [`Reason: ${reason}`, ""] : []), ...intro, "",
+    ...steps.map((s) => `${s.label}: ${s.text}`), "", ...(button ? [`${button.label}: ${button.href}`, ""] : []), note, "", `${ctx.business} · ${ctx.appUrl}`].join("\n");
+  return { subject, html, text };
 }

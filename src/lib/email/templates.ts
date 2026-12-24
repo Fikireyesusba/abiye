@@ -4,9 +4,13 @@
  */
 import { formatETB, toSantim } from "@/lib/money";
 import { formatDateTime } from "@/lib/datetime";
+import { buildIdentityEmail } from "./branded";
 
 export interface EmailContext {
   appUrl: string;
+  /** Courier / Business app addresses (identity emails link straight into the right app); null when not set. */
+  courierUrl?: string | null;
+  businessUrl?: string | null;
   business: { en: string; am: string };
   phone: string;
   address: { en: string; am: string };
@@ -382,6 +386,10 @@ function spec(row: EmailRow, ctx: EmailContext): Spec | null {
 const englishOnly = (v: string) => v.replace(/\s+\/\s+[^/]*[\u1200-\u137F][\s\S]*$/, "");
 
 export function buildCustomerEmail(row: EmailRow, ctx: EmailContext): BuiltEmail | null {
+  // Identity check (0152, 0153): the account-email design, like the password reset email.
+  if (row.event_type === "customer_identity_approved" || row.event_type === "customer_identity_rejected") {
+    return buildIdentityEmail(row.event_type, row.payload, { business: ctx.business.en, appUrl: ctx.appUrl, courierUrl: ctx.courierUrl, businessUrl: ctx.businessUrl });
+  }
   const spec0 = spec(row, ctx);
   if (!spec0) return null;
   const s: Spec = { ...spec0, am: undefined, details: spec0.details?.map(([k, v]) => [englishOnly(k), englishOnly(v)] as [string, string]) };
