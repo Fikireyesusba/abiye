@@ -45,6 +45,7 @@ export async function signUpCustomer(_prev: AccountState, fd: FormData): Promise
   if (!password.safeParse(fd.get("password")).success) return { ...values, error: "weakPassword" };
   if (fd.get("password") !== fd.get("confirm")) return { ...values, error: "passwordMismatch" };
   if (fd.get("acceptTerms") !== "on") return { ...values, error: "terms" };
+  if (fd.get("acceptPrivacy") !== "on") return { ...values, error: "privacy" };
   const dob = String(fd.get("dateOfBirth") ?? "");
   if (dob && !validBirthDate(dob)) return { ...values, error: "dateOfBirth" };
   const sex = ["female", "male"].includes(String(fd.get("sex"))) ? String(fd.get("sex")) : null;
@@ -90,6 +91,7 @@ export async function signUpCustomer(_prev: AccountState, fd: FormData): Promise
     console.error("[account] sign-up failed:", error?.code ?? error?.status ?? "no user");
     return { ...values, error: "generic" };
   }
+  await recordSignupConsent(created.user.id);
   const sent = await sendCode({ channel: "email", target: values.email, purpose: "signup", userId: created.user.id });
   // Not sent (e.g. too many codes): the account is there; signing in sends a new code.
   if (!sent.ok) return { ...values, error: sent.error === "smsSend" ? "codeSend" : sent.error };
@@ -109,6 +111,7 @@ async function signUpWithPhone(fd: FormData): Promise<AccountState> {
   if (!password.safeParse(fd.get("password")).success) return { ...values, error: "weakPassword" };
   if (fd.get("password") !== fd.get("confirm")) return { ...values, error: "passwordMismatch" };
   if (fd.get("acceptTerms") !== "on") return { ...values, error: "terms" };
+  if (fd.get("acceptPrivacy") !== "on") return { ...values, error: "privacy" };
   const dob = String(fd.get("dateOfBirth") ?? "");
   if (dob && !validBirthDate(dob)) return { ...values, error: "dateOfBirth" };
   const sex = ["female", "male"].includes(String(fd.get("sex"))) ? String(fd.get("sex")) : null;
@@ -138,6 +141,7 @@ async function signUpWithPhone(fd: FormData): Promise<AccountState> {
     console.error("[account] phone sign-up failed:", error.code ?? error.status);
     return { ...values, error: "generic" };
   }
+  if (created.user) await recordSignupConsent(created.user.id);
   // SMS verification on (Admin → SMS verification): a code to the number first; the code page signs them in.
   const gate = await smsGate(phone.data);
   if (gate?.onSignup && created.user) {
@@ -347,4 +351,10 @@ export async function signOutCustomer(): Promise<void> {
   jar.delete(ACTIVE_COOKIE);
   jar.delete(SESSION_COOKIE);
   redirect("/");
+}
+
+/** Both boxes were ticked: the database records the privacy policy and the current customer terms (0188; skipped before it). */
+async function recordSignupConsent(userId: string): Promise<void> {
+  const { error } = await getSupabaseAdmin().rpc("record_signup_consent", { p_user: userId });
+  if (error) console.error("[account] sign-up consent not recorded:", error.code);
 }

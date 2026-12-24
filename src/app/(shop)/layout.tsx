@@ -47,7 +47,7 @@ export default async function ShopLayout({ children }: LayoutProps<"/">) {
     return (
       <>
         <IdleSignOut minutes={IDLE_MINUTES.customer} kind="customer" warning={{ text: t("idleWarning"), stay: t("idleStay") }} />
-        <TermsGate app="customer" terms={terms.terms} accepted={terms.accepted} locale={locale === "am" ? "am" : "en"} signOut={signOutCustomer} />
+        <TermsGate app="customer" pending={terms} locale={locale === "am" ? "am" : "en"} signOut={signOutCustomer} />
       </>
     );
   }

@@ -1601,6 +1601,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"privacy_acceptances": {
+                  Row: {
+                    "accepted_at": string,"policy_hash": string,"source": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accepted_at"?: string,"policy_hash": string,"source": string,"user_id": string
+                  }
+                  Update: {
+                    "accepted_at"?: string,"policy_hash"?: string,"source"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"product_change_requests": {
                   Row: {
                     "changes": NonNullable<Json>,"created_at": string,"id": string,"product_id": string,"review_note": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"shop_id": string,"status": string,"submitted_by": string | null,"updated_at": string
@@ -2289,7 +2303,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "accept_terms":
+            "accept_privacy":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"accept_terms":
 { Args: { "p_app": string,"p_version": number }; Returns: undefined
                            },
 "account_unlock_after_reset":
@@ -2675,6 +2692,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "category": string,"impact": string,"priority": number,"scope": string
             }[]
+                           },
+"admin_privacy_accepted":
+{ Args: Record<PropertyKey, never>; Returns: number
                            },
 "admin_product_approval_count":
 { Args: Record<PropertyKey, never>; Returns: number
@@ -3813,6 +3833,9 @@ isOneToOne: false
                            },
 "record_security_event":
 { Args: { "p_email"?: string,"p_ip_hash"?: string,"p_kind": string,"p_metadata"?: Json,"p_user_agent"?: string,"p_user_id"?: string }; Returns: undefined
+                           },
+"record_signup_consent":
+{ Args: { "p_user": string }; Returns: undefined
                            },
 "record_upload_scan":
 { Args: { "p_duration_ms"?: number,"p_file_type": string,"p_findings"?: string,"p_ref": string,"p_result": string,"p_sha256": string,"p_size": number,"p_source": string,"p_user_id": string }; Returns: undefined

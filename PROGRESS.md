@@ -6,6 +6,14 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
 
+## 0188 Terms and privacy accepted at account creation (waiting for Supabase)
+
+- Shop sign-up: two separate required boxes, **terms and conditions** and **privacy policy** (server checks both; new error `privacy`, en/am). `record_signup_consent()` (server only) records the privacy policy (`privacy_acceptances`, source `signup`, sha256 of the privacy text) and the current customer terms version, so the first visit does not ask again.
+- Must-accept screen (shop site, Courier, Business): also shows the privacy policy with its own box for anyone who never accepted it (`accept_privacy()`, source `app`). Terms already accepted → privacy-only screen. A later change to the privacy text does not ask again (terms keep their versions).
+- Admin → Terms & Agreement shows how many accepted the privacy policy (`admin_privacy_accepted()`, Super Admin).
+- Couriers and shop users are created by staff; they accept both at their first sign-in (nothing of the app is shown before).
+- Order: deploy, then paste `20261231000188_privacy_consent.sql` (before it, the privacy part is skipped quietly).
+
 ## 0187 Security fixes from the review (waiting for Supabase)
 
 - Wrong-password locks are temporary: 3 wrong passwords lock for 15 minutes, the next lock 1 hour, then 24 hours (steps forgotten after a right password or 24 h without a lock). Password-reset link / staff Unlock still open at once. Staff locks from All employees stay until unlocked (`locked_until` null).

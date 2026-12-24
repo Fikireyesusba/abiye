@@ -213,15 +213,16 @@ export function SignUpForm() {
           <Label htmlFor="confirm">{t("confirmPassword")}</Label>
           <PasswordInput id="confirm" autoComplete="new-password" />
         </div>
-        <label className="flex items-start gap-2.5 rounded-xl bg-muted/40 p-3 text-sm">
-          <input type="checkbox" name="acceptTerms" required className="mt-0.5 size-4 shrink-0 accent-[var(--primary)]" />
-          <span>
-            {t.rich("acceptTerms", {
-              terms: (c) => <Link href="/terms" target="_blank" className="underline">{c}</Link>,
-              privacy: (c) => <Link href="/privacy" target="_blank" className="underline">{c}</Link>,
-            })}
-          </span>
-        </label>
+        <div className="space-y-2 rounded-xl bg-muted/40 p-3 text-sm">
+          <label className="flex items-start gap-2.5">
+            <input type="checkbox" name="acceptTerms" required className="mt-0.5 size-4 shrink-0 accent-[var(--primary)]" data-testid="signup-accept-terms" />
+            <span>{t.rich("acceptTerms", { terms: (c) => <Link href="/terms" target="_blank" className="underline">{c}</Link> })}</span>
+          </label>
+          <label className="flex items-start gap-2.5">
+            <input type="checkbox" name="acceptPrivacy" required className="mt-0.5 size-4 shrink-0 accent-[var(--primary)]" data-testid="signup-accept-privacy" />
+            <span>{t.rich("acceptPrivacy", { privacy: (c) => <Link href="/privacy" target="_blank" className="underline">{c}</Link> })}</span>
+          </label>
+        </div>
         <ErrorMsg state={state} />
         <Submit pending={pending}>{t("signUp")}</Submit>
       </form>

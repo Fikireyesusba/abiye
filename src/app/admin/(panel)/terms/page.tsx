@@ -25,10 +25,11 @@ export default async function TermsAdminPage({ searchParams }: PageProps<"/admin
   const tabs = TERMS_APPS.map((a) => ({ key: a, label: TERMS_APP_LABEL[a] }));
   const app = pickTab(tabs, (await searchParams).tab) as TermsApp;
   const supabase = await createSupabaseServerClient();
-  const [{ data: versions }, { data: counts }, { data: drafts }] = await Promise.all([
+  const [{ data: versions }, { data: counts }, { data: drafts }, { data: privacyAccepted }] = await Promise.all([
     supabase.from("app_terms").select("version, title_en, title_am, body_en, body_am, published_at, updated_at").eq("app", app).order("version", { ascending: false }),
     supabase.rpc("admin_terms_acceptances"),
     supabase.rpc("admin_terms_draft", { p_app: app }),
+    supabase.rpc("admin_privacy_accepted"),
   ]);
   const current = versions?.[0];
   // The form shows the saved draft when there is one, else the published text (to start the next version from).
@@ -41,6 +42,11 @@ export default async function TermsAdminPage({ searchParams }: PageProps<"/admin
     <>
       <PageHeader title="Terms & agreements" />
       <SubTabs base="/admin/terms" tabs={tabs} active={app} />
+      {privacyAccepted != null && (
+        <p className="mb-4 text-sm text-muted-foreground" data-testid="privacy-accepted">
+          Privacy policy accepted by <strong className="text-foreground">{Number(privacyAccepted)}</strong> people (asked at sign-up and on the must-accept screen of every app). Edit its text under <Link href="/admin/settings?tab=legal" className="text-primary hover:underline">Settings → Terms &amp; privacy</Link>.
+        </p>
+      )}
       <div className="grid gap-4 xl:grid-cols-2">
         <Panel title={current ? `Next version (${next})` : "Write the first version"}>
           <p className={`mb-3 rounded-md p-2.5 text-xs ${draft ? "bg-warning/15" : "bg-muted"}`} data-testid="terms-draft-status" data-draft={draft ? "yes" : "no"}>

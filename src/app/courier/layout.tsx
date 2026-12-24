@@ -45,7 +45,7 @@ export default async function CourierLayout({ children }: { children: React.Reac
   const amharicOn = (await getSiteSettings()).languages.courier;
   const t = makeT(lang);
   const terms = ctx.role !== "super_admin" ? await getPendingTerms("courier") : null;
-  if (terms) return <TermsGate app="courier" terms={terms.terms} accepted={terms.accepted} locale={lang} signOut={signOut} />;
+  if (terms) return <TermsGate app="courier" pending={terms} locale={lang} signOut={signOut} />;
   const supabase = await createSupabaseServerClient();
   const [{ data }, { data: ticketsUnread }, identity, { data: soundsData }] = await Promise.all([supabase.rpc("courier_me"), supabase.rpc("partner_ticket_unread"), getMyIdentity(), supabase.rpc("app_sounds")]);
   const sounds = (soundsData ?? {}) as { courier_online?: string | null; courier_offline?: string | null };

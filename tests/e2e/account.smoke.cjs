@@ -58,7 +58,7 @@ async function emailLink(to, subjectPart) {
   await p.fill("#phone", phoneLocal);
   await p.fill("#password", "weak");
   await p.fill("#confirm", "weak");
-  await p.check("input[name=acceptTerms]");
+  await p.check("input[name=acceptTerms]"); await p.check("input[name=acceptPrivacy]");
   await p.locator("form button[type=submit]").evaluate((btn) => btn.closest("form").noValidate = true);
   await p.click("form button[type=submit]");
   await p.waitForSelector("[role=alert]:has-text('8 characters')");
@@ -69,11 +69,18 @@ async function emailLink(to, subjectPart) {
   await p.click("form button[type=submit]");
   await p.waitForSelector("[role=alert]:has-text('accept the terms')");
   check(true, "sign-up requires accepting the terms");
+  await p.fill("#password", "Selam2026pass");
+  await p.fill("#confirm", "Selam2026pass");
+  await p.check("input[name=acceptTerms]");
+  await p.uncheck("input[name=acceptPrivacy]");
+  await p.click("form button[type=submit]");
+  await p.waitForSelector("[role=alert]:has-text('privacy policy')");
+  check(sql(`select count(*) from auth.users where email = '${email}'`) === "0", "sign-up requires accepting the privacy policy too (separate box)");
   // only Gmail addresses (local tests also allow example / test domains)
   await p.fill("#email", `buyer-${RUN}@outlook.com`);
   await p.fill("#password", "Selam2026pass");
   await p.fill("#confirm", "Selam2026pass");
-  await p.check("input[name=acceptTerms]");
+  await p.check("input[name=acceptTerms]"); await p.check("input[name=acceptPrivacy]");
   await p.click("form button[type=submit]");
   await p.waitForSelector("[role=alert]:has-text('Gmail')");
   check(sql(`select count(*) from auth.users where email = 'buyer-${RUN}@outlook.com'`) === "0", "non-Gmail address refused at sign-up");
@@ -81,13 +88,15 @@ async function emailLink(to, subjectPart) {
   await p.uncheck("input[name=acceptTerms]");
   await p.fill("#password", "Selam2026pass"); // password fields are cleared after an error (by design)
   await p.fill("#confirm", "Selam2026pass");
-  await p.check("input[name=acceptTerms]");
+  await p.check("input[name=acceptTerms]"); await p.check("input[name=acceptPrivacy]");
   let since = Date.now();
   await p.click("form button[type=submit]");
   await p.waitForURL(/\/account\/verify/);
   check(await p.locator("[data-testid=sms-verify][data-channel=email]").count() === 1
     && sql(`select coalesce(c.phone, 'none') from customer_accounts c join auth.users u on u.id = c.id where u.email = '${email}'`) === "none",
     "sign-up asks for the 6-digit code from the email (0181); the phone is claimed only once the email is confirmed");
+  check(sql(`select string_agg(source, ',') from privacy_acceptances a join auth.users u on u.id = a.user_id where u.email = '${email}'`) === "signup",
+    "the privacy policy acceptance is recorded at sign-up (with the date and the text accepted)");
   // one account per email and per phone
   const dup = await (await b.newContext()).newPage();
   const signUp = async (mail, ph) => {
@@ -97,7 +106,7 @@ async function emailLink(to, subjectPart) {
     await dup.fill("#phone", ph);
     await dup.fill("#password", "Second2026pass");
     await dup.fill("#confirm", "Second2026pass");
-    await dup.check("input[name=acceptTerms]");
+    await dup.check("input[name=acceptTerms]"); await dup.check("input[name=acceptPrivacy]");
     await dup.click("form button[type=submit]");
     await dup.waitForSelector("form [role=alert]");
     return dup.locator("form [role=alert]").innerText();

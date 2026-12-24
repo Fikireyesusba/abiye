@@ -46,7 +46,7 @@ export default async function BusinessLayout({ children }: { children: React.Rea
   const amharicOn = (await getSiteSettings()).languages.shop;
   const t = makeT(lang);
   const terms = ctx.role !== "super_admin" ? await getPendingTerms("shop") : null;
-  if (terms) return <TermsGate app="shop" terms={terms.terms} accepted={terms.accepted} locale={lang} signOut={signOut} />;
+  if (terms) return <TermsGate app="shop" pending={terms} locale={lang} signOut={signOut} />;
   // Identity not verified and the days are over: only the verification screen (the shop's data stays closed).
   const identity = await getMyIdentity();
   if (identity?.blocked) {

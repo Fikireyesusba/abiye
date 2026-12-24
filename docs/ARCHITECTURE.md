@@ -471,3 +471,6 @@ Both SQL functions refuse anyone but the Super Admin with two-step login (aal2),
 ### Wrong-password locks (0187)
 `login_lockouts` has `locked_until` and `lock_count`. `private.login_locked_now(row)` = locked_at set and (locked_until null or in the future). Automatic locks last 15 min → 1 h → 24 h; `last_where = 'staff'` (All employees → Lock) forces `locked_until` null (trigger). `recordLoginFailure` ignores failures beyond 10 an hour per network (rate limit `login-fail:net:<ip hash>`).
 
+### Privacy consent (0188)
+`public.privacy_acceptances (user_id, policy_hash, source signup|app, accepted_at)`; RLS: own rows readable, written only by `accept_privacy()` (signed-in) and `record_signup_consent(uuid)` (service_role, after sign-up validation + rate limit). `private.privacy_policy_hash()` = sha256 of `website_settings.legal -> privacy`. `getPendingTerms()` returns `{ terms, accepted, termsDone, privacy }`; the gate asks for whatever is missing.
+

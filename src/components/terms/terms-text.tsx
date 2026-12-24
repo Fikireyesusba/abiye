@@ -1,9 +1,9 @@
 import { parseLegalText } from "@/content/legal";
 
 /** Terms text: "## Heading" lines start a section; plain text only. */
-export function TermsText({ text }: { text: string }) {
+export function TermsText({ text, testId = "terms-text" }: { text: string; testId?: string }) {
   return (
-    <div className="space-y-5" data-testid="terms-text">
+    <div className="space-y-5" data-testid={testId}>
       {parseLegalText(text).map((section, i) => (
         <section key={i} className="space-y-2">
           {section.heading && <h2 className="text-base font-semibold">{section.heading}</h2>}

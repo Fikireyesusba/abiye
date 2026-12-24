@@ -14,8 +14,8 @@ function rawForm(fd: FormData): Record<string, string> {
   return out;
 }
 
-/** Accept the current terms of an app (signed-in person; the database checks the version). */
-export async function acceptTerms(app: string, version: number): Promise<{ ok: boolean }> {
+/** Accept the current terms of an app and, when asked, the privacy policy (signed-in person; the database checks the version). */
+export async function acceptTerms(app: string, version: number, privacy = false): Promise<{ ok: boolean }> {
   const v = z.object({ app: z.enum(TERMS_APPS), version: z.number().int().positive() }).safeParse({ app, version });
   if (!v.success) return { ok: false };
   const supabase = await createSupabaseServerClient();
@@ -23,6 +23,10 @@ export async function acceptTerms(app: string, version: number): Promise<{ ok: b
   if (!user || !(await rateLimit(`terms-accept:${user.id}`, 20, 3600))) return { ok: false };
   const { error } = await supabase.rpc("accept_terms", { p_app: v.data.app, p_version: v.data.version });
   if (error) return { ok: false };
+  if (privacy === true) {
+    const { error: privacyError } = await supabase.rpc("accept_privacy");
+    if (privacyError) return { ok: false };
+  }
   revalidatePath("/", "layout");
   return { ok: true };
 }

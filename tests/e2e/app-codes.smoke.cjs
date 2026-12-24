@@ -35,7 +35,7 @@ const digits = String(Date.now()).slice(-8);
     await c.fill("#phone", `09${digits}`);
     await c.fill("#password", "CodeCust2026x");
     await c.fill("#confirm", "CodeCust2026x");
-    await c.check("input[name=acceptTerms]");
+    await c.check("input[name=acceptTerms]"); await c.check("input[name=acceptPrivacy]");
     let since = Date.now();
     await c.click("form button[type=submit]");
     await c.waitForURL(/\/account\/verify/);

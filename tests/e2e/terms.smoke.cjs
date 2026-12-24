@@ -65,10 +65,24 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
       "must-accept screen in Amharic (text and buttons)");
     await s.click("[data-testid=terms-lang-en]");
     check((await s.locator("[data-testid=terms-text]").innerText()).includes(`(${RUN}).`), "back to English");
+    check((await s.locator("[data-testid=privacy-text]").innerText()).length > 50 && await s.locator("[data-testid=privacy-check]").count() === 1,
+      "the privacy policy is shown too, with its own box");
     await s.check("[data-testid=terms-check]");
+    check(await s.locator("[data-testid=terms-accept]").isDisabled(), "accept needs the privacy box too");
+    await s.check("[data-testid=privacy-check]");
     await s.click("[data-testid=terms-accept]");
     await s.waitForSelector("[data-testid=terms-gate]", { state: "detached" });
     check(sql(`select count(*) from terms_acceptances where user_id = '${clerk}' and app = 'shop' and version = 1`) === "1", "acceptance saved with its date");
+    check(sql(`select source from privacy_acceptances where user_id = '${clerk}'`) === "app", "privacy policy acceptance saved");
+    // Someone who accepted the terms earlier but never the privacy policy: asked for the privacy policy only.
+    sql(`delete from privacy_acceptances where user_id = '${clerk}'`);
+    await s.goto(`${B}/business`);
+    await s.waitForSelector("[data-testid=privacy-intro]");
+    check(await s.locator("[data-testid=terms-check]").count() === 0 && await s.locator("[data-testid=privacy-check]").count() === 1, "terms already accepted: only the privacy policy is asked");
+    await s.check("[data-testid=privacy-check]");
+    await s.click("[data-testid=terms-accept]");
+    await s.waitForSelector("[data-testid=terms-gate]", { state: "detached" });
+    check(sql(`select count(*) from privacy_acceptances where user_id = '${clerk}'`) === "1", "and it is saved");
     await s.goto(`${B}/business`);
     await openAppMenu(s);
     await s.click("[data-testid=terms-link]");
@@ -143,6 +157,7 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     await c.waitForSelector("[data-testid=terms-gate]");
     check(true, "signing in again asks again");
     await c.check("[data-testid=terms-check]");
+    if (await c.locator("[data-testid=privacy-check]").count()) await c.check("[data-testid=privacy-check]");
     await c.click("[data-testid=terms-accept]");
     await c.waitForSelector("[data-testid=terms-gate]", { state: "detached" });
     await c.goto(`${B}/courier`);
@@ -155,6 +170,7 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     await u.waitForSelector("[data-testid=terms-gate]");
     check((await u.locator("[data-testid=terms-text]").innerText()).includes(`Customer rules ${RUN}`) && await u.locator("#main").count() === 0 && await u.locator("#account-menu, header button[aria-controls=account-menu]").count() === 0, "customer app: only the terms after sign-in (no shop until accepted)");
     await u.check("[data-testid=terms-check]");
+    if (await u.locator("[data-testid=privacy-check]").count()) await u.check("[data-testid=privacy-check]");
     await u.click("[data-testid=terms-accept]");
     await u.waitForSelector("[data-testid=terms-gate]", { state: "detached" });
     await u.goto(`${B}/terms`);
@@ -164,6 +180,7 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     check(await anon.locator("[data-testid=terms-gate]").count() === 0, "visitors who are not signed in browse without the gate");
     await o.goto(`${B}/admin/terms?tab=customer`);
     check((await o.locator("[data-testid=terms-current]").innerText()).includes("accepted by 1"), "Super Admin sees how many accepted");
+    check(/accepted by \d+/.test(await o.locator("[data-testid=privacy-accepted]").innerText()), "and how many accepted the privacy policy");
 
     // ---- money / rules text removed from the apps (now in the terms)
     await s.check("[data-testid=terms-check]");

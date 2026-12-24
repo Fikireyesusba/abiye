@@ -29,7 +29,7 @@ async function signup(b, local) {
   await p.fill("#phone", local.slice(1));
   await p.fill("#password", "Sms2026pass!");
   await p.fill("#confirm", "Sms2026pass!");
-  await p.check("input[name=acceptTerms]");
+  await p.check("input[name=acceptTerms]"); await p.check("input[name=acceptPrivacy]");
   await p.click("form button[type=submit]");
   return p;
 }

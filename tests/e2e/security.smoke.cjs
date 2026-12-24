@@ -78,7 +78,7 @@ const toast = (page, text) => page.waitForSelector(`[data-sonner-toast]:has-text
     await s.fill("#phone", uniquePhone());
     await s.fill("#password", "BadActor2026x");
     await s.fill("#confirm", "BadActor2026x");
-    await s.check("input[name=acceptTerms]");
+    await s.check("input[name=acceptTerms]"); await s.check("input[name=acceptPrivacy]");
     await s.click("form button[type=submit]");
     await s.waitForSelector("form [role=alert]");
     check((await s.locator("form [role=alert]").innerText()).includes("not allowed"), "blocked email cannot sign up");
