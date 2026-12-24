@@ -7,7 +7,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
-## One password for every portal; portals stay signed in side by side (0190 — waiting for Supabase)
+## One password for every portal; portals stay signed in side by side (0190 — live in Supabase)
 
 - HR and Service portals now sign in with the account's normal email + password (then the emailed code and the authenticator), like Admin/OCS. Separate portal passwords and **System → Portal sign-ins** are removed (`portal_passwords`, `hr_passwords`, `portal_login_failures`, `portal_*` RPCs, `portal_access.manage`). Wrong passwords in any portal count towards the normal sign-in lock (Security → Locked accounts).
 - Each portal keeps its own session: `portal_mark_session` records 'hr', 'service', 'admin' (operations host) or 'ocs' (staff host). `end_my_other_sessions` ends only older sessions of the same portal, so a person can be signed in to Admin/OCS + HR + Service at once.
