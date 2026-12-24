@@ -44,7 +44,6 @@ export const PERMISSIONS = [
   "identity.verify",
   "hr.manage",
   "changes.approve",
-  "portal_access.manage",
   "refunds.manage",
   "internal_tickets.create",
   "internal_tickets.engineering",
@@ -89,9 +88,9 @@ export interface AdminContext {
   locked: boolean;
   /** A screen-lock PIN is set (My account). */
   hasLockPin: boolean;
-  /** Signed in with the HR password (0176): HR portal only. */
+  /** Signed in at the HR portal (0176, 0190): this session works in the HR portal only. */
   hrSession: boolean;
-  /** Signed in with the Service portal password (0180): service portal only. */
+  /** Signed in at the Service portal (0180, 0190): this session works in the service portal only. */
   serviceSession: boolean;
 }
 
@@ -242,7 +241,6 @@ export const ADMIN_ROUTES: ReadonlyArray<{ href: string; label: string; group: A
   { href: "/admin/app-sounds", label: "App sounds", group: "System", anyOf: ["couriers.manage", "partners.manage"] },
   { href: "/admin/terms", label: "Terms & agreements", group: "System", anyOf: ["settings.manage"] },
   { href: "/admin/hr-portal", label: "HR portal", group: "System", anyOf: ["settings.manage"] },
-  { href: "/admin/portal-access", label: "Portal sign-ins", group: "System", anyOf: ["portal_access.manage"] },
   { href: "/admin/data", label: "Export & reset", group: "System", anyOf: ["data.manage"] },
 ];
 

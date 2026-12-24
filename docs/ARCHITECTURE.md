@@ -478,3 +478,7 @@ Both SQL functions refuse anyone but the Super Admin with two-step login (aal2),
 - Abiye's commission is staff-only. Partner/courier RPCs never return it. The commission columns of `order_shop_parts`, `partner_shops` and `courier_earnings` are excluded from `authenticated`'s column grants. **A new column on these tables needs an explicit `grant select (col)` to authenticated** before the app can read it directly.
 - Customers never learn which shop sells an item before payment. There are no public shop RPCs or pages. `collect_shop()` returns the city only. `private.orders_collect_seller` (BEFORE INSERT / UPDATE OF payment_status) strips seller details from `partner_snapshot` on unpaid collect orders and fills them in when `payment_status` becomes verified.
 
+### Portal sign-in and sessions (0190)
+- One email + password for the Admin (operations), OCS (staff), HR and Service portals. Each portal has its own sign-in action. A just-opened session is recorded with `portal_mark_session` (service role, after the password check + rate limit) as 'admin' / 'ocs' / 'hr' / 'service'. Unmarked sessions (apps, shop, local dev without hosts) are kind 'main'.
+- `end_my_other_sessions` (after the second step) deletes only other sessions of the same kind. Staff sign-outs and sign-in refusals must use `signOut({ scope: "local" })`. The default global scope would end every portal.
+

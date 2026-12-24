@@ -4,16 +4,16 @@ The HR portal is a separate website (hr.abiye.site) for the HR team and, since 0
 
 - **Address** — the HR portal's own address. Until `HR_HOST` is set in Vercel, the portal opens at **/hr** on the admin addresses.
 - **Who can use it** — every employee whose employee record is linked to their sign-in (User ID) gets the employee pages. The HR pages need **HR** (hr.manage) in their permission set (or own permissions); change this on **Permission sets**. Anyone else sees "No access to HR".
-- **Sign-ins** — the HR portal signs in with the same email but its **own HR password**, then a **6-digit code sent to the work email**, then the 6-digit authenticator code. Nobody sets their own: a Super Admin (or Engineering with **Portal sign-ins**) creates, resets, unlocks and removes them on **System → Portal sign-ins**. The link on this page opens it.
+- **Sign-ins** — the HR portal signs in with the same email and password as every other portal (Admin, OCS, Service), then a **6-digit code sent to the work email**, then the 6-digit authenticator code.
 - **Ticket templates for Engineering** — one each for **Onboarding**, **Offboarding (termination)**, **Leave starts** and **Back from leave**. Press **Edit**, change the **Title**, **Ticket text** or **Priority**, then **Save template**.
   - Placeholders such as `{name}`, `{job_title}`, `{department}`, `{manager}`, `{start_date}` or `{last_day}` are filled in with the employee's details.
   - Untick **Create this ticket** to stop that ticket being created.
 
 ## Signing in
 
-- Same email as the admin portal, but the **HR password**. The admin password does not open the HR portal, and the HR password does not open the admin portal.
+- Same email and password as the admin portal, but its **own session**: signing in or out here does not sign anyone in or out of the Admin, OCS or Service portal, so a person can be signed in to all of them at once. Signing in to the HR portal on a new device ends only their older HR portal session.
 - Signing in to the HR portal does **not** sign you out of the admin portal, and the other way round. Signing in to the HR portal on another computer ends your older HR portal session (one device at a time, as in the admin portal).
-- **3 wrong passwords within 10 minutes lock the HR sign-in.** A ticket is opened for the technical team in the person's name and its number is shown; Engineering or a Super Admin unlocks or resets it on **Portal sign-ins**.
+- **3 wrong passwords lock the account** (in any portal), as for the admin portal: a Super Admin or the security team opens it under **Security → Locked accounts**, or the person sets a new password with **Password reset**.
 - A reset or removal signs the person out of the HR portal everywhere.
 - The HR portal has no **Help** button; this help stays in the admin portal.
 

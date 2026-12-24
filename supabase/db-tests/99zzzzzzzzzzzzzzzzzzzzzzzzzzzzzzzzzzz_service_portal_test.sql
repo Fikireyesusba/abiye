@@ -88,7 +88,7 @@ insert into auth.sessions (id, user_id, created_at, updated_at, aal) values
   ('5e550000-0000-0000-0000-0000000000a1', :staff, now(), now(), 'aal2'),
   ('5e550000-0000-0000-0000-0000000000a2', :staff, now(), now(), 'aal2'),
   ('5e550000-0000-0000-0000-0000000000a3', :staff, now(), now(), 'aal2');
-select pg_temp.ok(public.mark_portal_session('5e550000-0000-0000-0000-0000000000a2', :staff, 'service') and public.mark_portal_session('5e550000-0000-0000-0000-0000000000a3', :staff, 'service'), 'service sessions recorded');
+select pg_temp.ok(public.portal_mark_session('5e550000-0000-0000-0000-0000000000a2', :staff, 'service') and public.portal_mark_session('5e550000-0000-0000-0000-0000000000a3', :staff, 'service'), 'service sessions recorded');
 select set_config('request.jwt.claims', json_build_object('sub', :staff, 'role', 'authenticated', 'aal', 'aal2', 'session_id', '5e550000-0000-0000-0000-0000000000a3')::text, false);
 set role authenticated;
 select pg_temp.ok(public.end_my_other_sessions() = 1, 'service sign-in ends the other service session only');

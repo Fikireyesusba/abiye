@@ -40,8 +40,8 @@ export default async function HrPortalSetup() {
           <p className="text-sm" data-testid="hr-portal-roles">Permission <strong>HR</strong> (hr.manage): {[...roleNames, ...personNames].join(", ") || "nobody yet"}.</p>
           <p className="mt-1 text-xs text-muted-foreground">Give it to a permission set (or one person) on the Permission sets page.</p>
         </Panel>
-        <Panel title="Sign-ins" className="lg:col-span-2" actions={<Link href="/admin/portal-access" className="text-sm font-medium text-primary hover:underline">Portal sign-ins</Link>}>
-          <p className="text-sm text-muted-foreground" data-testid="hr-portal-signins">The HR portal signs in with the same email and its own password. People cannot set it themselves: a Super Admin or Engineering sets, resets and unlocks it on Portal sign-ins.</p>
+        <Panel title="Sign-ins" className="lg:col-span-2">
+          <p className="text-sm text-muted-foreground" data-testid="hr-portal-signins">The HR portal signs in with the same email and password as the other portals. Signing in here does not sign anyone out of the Admin, OCS or Service portal.</p>
         </Panel>
       </div>
       <Panel title="Ticket templates for Engineering">

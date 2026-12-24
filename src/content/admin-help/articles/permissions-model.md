@@ -11,9 +11,8 @@ Every staff member has one **permission set** (for example Manager, Operations, 
 - **Personal permissions** — extra permissions for one person on top of their set.
 - **News** (`news.manage`) — writing, publishing and deleting the website's news posts. Super Admins have it; give it to others in their set.
 - **Careers** (`careers.manage`) — job openings and the Careers page background. Super Admins have it.
-- **HR** (`hr.manage`) — the HR portal (hr.abiye.site): employees, onboarding, leave and terminations, plus the HR pages of staff, couriers and shop users in the admin portal. Super Admins have it; give it to the HR team's set. The HR portal itself needs the person's own HR password (My account → HR portal password); a session opened with it can only use the HR portal.
+- **HR** (`hr.manage`) — the HR portal (hr.abiye.site): employees, onboarding, leave and terminations, plus the HR pages of staff, couriers and shop users in the admin portal. Super Admins have it; give it to the HR team's set. The HR portal signs in with the same password as the admin portal; a session opened there can only use the HR portal.
 - **Approve changes** (`changes.approve`) — approve or send back Normal and Emergency changes (`CHG-`) in the service portal. Nobody approves their own change. Super Admins have it.
-- **Portal sign-ins** (`portal_access.manage`) — create, reset, unlock and remove HR and Service portal passwords (System → Portal sign-ins). Engineering and the Super Admin have it; nobody sets their own portal password.
 
 ## Special roles
 

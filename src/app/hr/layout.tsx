@@ -27,7 +27,7 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 export default async function HrLayout({ children }: LayoutProps<"/hr">) {
   const ctx = await requireAdmin();
-  // The HR portal has its own password (0176): an admin-password session signs in again here.
+  // The HR portal has its own session (0176, 0190; same password): an admin portal session signs in again here.
   if (!ctx.hrSession) redirect("/admin/login?next=/hr");
   if (ctx.role === "courier") redirect("/courier");
   if (ctx.role === "partner") redirect("/business");

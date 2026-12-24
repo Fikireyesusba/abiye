@@ -3546,9 +3546,6 @@ isOneToOne: false
 "login_record_success":
 { Args: { "p_email": string }; Returns: undefined
                            },
-"mark_portal_session":
-{ Args: { "p_portal": string,"p_session": string,"p_user": string }; Returns: boolean
-                           },
 "marketplace_public":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -3772,25 +3769,8 @@ isOneToOne: false
               "fee_etb": number,"km": number,"shop_id": string
             }[]
                            },
-"portal_access_list":
-{ Args: Record<PropertyKey, never>; Returns: {
-              "email": string,"full_name": string,"hr_last": string,"hr_locked_at": string,"hr_set_at": string,"hr_ticket": string,"is_employee": boolean,"may_hr": boolean,"may_service": boolean,"profile_id": string,"role_name": string,"service_last": string,"service_locked_at": string,"service_set_at": string,"service_ticket": string
-            }[]
-                           },
 "portal_mark_session":
 { Args: { "p_portal": string,"p_session": string,"p_user": string }; Returns: boolean
-                           },
-"portal_password_check":
-{ Args: { "p_email": string,"p_password": string,"p_portal": string }; Returns: Json
-                           },
-"portal_remove":
-{ Args: { "p_portal": string,"p_profile": string }; Returns: undefined
-                           },
-"portal_set_password":
-{ Args: { "p_portal": string,"p_profile": string }; Returns: string
-                           },
-"portal_unlock":
-{ Args: { "p_portal": string,"p_profile": string }; Returns: undefined
                            },
 "public_partner_shops":
 { Args: Record<PropertyKey, never>; Returns: {

@@ -6,6 +6,14 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - Setup & deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 
 
+
+## One password for every portal; portals stay signed in side by side (0190 — waiting for Supabase)
+
+- HR and Service portals now sign in with the account's normal email + password (then the emailed code and the authenticator), like Admin/OCS. Separate portal passwords and **System → Portal sign-ins** are removed (`portal_passwords`, `hr_passwords`, `portal_login_failures`, `portal_*` RPCs, `portal_access.manage`). Wrong passwords in any portal count towards the normal sign-in lock (Security → Locked accounts).
+- Each portal keeps its own session: `portal_mark_session` records 'hr', 'service', 'admin' (operations host) or 'ocs' (staff host). `end_my_other_sessions` ends only older sessions of the same portal, so a person can be signed in to Admin/OCS + HR + Service at once.
+- Fixed the real kick-outs: admin **Sign out** and the "no access / wrong address" sign-in refusals used Supabase's default global sign-out, which ended every portal. They now sign out only this browser's session. (Changing your password still signs out everywhere, on purpose.)
+- e2e helpers: `hrLogin`/`serviceLogin` use the account password (remembered from `ensureCustomer`/`adminLogin`). Also fixed hr-self-service and service-calendar setup (HR record already created by 0184).
+- Owner: paste `20261231000190_one_password_all_portals.sql`. Check Supabase → Authentication → Sessions → "Single session per user" is **off**.
 ## Commission hidden from shops and couriers; seller hidden until payment (0189 — live in Supabase)
 
 - **Commission**: the Business app (Billing, order cards, Telegram order messages) shows only what the shop receives. Statements show "Your share", without Abiye's commission or the sales total. `partner_me`, `merchant_billing`, `merchant_parts` and `shop_order_message` no longer return commission. With a user key, `order_shop_parts.commission_*`, `partner_shops.commission_pct` and `courier_earnings.commission_etb` cannot be read (column grants). Admin reads a shop's % with `admin_shop_commission()`.

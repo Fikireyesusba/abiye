@@ -5,6 +5,8 @@ if (!/127\.0\.0\.1|localhost/.test(SUPA ?? "")) throw new Error("Local Supabase 
 
 /** Create (or reuse) an email-confirmed, APPROVED customer via the Auth admin API. Returns the user id. */
 async function ensureCustomer(email, password, { approved = true } = {}) {
+  // Remembered for hrLogin / serviceLogin (0190: every portal signs in with the account password).
+  (globalThis.__e2ePasswords ??= new Map()).set(email.toLowerCase(), password);
   const headers = { apikey: SECRET, authorization: `Bearer ${SECRET}`, "content-type": "application/json" };
   const res = await fetch(`${SUPA}/auth/v1/admin/users`, {
     method: "POST", headers, body: JSON.stringify({ email, password, email_confirm: true, user_metadata: { full_name: "E2E Customer", accepted_terms: "true" } }),

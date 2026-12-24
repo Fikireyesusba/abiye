@@ -26,7 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function ServiceLayout({ children }: LayoutProps<"/service">) {
   const ctx = await requireAdmin();
   if (ctx.hrSession) redirect("/hr");
-  // Only a session opened with the Service portal password (0180).
+  // Only a session opened at the Service portal sign-in (0180, 0190; same password as the other portals).
   if (!ctx.serviceSession) redirect("/admin/login?next=/service");
   if (ctx.role === "courier") redirect("/courier");
   if (ctx.role === "partner") redirect("/business");

@@ -15,7 +15,6 @@ import { codeAccountFor } from "@/lib/sms/service";
 import { normalizeEthiopianPhone } from "@/lib/validation/phone";
 import { startStaffEmailStep } from "./staff-code";
 import { safeAdminRedirect } from "./safe-redirect";
-import { telegramSoon } from "@/lib/telegram/dispatch";
 
 export type LoginState = { error?: string; email?: string; locked?: boolean };
 
@@ -50,9 +49,9 @@ export async function signIn(_prev: LoginState, formData: FormData): Promise<Log
 
   // Blocked email: refused quietly, without trying the password (no alert, no event).
   if (await isEmailBlocked(email)) return { error: "You're not allowed to use this website.", email: typed };
-  // The service and HR portals sign in with their own passwords (0180), never the admin password.
+  // The service and HR portals have their own sign-in (same password, but their own session: portalSignIn below).
   const here = surfaceForHost((await headers()).get("host"));
-  if (here === "service" || here === "hr") return { error: "Use your portal password on this page.", email: typed };
+  if (here === "service" || here === "hr") return { error: "Please reload this page and sign in again.", email: typed };
   // 3 wrong passwords lock the account for a while (even the right password is refused until the lock ends or is opened).
   if (await isLoginLocked(email)) return { error: LOCKED_MESSAGE, email: typed };
 
@@ -71,7 +70,7 @@ export async function signIn(_prev: LoginState, formData: FormData): Promise<Log
   if (!(await isStaffAccount(supabase))) {
     await recordSecurityEvent("admin_login_not_staff", { email });
     console.warn("[admin-login] signed in but no active staff profile (run bootstrap_super_admin / add in /admin/staff)");
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: "local" }); // only this new session: never the person's other portals
     return { error: "This account does not have access to the admin dashboard.", email: typed };
   }
   // Each permission set signs in at its own address (when the address split is switched on).
@@ -80,8 +79,15 @@ export async function signIn(_prev: LoginState, formData: FormData): Promise<Log
   const surface = surfaceForHost((await headers()).get("host"));
   if (role && !roleAllowedOn(surface, role)) {
     await recordSecurityEvent("admin_login_not_staff", { email, metadata: { where: "wrong_address", role } });
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: "local" });
     return { error: "This account signs in at a different address. Please use the sign-in address you were given.", email: typed };
+  }
+  // 0190: the Admin (operations) and OCS (staff) portals each keep their own session, so signing in here does not
+  // sign the person out of the HR or Service portal (and the reverse).
+  const portal = surface === "super" ? "admin" : surface === "staff" ? "ocs" : null;
+  if (portal && !(await markPortalSession(supabase, portal))) {
+    await supabase.auth.signOut({ scope: "local" });
+    return { error: "Could not sign in right now. Please try again.", email: typed };
   }
   // Couriers and shop users: the password is enough (no code, no authenticator).
   if (biometricRole(role)) await finishAppSecondStep(supabase, "device", safeAdminRedirect(formData.get("next")));
@@ -100,58 +106,51 @@ function sessionIdOf(accessToken: string): string | null {
   }
 }
 
+/** Records which portal this just-opened session belongs to (0190), so a sign-in elsewhere does not end it. */
+async function markPortalSession(supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>, portal: "hr" | "service" | "admin" | "ocs"): Promise<boolean> {
+  const { data: session } = await supabase.auth.getSession();
+  const sessionId = session.session ? sessionIdOf(session.session.access_token) : null;
+  const userId = session.session?.user.id;
+  if (!sessionId || !userId) return false;
+  const { getSupabaseAdmin } = await import("@/lib/supabase/admin");
+  const { data, error } = await getSupabaseAdmin().rpc("portal_mark_session", { p_session: sessionId, p_user: userId, p_portal: portal });
+  if (error) console.error(`[${portal}-login] could not record the session: ${error.code}`);
+  return data === true;
+}
+
 /**
- * HR portal and Service portal sign-in (0176, 0180): same email, the portal's own password (set by a Super Admin or
- * Engineering — Admin portal → System → Portal sign-ins). The password is checked in the database
- * (portal_password_check; 3 wrong ones in 10 minutes lock it and open a ticket for the technical team). Then the server
- * opens a session for that person (a one-time sign-in link that is never sent) and records it as an HR or service
- * session, which works only in that portal. The authenticator code follows as usual. Signing in here does not sign
- * anyone out of the admin portal.
+ * HR portal and Service portal sign-in (0190): the same email and password as every other portal. The session is
+ * recorded as an HR or service session, which works only in that portal, and signing in here does not sign anyone out
+ * of the Admin / OCS portal (or the other way round). Wrong passwords count towards the normal sign-in lock.
+ * The emailed code and the authenticator code follow as usual.
  */
 async function portalSignIn(portal: "hr" | "service", formData: FormData): Promise<LoginState> {
-  const label = portal === "hr" ? "HR" : "Service portal";
   const email = String(formData.get("email") ?? "").trim().toLowerCase().slice(0, 254);
   const parsed = loginSchema.safeParse({ email, password: formData.get("password") });
-  const generic = `Incorrect email or ${label} password.`;
-  if (!parsed.success) return { error: generic, email };
+  if (!parsed.success) return { error: GENERIC, email };
   const ip = await clientIpKey();
   const allowed = await rateLimitAll([
     [`${portal}login:ip:${ip}`, 20, 900],
-    [`${portal}login:email:${sha256Hex(email).slice(0, 32)}`, 8, 900],
+    [`${portal}login:email:${sha256Hex(email).slice(0, 32)}`, 5, 900],
   ]);
   if (!allowed) {
     await recordSecurityEvent("rate_limited", { email, metadata: { where: `${portal}_login` } });
     return { error: "Too many sign-in attempts. Please wait 15 minutes and try again.", email };
   }
   if (await isEmailBlocked(email)) return { error: "You're not allowed to use this website.", email };
+  if (await isLoginLocked(email)) return { error: LOCKED_MESSAGE, email, locked: true };
 
-  const { getSupabaseAdmin } = await import("@/lib/supabase/admin");
-  const admin = getSupabaseAdmin();
-  const { data: checked, error: checkError } = await admin.rpc("portal_password_check", { p_email: email, p_password: parsed.data.password, p_portal: portal });
-  const r = (checked ?? {}) as { ok?: boolean; user_id?: string; locked?: boolean; ticket?: string | null; just_locked?: boolean };
-  if (checkError) console.error(`[${portal}-login] check failed: ${checkError.code}`);
-  if (r.locked) {
-    if (r.just_locked) telegramSoon();
-    return { error: lockedMessage(label, r.ticket ?? null), email, locked: true };
-  }
-  if (!r.ok || typeof r.user_id !== "string") {
-    await recordSecurityEvent("admin_login_failed", { email, metadata: { where: `${portal}_login` } });
-    return { error: generic, email };
-  }
-  const userId = r.user_id;
-  const { data: link, error: linkError } = await admin.auth.admin.generateLink({ type: "magiclink", email });
-  const tokenHash = link?.properties?.hashed_token;
   const supabase = await createSupabaseServerClient();
-  const { data: opened, error: otpError } = tokenHash
-    ? await supabase.auth.verifyOtp({ token_hash: tokenHash, type: "email" })
-    : { data: null, error: linkError };
-  const sessionId = opened?.session ? sessionIdOf(opened.session.access_token) : null;
-  const { data: marked } = sessionId && opened?.user?.id === userId
-    ? await admin.rpc("portal_mark_session", { p_session: sessionId, p_user: userId, p_portal: portal })
-    : { data: false };
-  if (marked !== true) {
-    console.error(`[${portal}-login] could not open the session: ${otpError?.code ?? linkError?.code ?? "not marked"}`);
-    if (opened?.session) await supabase.auth.signOut({ scope: "local" });
+  const { error } = await supabase.auth.signInWithPassword(parsed.data);
+  if (error) {
+    console.warn(`[${portal}-login] failed: ${error.code ?? "unknown"} (status ${error.status ?? "?"})`);
+    await recordSecurityEvent("admin_login_failed", { email, metadata: { where: `${portal}_login`, code: error.code ?? "unknown" } });
+    if (await recordLoginFailure(email, `${portal}_login`, error)) return { error: LOCKED_MESSAGE, email, locked: true };
+    return { error: GENERIC, email };
+  }
+  await recordLoginSuccess(email);
+  if (!(await markPortalSession(supabase, portal))) {
+    await supabase.auth.signOut({ scope: "local" });
     return { error: "Could not sign in right now. Please try again.", email };
   }
   const { data: status } = await supabase.rpc("my_staff_status");
@@ -164,9 +163,6 @@ async function portalSignIn(portal: "hr" | "service", formData: FormData): Promi
   await startStaffEmailStep(supabase); // 0186: the emailed code, then the authenticator
   redirect(`/admin/mfa?next=${portal === "hr" ? "/hr" : encodeURIComponent(safeServiceRedirect(formData.get("next")))}`);
 }
-
-const lockedMessage = (label: string, ticket: string | null) =>
-  `Your ${label} sign-in is locked after 3 wrong passwords. ${ticket ? `Ticket ${ticket} was sent to the technical team` : "Create a ticket for the technical team"}: they will reset or unlock it and give you your password.`;
 
 const safeServiceRedirect = (v: FormDataEntryValue | null) => {
   const s = typeof v === "string" ? v : "";
@@ -195,7 +191,7 @@ export async function signOut(): Promise<void> {
   const supabase = await createSupabaseServerClient();
   // Signing out ends your duty: no new orders or tickets are given to you while you are away.
   await supabase.rpc("staff_set_duty", { p_on: false }).then(() => undefined, () => undefined);
-  await supabase.auth.signOut();
+  await supabase.auth.signOut({ scope: "local" }); // this portal only: the HR and Service portals stay signed in
   const jar = await cookies();
   jar.delete(ACTIVE_COOKIE);
   jar.delete(SESSION_COOKIE);

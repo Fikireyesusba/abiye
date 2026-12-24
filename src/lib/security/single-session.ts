@@ -5,8 +5,9 @@ import { PUSH_CLAIM_COOKIE } from "./session-cookies";
 
 /**
  * One device/browser per account: a completed sign-in ends every OTHER session
- * of the account of the same kind (0176): an HR portal sign-in (HR password) ends only other HR sessions, any other
- * sign-in ends every other session except HR ones. The database then refuses the old tokens (private.session_alive)
+ * of the account of the same kind (0176, 0190): HR, Service, Admin (operations) and OCS (staff) sessions are kinds of their
+ * own, so a sign-in in one portal ends only older sessions of that portal; a sign-in anywhere else (apps, shop) ends
+ * the account's other unmarked sessions. The database then refuses the old tokens (private.session_alive)
  * and the proxy sends that browser to the login page with "signed in on another device".
  */
 export async function endOtherSessions(supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>, opts: { customer?: boolean } = {}) {

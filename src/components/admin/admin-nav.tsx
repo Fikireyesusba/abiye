@@ -77,7 +77,6 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   "/admin/reviews": Star,
   "/admin/reports": LineChart,
   "/admin/data": DatabaseBackup,
-  "/admin/portal-access": KeyRound,
 };
 
 const COLLAPSED_KEY = "abiye-admin-menu-collapsed";

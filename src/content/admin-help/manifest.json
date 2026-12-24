@@ -1126,24 +1126,6 @@
   ]
  },
  {
-  "slug": "portal-access",
-  "title": "Portal sign-ins",
-  "group": "System",
-  "route": "/admin/portal-access",
-  "summary": "HR and Service portal passwords: create, reset, unlock after 3 wrong tries, remove (Super Admin / Engineering).",
-  "sources": [
-   "src/app/admin/(panel)/portal-access",
-   "src/lib/admin/portal-access-actions.ts",
-   "src/lib/auth/actions.ts"
-  ],
-  "shots": [
-   {
-    "name": "portal-access",
-    "path": "/admin/portal-access"
-   }
-  ]
- },
- {
   "slug": "data",
   "title": "Export & reset",
   "group": "System",

@@ -51,14 +51,15 @@ async function resolve(page, code, notes, status) {
     check(await s.locator('aside a[href="/admin/service"]').count() === 1, "admin menu: Service portal");
     check(await s.locator('aside a[href="/service/internal"]').count() === 0, "ticket pages left the admin menu");
     await s.goto(`${B}/admin/service`);
-    check(new URL(s.url()).pathname === "/admin/login" && (await text(s, "h1")) === "Abiye Service", "Service portal asks for its own sign-in (0180)");
-    check((await s.locator("label[for=password]").innerText()) === "Service portal password", "with the Service portal password");
-    await s.fill("#email", staffMail);
-    await s.fill("#password", PW);
-    await s.click("button[type=submit]");
-    await s.waitForSelector("form [role=alert]");
-    check((await text(s, "form [role=alert]")).includes("Incorrect email or Service portal password"), "the admin password does not open the service portal");
-    await serviceLogin(s, B, staffMail);
+    check(new URL(s.url()).pathname === "/admin/login" && (await text(s, "h1")) === "Abiye Service", "Service portal asks for its own sign-in");
+    check((await s.locator("label[for=password]").innerText()) === "Password", "with the normal password (0190)");
+    // The same person stays signed in to the admin portal in another browser while signing in to the service portal.
+    const adm = await ctxOf();
+    await adminLogin(adm, B, staffMail, PW);
+    await serviceLogin(s, B, staffMail, PW);
+    await adm.goto(`${B}/admin`);
+    check(new URL(adm.url()).pathname === "/admin", "service sign-in does not sign the admin portal out (0190)");
+    await adm.close();
     check(new URL(s.url()).pathname === "/service", "Service portal opens /service");
     check((await text(s, "[data-testid=shell-brand]")).includes("Abiye Service"), "own frame: Abiye Service");
     check(await s.locator("[data-testid=service-stats]").isVisible(), "dashboard counters");

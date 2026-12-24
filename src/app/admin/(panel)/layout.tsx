@@ -26,7 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   const ctx = await requireAdmin();
-  // Signed in with the HR password (0176): the HR portal only.
+  // Signed in at the HR portal (0176, 0190): that session works in the HR portal only.
   if (ctx.hrSession) redirect("/hr");
   if (ctx.serviceSession) redirect("/service");
   // Couriers use the courier app only.

@@ -4,8 +4,8 @@ The service portal is where every ticket lives: staff incidents, requests and ch
 
 ## Signing in
 
-- Same email as the admin portal, but its **own Service portal password**, then a **6-digit code sent to the work email**, then the 6-digit authenticator code. Nobody sets their own: Engineering or a Super Admin creates, resets, unlocks and removes it on **System → Portal sign-ins** in the admin portal.
-- **3 wrong passwords within 10 minutes lock it.** A ticket for the technical team is opened in the person's name; its number is shown on the sign-in page.
+- Same email and password as the admin portal, then a **6-digit code sent to the work email**, then the 6-digit authenticator code. It has its own session: signing in or out here does not affect the Admin, OCS or HR portal.
+- **3 wrong passwords lock the account** (in any portal): it is opened under **Security → Locked accounts**, or with **Password reset**.
 - Signing in to the service portal does **not** sign you out of the admin portal, and the other way round.
 - The service portal has no **Help** button; this help stays in the admin portal.
 - Until `SERVICE_HOST` is set in Vercel, the portal opens at **/service** on the admin addresses.

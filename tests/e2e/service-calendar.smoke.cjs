@@ -23,7 +23,8 @@ const login = serviceLogin ?? ((p, b, m, pw) => adminLogin(p, b, m, pw, "/servic
   const aMail = `cal-a-${RUN}@example.com`, bMail = `cal-b-${RUN}@example.com`;
   const a = await ensureCustomer(aMail, PW), b = await ensureCustomer(bMail, PW);
   sql(`insert into profiles (id, full_name, role_id) values ('${a}', 'CalA ${RUN}', (select id from admin_roles where key = 'staff')), ('${b}', 'CalB ${RUN}', (select id from admin_roles where key = 'staff'))`);
-  sql(`insert into employees (full_name, job_title, start_date, status, profile_id) values ('CalB ${RUN}', 'Agent', current_date - 30, 'active', '${b}')`);
+  sql(`insert into employees (full_name, job_title, start_date, status, profile_id) values ('CalB ${RUN}', 'Agent', current_date - 30, 'active', '${b}')
+    on conflict (profile_id) do update set full_name = excluded.full_name, job_title = excluded.job_title, start_date = excluded.start_date, status = excluded.status`);
   const day = sql("select to_char((now() at time zone 'Europe/Warsaw')::date + 2, 'YYYY-MM-DD')");
   const month = day.slice(0, 7);
   // A change in its window and approved leave of B.

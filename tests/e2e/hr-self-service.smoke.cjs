@@ -25,7 +25,8 @@ const text = async (page, sel) => ((await page.locator(sel).first().textContent(
   const emp = await ensureCustomer(eMail, PW), mgr = await ensureCustomer(mMail, PW);
   sql(`insert into profiles (id, full_name, role_id) values ('${mgr}', 'Mgr ${RUN}', (select id from admin_roles where key = 'manager'))`);
   sql(`insert into profiles (id, full_name, role_id) values ('${emp}', 'Emp ${RUN}', (select id from admin_roles where key = 'staff'))`);
-  sql(`insert into employees (full_name, job_title, start_date, status, profile_id) values ('Emp ${RUN}', 'Agent', current_date - 30, 'active', '${emp}'), ('Mgr ${RUN}', 'Team lead', current_date - 300, 'active', '${mgr}')`);
+  sql(`insert into employees (full_name, job_title, start_date, status, profile_id) values ('Emp ${RUN}', 'Agent', current_date - 30, 'active', '${emp}'), ('Mgr ${RUN}', 'Team lead', current_date - 300, 'active', '${mgr}')
+    on conflict (profile_id) do update set full_name = excluded.full_name, job_title = excluded.job_title, start_date = excluded.start_date, status = excluded.status`);
   sql(`update profiles set manager_id = '${mgr}' where id = '${emp}'`);
   sql(`update auth.users set encrypted_password = extensions.crypt('${PW}', extensions.gen_salt('bf', 4)) where id = '${emp}'`);
   // A document of the employee and one of someone else (listing + ownership check).
@@ -38,10 +39,10 @@ const text = async (page, sel) => ((await page.locator(sel).first().textContent(
   const h = await hc.newPage(), e = await ec.newPage(), m = await mc.newPage();
   for (const p of [h, e, m]) p.on("dialog", (d) => d.accept());
   try {
-    // Portal passwords are set by Super Admin / Engineering only (0180).
+    // One password for every portal (0190): no separate HR password anywhere.
     await adminLogin(e, B, eMail, PW);
     await e.goto(`${B}/admin/account`);
-    check(await e.locator("[data-testid=hr-password]").count() === 0, "My account: nobody sets their own HR password (0180)");
+    check(await e.locator("[data-testid=hr-password]").count() === 0, "My account: no separate HR password");
 
     // HR: news + course
     await hrLogin(h, B, OWNER);
@@ -70,7 +71,7 @@ const text = async (page, sel) => ((await page.locator(sel).first().textContent(
     await h.click("button:has-text('Assign')");
     await toast(h, "Assigned to 1 person");
 
-    // Employee: HR portal with their HR password → Me pages
+    // Employee: HR portal with the same password as the admin portal → Me pages
     await hrLogin(e, B, eMail);
     await e.goto(`${B}/hr`);
     check(new URL(e.url()).pathname === "/hr/me", "employees land on their own home (/hr/me)");

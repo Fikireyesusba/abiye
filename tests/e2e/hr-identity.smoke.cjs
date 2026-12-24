@@ -30,7 +30,7 @@ const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10
     const o = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
     o.on("dialog", (d) => d.accept());
     await adminLogin(o, B, "owner@abiye.local", process.env.ADMIN_E2E_PASSWORD ?? "LocalDevOwner2026");
-    // The service portal signs in with its own password (0180): its own browser, as on service.abiye.site.
+    // The service portal has its own sign-in and session (same password, 0190): its own browser, as on service.abiye.site.
     const os = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
     os.on("dialog", (d) => d.accept());
     await serviceLogin(os, B, "owner@abiye.local");

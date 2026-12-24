@@ -16,7 +16,7 @@ export function LoginForm({ next, portal = "admin", phone = false }: { next: str
         <Input id="email" name="email" type={phone ? "text" : "email"} inputMode={phone ? "email" : undefined} autoComplete="username" required defaultValue={state.email} />
       </div>
       <div className="space-y-2">
-        <Label htmlFor="password">{portal === "hr" ? "HR password" : portal === "service" ? "Service portal password" : "Password"}</Label>
+        <Label htmlFor="password">Password</Label>
         <Input id="password" name="password" type="password" autoComplete="current-password" required />
       </div>
       {state.error && (
