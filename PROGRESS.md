@@ -11,7 +11,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
-## Monitoring catches up with the new features (0194)
+## Monitoring catches up with the new features (0194 — live in Supabase)
 
 - Migration **0194** `20261231000194_monitoring_new_features.sql`: `private.metrics_more()` (ID checks to review, emails not verified / verified today, accounts never activated, self-deletions today / month, open tickets past their SLA target — requests + incidents, not changes — and leave waiting for HR) with alert IDs (User IDs / ticket numbers only); `private.metrics_full()` = snapshot + these + alert details; `monitoring_heartbeat` and `metrics_snapshot_for` use it.
 - Website: 8 new `abiye_*` numbers, 4 alerts (ID check waiting 1 day, account never activated 7 days, tickets past their target, leave waiting for HR 2 days), a 5th dashboard page "Accounts, service desk, HR" (Grafana and New Relic). Alert links to `/service` and `/hr` open those portals' own addresses (`alertLink`; Telegram too).
