@@ -11,6 +11,11 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
+## Team chat only in the service portal
+
+- The admin portal (Super Admin and OCS) no longer shows **Team chat** in its menu or plays the chat message tone; the chat and its Directory are only in the service portal. Old `/admin/chat` links still forward there.
+- Tests: team-chat 28/28 (checks no admin menu item), chat-directory 11/11. Help: team-chat, system-overview.
+
 ## Directory in the team chat (0195)
 
 - **Service portal → Directory** (menu + chat side bar, `/service/chat/directory`): a list (name, job title, team, email, phone; a row opens the work contact card) — photo, job title, level, team, role, manager (link to their card), people reporting, work email (= sign-in email), phone (shown to all staff, owner's choice), location, about, start date, presence (available / break / meeting / lunch / not working / on leave until …). Search (name, title, team, role, location, email, phone digits) and team filter; **Message** (direct chat), **Email**, **Call**.

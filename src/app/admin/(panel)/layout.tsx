@@ -1,6 +1,4 @@
 import { deliveryMonitorSoon } from "@/lib/telegram/dispatch";
-import { ChatNotifier } from "@/components/chat/chat-notifier";
-import { chatNotifyPoll } from "@/lib/chat/actions";
 import type { Metadata } from "next";
 import { staffAppMetadata } from "@/lib/security/app-meta";
 import { redirect } from "next/navigation";
@@ -41,11 +39,9 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
     .map((r) => ({ href: r.href, label: r.label, group: r.group }));
   // Managers (and the Super Admin) supervise their agents (0175).
   if (ctx.role === "manager" || ctx.role === "super_admin") items.splice(1, 0, { href: "/admin/team", label: "My team", group: items[0]?.group });
-  // Abiye Chat (0183): every office staff member; it opens in its own full-screen frame.
-  items.splice(1, 0, { href: "/admin/chat", label: "Team chat", group: items[0]?.group });
+  // Team chat is only in the service portal (no menu item or message tone in the admin portal).
   return (
     <StaffShell ctx={ctx} items={items} badges={badges} search={{ action: "/admin/search", placeholder: "Search pages, products, people, orders…" }}>
-      <ChatNotifier poll={chatNotifyPoll} />
       {children}
     </StaffShell>
   );

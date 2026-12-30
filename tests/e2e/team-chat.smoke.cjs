@@ -171,19 +171,15 @@ async function staffAccount(kind, role) {
     const ad = await (await b.newContext({ viewport: { width: 1280, height: 860 } })).newPage();
     await adminLogin(ad, B, OWNER.email, OWNER.password);
     await ad.goto(`${B}/admin`);
-    await ad.click('nav a[href="/admin/chat"]');
-    await ad.waitForURL((u) => u.pathname.startsWith("/service/chat") || u.searchParams.get("next") === "/service/chat", { timeout: 15000 });
-    check(true, "admin menu Team chat opens the service portal chat");
+    check(await ad.locator('nav a[href="/admin/chat"], nav a[href="/service/chat"]').count() === 0, "admin portal: no Team chat in the menu (service portal only)");
     const h = await (await b.newContext({ viewport: { width: 1280, height: 860 } })).newPage();
     await hrLogin(h, B, OWNER.email);
     check(await h.locator("[data-testid=hr-team-chat]").count() === 0, "HR portal: no Team chat button");
-    // the admin portal menu shows the unread number too (last: one device at a time signs the agent out elsewhere)
-    sql(`insert into chat_messages (room_id, author_id, body) values ('${dm}', '${lead.id}', 'Admin portal ping ${RUN}')`);
+    // staff in the admin portal (OCS): no Team chat either
     const adm = await (await b.newContext({ viewport: { width: 1280, height: 860 } })).newPage();
     await adminLogin(adm, B, agent.mail, "ChatE2E2026x");
     await adm.goto(`${B}/admin`);
-    await adm.waitForSelector("nav a[href='/admin/chat'] span[aria-label*='unread team chat']", { timeout: 20000 });
-    check(true, "admin portal: Team chat shows the unread number");
+    check(await adm.locator('nav a[href="/admin/chat"], nav a[href="/service/chat"]').count() === 0, "staff admin portal: no Team chat");
   } catch (err) {
     check(false, `crashed: ${err.message.split("\n")[0]} ${err.stack.split("\n").find((l) => l.includes("team-chat.smoke")) ?? ""}`);
   } finally {
