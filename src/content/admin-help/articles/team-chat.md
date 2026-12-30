@@ -14,7 +14,7 @@ The side bar shows a red count of unread messages per conversation and the total
 
 ## Directory
 
-**Directory** (in the chat and in the service portal menu) lists everyone on office staff with their work contact card: photo, job title and level, team and role, manager and how many people report to them, work email, phone, location, start date, "about me", and whether they are available, on a break, in a meeting, at lunch, not working now or **on leave until** a date (never the reason). Search by name, job title, team, role, location, email or phone digits, or pick a team. Open a card for **Message** (a direct chat), **Email** and **Call**; the manager's name opens their card.
+**Directory** (in the chat and in the service portal menu) lists everyone on office staff, one row each (name, job title, team, email, phone); click a row for their work contact card: photo, job title and level, team and role, manager and how many people report to them, work email, phone, location, start date, "about me", and whether they are available, on a break, in a meeting, at lunch, not working now or **on leave until** a date (never the reason). Search by name, job title, team, role, location, email or phone digits, or pick a team. Open a card for **Message** (a direct chat), **Email** and **Call**; the manager's name opens their card.
 
 The details come from the HR record (HR portal → Employees): fix a wrong job title, phone or location there. The work email is the sign-in email. Never shown: personal email, emergency contact, birth date, leave reason, salary. Couriers, shop users and people who have left are not listed.
 

@@ -83,27 +83,46 @@ export default async function ChatDirectory({ searchParams }: PageProps<"/servic
           </form>
           {error && <p role="alert" className="text-sm text-destructive">The directory could not be loaded.</p>}
           {!error && people.length === 0 && <p className="text-sm text-muted-foreground" data-testid="directory-empty">Nobody found.</p>}
-          <ul className={cn("grid gap-3 sm:grid-cols-2", selected ? "2xl:grid-cols-3" : "xl:grid-cols-3")}>
-            {people.map((p) => {
-              const s = presence(p);
-              return (
-                <li key={p.id}>
-                  <Link href={link({ p: p.id })} scroll={false} data-testid="directory-card" data-person={p.id} aria-current={p.id === open ? "true" : undefined}
-                    className={cn("flex items-center gap-3 rounded-xl border bg-card p-3 shadow-sm transition hover:border-primary/40", p.id === open && "border-primary ring-1 ring-primary/30")}>
-                    <span className="relative">
-                      <Avatar name={p.name} src={p.photo_path ? photos.get(p.photo_path) : null} />
-                      <span className={cn("absolute bottom-0 right-0 size-3 rounded-full ring-2 ring-card", s.dot)} aria-hidden />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block truncate font-medium">{p.name}{p.id === dir.me && <span className="text-muted-foreground"> (you)</span>}</span>
-                      <span className="block truncate text-sm text-muted-foreground">{p.job_title || p.role}</span>
-                      <span className="block truncate text-xs text-muted-foreground">{[p.team, s.label].filter(Boolean).join(" · ")}</span>
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+          {people.length > 0 && (
+            <div className="overflow-hidden rounded-xl border bg-card" data-testid="directory-list">
+              {/* Column titles (wide screens; while a card is open the email / phone columns make room for it). */}
+              <div className={cn("hidden gap-3 border-b bg-muted/50 px-4 py-2 text-xs font-medium uppercase tracking-wide text-muted-foreground md:grid",
+                selected ? "md:grid-cols-[minmax(0,2fr)_minmax(0,1.5fr)] 2xl:grid-cols-[minmax(0,2fr)_minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1.2fr)]" : "md:grid-cols-[minmax(0,2fr)_minmax(0,1.5fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,2fr)_minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1.6fr)_minmax(0,1.1fr)]")}>
+                <span>Name</span><span>Job title</span>
+                <span className={selected ? "hidden 2xl:block" : ""}>Team</span>
+                <span className={selected ? "hidden" : "hidden xl:block"}>Email</span>
+                <span className={selected ? "hidden 2xl:block" : "hidden xl:block"}>Phone</span>
+              </div>
+              <ul className="divide-y">
+                {people.map((p) => {
+                  const s = presence(p);
+                  return (
+                    <li key={p.id}>
+                      <Link href={link({ p: p.id })} scroll={false} data-testid="directory-card" data-person={p.id} aria-current={p.id === open ? "true" : undefined}
+                        className={cn("grid items-center gap-3 px-4 py-2.5 text-sm transition hover:bg-muted/60",
+                          selected ? "md:grid-cols-[minmax(0,2fr)_minmax(0,1.5fr)] 2xl:grid-cols-[minmax(0,2fr)_minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1.2fr)]" : "md:grid-cols-[minmax(0,2fr)_minmax(0,1.5fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,2fr)_minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1.6fr)_minmax(0,1.1fr)]",
+                          p.id === open && "bg-primary/5 ring-1 ring-inset ring-primary/30")}>
+                        <span className="flex min-w-0 items-center gap-3">
+                          <span className="relative shrink-0">
+                            <Avatar name={p.name} src={p.photo_path ? photos.get(p.photo_path) : null} size="sm" />
+                            <span className={cn("absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full ring-2 ring-card", s.dot)} aria-hidden />
+                          </span>
+                          <span className="min-w-0">
+                            <span className="block truncate font-medium">{p.name}{p.id === dir.me && <span className="font-normal text-muted-foreground"> (you)</span>}</span>
+                            <span className="block truncate text-xs text-muted-foreground">{s.label}<span className="md:hidden"> · {p.job_title || p.role}</span></span>
+                          </span>
+                        </span>
+                        <span className="hidden truncate md:block">{p.job_title || p.role}</span>
+                        <span className={cn("truncate text-muted-foreground", selected ? "hidden 2xl:block" : "hidden md:block")}>{p.team ?? "—"}</span>
+                        <span className={cn("truncate text-muted-foreground", selected ? "hidden" : "hidden xl:block")}>{p.email ?? "—"}</span>
+                        <span className={cn("truncate tabular-nums text-muted-foreground", selected ? "hidden 2xl:block" : "hidden xl:block")}>{p.phone ?? "—"}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
         </div>
 
         {selected && (
