@@ -11,6 +11,14 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
+## Staff reset a forgotten password by email (0196)
+
+- Before: the "reset with a code" link sent codes only to Courier / Business app accounts; office staff and the Super Admin got the neutral "code sent" screen and nothing arrived.
+- Now `/admin/password` on the staff / Super Admin addresses opens **forgot password** (`StaffResetForm`, `src/lib/auth/staff-reset-actions.ts`): work email → 6-digit code by email (same neutral answer for unknown emails) → email code + **authenticator code** (required when the account has one; checked first with a throw-away server-made session from an unsent magic link) + new password → signed out everywhere, lock opened, Activity log `password_reset_by_code` (`app_reset_done`). "Know your password?" keeps the old change form (`?by=staff`). Courier / Business addresses unchanged.
+- Migration **0196** `20261231000196_staff_password_reset.sql`: `staff_reset_account(email)` (service role) → active office staff account, role, has_totp.
+- Tests: db `…_staff_reset_test.sql`; e2e `staff-reset` (13); courier 112/112, app-codes 23/23. Help: staff.
+- **Owner:** paste 0196.
+
 ## Team chat only in the service portal
 
 - The admin portal (Super Admin and OCS) no longer shows **Team chat** in its menu or plays the chat message tone; the chat and its Directory are only in the service portal. Old `/admin/chat` links still forward there.

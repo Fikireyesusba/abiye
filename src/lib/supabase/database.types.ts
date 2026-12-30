@@ -3934,6 +3934,9 @@ isOneToOne: false
 "staff_lock_screen":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"staff_reset_account":
+{ Args: { "p_email": string }; Returns: Json
+                           },
 "staff_set_duty":
 { Args: { "p_on": boolean }; Returns: Json
                            },

@@ -510,3 +510,7 @@ Every account has one verified email in `email_verifications` (sign-in email for
 ## Team chat Directory (0195)
 
 `chat_directory()` is the only read path for staff contact cards: a security-definer function that picks safe columns from `profiles` + `employees` (+ the sign-in email) for office staff, so `employees` keeps its HR-only RLS. The page signs `employee-photos` links with the secret key only after `requireChat()` and a rate limit.
+
+## Staff password reset by email (0196)
+
+`requestStaffReset` / `finishStaffReset`: rate limits first, then `staff_reset_account()` (service role) decides whether an email code is sent (always the same answer). The authenticator code is verified without the password by verifying a server-generated magic-link token in a non-persistent client and calling `mfa.challengeAndVerify`; only then is the email code consumed and the password set with the admin API, followed by `app_reset_done` (sessions removed, lock cleared, audit).

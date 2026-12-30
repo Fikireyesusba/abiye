@@ -512,7 +512,7 @@ async function tryLogin(page, base, email, password) {
     check(new URL(sp.url()).pathname === "/admin/password", "courier address: the change-password page opens without signing in");
     const secret = JSON.parse(require("fs").readFileSync(require("path").join(require("os").tmpdir(), "abiye-e2e-totp.json"), "utf8"))[mgrEmail];
     const fillPw = async (code, next) => {
-      await sp.goto(`${U("ocs")}/admin/password`);
+      await sp.goto(`${U("ocs")}/admin/password?by=staff`);
       await sp.fill("#pc-email", mgrEmail);
       await sp.fill("#pc-current", "ManagerE2E2026x");
       await sp.fill("#pc-code", code);
@@ -525,11 +525,14 @@ async function tryLogin(page, base, email, password) {
     await sp.click("a:has-text('Password reset')");
     await sp.waitForURL(/\/admin\/password$/);
     const pwText = (await sp.locator("main").innerText()).toLowerCase();
-    check(pwText.includes("password reset") && !/admin|staff|courier|manager/.test(pwText), "password reset page names no roles (admin, staff …)");
-    check(await sp.locator("form button[type=submit]:has-text('Save')").count() === 1 && await sp.locator("[data-testid=password-cancel]").count() === 1, "password reset: Cancel and Save");
+    check(pwText.includes("password reset") && !/admin|staff|courier|manager/.test(pwText) && await sp.locator("[data-testid=staff-reset-ask]").count() === 1,
+      "password reset page (forgot: code by email) names no roles (admin, staff …)");
+    await sp.click("[data-testid=password-switch]");
+    await sp.waitForURL(/by=staff/);
+    check(await sp.locator("form button[type=submit]:has-text('Save')").count() === 1 && await sp.locator("[data-testid=password-cancel]").count() === 1, "change with the current password: Cancel and Save");
     await sp.click("[data-testid=password-cancel]");
-    await sp.waitForURL(/\/admin\/login/);
-    check(true, "Cancel goes back to the sign-in page");
+    await sp.waitForURL((u) => u.pathname === "/admin/password" && !u.search.includes("by=staff"));
+    check(true, "Cancel goes back to where the person came from (the forgot-password form)");
     await fillPw("000000", "NewManager2026xY");
     await sp.waitForSelector("form [role=alert]");
     check((await sp.locator("form [role=alert]").innerText()).includes("not correct"), "wrong authenticator code: password not changed");

@@ -8,6 +8,8 @@ Every employee's sign-in account: access, sign-in lock, password, two-step login
 - Only a **Super Admin** changes a sign-in email: open the person → **Change sign-in email**. The password stays the same.
 - If HR entered a different work email earlier, the row shows **HR work email: …** — **Make it the sign-in email** switches it in one step.
 - HR cannot change the work email once the person has a sign-in account.
+- **Forgot password** (they do it themselves): sign-in page → **Password reset** → work email → **Email me a code** → the code from the email, the code from their authenticator app and a new password. They are signed out on every device and a locked account opens. Someone who never finished setting up two-step login needs only the email code. Shown in the Activity log as **password_reset_by_code**. If the email does not arrive, use **Send activation email** on their page.
+- **Know your password?** on the same page changes it with the current password and the authenticator code.
 
 ## What you can do for each person
 
