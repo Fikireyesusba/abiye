@@ -35,7 +35,8 @@ export default async function ServiceLayout({ children }: LayoutProps<"/service"
   const ticketAccess = SERVICE_ANY_OF.some((p) => ctx.permissions.has(p));
   if (!ticketAccess && !CHAT_ROLES_OK(ctx.role)) notFound();
   const items: NavItem[] = SERVICE_ROUTES.filter((r) => r.anyOf.some((p) => ctx.permissions.has(p))).map((r) => ({ href: r.href, label: r.label, group: r.group }));
-  items.splice(ticketAccess ? 1 : 0, 0, { href: "/service/chat", label: "Team chat", group: "" });
+  items.splice(ticketAccess ? 1 : 0, 0, { href: "/service/chat", label: "Team chat", group: "" },
+    { href: "/service/chat/directory", label: "Directory", group: "" }); // 0195: everyone's work contact card
   // Same address as the admin portal (no SERVICE_HOST yet): a way back.
   if (!surfaceUrl("service")) items.push({ href: "/admin", label: "Admin portal", group: "Other portals" });
   const badges = getAdminBadges(ctx).catch(() => ({}));

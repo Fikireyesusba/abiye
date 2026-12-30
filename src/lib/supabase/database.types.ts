@@ -3178,6 +3178,9 @@ isOneToOne: false
 "chat_direct":
 { Args: { "p_profile": string }; Returns: string
                            },
+"chat_directory":
+{ Args: { "p_search"?: string,"p_team"?: number }; Returns: Json
+                           },
 "chat_edit":
 { Args: { "p_body": string,"p_message": number }; Returns: undefined
                            },

@@ -9,7 +9,7 @@ import {
   Receipt,
   BadgeCheck, ClipboardList, Smartphone, KeyRound, ToggleRight, Ticket, Power, LifeBuoy, UserCheck, Truck, Building2, Activity, FileText, Star, LineChart, DatabaseBackup, MonitorSmartphone, FileSpreadsheet, ScrollText, Target, BookOpen, Volume2,
   AlertTriangle, GitPullRequest, ListChecks, ListOrdered, MessagesSquare, PlusCircle, CalendarDays, ShieldCheck, Wrench,
-  BarChart3, Bell, Boxes, ShieldAlert, Wallet, Clock, History, Megaphone, CreditCard, FolderTree, LayoutDashboard, Menu, Package, Settings, ShoppingCart, UserCog, Users, UsersRound } from "lucide-react";
+  BarChart3, Bell, Boxes, ShieldAlert, Wallet, Clock, History, Megaphone, CreditCard, FolderTree, LayoutDashboard, Menu, Package, Settings, ShoppingCart, UserCog, Users, UsersRound, BookUser } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CountBadge, badgeTotal, useAdminBadges } from "./admin-badges";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetClose } from "@/components/ui/sheet";
@@ -36,6 +36,7 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   "/admin/team": UsersRound,
   "/admin/chat": MessagesSquare,
   "/service/chat": MessagesSquare,
+  "/service/chat/directory": BookUser,
   "/admin/app-users/customers": Users,
   "/admin/app-users/couriers": Truck,
   "/admin/app-users/shop-users": Smartphone,
@@ -140,7 +141,10 @@ function Links({ items, onNavigate }: { items: NavItem[]; onNavigate?: boolean }
     try { window.localStorage.setItem(COLLAPSED_KEY, JSON.stringify(next)); } catch { /* ignore */ }
     return next;
   });
-  const isActive = (href: string) => (href === "/admin" || href === "/service" ? pathname === href : pathname.startsWith(href));
+  const matches = (href: string) => (href === "/admin" || href === "/service" ? pathname === href : pathname.startsWith(href));
+  // The longest matching menu entry wins (Directory inside Team chat lights up Directory only).
+  const allHrefs = groups.flatMap((g) => g.items.map((i) => i.href));
+  const isActive = (href: string) => matches(href) && !allHrefs.some((h) => h !== href && h.startsWith(href) && matches(h));
   return (
     <div className="space-y-3">
       {groups.map((g) => {

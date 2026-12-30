@@ -506,3 +506,7 @@ Every account has one verified email in `email_verifications` (sign-in email for
 ## Monitoring of the newer features (0194)
 
 `private.metrics_more()` adds numbers and `alert_ids` for ID checks, email verification, activation, self-deletion, service SLA and HR leave without rewriting the large `metrics_snapshot()`; `private.metrics_full()` merges them (alert IDs merged key by key) with `alert_details()`, and both monitoring entry points return it. `alertLink()` sends `/service` and `/hr` alert links to those portals' hosts.
+
+## Team chat Directory (0195)
+
+`chat_directory()` is the only read path for staff contact cards: a security-definer function that picks safe columns from `profiles` + `employees` (+ the sign-in email) for office staff, so `employees` keeps its HR-only RLS. The page signs `employee-photos` links with the secret key only after `requireChat()` and a rate limit.

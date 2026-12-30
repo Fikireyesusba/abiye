@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { Bell, BellOff, Compass, Hash, Lock, MessageSquarePlus, PlusCircle, Settings2, Users } from "lucide-react";
+import { Bell, BellOff, BookUser, Compass, Hash, Lock, MessageSquarePlus, PlusCircle, Settings2, Users } from "lucide-react";
 import { CHAT_SOUND_EVENT, chatSoundOn, setChatSound } from "@/lib/chat/sound";
 import type { ChatRoomItem, ChatRooms } from "@/lib/chat/types";
 import { cn } from "@/lib/utils";
@@ -73,6 +73,7 @@ export function ChatSidebar({ initial, poll }: { initial: ChatRooms; poll: () =>
   return (
     <nav className="space-y-5" aria-label="Conversations">
       <div className="space-y-0.5">
+        {tool("/service/chat/directory", "Directory", BookUser, "chat-directory-link")}
         {tool("/service/chat/browse", "Browse channels & people", Compass, "chat-browse-link")}
         {data.can_create && tool("/service/chat/new", "New channel or group", PlusCircle, "chat-new-link")}
         {tool("/service/chat/browse#people", "New direct message", MessageSquarePlus, "chat-dm-link")}

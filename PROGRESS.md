@@ -11,6 +11,14 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
+## Directory in the team chat (0195)
+
+- **Service portal → Directory** (menu + chat side bar, `/service/chat/directory`): every office staff member's work contact card — photo, job title, level, team, role, manager (link to their card), people reporting, work email (= sign-in email), phone (shown to all staff, owner's choice), location, about, start date, presence (available / break / meeting / lunch / not working / on leave until …). Search (name, title, team, role, location, email, phone digits) and team filter; **Message** (direct chat), **Email**, **Call**.
+- Migration **0195** `20261231000195_chat_directory.sql`: `public.chat_directory(p_search, p_team)` (office staff only via `private.chat_user()`), from profiles + HR `employees`. Never: personal email, emergency contact, birth date, leave kind, termination. No couriers / shop users / people who left.
+- Photos: signed links (`employee-photos`) after the staff check + a per-person rate limit. Menu: the longest matching entry is highlighted.
+- Tests: db `…_chat_directory_test.sql`; e2e `chat-directory` (11); team-chat 28/28, service-portal 36/36. Help: team-chat, service-portal, system-overview.
+- **Owner:** paste 0195.
+
 ## Monitoring catches up with the new features (0194 — live in Supabase)
 
 - Migration **0194** `20261231000194_monitoring_new_features.sql`: `private.metrics_more()` (ID checks to review, emails not verified / verified today, accounts never activated, self-deletions today / month, open tickets past their SLA target — requests + incidents, not changes — and leave waiting for HR) with alert IDs (User IDs / ticket numbers only); `private.metrics_full()` = snapshot + these + alert details; `monitoring_heartbeat` and `metrics_snapshot_for` use it.
