@@ -150,14 +150,14 @@ export function authTemplates(): { file: string; subject: string; html: string }
       html: brandedHtml({ ...base, preheader: "One tap to activate your Abiye account.", eyebrow: "Welcome", title: "Confirm your email",
         intro: ["Thanks for joining Abiye. Confirm your email address to activate your account."],
         button: { href: link("email", "/account"), label: "Confirm my email" },
-        note: "The link works for 24 hours. Did not sign up? Ignore this email — no account is activated." }),
+        note: "The link works for 12 hours. Did not sign up? Ignore this email — no account is activated." }),
     },
     {
       file: "invite.html", subject: "You've been invited to Abiye",
       html: brandedHtml({ ...base, preheader: "Your Abiye account is ready — choose your password.", eyebrow: "Invitation", title: "You're invited to Abiye",
         intro: ["An account has been created for you.", "Choose your password to activate it."],
         button: { href: link("invite", "/account"), label: "Accept invitation" },
-        note: "The link works for 24 hours and only once. Not expecting this? Ignore this email." }),
+        note: "The link works for 12 hours and only once. Not expecting this? Ignore this email." }),
     },
     {
       file: "recovery.html", subject: "Reset your Abiye password",
@@ -171,7 +171,7 @@ export function authTemplates(): { file: string; subject: string; html: string }
       html: brandedHtml({ ...base, preheader: "Confirm the new email address for your Abiye account.", eyebrow: "Email change", title: "Confirm your new email",
         intro: ["We received a request to change the email of your Abiye account from {{ .Email }} to {{ .NewEmail }}.", "Tap the button to confirm the change."],
         button: { href: "{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email_change&next=/account", label: "Confirm new email" },
-        note: "The link works for 24 hours and only once. Did not ask for this? Ignore this email — your email stays the same — and change your password." }),
+        note: "The link works for 12 hours and only once. Did not ask for this? Ignore this email — your email stays the same — and change your password." }),
     },
     {
       file: "magic_link.html", subject: "Your Abiye sign-in link",
@@ -194,7 +194,7 @@ export function buildActivationEmail(app: ActivationApp, p: { name?: string | nu
   const first = p.name?.trim() ? `${p.name.trim().split(/\s+/)[0]}, y` : "Y";
   const subject = `Activate your ${ctx.business} account`;
   const intro = [`${first}our account for ${where} is ready.`, "Activate it: confirm your email and choose your own password."];
-  const note = `The link works for 24 hours and only once. If it has expired, ask ${ctx.business} to send a new one. ${ctx.business} staff will never ask for your password.`;
+  const note = `The link works for 12 hours and only once. If it has expired, ask ${ctx.business} to send a new one. ${ctx.business} staff will never ask for your password.`;
   const html = brandedHtml({
     business: ctx.business, appUrl: ctx.appUrl, preheader: "Confirm your email and choose your password.", eyebrow: "Activate your account",
     title: "Welcome to " + ctx.business, intro, button: { href: p.link, label: "Activate my account" }, note,

@@ -35,7 +35,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - **Accounts made by staff get an activation email** (no temporary passwords): staff (All employees → Add), couriers / shop users (Users → Add new), approved agents (Service portal), invited customers. `src/lib/account/activation.ts` (`generateLink` invite → our own branded `buildActivationEmail`, link `/auth/confirm?…&app=<courier|business|staff|customer>` → "Activate your account" password page → the app's sign-in). **Send activation email** on staff and courier / shop user pages; **Send invitation again** for customers sends a fresh link.
 - **Supabase templates:** new `email_change.html` and `magic_link.html` (same design), in `supabase/config.toml`.
 - Tests: db `…_email_verification_test.sql`; e2e `email-verification` (13), `phone-accounts` (adds + verifies a contact email), admin / staff-teams / marketplace / customer-admin read the activation email (`activateAccount` in `tests/e2e/_admin.cjs`); test accounts from `ensureCustomer` are verified unless `emailVerified: false`. Fixed the year-end date in the HR leave db test.
-- **Owner:** paste 0192; Supabase → Authentication → Emails → Templates: paste **Change email address** (`email_change.html`) and **Magic link** (`magic_link.html`); Authentication → Sign In / Providers → Email → **Email OTP expiration** = 86400 (activation links last 24 hours).
+- **Owner:** paste 0192; Supabase → Authentication → Emails → Templates: paste **Change email address** (`email_change.html`) and **Magic link** (`magic_link.html`); Authentication → Sign In / Providers → Email → **Email OTP expiration** = 43200 (links last 12 hours; set by the owner).
 
 ## Android apps: app link for PWABuilder packages (no migration)
 
