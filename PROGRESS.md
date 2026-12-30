@@ -11,7 +11,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
-## Staff reset a forgotten password by email (0196)
+## Staff reset a forgotten password by email (0196 — live in Supabase)
 
 - Before: the "reset with a code" link sent codes only to Courier / Business app accounts; office staff and the Super Admin got the neutral "code sent" screen and nothing arrived.
 - Now `/admin/password` on the staff / Super Admin addresses opens **forgot password** (`StaffResetForm`, `src/lib/auth/staff-reset-actions.ts`): work email → 6-digit code by email (same neutral answer for unknown emails) → email code + **authenticator code** (required when the account has one; checked first with a throw-away server-made session from an unsent magic link) + new password → signed out everywhere, lock opened, Activity log `password_reset_by_code` (`app_reset_done`). "Know your password?" keeps the old change form (`?by=staff`). Courier / Business addresses unchanged.
@@ -24,7 +24,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 - The admin portal (Super Admin and OCS) no longer shows **Team chat** in its menu or plays the chat message tone; the chat and its Directory are only in the service portal. Old `/admin/chat` links still forward there.
 - Tests: team-chat 28/28 (checks no admin menu item), chat-directory 11/11. Help: team-chat, system-overview.
 
-## Directory in the team chat (0195)
+## Directory in the team chat (0195 — live in Supabase)
 
 - **Service portal → Directory** (menu + chat side bar, `/service/chat/directory`): a list (name, job title, team, email, phone; a row opens the work contact card) — photo, job title, level, team, role, manager (link to their card), people reporting, work email (= sign-in email), phone (shown to all staff, owner's choice), location, about, start date, presence (available / break / meeting / lunch / not working / on leave until …). Search (name, title, team, role, location, email, phone digits) and team filter; **Message** (direct chat), **Email**, **Call**.
 - Migration **0195** `20261231000195_chat_directory.sql`: `public.chat_directory(p_search, p_team)` (office staff only via `private.chat_user()`), from profiles + HR `employees`. Never: personal email, emergency contact, birth date, leave kind, termination. No couriers / shop users / people who left.
