@@ -842,7 +842,8 @@
    "src/app/service/chat",
    "src/components/chat",
    "src/lib/chat",
-   "supabase/migrations/20261231000183_team_chat.sql"
+   "supabase/migrations/20261231000183_team_chat.sql",
+   "supabase/migrations/20261231000197_chat_mentions.sql"
   ],
   "shots": [
    {

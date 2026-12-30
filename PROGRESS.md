@@ -11,6 +11,14 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
+## Team chat: @mentions and mention sound (0197)
+
+- Type **@** (or the @ button) in a conversation: a list of its members (and **@all** in channels and groups); arrow keys + Enter or click. Full names typed by hand work too. Sent as tokens `<@profile-id>` / `<@all>`, shown as @Name (`src/lib/chat/mentions.ts`); editing shows @Name again.
+- Migration **0197** `20261231000197_chat_mentions.sql`: table `chat_mentions` (RLS, no direct access), `private.chat_record_mentions()` (members only, never the author; @all not in direct chats), `chat_send` / `chat_edit` record mentions, `chat_my_rooms` adds `mentions` + `last_mention`, `chat_room` adds `me` + per-message `mention`.
+- Notifier (every service portal page): new message → message tone; mention → a different **mention tone** + pop-up "X mentioned you / @all in …" with Open, and a desktop notification when the tab is hidden and **Desktop alerts for @mentions** is on. Sidebar: orange @ badge + "… mentions"; messages that mention me have an orange bar.
+- Tests: db `…_chat_mentions_test.sql`; e2e `chat-mentions` (19); team-chat 28/28, chat-directory 11/11. Help: team-chat, app-sounds.
+- **Owner:** paste 0197.
+
 ## Staff reset a forgotten password by email (0196 — live in Supabase)
 
 - Before: the "reset with a code" link sent codes only to Courier / Business app accounts; office staff and the Super Admin got the neutral "code sent" screen and nothing arrived.

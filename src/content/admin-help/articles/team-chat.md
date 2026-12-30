@@ -10,7 +10,16 @@ The team's own chat: **channels**, **groups** and **direct messages** for everyo
 - **Groups** — a private conversation of the people chosen by its creator.
 - **Direct messages** — one to one with a colleague: **Browse channels & people** → **People** → **Message**. Only the two people ever see them (chat admins included).
 
-The side bar shows a red count of unread messages per conversation and the total; new messages appear within a few seconds. The **Team chat** item in the admin and service portal menus shows the number of unread messages, and a short tone plays when a colleague writes (not for the conversation you are reading). **Message sound on / off** in the side bar mutes the tone on this browser; the browser plays sound only after you have clicked the page once. **Enter** sends, **Shift+Enter** starts a new line. Hover over your own message to **edit** or **remove** it.
+The side bar shows a red count of unread messages per conversation and the total; new messages appear within a few seconds. The **Team chat** item in the service portal menu shows the number of unread messages, and a short tone plays when a colleague writes (not for the conversation you are reading). **Message sound on / off** in the side bar mutes the tone on this browser; the browser plays sound only after you have clicked the page once. **Enter** sends, **Shift+Enter** starts a new line. Hover over your own message to **edit** or **remove** it.
+
+## Mentions and sounds
+
+- Type **@** (or press the **@** button) and pick a person from the list — arrow keys and **Enter**, or click. Only people in the conversation are listed. You can also type a full name: **@Ana Bekele**.
+- **@all** mentions everyone in a channel or group (also written @everyone, @channel or @here). It does nothing in a direct chat.
+- Every new message plays the soft **message tone** on any service portal page. A message that mentions you (by name or @all) plays a different, brighter **mention tone** instead and shows a pop-up — **"Ana mentioned you in # support"** with **Open** — that stays for 10 seconds.
+- The conversation gets an orange **@ badge** with the number of unread mentions, and the line under the menu shows "… mentions". Opening the conversation clears it. Messages that mention you have an orange bar; your own name is highlighted.
+- **Desktop alerts for @mentions** in the side bar: the browser asks once, then mentions also show as a system notification while the portal is in another tab.
+- **Message sound off** mutes both tones on this browser. The browser plays sound only after you have clicked the page once.
 
 ## Directory
 

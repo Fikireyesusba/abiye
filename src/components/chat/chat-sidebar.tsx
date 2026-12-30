@@ -2,8 +2,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { Bell, BellOff, BookUser, Compass, Hash, Lock, MessageSquarePlus, PlusCircle, Settings2, Users } from "lucide-react";
-import { CHAT_SOUND_EVENT, chatSoundOn, setChatSound } from "@/lib/chat/sound";
+import { AtSign, Bell, BellOff, BookUser, MonitorSmartphone, Compass, Hash, Lock, MessageSquarePlus, PlusCircle, Settings2, Users } from "lucide-react";
+import { CHAT_SOUND_EVENT, chatDesktopOn, chatSoundOn, setChatDesktop, setChatSound } from "@/lib/chat/sound";
 import type { ChatRoomItem, ChatRooms } from "@/lib/chat/types";
 import { cn } from "@/lib/utils";
 
@@ -25,14 +25,17 @@ export function ChatSidebar({ initial, poll }: { initial: ChatRooms; poll: () =>
 
   // New-message tone switch (this browser).
   const [sound, setSound] = useState(true);
+  const [desktop, setDesktop] = useState(false);
+  const [canDesktop, setCanDesktop] = useState(false);
   useEffect(() => {
-    const read = () => setSound(chatSoundOn());
+    const read = () => { setSound(chatSoundOn()); setDesktop(chatDesktopOn()); setCanDesktop(typeof Notification !== "undefined"); };
     read();
     window.addEventListener(CHAT_SOUND_EVENT, read);
     return () => window.removeEventListener(CHAT_SOUND_EVENT, read);
   }, []);
 
   const total = data.rooms.reduce((s, r) => s + r.unread, 0);
+  const mentionTotal = data.rooms.reduce((s, r) => s + (r.mentions ?? 0), 0);
   useEffect(() => { document.title = `${total ? `(${total}) ` : ""}Abiye Chat`; }, [total]);
 
   const section = (title: string, kind: ChatRoomItem["kind"], empty: string) => {
@@ -47,12 +50,13 @@ export function ChatSidebar({ initial, poll }: { initial: ChatRooms; poll: () =>
             const Icon = r.kind === "channel" ? (r.is_private ? Lock : Hash) : r.kind === "group" ? Users : null;
             return (
               <li key={r.id}>
-                <Link href={`/service/chat/${r.id}`} aria-current={active ? "page" : undefined} data-testid="chat-room-link" data-room={r.id} data-unread={r.unread}
+                <Link href={`/service/chat/${r.id}`} aria-current={active ? "page" : undefined} data-testid="chat-room-link" data-room={r.id} data-unread={r.unread} data-mentions={r.mentions ?? 0}
                   className={cn("flex items-center gap-2 rounded-md px-3 py-1.5 text-sm transition-colors",
                     active ? "bg-sidebar-primary text-sidebar-primary-foreground" : "text-sidebar-foreground/85 hover:bg-sidebar-accent",
                     r.unread > 0 && !active && "font-semibold text-sidebar-foreground")}>
                   {Icon ? <Icon className="size-4 shrink-0 opacity-70" aria-hidden /> : <span className="grid size-4 shrink-0 place-items-center rounded-full bg-sidebar-accent text-[9px] font-bold">{(r.name ?? "?").slice(0, 1).toUpperCase()}</span>}
                   <span className="min-w-0 flex-1 truncate">{r.name}</span>
+                  {(r.mentions ?? 0) > 0 && !active && <span className="flex items-center rounded-full bg-amber-500 px-1.5 text-[11px] font-semibold leading-5 text-white" data-testid="chat-mention-badge" aria-label={`${r.mentions} ${r.mentions === 1 ? "mention" : "mentions"}`}><AtSign className="size-3" aria-hidden />{r.mentions}</span>}
                   {r.unread > 0 && !active && <span className="rounded-full bg-destructive px-1.5 text-[11px] font-semibold leading-5 text-white" aria-label={`${r.unread} unread`}>{r.unread}</span>}
                 </Link>
               </li>
@@ -82,8 +86,14 @@ export function ChatSidebar({ initial, poll }: { initial: ChatRooms; poll: () =>
           className="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-sm text-sidebar-foreground/85 hover:bg-sidebar-accent">
           {sound ? <Bell className="size-4 opacity-70" /> : <BellOff className="size-4 opacity-70" />} {sound ? "Message sound on" : "Message sound off"}
         </button>
+        {canDesktop && (
+          <button type="button" onClick={() => { void setChatDesktop(!desktop).then(setDesktop); }} aria-pressed={desktop} data-testid="chat-desktop-toggle" data-on={desktop}
+            className="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-sm text-sidebar-foreground/85 hover:bg-sidebar-accent">
+            <MonitorSmartphone className="size-4 opacity-70" /> {desktop ? "Desktop alerts for @mentions on" : "Desktop alerts for @mentions off"}
+          </button>
+        )}
       </div>
-      {total > 0 && <p className="px-3 text-xs text-sidebar-foreground/70" data-testid="chat-unread-total">{total} unread {total === 1 ? "message" : "messages"}</p>}
+      {total > 0 && <p className="px-3 text-xs text-sidebar-foreground/70" data-testid="chat-unread-total">{total} unread {total === 1 ? "message" : "messages"}{mentionTotal > 0 && <span data-testid="chat-mention-total"> · {mentionTotal} {mentionTotal === 1 ? "mention" : "mentions"}</span>}</p>}
       {section("Channels", "channel", "No channels yet")}
       {section("Groups", "group", "No groups yet")}
       {section("Direct messages", "direct", "No direct messages yet")}

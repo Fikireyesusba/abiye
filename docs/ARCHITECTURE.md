@@ -514,3 +514,7 @@ Every account has one verified email in `email_verifications` (sign-in email for
 ## Staff password reset by email (0196)
 
 `requestStaffReset` / `finishStaffReset`: rate limits first, then `staff_reset_account()` (service role) decides whether an email code is sent (always the same answer). The authenticator code is verified without the password by verifying a server-generated magic-link token in a non-persistent client and calling `mfa.challengeAndVerify`; only then is the email code consumed and the password set with the admin API, followed by `app_reset_done` (sessions removed, lock cleared, audit).
+
+## Team chat mentions (0197)
+
+Mentions are tokens in the message body (`<@uuid>`, `<@all>`); the client converts @Name ↔ tokens using the room's member list. `chat_send`/`chat_edit` call `private.chat_record_mentions()`, which writes `chat_mentions` rows only for current members other than the author (@all: channels and groups). Unread mention counts use the member's `last_read_id`, so opening a room clears them. `ChatNotifier` compares each room's `last_mention.id` between polls to choose the mention tone + toast over the message tone.

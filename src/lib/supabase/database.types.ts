@@ -223,6 +223,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"chat_mentions": {
+                  Row: {
+                    "created_at": string,"is_all": boolean,"message_id": number,"profile_id": string,"room_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"is_all"?: boolean,"message_id": number,"profile_id": string,"room_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"is_all"?: boolean,"message_id"?: number,"profile_id"?: string,"room_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "chat_mentions_message_id_fkey"
+      columns: ["message_id"]
+isOneToOne: false
+      referencedRelation: "chat_messages"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "chat_mentions_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "chat_mentions_room_id_fkey"
+      columns: ["room_id"]
+isOneToOne: false
+      referencedRelation: "chat_rooms"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"chat_messages": {
                   Row: {
                     "author_id": string | null,"body": string,"created_at": string,"deleted_at": string | null,"deleted_by": string | null,"edited_at": string | null,"id": number,"room_id": string
