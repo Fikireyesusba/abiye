@@ -39,6 +39,17 @@ select pg_temp.as_session(:staff, '5e550000-0000-0000-0000-00000000000c');
 select pg_temp.ok(private.has_permission('hr.manage') and not private.has_permission('orders.manage'), 'HR session: HR only');
 select pg_temp.ok((public.my_admin_context() ->> 'hr_session')::boolean and not (public.my_admin_context() ->> 'service_session')::boolean, 'HR session context');
 reset role;
+-- 0198: careers.manage also works in an HR session (Careers is in the HR portal) — only for people who have it.
+insert into auth.sessions (id, user_id, created_at, updated_at, aal) values ('ca7e0000-0000-0000-0000-000000000001', :super, now(), now(), 'aal2');
+select public.portal_mark_session('ca7e0000-0000-0000-0000-000000000001', :super, 'hr') \gset
+select pg_temp.as_session(:super, 'ca7e0000-0000-0000-0000-000000000001');
+select pg_temp.ok(private.has_permission('careers.manage') and private.can_view('careers.manage') and not private.has_permission('orders.manage')
+                  and (public.my_admin_context() -> 'permissions') ? 'careers.manage' and not (public.my_admin_context() -> 'permissions') ? 'orders.manage', 'HR session: careers.manage for the Super Admin, still nothing else');
+reset role;
+select pg_temp.as_session(:staff, '5e550000-0000-0000-0000-00000000000c');
+select pg_temp.ok(not private.has_permission('careers.manage') and not (public.my_admin_context() -> 'permissions') ? 'careers.manage', 'HR session: no careers.manage without the permission');
+reset role;
+delete from auth.sessions where id = 'ca7e0000-0000-0000-0000-000000000001';
 select pg_temp.as_session(:staff, '5e550000-0000-0000-0000-00000000000a');
 select pg_temp.ok(not (public.my_admin_context() ->> 'hr_session')::boolean and not (public.my_admin_context() ->> 'service_session')::boolean, 'OCS session is a normal admin portal session');
 reset role;

@@ -1,6 +1,6 @@
 /**
  * Careers (0172) and the footer contact icons.
- *   Admin → Careers (careers.manage) posts jobs and sets the Careers page background (picture or looping video);
+ *   HR portal → Careers (careers.manage; moved from the admin portal) posts jobs and sets the Careers page background (picture or looping video);
  *   visitors search and filter the open jobs, open a job and Apply. The footer shows contact icons only; tapping one
  *   shows the number / address with Call, Copy or Open.
  *   NODE_PATH=$(npm root -g):$(pwd)/node_modules node --env-file=.env.local tests/e2e/careers.smoke.cjs
@@ -10,7 +10,8 @@ const { execSync } = require("child_process");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { adminLogin } = require("./_admin.cjs");
+const { adminLogin, hrLogin } = require("./_admin.cjs");
+const { ensureCustomer } = require("./_customer.cjs");
 
 const B = process.env.BASE_URL ?? "http://localhost:3100";
 const DB = "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
@@ -31,7 +32,7 @@ const PICTURE = { name: "bg.png", mimeType: "image/png", buffer: fs.readFileSync
 const FAKE = { name: "bg.mp4", mimeType: "video/mp4", buffer: Buffer.from("<html><script>alert(1)</script></html>".padEnd(400, " ")) };
 
 async function postJob(page, { title, department, location, type = "full_time", description, about, email, url, publish = true }) {
-  await page.goto(`${B}/admin/careers?tab=new`);
+  await page.goto(`${B}/hr/careers?tab=new`);
   await page.fill("[data-testid=job-title]", title);
   await page.fill("[data-testid=job-department]", department);
   await page.fill("[data-testid=job-location]", location);
@@ -51,8 +52,41 @@ async function postJob(page, { title, department, location, type = "full_time", 
   try {
     sql("delete from rate_limits where true");
     const o = await (await b.newContext()).newPage();
-    await adminLogin(o, B, OWNER.email, OWNER.password);
-    check((await o.goto(`${B}/admin/careers`)).ok() && await o.locator("nav a[href='/admin/careers']").count() >= 1, "Admin → Careers in the menu (Super Admin has careers.manage)");
+    await hrLogin(o, B, OWNER.email, OWNER.password);
+    check((await o.goto(`${B}/hr/careers`)).ok() && await o.locator("header a[href='/hr/careers']").count() >= 1, "HR portal → Careers in the menu (Super Admin has careers.manage)");
+    // The admin portal no longer has Careers; old links open the HR portal.
+    const ad = await (await b.newContext()).newPage();
+    await adminLogin(ad, B, OWNER.email, OWNER.password);
+    check(await ad.locator("nav a[href='/admin/careers']").count() === 0, "admin portal menu: no Careers");
+    await ad.goto(`${B}/admin/careers?tab=page`);
+    check(/\/hr\/careers|next=%2Fhr|next=\/hr/.test(ad.url()), "old admin address goes to the HR portal");
+
+    // Only careers.manage opens it: a staff member without it sees nothing; one with only careers.manage sees Careers.
+    const role = sql(`insert into admin_roles (key, name, audience) values ('careers_test_${RUN.replace(/[0-9]/g, (d) => "abcdefghij"[d])}', 'Careers e2e ${RUN}', 'staff') returning id`);
+    sql(`insert into role_permissions (role_id, permission_key, access) values (${role}, 'careers.manage', 'edit')`);
+    const mk = async (kind, roleSql) => {
+      const mail = `careers-${kind}-${RUN}@example.com`;
+      const id = await ensureCustomer(mail, "CareersE2E2026x");
+      sql(`insert into profiles (id, full_name, role_id) values ('${id}', 'Careers ${kind} ${RUN}', ${roleSql})
+           on conflict (id) do update set role_id = excluded.role_id, is_active = true`);
+      return mail;
+    };
+    const plain = await mk("plain", "(select id from admin_roles where key = 'staff')");
+    const recruiter = await mk("recruiter", role);
+    const sp = await (await b.newContext()).newPage();
+    await hrLogin(sp, B, plain, "CareersE2E2026x");
+    const r404 = await sp.goto(`${B}/hr/careers`);
+    check(await sp.locator("[data-testid=job-list]").count() === 0 && await sp.locator("header a[href='/hr/careers']").count() === 0 && (r404.status() === 404 || await sp.locator("[data-testid=hr-no-access]").count() === 1),
+      "staff without careers.manage: no Careers page or menu item");
+    const rp = await (await b.newContext()).newPage();
+    await hrLogin(rp, B, recruiter, "CareersE2E2026x");
+    await rp.goto(`${B}/hr`);
+    await rp.waitForURL(/\/hr\/(careers|me)/); // their own pages if they have an employee record, otherwise Careers
+    await rp.goto(`${B}/hr/careers`);
+    check(await rp.locator("[data-testid=job-list]").count() === 1 && await rp.locator("header a[href='/hr/careers']").count() >= 1 && await rp.locator("header a[href='/hr/employees/new']").count() === 0,
+      "only careers.manage: Careers in the HR portal, no HR pages");
+    sql(`update profiles set role_id = (select id from admin_roles where key = 'staff'), is_active = false where role_id = ${role} or full_name like 'Careers % ${RUN}'`);
+    sql(`delete from role_permissions where role_id = ${role}; delete from admin_roles where id = ${role}`);
 
     // Jobs: one with an email, one with a link, a draft.
     await postJob(o, { title: `Delivery courier ${RUN}`, department: `Operations ${RUN}`, location: "Addis Ababa (Bole)",
@@ -68,19 +102,19 @@ async function postJob(page, { title, department, location, type = "full_time", 
     check(sql(`select count(*) from job_posts where title = 'Bad link ${RUN}'`) === "0", "an http:// application link is refused");
     const slug = sql(`select slug from job_posts where title = 'Delivery courier ${RUN}'`);
     check(/^delivery-courier-[a-z0-9]+-[0-9a-f]{6}$/.test(slug), `job address from the title (${slug})`);
-    await o.goto(`${B}/admin/careers`);
+    await o.goto(`${B}/hr/careers`);
     const states = await o.locator("[data-testid=job-row]").evaluateAll((els) => els.map((e) => `${e.querySelector("[data-testid=job-row-title]")?.textContent}:${e.getAttribute("data-status")}`));
     check(states.includes(`Delivery courier ${RUN}:open`) && states.includes(`Secret role ${RUN}:draft`), "admin list: Open and Draft");
 
     // The page: a fake video is refused; a real video becomes the background.
-    await o.goto(`${B}/admin/careers?tab=page`);
+    await o.goto(`${B}/hr/careers?tab=page`);
     await o.locator("form:has([data-testid=careers-heading]) [data-testid=edit-unlock]").click();
     await o.fill("[data-testid=careers-heading]", `Work with us ${RUN}`);
     await o.setInputFiles("[data-testid=careers-hero]", FAKE);
     await o.click("button:has-text('Save Careers page')");
     await toast(o, "not a real MP4");
     check(sql("select coalesce(string_agg(name, ','), '') from storage.objects where bucket_id = 'site-careers'") === objectsBefore, "a fake video is refused and its upload deleted");
-    await o.goto(`${B}/admin/careers?tab=page`);
+    await o.goto(`${B}/hr/careers?tab=page`);
     await o.locator("form:has([data-testid=careers-heading]) [data-testid=edit-unlock]").click();
     await o.fill("[data-testid=careers-heading]", `Work with us ${RUN}`);
     await o.setInputFiles("[data-testid=careers-hero]", VIDEO);
@@ -150,7 +184,7 @@ async function postJob(page, { title, department, location, type = "full_time", 
     check(items === 5 && await ph.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "phone: 5 menu items, no sideways scroll");
 
     // Delete.
-    await o.goto(`${B}/admin/careers`);
+    await o.goto(`${B}/hr/careers`);
     o.once("dialog", (d) => d.accept());
     await o.locator(`[data-testid=job-row]:has-text("Delivery courier ${RUN}") button:has-text('Delete')`).click();
     await toast(o, "Job opening deleted.");

@@ -527,26 +527,29 @@
   "slug": "careers",
   "title": "Careers",
   "group": "Products",
-  "route": "/admin/careers",
   "summary": "Job openings for the website's Careers page, and the page's background picture or video.",
   "sources": [
-   "src/app/admin/(panel)/careers",
+   "src/app/hr/careers",
    "src/components/admin/careers-forms.tsx",
-   "src/lib/admin/careers-actions.ts"
+   "src/lib/admin/careers-actions.ts",
+   "src/lib/hr/nav.ts"
   ],
   "shots": [
    {
     "name": "careers",
-    "path": "/admin/careers"
+    "path": "/hr/careers"
    },
    {
     "name": "careers-new",
-    "path": "/admin/careers?tab=new"
+    "path": "/hr/careers?tab=new"
    },
    {
     "name": "careers-page",
-    "path": "/admin/careers?tab=page"
+    "path": "/hr/careers?tab=page"
    }
+  ],
+  "anyOf": [
+   "careers.manage"
   ]
  },
  {

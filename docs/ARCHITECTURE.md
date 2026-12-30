@@ -518,3 +518,7 @@ Every account has one verified email in `email_verifications` (sign-in email for
 ## Team chat mentions (0197)
 
 Mentions are tokens in the message body (`<@uuid>`, `<@all>`); the client converts @Name ↔ tokens using the room's member list. `chat_send`/`chat_edit` call `private.chat_record_mentions()`, which writes `chat_mentions` rows only for current members other than the author (@all: channels and groups). Unread mention counts use the member's `last_read_id`, so opening a room clears them. `ChatNotifier` compares each room's `last_mention.id` between polls to choose the mention tone + toast over the message tone.
+
+## Careers in the HR portal (0198)
+
+`/hr/careers` (requirePermission careers.manage) replaces `/admin/careers` (now a redirect). HR portal sessions filter permissions to an allow-list in `private.has_permission`, `private.can_view` and `my_admin_context`: `hr.manage` and `careers.manage`. Storage uploads to `site-careers` and the `job_posts` / `careers_page` RLS therefore work from an HR session.

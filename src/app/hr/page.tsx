@@ -12,6 +12,7 @@ import { telegramSoon } from "@/lib/telegram/dispatch";
 import { formatDay } from "@/lib/datetime";
 import { LEAVE_LABEL, STATUS_LABEL, STATUS_TONE, TYPE_LABEL, tenure } from "@/lib/hr/hr";
 import { photoUrls } from "@/lib/hr/photos";
+import { myEmployee } from "@/lib/hr/self";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "People" };
@@ -19,7 +20,8 @@ export const metadata: Metadata = { title: "People" };
 /** HR portal home: headcount, who starts / is away / leaves, and every employee as a card (search + filters). */
 export default async function HrHome({ searchParams }: PageProps<"/hr">) {
   const ctx = await requireAdmin();
-  if (!ctx.permissions.has("hr.manage")) redirect("/hr/me"); // employees: their own pages
+  // employees: their own pages; Careers-only people (careers.manage without an employee record): Careers
+  if (!ctx.permissions.has("hr.manage")) redirect(ctx.permissions.has("careers.manage") && !(await myEmployee()) ? "/hr/careers" : "/hr/me");
   telegramSoon();
   const sp = await searchParams;
   const supabase = await createSupabaseServerClient();

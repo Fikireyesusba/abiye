@@ -18,3 +18,5 @@ export const HR_ITEMS: HrNavItem[] = [
   { href: "/hr/news", label: "News" },
   { href: "/hr/employees/new", label: "Onboard" },
 ];
+/** Careers on the website (job openings, Careers page): only with careers.manage, with or without hr.manage. */
+export const CAREERS_ITEM: HrNavItem = { href: "/hr/careers", label: "Careers" };

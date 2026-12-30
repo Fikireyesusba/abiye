@@ -204,7 +204,6 @@ export const ADMIN_ROUTES: ReadonlyArray<{ href: string; label: string; group: A
   { href: "/admin/promotions", label: "Promotions", group: "Products", anyOf: ["promotions.manage"] },
   { href: "/admin/ads", label: "Advertisements", group: "Products", anyOf: ["ads.manage"] },
   { href: "/admin/news", label: "News", group: "Products", anyOf: ["news.manage"] },
-  { href: "/admin/careers", label: "Careers", group: "Products", anyOf: ["careers.manage"] },
   { href: "/admin/reviews", label: "Reviews", group: "Products", anyOf: ["reviews.manage"] },
 
   { href: "/admin/product-approvals", label: "Product approvals", group: "Shops & marketplace", anyOf: ["products.approve"] },

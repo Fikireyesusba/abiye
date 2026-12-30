@@ -45,7 +45,7 @@ const jobSchema = z.object({
 const firstMessage = (e: z.ZodError) => e.issues.find((i) => i.message.includes(":") || i.message.startsWith("Choose"))?.message ?? "Please check the values.";
 
 function revalidateCareers(slug?: string) {
-  revalidatePath("/admin/careers");
+  revalidatePath("/hr/careers");
   revalidatePath("/careers");
   if (slug) revalidatePath(`/careers/${slug}`);
 }

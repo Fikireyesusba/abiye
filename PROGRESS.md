@@ -11,6 +11,15 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
+## Careers moved to the HR portal (0198)
+
+- Careers (job openings + the website's Careers page) is now **HR portal → Careers** (`src/app/hr/careers`), no longer in the admin portal menu. `/admin/careers` redirects there (old links and bookmarks).
+- Access stays **careers.manage** only (Super Admin has it; give it in Permissions to the HR set or a recruiter). The HR menu shows Careers only with it; someone with only careers.manage (no hr.manage, no employee record) lands on Careers.
+- Migration **0198** `20261231000198_careers_in_hr_portal.sql`: HR portal sessions (which carried only hr.manage) now also carry careers.manage — `private.has_permission`, `private.can_view`, `my_admin_context`. Nobody gains a permission.
+- "Open the Careers page" / "View" links point to the shop address. Search index and help (careers, hr-portal, permissions-model, system-overview) updated.
+- Tests: db portal_sessions (+2); e2e careers 33/33 (incl. no-permission and careers-only accounts), hr-self-service 21/21. hr-portal stops at the photo upload locally because the virus scanner isn't running here (not related).
+- **Owner:** paste 0198.
+
 ## Team chat: @mentions and mention sound (0197 — live in Supabase)
 
 - Type **@** (or the @ button) in a conversation: a list of its members (and **@all** in channels and groups); arrow keys + Enter or click. Full names typed by hand work too. Sent as tokens `<@profile-id>` / `<@all>`, shown as @Name (`src/lib/chat/mentions.ts`); editing shows @Name again.

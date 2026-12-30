@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Lock, LogOut, UsersRound } from "lucide-react";
 import { HrNav } from "@/components/hr/hr-nav";
-import { HR_ITEMS, MY_ITEMS } from "@/lib/hr/nav";
+import { CAREERS_ITEM, HR_ITEMS, MY_ITEMS } from "@/lib/hr/nav";
 import { myEmployee } from "@/lib/hr/self";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { IdleSignOut } from "@/components/security/idle-sign-out";
@@ -32,8 +32,9 @@ export default async function HrLayout({ children }: LayoutProps<"/hr">) {
   if (ctx.role === "courier") redirect("/courier");
   if (ctx.role === "partner") redirect("/business");
   const hr = ctx.permissions.has("hr.manage");
+  const careers = ctx.permissions.has("careers.manage");
   const me = await myEmployee();
-  const allowed = hr || !!me;
+  const allowed = hr || careers || !!me;
   // Waiting for me: leave requests of my team (manager) and, for HR, requests waiting for HR; my open courses.
   const supabase = await createSupabaseServerClient();
   const [team, hrWaiting, courses] = await Promise.all([
@@ -43,7 +44,7 @@ export default async function HrLayout({ children }: LayoutProps<"/hr">) {
   ]);
   const groups = [
     me ? MY_ITEMS.map((i) => ({ ...i, count: i.href === "/hr/me/leave" ? team.count ?? 0 : i.href === "/hr/me/learning" ? courses.count ?? 0 : 0 })) : [],
-    hr ? HR_ITEMS.map((i) => ({ ...i, count: i.href === "/hr/leave" ? hrWaiting.count ?? 0 : 0 })) : [],
+    [...(hr ? HR_ITEMS.map((i) => ({ ...i, count: i.href === "/hr/leave" ? hrWaiting.count ?? 0 : 0 })) : []), ...(careers ? [CAREERS_ITEM] : [])],
   ];
   return (
     <div className="app-surface flex min-h-screen flex-col">
