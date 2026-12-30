@@ -4,7 +4,7 @@ Courier accounts: who they are, their vehicle, documents, pay and access. For da
 
 ## The list
 
-Tabs **All / Active / Deactivated / Add new**, and search by name, User ID, email or phone. **Add new** creates a courier account; they get an email to set their password and accept the courier terms in the app.
+Tabs **All / Active / Deactivated / Add new**, and search by name, User ID, email or phone. **Add new** creates a courier account; they get an **activation email** to confirm the address and choose their password, then accept the courier terms in the app. **Manage account → Send activation email** sends a new link if the first one expired.
 
 ## A courier's page
 
@@ -22,5 +22,6 @@ Opened from the list. Besides **Profile**, **Support**, **Sign-in & devices**, *
 ## Signing in (0181)
 
 - Couriers and shop users sign in with their **email or phone number + password** — no code and no authenticator app.
+- **Verified email**: every account confirms its email once with a 6-digit code (accounts made before this too). Until then the app shows only the **Verify your email** screen; phone-only accounts add an email there.
 - **Forgot password**: on the sign-in page, **Password reset** → email or phone number → the code → a new password (at least 12 characters). Every device is signed out.
 - Lost phone: **Manage account → Forget their phones** removes fingerprint / face keys saved on their phones; use **Sign out everywhere** too, and a temporary password if needed.

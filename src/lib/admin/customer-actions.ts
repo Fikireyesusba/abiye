@@ -1,4 +1,5 @@
 "use server";
+import { createWithActivation, resendActivation } from "@/lib/account/activation";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -119,21 +120,24 @@ export async function resendCustomerInvite(_prev: ActionResult | null, fd: FormD
   if (account.is_staff) return fail("Staff accounts are managed under Staff.");
   if (account.email_confirmed_at) return fail("This account is already confirmed — send a password reset instead.");
   if (account.deactivated_at) return fail("Reactivate the account first.");
-  return sendInvite(account.email, account.full_name ?? undefined);
+  return sendInvite(account.email, account.full_name ?? undefined, parsed.data.userId);
 }
 
-async function sendInvite(email: string, fullName: string | undefined): Promise<ActionResult> {
-  const { data, error } = await getSupabaseAdmin().auth.admin.inviteUserByEmail(email, {
-    // The invite email template links to /auth/confirm, which leads to "set your password".
-    data: fullName ? { full_name: fullName } : undefined,
-  });
-  if (error || !data.user) {
-    console.warn(`[admin-customers] invite failed: ${error?.code ?? error?.status ?? "unknown"}`);
-    if (error?.code === "email_exists" || /already/i.test(error?.message ?? "")) {
-      return fail("An account with that email already exists and is confirmed. Send a password reset instead.");
+async function sendInvite(email: string, fullName: string | undefined, existingId?: string): Promise<ActionResult> {
+  // 0192: our own activation email (confirm the address + choose a password); a resend gets a fresh one-time link.
+  let userId = existingId;
+  if (existingId) {
+    if (!(await resendActivation("customer", email, fullName ?? null))) return fail("Could not send the invitation.");
+  } else {
+    const created = await createWithActivation("customer", email, fullName ?? null);
+    if (!created.ok) {
+      if (created.error === "exists") return fail("An account with that email already exists and is confirmed. Send a password reset instead.");
+      return fail(created.error === "limit" ? "Email limit reached. Try again in a few minutes." : "Could not send the invitation.");
     }
-    return fail(error?.status === 429 ? "Email limit reached. Try again in a few minutes." : "Could not send the invitation.");
+    if (!created.sent) console.warn("[admin-customers] activation email not sent");
+    userId = created.userId;
   }
+  const data = { user: { id: userId! } };
   // Invited by the shop: approved straight away (no "Under verification").
   await getSupabaseAdmin().rpc("approve_invited_customer", { p_user_id: data.user.id });
   const supabase = await createSupabaseServerClient();

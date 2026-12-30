@@ -97,6 +97,31 @@ async function lastCode(target, sinceMs = 0) {
   throw new Error(`no code sent to ${target}`);
 }
 
+/**
+ * 0192: accounts made by staff get an activation email. Opens its link in a fresh browser context, chooses `password`
+ * and returns it (what the old "temporary password shown once" gave the tests).
+ */
+async function activateAccount(page, base, email, password, sinceMs = 0) {
+  let link = null;
+  for (let i = 0; i < 60 && !link; i++) {
+    const rows = (() => { try { return fs.readFileSync(EMAIL_OUTBOX, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)); } catch { return []; } })()
+      .filter((r) => r.to?.toLowerCase() === email.toLowerCase() && Date.parse(r.at) >= sinceMs - 1000 && /Activate your/.test(r.subject));
+    link = rows.length ? /https?:\/\/\S+\/auth\/confirm\?\S+/.exec(rows[rows.length - 1].text)?.[0] ?? null : null;
+    if (!link) await new Promise((r) => setTimeout(r, 250));
+  }
+  if (!link) throw new Error(`no activation email to ${email}`);
+  const ctx = await page.context().browser().newContext();
+  const a = await ctx.newPage();
+  await a.goto(link.replace(/^https?:\/\/[^/]+/, base));
+  await a.waitForURL(/\/account\/reset-password/, { timeout: 15000 });
+  await a.fill("#password", password);
+  await a.fill("#confirm", password);
+  await a.click("form button[type=submit]");
+  await a.waitForURL((u) => !u.pathname.startsWith("/account/reset-password"), { timeout: 15000 });
+  await ctx.close();
+  return password;
+}
+
 async function passMfa(page, email) {
   if (!new URL(page.url()).pathname.startsWith("/admin/mfa")) return;
   // Office staff (0186): first the 6-digit code sent to the work email, then the authenticator.
@@ -148,4 +173,4 @@ async function edit(page, field) {
 /** Menu counts load just after the page: wait for them. */
 const badgesReady = (page) => page.waitForSelector("html[data-badges=ready]", { state: "attached", timeout: 20000 });
 
-module.exports = { lastCode, load, badgesReady, edit, adminLogin, hrLogin, serviceLogin, passMfa, nextCode, resetFactors, totp };
+module.exports = { activateAccount, lastCode, load, badgesReady, edit, adminLogin, hrLogin, serviceLogin, passMfa, nextCode, resetFactors, totp };

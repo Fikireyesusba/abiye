@@ -494,3 +494,7 @@ Both SQL functions refuse anyone but the Super Admin with two-step login (aal2),
 ### Android apps (Trusted Web Activity)
 
 The store/test apps are PWABuilder TWAs of each address. `/.well-known/assetlinks.json` is answered per host from `ANDROID_APP_*` / `ANDROID_CERT_*` so the app opens without a browser bar; see `docs/ANDROID_APPS.md`.
+
+## Email verification and activation (0192)
+
+Every account has one verified email in `email_verifications` (sign-in email for email accounts, contact email for phone accounts). The shop / Courier / Business layouts render `EmailCheckGate` instead of the app while `email_verification_status().verified` is false. Proof of ownership is recorded by the service role only: right emailed codes (`checkSmsCode` → `email_mark_verified`) and followed email links (`/auth/confirm`). Accounts created by staff are made with `auth.admin.generateLink({type: "invite"})` and receive the website's own activation email (`buildActivationEmail`); the link lands on `/auth/confirm?app=…`, then `/account/reset-password?activate=…`, then the app's sign-in. Re-sends use a recovery link.

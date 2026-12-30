@@ -14,13 +14,14 @@ Every employee's sign-in account: access, sign-in lock, password, two-step login
 - **Deactivate** / **Reactivate** — access off at once, or back on with their current permission set.
 - **Lock** / **Unlock** — locks the sign-in (they are signed out everywhere). A lock set here stays until you unlock it. 3 wrong passwords also lock the sign-in, for 15 minutes, then 1 hour, then 24 hours; **Unlock** only after checking who is asking.
 - **Reset** password — a new temporary password, shown once.
+- **Send activation email** (on their page) — a new activation link, when the first one expired or never arrived.
 - **Two-step login** — every sign-in asks for a 6-digit code sent to the person's sign-in (work) email, then the authenticator code. **Reset** when they lost their phone (they set up the authenticator again at the next sign-in). It also removes the fingerprint / face keys saved for **Biometric login**.
 
 What they can do comes from their permission set ([Permissions](/admin/permissions)).
 
 ## Add an account
 
-**Add account**: full name, **work email** (any domain, e.g. name@abiye.site), permission set and manager. **Create account** shows a temporary password once.
+**Add account**: full name, **work email** (any domain, e.g. name@abiye.site), permission set and manager. **Create account** sends them an **activation email**: they confirm the address and choose their own password (the link works once, for 24 hours). No password is shown to you.
 
 - If HR already started this person's onboarding with the same work email, the account is linked to their HR profile at once.
 - Otherwise an HR profile is started for the account; HR completes it (or links the account to the right profile).

@@ -127,3 +127,32 @@ describe("account code emails and Supabase templates (0181)", () => {
     }
   });
 });
+
+describe("email verification and activation (0192)", () => {
+  it("Supabase email change + magic link templates: the right link types; config.toml uses them", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { authTemplates } = await import("../../src/lib/email/branded");
+    const byFile = Object.fromEntries(authTemplates().map((t) => [t.file, t]));
+    expect(byFile["email_change.html"].html).toContain("type=email_change");
+    expect(byFile["email_change.html"].html).toContain("{{ .NewEmail }}");
+    expect(byFile["magic_link.html"].html).toContain("type=email&");
+    const config = readFileSync("supabase/config.toml", "utf8");
+    for (const f of ["email_change.html", "magic_link.html"]) expect(config).toContain(`./supabase/templates/${f}`);
+  });
+
+  it("activation email: a button with the one-time link, the app named, the name escaped, no password", async () => {
+    const { buildActivationEmail, buildCodeEmail } = await import("../../src/lib/email/branded");
+    const link = "https://www.abiye.site/auth/confirm?token_hash=abc&type=invite&app=courier";
+    const m = buildActivationEmail("courier", { name: "Abebe <i>Kebede</i>", link }, { business: "Abiye", appUrl: "https://www.abiye.site" });
+    expect(m.subject).toBe("Activate your Abiye account");
+    expect(m.html).toContain(`href="${link}"`);
+    expect(m.html).toContain("Activate my account");
+    expect(m.html).toContain("courier app");
+    expect(m.html).toContain("Abebe, your account");
+    expect(m.html).not.toContain("<i>");
+    expect(m.html).not.toMatch(/temporary password/i);
+    expect(m.text).toContain(link);
+    expect(buildActivationEmail("staff", { link }, { business: "Abiye", appUrl: "https://x.y" }).html).toContain("staff portal");
+    expect(buildCodeEmail("123456", "verify", { business: "Abiye", appUrl: "https://x.y", minutes: 10 }).subject).toContain("verify your email");
+  });
+});

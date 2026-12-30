@@ -6,7 +6,7 @@ import { ActionForm } from "@/components/admin/action-form";
 import { Field, PageHeader, Panel, fieldClass } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/badge";
 import { memberIds } from "@/lib/admin/member-ids";
-import { changeStaffEmail, lockStaff, resetStaffMfa, resetStaffPassword, updateStaff } from "@/lib/admin/staff-actions";
+import { changeStaffEmail, lockStaff, resetStaffMfa, resetStaffPassword, sendStaffActivation, updateStaff } from "@/lib/admin/staff-actions";
 import { requirePermission } from "@/lib/auth/guards";
 import { formatDateTime } from "@/lib/datetime";
 import { isGuid } from "@/lib/orders/access";
@@ -91,7 +91,9 @@ export default async function StaffAccountPage({ params, searchParams }: PagePro
               <div>
                 <dt className="font-medium">Password</dt>
                 <dd className="mt-1">{!self ? <ActionForm action={resetStaffPassword} hidden={{ userId: id }} submitLabel="Reset password" size="sm" variant="outline" keepSuccess className="space-y-2"
-                  confirm={`Generate a new temporary password for ${p.full_name}?`} /> : <span className="text-muted-foreground">Change yours under My account.</span>}</dd>
+                  confirm={`Generate a new temporary password for ${p.full_name}?`} /> : <span className="text-muted-foreground">Change yours under My account.</span>}
+                  {!self && <ActionForm action={sendStaffActivation} hidden={{ userId: id }} submitLabel="Send activation email" size="sm" variant="outline" keepSuccess className="mt-2 space-y-2"
+                    confirm={`Email ${p.full_name} a link to confirm their email and choose a password?`} />}</dd>
               </div>
               <div>
                 <dt className="font-medium">Two-step login (authenticator)</dt>

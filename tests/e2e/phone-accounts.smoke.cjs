@@ -5,7 +5,7 @@
  */
 const { chromium } = require("playwright");
 const { execSync } = require("child_process");
-const { adminLogin } = require("./_admin.cjs");
+const { adminLogin, lastCode } = require("./_admin.cjs");
 const { uniquePhone } = require("./_customer.cjs");
 
 const B = process.env.BASE_URL ?? "http://localhost:3100";
@@ -33,6 +33,28 @@ const check = (ok, msg) => results.push(`${ok ? "ok  " : "FAIL"} - ${msg}`);
     await c.check("input[name=acceptTerms]"); await c.check("input[name=acceptPrivacy]");
     await c.click("form button[type=submit]");
     await c.waitForURL((u) => u.pathname === "/", { timeout: 20000 });
+    // 0192: a phone account adds an email and verifies it before anything else.
+    await c.waitForSelector("[data-testid=email-check-gate]");
+    check(await c.locator("[data-testid=email-check-email]").count() === 1 && await c.locator("header").count() === 0, "phone account: only the add-email screen (no app)");
+    const contact = `phone.${Date.now()}@gmail.com`;
+    await c.fill("[data-testid=email-check-email]", "someone@yahoo.com");
+    await c.click("[data-testid=email-check-send]");
+    await c.waitForSelector("[data-testid=email-check-error]");
+    check((await c.locator("[data-testid=email-check-error]").innerText()).includes("Gmail"), "non-Gmail contact email refused");
+    const since = Date.now();
+    await c.fill("[data-testid=email-check-email]", contact);
+    await c.click("[data-testid=email-check-send]");
+    await c.waitForSelector("[data-testid=email-check-code]");
+    const code = await lastCode(contact, since);
+    await c.fill("[data-testid=email-check-code]", code === "000000" ? "111111" : "000000");
+    await c.click("[data-testid=email-check-confirm]");
+    await c.waitForSelector("[data-testid=email-check-error]:has-text('Wrong code')");
+    check(true, "wrong code: refused, tries left shown");
+    await c.fill("[data-testid=email-check-code]", code);
+    await c.click("[data-testid=email-check-confirm]");
+    await c.waitForSelector("[data-testid=account-pending]", { timeout: 15000 });
+    check(sql(`select email from email_verifications v join customer_accounts a on a.id = v.user_id where a.phone = '${canonical}'`) === contact,
+      "right code: contact email verified, the app opens");
     check(await c.locator("[data-testid=account-pending]").count() === 1, "signed in at once (main page), account “Under verification”");
     await c.goto(`${B}/account/details`);
     const uid = sql(`select id from customer_accounts where phone = '${canonical}'`);

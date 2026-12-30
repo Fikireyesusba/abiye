@@ -4,7 +4,7 @@ const SECRET = process.env.SUPABASE_SECRET_KEY;
 if (!/127\.0\.0\.1|localhost/.test(SUPA ?? "")) throw new Error("Local Supabase only");
 
 /** Create (or reuse) an email-confirmed, APPROVED customer via the Auth admin API. Returns the user id. */
-async function ensureCustomer(email, password, { approved = true } = {}) {
+async function ensureCustomer(email, password, { approved = true, emailVerified = true } = {}) {
   // Remembered for hrLogin / serviceLogin (0190: every portal signs in with the account password).
   (globalThis.__e2ePasswords ??= new Map()).set(email.toLowerCase(), password);
   const headers = { apikey: SECRET, authorization: `Bearer ${SECRET}`, "content-type": "application/json" };
@@ -20,6 +20,8 @@ async function ensureCustomer(email, password, { approved = true } = {}) {
   }
   // New accounts start "Under verification"; test customers are approved unless a test asks otherwise.
   if (approved) await fetch(`${SUPA}/rest/v1/rpc/approve_invited_customer`, { method: "POST", headers, body: JSON.stringify({ p_user_id: id }) });
+  // 0192: every account verifies its email once; test accounts are verified unless a test asks otherwise.
+  if (emailVerified) await fetch(`${SUPA}/rest/v1/rpc/email_mark_verified`, { method: "POST", headers, body: JSON.stringify({ p_user_id: id, p_email: email }) });
   return id;
 }
 

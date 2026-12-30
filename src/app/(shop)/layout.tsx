@@ -17,6 +17,8 @@ import { SiteTopHeight } from "@/components/shop/site-top-height";
 import { Suspense } from "react";
 import { AnnouncementBar } from "@/components/shop/landing";
 import { Toaster } from "@/components/ui/sonner";
+import { EmailCheckGate } from "@/components/email-check/email-check-gate";
+import { getEmailCheck } from "@/lib/account/email-check";
 import { TermsGate, getPendingTerms } from "@/components/terms/terms-gate";
 import { signOutCustomer } from "@/lib/account/actions";
 import { getSiteSettings } from "@/lib/catalog/settings";
@@ -41,6 +43,16 @@ export default async function ShopLayout({ children }: LayoutProps<"/">) {
     ? await (await createSupabaseServerClient()).from("customer_accounts").select("approval_status").eq("id", viewer.id).maybeSingle()
     : { data: null };
   const pending = approval?.approval_status === "pending";
+  // 0192: every account verifies an email once (phone accounts add one): only that screen until done.
+  const emailCheck = viewer ? await getEmailCheck() : null;
+  if (emailCheck) {
+    return (
+      <>
+        <IdleSignOut minutes={IDLE_MINUTES.customer} kind="customer" warning={{ text: t("idleWarning"), stay: t("idleStay") }} />
+        <EmailCheckGate email={emailCheck.email} phoneAccount={emailCheck.phoneAccount} locale={locale === "am" ? "am" : "en"} signOut={signOutCustomer} />
+      </>
+    );
+  }
   // Terms & Agreement not accepted (first time or a new version): only the terms, nothing of the app.
   const terms = viewer ? await getPendingTerms("customer") : null;
   if (terms) {

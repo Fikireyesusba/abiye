@@ -7,6 +7,8 @@ import { AppOpenPing } from "@/components/pwa/app-open-ping";
 import { IdleSignOut } from "@/components/security/idle-sign-out";
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
+import { EmailCheckGate } from "@/components/email-check/email-check-gate";
+import { getEmailCheck } from "@/lib/account/email-check";
 import { TermsGate, getPendingTerms } from "@/components/terms/terms-gate";
 import { signOut } from "@/lib/auth/actions";
 import { requireAdmin } from "@/lib/auth/guards";
@@ -45,6 +47,9 @@ export default async function BusinessLayout({ children }: { children: React.Rea
   const lang = await getAppLang();
   const amharicOn = (await getSiteSettings()).languages.shop;
   const t = makeT(lang);
+  // 0192: a verified email first (every account, once).
+  const emailCheck = ctx.role !== "super_admin" ? await getEmailCheck() : null;
+  if (emailCheck) return <EmailCheckGate email={emailCheck.email} phoneAccount={emailCheck.phoneAccount} locale={lang} signOut={signOut} />;
   const terms = ctx.role !== "super_admin" ? await getPendingTerms("shop") : null;
   if (terms) return <TermsGate app="shop" pending={terms} locale={lang} signOut={signOut} />;
   // Identity not verified and the days are over: only the verification screen (the shop's data stays closed).

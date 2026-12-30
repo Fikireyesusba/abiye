@@ -1,4 +1,5 @@
 "use server";
+import { createWithActivation, resendActivation } from "@/lib/account/activation";
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -30,26 +31,26 @@ export async function inviteStaff(_prev: ActionResult | null, fd: FormData): Pro
   const { error: passError } = await (await createSupabaseServerClient()).rpc("admin_staff_email_pass", { p_email: email });
   if (passError) return dbError(passError);
 
-  const password = tempPassword();
+  // 0192: no temporary password — an activation email: confirm the address and choose a password.
+  const created = await createWithActivation("staff", email, fullName);
+  if (!created.ok) return fail(created.error === "exists" ? "An account with that email already exists." : created.error === "limit" ? "Email limit reached. Try again in a few minutes." : "Could not create the account.");
   const admin = getSupabaseAdmin();
-  const { data: created, error: createError } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
-  if (createError || !created.user) {
-    return fail(/already|registered|exists/i.test(createError?.message ?? "") ? "An account with that email already exists." : "Could not create the account.");
-  }
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.rpc("admin_create_staff_profile", { p_user_id: created.user.id, p_full_name: fullName, p_role_key: roleKey });
+  const { error } = await supabase.rpc("admin_create_staff_profile", { p_user_id: created.userId, p_full_name: fullName, p_role_key: roleKey });
   if (error) {
-    await admin.auth.admin.deleteUser(created.user.id);
+    await admin.auth.admin.deleteUser(created.userId);
     return dbError(error);
   }
   const managerId = String(fd.get("managerId") ?? "");
   if (/^[0-9a-f-]{36}$/i.test(managerId)) {
-    const { error: mError } = await supabase.rpc("admin_set_staff_manager", { p_user_id: created.user.id, p_manager_id: managerId });
+    const { error: mError } = await supabase.rpc("admin_set_staff_manager", { p_user_id: created.userId, p_manager_id: managerId });
     if (mError) console.warn("[staff] manager not set:", mError.message);
   }
   revalidatePath("/admin/staff");
   revalidatePath("/hr", "layout");
-  return ok(`Account created for ${email} (their sign-in email).\nTemporary password (shown once — share it privately): ${password}\nAsk them to change it under “My account” after signing in.`);
+  return created.sent
+    ? ok(`Account created for ${email} (their sign-in email). An activation email is on its way: they confirm the address and choose their own password.`)
+    : fail(`Account created for ${email}, but the activation email could not be sent. Use “Send activation email” on their page.`);
 }
 
 export async function updateStaff(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
@@ -82,6 +83,21 @@ export async function resetStaffPassword(_prev: ActionResult | null, fd: FormDat
   const { error } = await getSupabaseAdmin().auth.admin.updateUserById(userId.data, { password });
   if (error) return fail("Could not reset the password.");
   return ok(`New temporary password (shown once): ${password}`);
+}
+
+/** 0192: a new activation email (not activated yet, or the link expired): confirm the email + choose a password. */
+export async function sendStaffActivation(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  const ctx = await requireEdit("staff.manage");
+  const userId = z.guid().safeParse(fd.get("userId"));
+  if (!userId.success) return fail("Invalid request.");
+  if (userId.data === ctx.userId) return fail("This is your own account.");
+  if (!(await rateLimitAll([[`staff-activation:${ctx.userId}`, 20, 3600], [`staff-activation:to:${userId.data}`, 3, 3600]]))) return fail("Too many emails. Try again later.");
+  const supabase = await createSupabaseServerClient();
+  const { data: profile } = await supabase.from("profiles").select("id, full_name").eq("id", userId.data).maybeSingle();
+  if (!profile) return fail("Staff member not found.");
+  const { data: u } = await getSupabaseAdmin().auth.admin.getUserById(userId.data);
+  if (!u?.user?.email) return fail("This account has no sign-in email.");
+  return (await resendActivation("staff", u.user.email, profile.full_name)) ? ok(`Activation email sent to ${u.user.email}.`) : fail("The email could not be sent. Try again.");
 }
 
 /** Lost phone: remove a staff member's authenticator; they set up a new one at the next sign-in. */

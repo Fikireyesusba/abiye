@@ -1,4 +1,5 @@
 "use server";
+import { surfaceUrl } from "@/lib/security/hosts";
 import { ACTIVE_COOKIE, SESSION_COOKIE } from "@/lib/security/idle";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
@@ -298,6 +299,14 @@ export async function setNewPassword(_prev: AccountState, fd: FormData): Promise
   }
   // A new password from the reset link opens an account locked after 3 wrong passwords.
   await supabase.rpc("account_unlock_after_reset").then(() => undefined, () => undefined);
+  // 0192: an activation email (account made by staff): on to the sign-in of the app the account is for.
+  const activate = String(fd.get("activate") ?? "");
+  if (["courier", "business", "staff"].includes(activate)) {
+    await supabase.auth.signOut({ scope: "local" }); // the apps sign in on their own address
+    const base = surfaceUrl(activate === "staff" ? "staff" : activate === "courier" ? "courier" : "business");
+    redirect(`${base ?? ""}/admin/login?activated=1`);
+  }
+  if (activate === "customer") redirect("/?welcome=1");
   // Staff (same login system) go straight back to the admin dashboard.
   redirect((await isStaffAccount(supabase)) ? "/admin?passwordChanged=1" : "/account/settings?passwordChanged=1");
 }

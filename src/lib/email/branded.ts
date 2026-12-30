@@ -112,13 +112,14 @@ export function brandedHtml(p: BrandedParts): string {
 </body></html>`;
 }
 
-export type CodePurpose = "signup" | "reset" | "signin" | "device" | "staff";
+export type CodePurpose = "signup" | "reset" | "signin" | "device" | "staff" | "verify";
 
 const COPY: Record<CodePurpose, { subject: string; eyebrow: string; title: string; intro: string }> = {
   signup: { subject: "confirm your email", eyebrow: "Welcome", title: "Confirm your email", intro: "Enter this code to finish creating your account." },
   reset: { subject: "reset your password", eyebrow: "Password reset", title: "Reset your password", intro: "Enter this code to choose a new password." },
   signin: { subject: "your sign-in code", eyebrow: "Sign in", title: "Your sign-in code", intro: "Enter this code to finish signing in." },
   staff: { subject: "your staff sign-in code", eyebrow: "Staff sign-in", title: "Your sign-in code", intro: "Enter this code to continue signing in to Abiye. Then you enter the code from your authenticator app. If you did not just sign in, tell the technical team right away." },
+  verify: { subject: "verify your email", eyebrow: "Verify your email", title: "Confirm this is your email", intro: "Enter this code in the app to verify your email address. Every account needs a verified email." },
   device: { subject: "sign in on a new phone", eyebrow: "New device", title: "Signing in on a new phone?", intro: "Enter this code in the app to confirm it is you. We will remember this phone for 30 days." },
 };
 
@@ -165,7 +166,42 @@ export function authTemplates(): { file: string; subject: string; html: string }
         button: { href: link("recovery", "/account/reset-password"), label: "Choose a new password" },
         note: "The link works for one hour and only once. Did not ask for it? Ignore this email — your password stays the same. Abiye staff will never ask for your password." }),
     },
+    {
+      file: "email_change.html", subject: "Confirm your new Abiye email",
+      html: brandedHtml({ ...base, preheader: "Confirm the new email address for your Abiye account.", eyebrow: "Email change", title: "Confirm your new email",
+        intro: ["We received a request to change the email of your Abiye account from {{ .Email }} to {{ .NewEmail }}.", "Tap the button to confirm the change."],
+        button: { href: "{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email_change&next=/account", label: "Confirm new email" },
+        note: "The link works for 24 hours and only once. Did not ask for this? Ignore this email — your email stays the same — and change your password." }),
+    },
+    {
+      file: "magic_link.html", subject: "Your Abiye sign-in link",
+      html: brandedHtml({ ...base, preheader: "One tap to sign in to Abiye.", eyebrow: "Sign in", title: "Your sign-in link",
+        intro: ["Tap the button to sign in to your Abiye account. No password needed."],
+        button: { href: link("email", "/account"), label: "Sign in to Abiye" },
+        note: "The link works for one hour and only once. Did not ask for it? Ignore this email — nobody can sign in without it. Never forward it." }),
+    },
   ];
+}
+
+export type ActivationApp = "customer" | "courier" | "business" | "staff";
+
+/**
+ * 0192: an account created by staff — one button to verify the email and choose a password (no temporary passwords).
+ * `link` goes to /auth/confirm on the shop address with an invite / recovery token.
+ */
+export function buildActivationEmail(app: ActivationApp, p: { name?: string | null; link: string }, ctx: { business: string; appUrl: string }): BuiltEmail {
+  const where = { customer: `the ${ctx.business} shop`, courier: `the ${ctx.business} courier app`, business: `the ${ctx.business} Business app`, staff: `the ${ctx.business} staff portal` }[app];
+  const first = p.name?.trim() ? `${p.name.trim().split(/\s+/)[0]}, y` : "Y";
+  const subject = `Activate your ${ctx.business} account`;
+  const intro = [`${first}our account for ${where} is ready.`, "Activate it: confirm your email and choose your own password."];
+  const note = `The link works for 24 hours and only once. If it has expired, ask ${ctx.business} to send a new one. ${ctx.business} staff will never ask for your password.`;
+  const html = brandedHtml({
+    business: ctx.business, appUrl: ctx.appUrl, preheader: "Confirm your email and choose your password.", eyebrow: "Activate your account",
+    title: "Welcome to " + ctx.business, intro, button: { href: p.link, label: "Activate my account" }, note,
+    footer: `You get this email because ${ctx.business} created an account with this address.`,
+  });
+  const text = `Welcome to ${ctx.business}\n\n${intro.join("\n")}\n\nActivate my account: ${p.link}\n\n${note}`;
+  return { subject, html, text };
 }
 
 /** The identity check emails (0152, 0153): selfie / ID document approved or not accepted, in the account-email design. */

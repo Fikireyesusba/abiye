@@ -7,6 +7,8 @@ import { helpUrl } from "@/lib/fikir/links";
 import { AppOpenPing } from "@/components/pwa/app-open-ping";
 import { IdleSignOut } from "@/components/security/idle-sign-out";
 import { Toaster } from "@/components/ui/sonner";
+import { EmailCheckGate } from "@/components/email-check/email-check-gate";
+import { getEmailCheck } from "@/lib/account/email-check";
 import { TermsGate, getPendingTerms } from "@/components/terms/terms-gate";
 import { signOut } from "@/lib/auth/actions";
 import { requireAdmin } from "@/lib/auth/guards";
@@ -44,6 +46,9 @@ export default async function CourierLayout({ children }: { children: React.Reac
   const lang = await getAppLang();
   const amharicOn = (await getSiteSettings()).languages.courier;
   const t = makeT(lang);
+  // 0192: a verified email first (every account, once).
+  const emailCheck = ctx.role !== "super_admin" ? await getEmailCheck() : null;
+  if (emailCheck) return <EmailCheckGate email={emailCheck.email} phoneAccount={emailCheck.phoneAccount} locale={lang} signOut={signOut} />;
   const terms = ctx.role !== "super_admin" ? await getPendingTerms("courier") : null;
   if (terms) return <TermsGate app="courier" pending={terms} locale={lang} signOut={signOut} />;
   const supabase = await createSupabaseServerClient();

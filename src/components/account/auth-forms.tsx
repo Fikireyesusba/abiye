@@ -248,11 +248,13 @@ export function ForgotPasswordForm() {
   );
 }
 
-export function ResetPasswordForm({ temporary = false }: { temporary?: boolean }) {
+export function ResetPasswordForm({ temporary = false, activate }: { temporary?: boolean; activate?: string }) {
   const t = useTranslations("account");
   const [state, action, pending] = useForm(setNewPassword);
   return (
     <form action={action} className="space-y-4">
+      {activate && <input type="hidden" name="activate" value={activate} />}
+      {activate && <p role="status" className="rounded-md bg-primary/10 p-3 text-sm" data-testid="activate-intro">{t("activateIntro")}</p>}
       {temporary && <p role="status" className="rounded-md bg-warning/15 p-3 text-sm" data-testid="temporary-password">{t("temporaryPassword")}</p>}
       <div className="space-y-2">
         <Label htmlFor="password">{t("newPassword")}</Label>

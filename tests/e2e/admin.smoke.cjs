@@ -5,7 +5,7 @@
  * Mutates the local database. Never point it at production.
  */
 const { chromium } = require("playwright");
-const { adminLogin, edit } = require("./_admin.cjs");
+const { activateAccount, adminLogin, edit } = require("./_admin.cjs");
 const { ensureCustomer } = require("./_customer.cjs");
 const { execSync } = require("child_process");
 const fs = require("fs");
@@ -79,13 +79,15 @@ async function toast(page, text) {
     await addForm.locator("input[name=fullName]").fill(name);
     await addForm.locator("input[name=email]").fill(email);
     await addForm.locator("select[name=role]").selectOption(role);
+    const since = Date.now();
     await submitIn(p, addForm);
-    const msg = await p.waitForSelector(`[role=status]:has-text("${email}")`);
-    return (await msg.textContent()).match(/shown once[^:]*: (\S+)/)[1];
+    await p.waitForSelector(`[role=status]:has-text("${email}")`);
+    // 0192: an activation email instead of a temporary password; the test chooses the password through it.
+    return activateAccount(p, B, email, `Staff${RUN}Pw!x`, since);
   };
   const staffEmail = `staff-${RUN}@test.local`;
   const staffPw = await tempPw(`Selam Staff ${RUN}`, staffEmail, "staff");
-  check(staffPw.length >= 16, "staff account created with one-time temporary password");
+  check(staffPw.length >= 16, "staff account created; password chosen through the activation email");
   const mgrEmail = `mgr-${RUN}@test.local`;
   const mgrPw = await tempPw(`Dawit Manager ${RUN}`, mgrEmail, "manager");
   const staffId = sql(`select id from auth.users where email = '${staffEmail}'`);

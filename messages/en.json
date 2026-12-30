@@ -555,6 +555,8 @@
     "forgotIntro": "Enter your email or phone number. We will send you a 6-digit code to choose a new password.",
     "sendReset": "Send code",
     "resetSent": "If an account exists for {email}, we sent it a code.",
+    "activateTitle": "Activate your account",
+    "activateIntro": "Your email is confirmed. Choose your password to finish activating your account.",
     "resetTitle": "Choose a new password",
     "newPassword": "New password",
     "setPassword": "Save new password",

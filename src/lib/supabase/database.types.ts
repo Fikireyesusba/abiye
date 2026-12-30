@@ -541,6 +541,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"email_verifications": {
+                  Row: {
+                    "email": string,"user_id": string,"verified_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "email": string,"user_id": string,"verified_at"?: string
+                  }
+                  Update: {
+                    "email"?: string,"user_id"?: string,"verified_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"employee_events": {
                   Row: {
                     "created_at": string,"created_by": string | null,"employee_id": string,"id": number,"kind": string,"note": string | null,"ticket_id": string | null
@@ -3453,6 +3467,15 @@ isOneToOne: false
                            },
 "delivery_monitor_tick":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"email_contact_free":
+{ Args: { "p_email": string,"p_user_id": string }; Returns: boolean
+                           },
+"email_mark_verified":
+{ Args: { "p_email": string,"p_user_id": string }; Returns: boolean
+                           },
+"email_verification_status":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "end_my_other_sessions":
 { Args: Record<PropertyKey, never>; Returns: number

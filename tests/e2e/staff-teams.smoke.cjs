@@ -7,7 +7,7 @@
  */
 const { chromium } = require("playwright");
 const { execSync } = require("child_process");
-const { adminLogin, hrLogin } = require("./_admin.cjs");
+const { activateAccount, adminLogin, hrLogin } = require("./_admin.cjs");
 
 const B = process.env.BASE_URL ?? "http://localhost:3100";
 const DB = "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
@@ -50,9 +50,10 @@ const submitIn = async (page, form) => {
     const add = o.locator("form:has(input[name=fullName])");
     await add.locator("input[name=fullName]").fill(`Selam Work ${RUN}`);
     await add.locator("input[name=email]").fill(work);
+    const since = Date.now();
     await submitIn(o, add);
-    const msg = await o.waitForSelector(`[role=status]:has-text("${work}")`);
-    const pw = (await msg.textContent()).match(/shown once[^:]*: (\S+)/)[1];
+    await o.waitForSelector(`[role=status]:has-text("${work}")`);
+    const pw = await activateAccount(o, B, work, `Selam${RUN}Pw!x`, since);
     uid = sql(`select id from auth.users where email = '${work}'`);
     check(uid.length === 36, "account created with a work-domain email (not only Gmail)");
     check(sql(`select profile_id from employees where id = '${emp}'`) === uid, "same work email: linked to the HR record at once");

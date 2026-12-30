@@ -14,6 +14,9 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function ResetPasswordPage({ searchParams }: PageProps<"/account/reset-password">) {
   if (!(await getSignedInUserId())) redirect("/account/login?error=link");
   const t = await getTranslations("account");
-  const temporary = (await searchParams).temporary === "1";
-  return <AuthCard title={t("resetTitle")}><ResetPasswordForm temporary={temporary} /></AuthCard>;
+  const sp = await searchParams;
+  const temporary = sp.temporary === "1";
+  // 0192: from an activation email (account made by staff): the same form, then on to the right app's sign-in.
+  const activate = typeof sp.activate === "string" && ["customer", "courier", "business", "staff"].includes(sp.activate) ? sp.activate : undefined;
+  return <AuthCard title={t(activate ? "activateTitle" : "resetTitle")}><ResetPasswordForm temporary={temporary} activate={activate} /></AuthCard>;
 }

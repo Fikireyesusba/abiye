@@ -97,7 +97,7 @@ export async function AppUserList({ kind, sp }: { kind: AppUserKind; sp: SP }) {
             <Field label="Full name"><input name="fullName" required maxLength={120} className={fieldClass} /></Field>
             <Field label="Email (Gmail)"><input name="email" type="email" required maxLength={254} autoComplete="off" className={fieldClass} /></Field>
             <p className="text-xs text-muted-foreground">
-              You see a temporary password once — tell it to them by phone. {kind === "courier" ? <>Couriers sign in at {surfaceUrl("courier") ?? "the courier app"}</> : <>Shop users sign in at {surfaceUrl("business") ?? "the Business app"}</>} and set up two-step login at the first sign-in.{kind === "shop" ? " Then open them and link them to their shop." : ""}
+              They get an activation email: they confirm the address and choose their own password. {kind === "courier" ? <>Couriers sign in at {surfaceUrl("courier") ?? "the courier app"}</> : <>Shop users sign in at {surfaceUrl("business") ?? "the Business app"}</>} and set up two-step login at the first sign-in.{kind === "shop" ? " Then open them and link them to their shop." : ""}
             </p>
           </ActionForm>
         </Panel>

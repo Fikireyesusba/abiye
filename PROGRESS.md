@@ -11,6 +11,16 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
+## Verified email for every account + activation emails + email change / magic link templates (0192)
+
+- **Every account verifies an email once**, including accounts that already existed (nothing is carried over). Migration **0192** `20261231000192_email_verification.sql`: table `email_verifications` (user, email, when; RLS: own row or customers.view; written only by the service role), `private.email_verified`, `email_verification_status()` (signed-in person), `email_contact_free()` + `email_mark_verified()` (service role). Email accounts must verify their **sign-in email** (a changed sign-in email asks again); phone accounts add a **contact email** (Gmail, not used by another account). Codes have the new purpose `verify`.
+- **Gate:** shop, Courier and Business apps show only **Verify your email** (`src/components/email-check/email-check-gate.tsx`, actions `src/lib/account/email-check-actions.ts`) until done, before the terms screen. Before 0192 is in the database the gate is skipped (never locks people out).
+- **What counts as verified:** the gate's 6-digit code; any right emailed code (sign-up, reset, sign-in, staff codes — recorded in `checkSmsCode`); any followed email link (`/auth/confirm`: invite, recovery, sign-up, email change, magic link). Staff verify automatically with their emailed sign-in code.
+- **Accounts made by staff get an activation email** (no temporary passwords): staff (All employees → Add), couriers / shop users (Users → Add new), approved agents (Service portal), invited customers. `src/lib/account/activation.ts` (`generateLink` invite → our own branded `buildActivationEmail`, link `/auth/confirm?…&app=<courier|business|staff|customer>` → "Activate your account" password page → the app's sign-in). **Send activation email** on staff and courier / shop user pages; **Send invitation again** for customers sends a fresh link.
+- **Supabase templates:** new `email_change.html` and `magic_link.html` (same design), in `supabase/config.toml`.
+- Tests: db `…_email_verification_test.sql`; e2e `email-verification` (13), `phone-accounts` (adds + verifies a contact email), admin / staff-teams / marketplace / customer-admin read the activation email (`activateAccount` in `tests/e2e/_admin.cjs`); test accounts from `ensureCustomer` are verified unless `emailVerified: false`. Fixed the year-end date in the HR leave db test.
+- **Owner:** paste 0192; Supabase → Authentication → Emails → Templates: paste **Change email address** (`email_change.html`) and **Magic link** (`magic_link.html`); Authentication → Sign In / Providers → Email → **Email OTP expiration** = 86400 (activation links last 24 hours).
+
 ## Android apps: app link for PWABuilder packages (no migration)
 
 - `/.well-known/assetlinks.json` (`src/app/.well-known/assetlinks.json/route.ts`, `src/lib/pwa/asset-links.ts`) is served on every address (allowed in `pathAllowed`) and names that address's Android app from Vercel `ANDROID_APP_<COURIER|BUSINESS|CUSTOMER>` + `ANDROID_CERT_<…>` (public values); unset → `[]`.

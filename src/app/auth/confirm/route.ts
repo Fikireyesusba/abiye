@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
+import { markEmailVerified } from "@/lib/account/email-check";
 import { endOtherSessions } from "@/lib/security/single-session";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -21,8 +22,14 @@ export async function GET(request: NextRequest) {
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
   if (error) return fail;
+  // 0192: the link was opened from the inbox, so the account owns this address (invite, reset, sign-up, email change).
+  const { data: { user } } = await supabase.auth.getUser();
+  if (user?.email) await markEmailVerified(user.id, user.email);
   await endOtherSessions(supabase, { customer: true });
-  if (SET_PASSWORD.includes(type)) return NextResponse.redirect(new URL("/account/reset-password", request.url));
+  // Activation emails (accounts made by staff) say which app the password is for: the password page sends them there.
+  const app = url.searchParams.get("app");
+  const activate = app && ["customer", "courier", "business", "staff"].includes(app) ? `?activate=${app}` : "";
+  if (SET_PASSWORD.includes(type)) return NextResponse.redirect(new URL(`/account/reset-password${activate}`, request.url));
   // Signed in by the link: always the main page.
   return NextResponse.redirect(new URL("/?welcome=1", request.url));
 }

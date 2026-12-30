@@ -1,4 +1,5 @@
 "use server";
+import { createWithActivation, resendActivation } from "@/lib/account/activation";
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -45,6 +46,23 @@ export async function appUserTempPassword(_prev: ActionResult | null, fd: FormDa
   if (authError) return fail("Could not reset the password.");
   done(parsed.data.userId);
   return ok(`New temporary password (shown once): ${password}`);
+}
+
+/** 0192: courier / shop user — a new activation email (confirm the email, choose a password; old link expired or never used). */
+export async function appUserSendActivation(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  const { allowed } = await guard("activation", 20);
+  if (!allowed) return fail("Too many requests. Try again later.");
+  const parsed = userId.safeParse(formObject(fd));
+  if (!parsed.success) return fail("Invalid request.");
+  const supabase = await createSupabaseServerClient();
+  const { data: kind, error } = await supabase.rpc("admin_app_user_guard", { p_user_id: parsed.data.userId, p_action: "app_user_password_email" });
+  if (error) return dbError(error);
+  if (kind === "customer") return fail("For customers use “Send invitation again” or a password reset.");
+  const { data: u } = await getSupabaseAdmin().auth.admin.getUserById(parsed.data.userId);
+  const email = u?.user?.email;
+  if (!email || email.endsWith("@phone.abiye.invalid")) return fail("This account has no email address.");
+  const sent = await resendActivation(kind === "courier" ? "courier" : "business", email, (u?.user?.user_metadata?.full_name as string | undefined) ?? null);
+  return sent ? ok(`Activation email sent to ${email}.`) : fail("The email could not be sent. Try again.");
 }
 
 /**
@@ -176,18 +194,18 @@ export async function addAppUser(_prev: ActionResult | null, fd: FormData): Prom
   const supabase = await createSupabaseServerClient();
   const { data: emailOk } = await supabase.rpc("signup_email_allowed", { p_email: email });
   if (emailOk === false) return fail("Only Gmail addresses (@gmail.com) can be used for new accounts.");
-  const password = tempPassword();
-  const admin = getSupabaseAdmin();
-  const { data: created, error: createError } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
-  if (createError || !created.user) {
-    return fail(/already|registered|exists/i.test(createError?.message ?? "") ? "An account with that email already exists." : "Could not create the account.");
-  }
+  // 0192: no temporary password — an activation email: confirm the address and choose a password.
+  const created = await createWithActivation(kind === "courier" ? "courier" : "business", email, fullName);
+  if (!created.ok) return fail(created.error === "exists" ? "An account with that email already exists." : created.error === "limit" ? "Email limit reached. Try again in a few minutes." : "Could not create the account.");
   // The profile (what they may do) is granted under the staff member's own session: checked + recorded.
-  const { error } = await supabase.rpc("admin_create_staff_profile", { p_user_id: created.user.id, p_full_name: fullName, p_role_key: kind === "courier" ? "courier" : "partner" });
+  const { error } = await supabase.rpc("admin_create_staff_profile", { p_user_id: created.userId, p_full_name: fullName, p_role_key: kind === "courier" ? "courier" : "partner" });
   if (error) {
-    await admin.auth.admin.deleteUser(created.user.id);
+    await getSupabaseAdmin().auth.admin.deleteUser(created.userId);
     return dbError(error);
   }
   revalidatePath("/admin/app-users", "layout");
-  return ok(`${kind === "courier" ? "Courier" : "Shop user"} created. Temporary password (shown once): ${password} — they set up two-step login at the first sign-in.`);
+  const who = kind === "courier" ? "Courier" : "Shop user";
+  return created.sent
+    ? ok(`${who} created. An activation email is on its way to ${email}: they confirm the address and choose their own password.`)
+    : fail(`${who} created, but the activation email could not be sent. Use “Send activation email” on their page.`);
 }

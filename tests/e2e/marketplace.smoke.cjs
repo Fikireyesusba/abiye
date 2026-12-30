@@ -8,7 +8,7 @@ const { execSync } = require("child_process");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { adminLogin, serviceLogin } = require("./_admin.cjs");
+const { activateAccount, adminLogin, serviceLogin } = require("./_admin.cjs");
 const { ensureCustomer, loginCustomer } = require("./_customer.cjs");
 
 const B = process.env.BASE_URL ?? "http://localhost:3100";
@@ -327,10 +327,11 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     const ar = os.locator(`[data-testid=ticket-request][data-kind=new_agent]`);
     check((await ar.innerText()).includes(agentEmail), "Admin ticket: the agent request is in the ticket");
     check((await ar.innerText()).includes("+251912345678"), "Admin ticket: the agent's name, phone and email");
+    const since = Date.now();
     await ar.locator("button:has-text('Approve — create the account')").click();
-    const msg = await (await toast(os, "Agent account created")).innerText();
-    const pw = (msg.match(/shown once\): (\S+)/) ?? [])[1];
-    check(!!pw && sql(`select count(*) from partner_staff ps join profiles p on p.id = ps.profile_id where ps.shop_id = '${shop}' and p.phone = '+251912345678' and not ps.can_manage_products`) === "1", "admin approves: agent created (temporary password shown once to the admin), no product rights");
+    await toast(os, "Agent account created");
+    const pw = await activateAccount(os, B, agentEmail, "AgentOwn2026!x", since);
+    check(!!pw && sql(`select count(*) from partner_staff ps join profiles p on p.id = ps.profile_id where ps.shop_id = '${shop}' and p.phone = '+251912345678' and not ps.can_manage_products`) === "1", "admin approves: agent created (activation email, they choose the password), no product rights");
     const ag = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
     await adminLogin(ag, B, agentEmail, pw, "/business");
     await ag.goto(`${B}/business`);

@@ -33,6 +33,17 @@ async function waitMail(to, subjectPart, atLeast = 1) {
   }
   return false;
 }
+// 0192: invitations are the website's own activation emails (written to the local outbox file in tests).
+async function waitOutbox(to, subjectPart, atLeast = 1) {
+  const file = process.env.EMAIL_DEV_OUTBOX ?? "/tmp/email-outbox.log";
+  for (let i = 0; i < 40; i++) {
+    let rows = [];
+    try { rows = require("fs").readFileSync(file, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)); } catch { /* not yet */ }
+    if (rows.filter((r) => r.to?.toLowerCase() === to.toLowerCase() && r.subject.includes(subjectPart)).length >= atLeast) return true;
+    await sleep(500);
+  }
+  return false;
+}
 async function waitFor(fn, tries = 30) {
   for (let i = 0; i < tries; i++) {
     if (fn()) return true;
@@ -150,13 +161,13 @@ async function waitFor(fn, tries = 30) {
     await op.fill("#invite-name", "Invited Person");
     await op.click("button:has-text('Send invitation')");
     await toast(op, "Invitation sent");
-    check(await waitMail(invitee, ""), "invitation email delivered");
+    check(await waitOutbox(invitee, "Activate your"), "invitation (activation) email delivered");
     const invId = sql(`select id from auth.users where email = '${invitee}'`);
     check(sql(`select full_name from customer_accounts where id = '${invId}'`) === "Invited Person", "invited account created with the name");
     await op.goto(`${B}/admin/app-users/${invId}?tab=manage`);
     await op.click("button:has-text('Send invitation again')");
     await toast(op, "Invitation sent");
-    check(await waitMail(invitee, "", 2), "invitation can be sent again before confirming");
+    check(await waitOutbox(invitee, "Activate your", 2), "invitation can be sent again before confirming");
     op.once("dialog", (d) => d.accept());
     await op.click("button:has-text('Delete account')");
     await op.waitForURL(/\/admin\/app-users\/customers\?deleted=1/);

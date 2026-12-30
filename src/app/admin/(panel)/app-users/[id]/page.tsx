@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { isPhoneLogin, loginLabel } from "@/lib/account/phone-login";
 import { actionLabel } from "@/lib/admin/activity";
-import { appUserAdjustEarning, appUserDelete, appUserMarkRead, appUserRemoveDevice, appUserResetTwoStep, appUserSetActive, appUserSetCities, appUserTempPassword } from "@/lib/admin/app-user-actions";
+import { appUserAdjustEarning, appUserDelete, appUserMarkRead, appUserRemoveDevice, appUserResetTwoStep, appUserSetActive, appUserSendActivation, appUserSetCities, appUserTempPassword } from "@/lib/admin/app-user-actions";
 import { giveVehicle, saveCourier } from "@/lib/admin/courier-admin-actions";
 import { deleteCustomer, resendCustomerInvite, sendCustomerPasswordReset, setCustomerActive, setTemporaryPassword, updateCustomerDetails } from "@/lib/admin/customer-actions";
 import { setPersonDuty } from "@/lib/admin/duty-actions";
@@ -558,6 +558,8 @@ export default async function AppUserPage({ params, searchParams }: PageProps<"/
                 </>
               ) : (
                 <>
+                  <ActionForm action={appUserSendActivation} hidden={hidden} submitLabel="Send activation email" variant="outline" size="sm" keepSuccess
+                    confirm="Email them a link to confirm their email and choose a password?" />
                   <ActionForm action={appUserTempPassword} hidden={hidden} submitLabel="Give a temporary password" variant="outline" size="sm" keepSuccess
                     confirm="Give a new temporary password? Their current password stops working.">
                     <p className="text-xs text-muted-foreground">You see it once — tell it to them by phone.</p>

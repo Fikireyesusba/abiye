@@ -9,11 +9,12 @@ import { clientIpKey } from "@/lib/security/rate-limit";
 import { sha256Hex } from "@/lib/security/tokens";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { toAppError } from "@/lib/errors";
+import { markEmailVerified } from "@/lib/account/email-check";
 import { isSmsProviderId, type SmsProviderId } from "./providers";
 import { smsProviderReady, smsSender } from "./registry";
 
 /** "staff" (0186): the emailed code in the office staff sign-in (admin, HR and Service portals). */
-export type SmsPurpose = "signin" | "signup" | "reset" | "device" | "staff";
+export type SmsPurpose = "signin" | "signup" | "reset" | "device" | "staff" | "verify";
 /** 0181: codes go by SMS (once an SMS company is connected) or by email (always). */
 export type CodeChannel = "sms" | "email";
 
@@ -128,7 +129,13 @@ export async function checkSmsCode(ch: Challenge, code: string): Promise<CheckRe
   const { data, error } = await getSupabaseAdmin().rpc("sms_code_check", { p_id: ch.id, p_secret_hash: sha256Hex(ch.secret), p_code_hash: codeHash(ch.secret, code) });
   if (error || !data) return { status: "invalid" };
   const v = data as { status: string; tries_left?: number; user_id?: string | null; phone?: string; purpose?: SmsPurpose };
-  if (v.status === "ok") return { status: "ok", userId: v.user_id ?? null, phone: v.phone ?? ch.phone, purpose: v.purpose ?? ch.purpose, channel: ch.channel };
+  if (v.status === "ok") {
+    // 0192: a right code sent to an email proves the account owns it (sign-up, reset, sign-in, staff codes).
+    // Contact emails of phone accounts ("verify") are recorded by the email check itself (it reports "taken").
+    const purpose = v.purpose ?? ch.purpose;
+    if (ch.channel === "email" && v.user_id && purpose !== "verify") await markEmailVerified(v.user_id, ch.phone);
+    return { status: "ok", userId: v.user_id ?? null, phone: v.phone ?? ch.phone, purpose, channel: ch.channel };
+  }
   if (v.status === "wrong") return { status: "wrong", triesLeft: Number(v.tries_left ?? 0) };
   return { status: v.status === "expired" || v.status === "locked" ? v.status : "invalid" };
 }
