@@ -11,7 +11,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
-## Delete my account — shop, Courier and Business apps (0193)
+## Delete my account — shop, Courier and Business apps (0193 — live in Supabase)
 
 - **Settings → Delete account** in all three apps (`src/components/delete-account/*`, action `src/lib/account/delete-account-actions.ts`): password again + "I understand" + confirm. Staff accounts don't see it (HR closes those).
 - Migration **0193** `20261231000193_self_delete_account.sql`: `private.account_delete_blockers` (open orders, wallet money, a delivery on the way, unpaid courier earnings, shop owner, staff), `my_account_delete_check()` (shown before the button), `account_self_delete()` (service role): removes name, phone, birth date, sex, addresses, identity checks + files, profile photo, email record, push / cart / alerts / trusted devices / codes / Fikir chats; orders keep "Deleted customer", phone +251900000000, address "Removed"; couriers / shop users: off duty, off every shop, access removed, "Deleted user". Activity log `account_self_deleted`. New error `account_delete_blocked`.
