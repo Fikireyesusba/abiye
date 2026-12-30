@@ -11,7 +11,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
-## Team chat: @mentions and mention sound (0197)
+## Team chat: @mentions and mention sound (0197 — live in Supabase)
 
 - Type **@** (or the @ button) in a conversation: a list of its members (and **@all** in channels and groups); arrow keys + Enter or click. Full names typed by hand work too. Sent as tokens `<@profile-id>` / `<@all>`, shown as @Name (`src/lib/chat/mentions.ts`); editing shows @Name again.
 - Migration **0197** `20261231000197_chat_mentions.sql`: table `chat_mentions` (RLS, no direct access), `private.chat_record_mentions()` (members only, never the author; @all not in direct chats), `chat_send` / `chat_edit` record mentions, `chat_my_rooms` adds `mentions` + `last_mention`, `chat_room` adds `me` + per-message `mention`.
