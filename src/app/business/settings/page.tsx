@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { KeyRound } from "lucide-react";
 import { getAppLang } from "@/lib/i18n/app-lang";
+import { DeleteAccountSection } from "@/components/delete-account/delete-account-section";
 import { makeT } from "@/lib/i18n/app-text";
 import { MenuGroup, MenuRow } from "@/components/app-ui/menu";
 import { AppPageTitle } from "@/components/app-ui/details";
@@ -34,6 +35,7 @@ export default async function BusinessSettingsPage() {
         <MenuRow href="/admin/password" icon={KeyRound} label={t("Change my password")} />
       </MenuGroup>
       {bio.userId && getServerEnv().BIOMETRIC_LOGIN === "on" && <BiometricLogin userId={bio.userId} ids={bio.biometricIds} />}
+      <DeleteAccountSection locale={(await getAppLang()) === "am" ? "am" : "en"} />
     </div>
   );
 }

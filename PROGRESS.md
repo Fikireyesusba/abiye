@@ -11,6 +11,15 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
+## Delete my account — shop, Courier and Business apps (0193)
+
+- **Settings → Delete account** in all three apps (`src/components/delete-account/*`, action `src/lib/account/delete-account-actions.ts`): password again + "I understand" + confirm. Staff accounts don't see it (HR closes those).
+- Migration **0193** `20261231000193_self_delete_account.sql`: `private.account_delete_blockers` (open orders, wallet money, a delivery on the way, unpaid courier earnings, shop owner, staff), `my_account_delete_check()` (shown before the button), `account_self_delete()` (service role): removes name, phone, birth date, sex, addresses, identity checks + files, profile photo, email record, push / cart / alerts / trusted devices / codes / Fikir chats; orders keep "Deleted customer", phone +251900000000, address "Removed"; couriers / shop users: off duty, off every shop, access removed, "Deleted user". Activity log `account_self_deleted`. New error `account_delete_blocked`.
+- The sign-in: erased when there are no orders, payments or earnings; otherwise its email becomes `deleted-<id>@deleted.abiye.invalid`, a random password, blocked. Signed out everywhere first.
+- Public page **www.abiye.site/delete-account** (the link Google Play / the App Store ask for): how to delete, what is removed and kept; `?done=1` after deleting.
+- Tests: db `…_self_delete_test.sql`; e2e `delete-account` (10).
+- **Owner:** paste 0193.
+
 ## Verified email for every account + activation emails + email change / magic link templates (0192 — live in Supabase)
 
 - **Every account verifies an email once**, including accounts that already existed (nothing is carried over). Migration **0192** `20261231000192_email_verification.sql`: table `email_verifications` (user, email, when; RLS: own row or customers.view; written only by the service role), `private.email_verified`, `email_verification_status()` (signed-in person), `email_contact_free()` + `email_mark_verified()` (service role). Email accounts must verify their **sign-in email** (a changed sign-in email asks again); phone accounts add a **contact email** (Gmail, not used by another account). Codes have the new purpose `verify`.

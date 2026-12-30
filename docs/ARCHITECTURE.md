@@ -498,3 +498,7 @@ The store/test apps are PWABuilder TWAs of each address. `/.well-known/assetlink
 ## Email verification and activation (0192)
 
 Every account has one verified email in `email_verifications` (sign-in email for email accounts, contact email for phone accounts). The shop / Courier / Business layouts render `EmailCheckGate` instead of the app while `email_verification_status().verified` is false. Proof of ownership is recorded by the service role only: right emailed codes (`checkSmsCode` → `email_mark_verified`) and followed email links (`/auth/confirm`). Accounts created by staff are made with `auth.admin.generateLink({type: "invite"})` and receive the website's own activation email (`buildActivationEmail`); the link lands on `/auth/confirm?app=…`, then `/account/reset-password?activate=…`, then the app's sign-in. Re-sends use a recovery link.
+
+## Self-service account deletion (0193)
+
+`DeleteAccountSection` (shop / Courier / Business Settings) reads `my_account_delete_check()`; `deleteMyAccount` re-checks the password with a non-persistent client, rate-limits, then calls `account_self_delete` with the secret key. That function refuses while `private.account_delete_blockers` is non-empty and otherwise anonymises in place, returning storage paths to remove and whether records (orders, wallet, earnings) must stay. With no records the auth user is deleted; otherwise it is scrubbed (dead email, random password, ban). `/delete-account` is the public explanation page used for the app stores.

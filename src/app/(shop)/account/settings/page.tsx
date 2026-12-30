@@ -6,6 +6,8 @@ import { Bell, ChevronRight, Palette, Smartphone } from "lucide-react";
 import { AppPageTitle } from "@/components/app-ui/details";
 import { ThemePicker } from "@/components/theme/theme";
 import { requireCustomer } from "@/lib/account/session";
+import { getLocale } from "next-intl/server";
+import { DeleteAccountSection } from "@/components/delete-account/delete-account-section";
 import { getServerEnv } from "@/lib/env";
 import { THEME_COOKIE, themeFromCookie } from "@/lib/theme";
 import pkg from "../../../../../package.json";
@@ -57,6 +59,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/account
         </ul>
       </section>
 
+      <DeleteAccountSection locale={(await getLocale()) === "am" ? "am" : "en"} />
     </div>
   );
 }

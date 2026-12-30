@@ -2323,6 +2323,9 @@ isOneToOne: false
 "accept_terms":
 { Args: { "p_app": string,"p_version": number }; Returns: undefined
                            },
+"account_self_delete":
+{ Args: { "p_user_id": string }; Returns: Json
+                           },
 "account_unlock_after_reset":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
@@ -3685,6 +3688,9 @@ isOneToOne: false
                            },
 "monitoring_report":
 { Args: { "p_alerts": Json,"p_push_error"?: string,"p_push_ok"?: boolean,"p_token": string }; Returns: number
+                           },
+"my_account_delete_check":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "my_admin_context":
 { Args: Record<PropertyKey, never>; Returns: Json

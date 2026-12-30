@@ -22,6 +22,7 @@ Opened from the list. Besides **Profile**, **Support**, **Sign-in & devices**, *
 ## Signing in (0181)
 
 - Couriers and shop users sign in with their **email or phone number + password** — no code and no authenticator app.
+- **Delete account** (by the courier or shop user): Settings → **Delete account**. Refused while a delivery is on the way or earnings are not paid out yet; shop owners must ask us to close the shop first. Their name stays in old deliveries as “Deleted user”.
 - **Verified email**: every account confirms its email once with a 6-digit code (accounts made before this too). Until then the app shows only the **Verify your email** screen; phone-only accounts add an email there.
 - **Forgot password**: on the sign-in page, **Password reset** → email or phone number → the code → a new password (at least 12 characters). Every device is signed out.
 - Lost phone: **Manage account → Forget their phones** removes fingerprint / face keys saved on their phones; use **Sign out everywhere** too, and a temporary password if needed.

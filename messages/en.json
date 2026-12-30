@@ -151,6 +151,7 @@
     "chat_archived": "This conversation is archived.",
     "chat_name_taken": "A channel with this name already exists.",
     "email_taken": "Another account already uses this email.",
+    "account_delete_blocked": "Your account cannot be deleted yet. Finish what is listed first.",
     "invalid_reason": "Invalid reason.",
     "insufficient_stock": "Not enough stock.",
     "invalid_amount": "Invalid amount.",
