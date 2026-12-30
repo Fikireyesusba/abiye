@@ -6,7 +6,7 @@
  * Telegram message reads as before. Totals and IDs only — never names, phones, emails or order contents.
  */
 import { ALERTS, activeAlerts } from "./alerts";
-import { collectMetrics, detailLabel, idLabel, type Metric } from "./metrics";
+import { collectMetrics, detailLabel, idLabel, type Metric, alertLink } from "./metrics";
 
 const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n");
 
@@ -26,7 +26,7 @@ export function toPrometheus(snapshot: Record<string, unknown>, adminBase = "", 
       return [{
         alert: key, title: def.title, severity: def.severity,
         summary: a ? def.summary(a.count, ids) : "", ids, details: a ? (extraDetails[key] || detailLabel(key, a.items, a.ids.length) || a.ids.join(", ") || NO_DETAILS) : "",
-        action: def.action, link: `${base}${def.page}`,
+        action: def.action, link: alertLink(def.page, base),
       }, a?.count ?? 0];
     }),
   });

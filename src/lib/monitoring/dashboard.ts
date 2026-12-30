@@ -39,6 +39,18 @@ export const DASHBOARD_PAGES: { name: string; widgets: Widget[] }[] = [
     { title: "Documents expiring (30 days)", viz: "number", metric: "documents_expiring_30d" },
     { title: "Documents expired", viz: "number", metric: "documents_expired" },
   ] },
+  { name: "Accounts, service desk, HR", widgets: [
+    { title: "ID checks to review", viz: "number", metric: "identity_checks_pending" },
+    { title: "Emails not verified", viz: "number", metric: "email_unverified" },
+    { title: "Emails verified today", viz: "number", metric: "emails_verified_today" },
+    { title: "Accounts never activated", viz: "number", metric: "activations_pending" },
+    { title: "Accounts deleted today", viz: "number", metric: "accounts_deleted_today" },
+    { title: "Accounts deleted this month", viz: "number", metric: "accounts_deleted_month" },
+    { title: "Tickets past their target", viz: "number", metric: "service_sla_breached" },
+    { title: "Leave waiting for HR", viz: "number", metric: "leave_pending_hr" },
+    { title: "Emails not verified over time", viz: "line", metric: "email_unverified", width: 6 },
+    { title: "Tickets past their target over time", viz: "line", metric: "service_sla_breached", width: 6 },
+  ] },
   { name: "System, money back, security", widgets: [
     { title: "Active alerts (IDs)", viz: "alerts", metric: "alert", width: 12 },
     { title: "Notifications not sent after 10 min", viz: "number", metric: "notifications_backlog" },

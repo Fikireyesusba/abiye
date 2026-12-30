@@ -68,6 +68,9 @@ const nr = http.createServer((req, res) => {
     const basic = `Basic ${Buffer.from(`grafana:${gtok}`).toString("base64")}`;
     const mr = await fetch(M, { headers: { authorization: basic } });
     const text = await mr.text();
+    check(["abiye_identity_checks_pending ", "abiye_email_unverified ", "abiye_activations_pending ", "abiye_accounts_deleted_month ", "abiye_service_sla_breached ", "abiye_leave_pending_hr "].every((m) => text.includes(m))
+      && text.includes('abiye_alert{alert="service_sla_breached"') && text.includes('abiye_alert{alert="identity_waiting_1d"'),
+      "0194: ID checks, email, activation, deletion, ticket targets and HR leave are in the numbers");
     check(mr.status === 200 && text.includes("abiye_up 1") && text.includes("abiye_payments_pending ") && text.includes('abiye_alert{alert="payments_waiting_1h"')
       && !text.includes("@"), "Grafana reads the same numbers with Basic auth (user grafana, token as password)");
     {
@@ -86,7 +89,7 @@ const nr = http.createServer((req, res) => {
 
     const d = await o.request.get(`${B}/admin/notifications/newrelic-dashboard?account=1234567`);
     const dash = await d.json();
-    check(d.status() === 200 && dash.pages.length === 4 && JSON.stringify(dash).includes('"accountIds":[1234567]'), "dashboard file with the account ID");
+    check(d.status() === 200 && dash.pages.length === 5 && JSON.stringify(dash).includes('"accountIds":[1234567]'), "dashboard file with the account ID");
     check(!((await fetch(`${B}/admin/notifications/newrelic-dashboard?account=1234567`, { redirect: "manual" })).headers.get("content-type") ?? "").includes("json"), "dashboard file: not for visitors");
     const g = await (await o.request.get(`${B}/admin/notifications/grafana-dashboard`)).json();
     const gTitles = g.panels.filter((p) => p.type !== "row").map((p) => p.title);

@@ -502,3 +502,7 @@ Every account has one verified email in `email_verifications` (sign-in email for
 ## Self-service account deletion (0193)
 
 `DeleteAccountSection` (shop / Courier / Business Settings) reads `my_account_delete_check()`; `deleteMyAccount` re-checks the password with a non-persistent client, rate-limits, then calls `account_self_delete` with the secret key. That function refuses while `private.account_delete_blockers` is non-empty and otherwise anonymises in place, returning storage paths to remove and whether records (orders, wallet, earnings) must stay. With no records the auth user is deleted; otherwise it is scrubbed (dead email, random password, ban). `/delete-account` is the public explanation page used for the app stores.
+
+## Monitoring of the newer features (0194)
+
+`private.metrics_more()` adds numbers and `alert_ids` for ID checks, email verification, activation, self-deletion, service SLA and HR leave without rewriting the large `metrics_snapshot()`; `private.metrics_full()` merges them (alert IDs merged key by key) with `alert_details()`, and both monitoring entry points return it. `alertLink()` sends `/service` and `/hr` alert links to those portals' hosts.

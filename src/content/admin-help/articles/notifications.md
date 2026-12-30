@@ -23,6 +23,8 @@ What each staff group gets:
 
 **Monitoring (Grafana + New Relic)** — download the Grafana dashboard and alert rules files and the New Relic dashboard file to import them. **Stop monitoring** pauses New Relic numbers; **Remove Grafana token** stops Grafana reading. Tokens are added only in Vercel.
 
+**New in monitoring**: a page **Accounts, service desk, HR** (ID checks to review, emails not verified, accounts never activated, accounts deleted, tickets past their target, leave waiting for HR) and four alerts: **ID check waiting** (1 day), **Account never activated** (7 days), **Tickets past their target**, **Leave waiting for HR** (2 days). Download the files again and import them over the old ones.
+
 **Notifications stuck** (Monitoring alert): messages not sent after 10 minutes. Each time Grafana reads the numbers (every minute) the website sends whatever is waiting, so this alert means a bot is not set up or Telegram / email refuses the messages — its **Details** list the kind of message and the channel (for example *Telegram: admin action ×2*).
 
 ## Customer emails & phone

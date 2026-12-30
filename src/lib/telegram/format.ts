@@ -357,8 +357,9 @@ function buildBody(row: OutboxRow, appUrl: string): BuiltMessage {
   // Ticket pages live in the service portal (0177): its own address when SERVICE_HOST is set.
   const admin = (path: string) => {
     const service = path.startsWith("/service") ? surfaceUrl("service") : null;
-    const base = service ?? appUrl;
-    return base ? `\n\n<a href="${esc(`${base}${path}`)}">${service ? "Open in the service portal" : "Open in admin"}</a>` : "";
+    const hr = path.startsWith("/hr") ? surfaceUrl("hr") : null;
+    const base = service ?? hr ?? appUrl;
+    return base ? `\n\n<a href="${esc(`${base}${path}`)}">${service ? "Open in the service portal" : hr ? "Open in the HR portal" : "Open in admin"}</a>` : "";
   };
   const orderLink = p.order_id ? admin(`/admin/orders/${p.order_id}`) : p.order_number ? admin(`/admin/orders?q=${encodeURIComponent(String(p.order_number))}`) : "";
   const attachment = row.attachment_bucket && row.attachment_path ? { bucket: row.attachment_bucket, path: row.attachment_path } : null;

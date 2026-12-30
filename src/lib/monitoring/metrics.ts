@@ -5,6 +5,7 @@
  */
 import { formatDateTime } from "@/lib/datetime";
 import { actionLabel, entityLabel } from "@/lib/admin/activity";
+import { surfaceUrl } from "@/lib/security/hosts";
 
 type Snap = Record<string, unknown>;
 export type Metric = { name: string; help: string; type?: "gauge" | "counter"; values: [Record<string, string> | null, number][] };
@@ -37,7 +38,18 @@ export const ALERT_PAGES: Record<string, string> = {
   signin_staff: "/admin/security",
   suspicious_emails: "/admin/security",
   admin_changes: "/admin/activity",
+  // 0194
+  identity_waiting_1d: "/admin/identity",
+  activation_waiting_7d: "/admin/users",
+  service_sla_breached: "/service",
+  leave_waiting_hr_2d: "/hr/leave",
 };
+
+/** The link an alert opens: the Service / HR portal's own address when it has one, otherwise the admin address. */
+export function alertLink(page: string, adminBase: string): string {
+  const portal = /^\/service(\/|$)/.test(page) ? surfaceUrl("service") : /^\/hr(\/|$)/.test(page) ? surfaceUrl("hr") : null;
+  return `${(portal ?? adminBase).replace(/\/$/, "")}${page}`;
+}
 const MAX_IDS = 10;
 export const idList = (v: unknown): string[] => (Array.isArray(v) ? v.map((x) => String(x)).filter(Boolean) : []);
 /** "ET-10012, ET-10013 +3 more" — kept short so a Telegram message stays readable. */
@@ -137,6 +149,15 @@ export function collectMetrics(s: Snap): Metric[] {
     byLabel("abiye_job_last_ok", "1 if the job's last run succeeded", "job", s.cron_last_ok),
     one("abiye_delivery_monitor_last_check_age_seconds", "Seconds since the delivery monitor last checked (-1 = never)", s.monitor_last_scan_age_seconds),
     one("abiye_database_size_bytes", "Database size", s.database_size_bytes),
+    // 0194
+    one("abiye_identity_checks_pending", "People whose ID check (selfie / document) waits for review", s.identity_checks_pending),
+    one("abiye_email_unverified", "Customer, courier and shop accounts that have not verified their email yet", s.email_unverified),
+    one("abiye_emails_verified_today", "Emails verified today", s.emails_verified_today),
+    one("abiye_activations_pending", "Accounts created by an admin and never opened (activation email not used)", s.activations_pending),
+    one("abiye_accounts_deleted_today", "Accounts deleted by their holder today", s.accounts_deleted_today),
+    one("abiye_accounts_deleted_month", "Accounts deleted by their holder this month", s.accounts_deleted_month),
+    one("abiye_service_sla_breached", "Open service tickets (requests and incidents) past their resolution target", s.service_sla_breached),
+    one("abiye_leave_pending_hr", "Leave requests waiting for HR", s.leave_pending_hr),
   ];
   return metrics;
 }

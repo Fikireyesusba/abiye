@@ -12,7 +12,7 @@ end $$;
 create schema auth;
 create table auth.users (id uuid primary key default gen_random_uuid(), email text unique,
   email_confirmed_at timestamptz, raw_user_meta_data jsonb not null default '{}'::jsonb, raw_app_meta_data jsonb not null default '{}'::jsonb,
-  created_at timestamptz not null default now(), last_sign_in_at timestamptz, banned_until timestamptz,
+  created_at timestamptz not null default now(), last_sign_in_at timestamptz, banned_until timestamptz, invited_at timestamptz,
   email_change text default '', encrypted_password text);
 create table auth.mfa_factors (id uuid primary key default gen_random_uuid(), user_id uuid references auth.users(id) on delete cascade,
   status text not null default 'unverified', factor_type text not null default 'totp', created_at timestamptz default now());

@@ -31,6 +31,17 @@ It returns totals and IDs only (no names, phones, emails or order contents), and
 | Money to give back | cancelled after payment and not refunded for a day |
 | Accounts waiting for approval | more than 2 hours |
 | Database nearly full | over 450 MB (free plan limit 500 MB) |
+| ID check waiting (0194) | a selfie / document waits more than a day for review |
+| Account never activated (0194) | an account an admin created was not opened for 7 days |
+| Tickets past their target (0194) | an open request or incident is past its resolution target (P1 4 h, P2 8 h, P3 3 days, P4 5 days) |
+| Leave waiting for HR (0194) | the manager approved it 2+ days ago and HR has not decided |
+
+Dashboard page **Accounts, service desk, HR** (0194): ID checks to review, emails not verified / verified today, accounts never
+activated, accounts deleted today / this month, tickets past their target, leave waiting for HR. Links of the ticket and
+leave alerts open the Service / HR portal's own address.
+
+**After a change like 0194: import both files again** (dashboard → Overwrite; alert rules → replaces the `abiye` group). New
+Relic: import its dashboard file again too.
 
 Never sent: sign-ins, which stay under Admin → Security. Locked accounts, critical admin changes and blocked uploads still go to
 the **Security** group from the website.
