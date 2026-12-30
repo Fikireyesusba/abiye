@@ -11,7 +11,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
-## Verified email for every account + activation emails + email change / magic link templates (0192)
+## Verified email for every account + activation emails + email change / magic link templates (0192 — live in Supabase)
 
 - **Every account verifies an email once**, including accounts that already existed (nothing is carried over). Migration **0192** `20261231000192_email_verification.sql`: table `email_verifications` (user, email, when; RLS: own row or customers.view; written only by the service role), `private.email_verified`, `email_verification_status()` (signed-in person), `email_contact_free()` + `email_mark_verified()` (service role). Email accounts must verify their **sign-in email** (a changed sign-in email asks again); phone accounts add a **contact email** (Gmail, not used by another account). Codes have the new purpose `verify`.
 - **Gate:** shop, Courier and Business apps show only **Verify your email** (`src/components/email-check/email-check-gate.tsx`, actions `src/lib/account/email-check-actions.ts`) until done, before the terms screen. Before 0192 is in the database the gate is skipped (never locks people out).
