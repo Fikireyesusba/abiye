@@ -11,7 +11,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
-## Careers moved to the HR portal (0198)
+## Careers moved to the HR portal (0198 — live in Supabase)
 
 - Careers (job openings + the website's Careers page) is now **HR portal → Careers** (`src/app/hr/careers`), no longer in the admin portal menu. `/admin/careers` redirects there (old links and bookmarks).
 - Access stays **careers.manage** only (Super Admin has it; give it in Permissions to the HR set or a recruiter). The HR menu shows Careers only with it; someone with only careers.manage (no hr.manage, no employee record) lands on Careers.
