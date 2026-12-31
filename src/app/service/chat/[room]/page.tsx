@@ -5,7 +5,7 @@ import { ActionForm } from "@/components/admin/action-form";
 import { fieldClass } from "@/components/admin/ui";
 import { ChatRoomView } from "@/components/chat/chat-room-view";
 import {
-  archiveChatRoom, chatDelete, chatEdit, chatRoomPoll, chatSend, joinChatRoom, leaveChatRoom, requireChat, setChatMember, updateChatRoom,
+  archiveChatRoom, chatDelete, chatEdit, chatRoomPoll, chatSend, hideDirectChatForm, joinChatRoom, leaveChatRoom, requireChat, setChatMember, updateChatRoom,
 } from "@/lib/chat/actions";
 import type { ChatPerson, ChatRoomState } from "@/lib/chat/types";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -38,6 +38,10 @@ export default async function ChatRoomPage({ params }: PageProps<"/service/chat/
           </div>
           {!s.joined && r.kind === "channel" && !r.archived && (
             <div data-testid="chat-join"><ActionForm action={joinChatRoom} hidden={{ room: r.id }} submitLabel="Join channel" locked={false} size="sm" className="space-y-0" /></div>
+          )}
+          {r.kind === "direct" && (
+            <div data-testid="chat-hide-direct"><ActionForm action={hideDirectChatForm} hidden={{ room: r.id }} submitLabel="Hide conversation" variant="outline" size="sm" locked={false} className="space-y-0"
+              confirm="Hide this conversation from your list? Nothing is deleted, and it comes back when a new message arrives." /></div>
           )}
           {r.kind !== "direct" && <a href="#details" className="rounded-md border px-2 py-1 text-xs text-muted-foreground hover:bg-muted xl:hidden">{s.members.length} members</a>}
         </header>

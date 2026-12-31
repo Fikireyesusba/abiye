@@ -141,6 +141,25 @@ export async function leaveChatRoom(_prev: ActionResult | null, fd: FormData): P
   redirect("/service/chat");
 }
 
+/** 0200: hide a direct chat from my own list (it comes back with the next message). From the side bar. */
+export async function hideDirectChat(roomId: string): Promise<{ ok: boolean }> {
+  const ctx = await requireChat();
+  const v = room.safeParse(roomId);
+  if (!v.success || !(await rateLimit(`chat-hide:${ctx.userId}`, 30, 60))) return { ok: false };
+  const { error } = await (await createSupabaseServerClient()).rpc("chat_hide_direct", { p_room: v.data, p_hidden: true });
+  return { ok: !error };
+}
+
+/** The same from the open conversation ("Hide conversation"): back to the chat home. */
+export async function hideDirectChatForm(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  await requireChat();
+  const v = room.safeParse(fd.get("room"));
+  if (!v.success) return fail("Invalid request.");
+  const { error } = await (await createSupabaseServerClient()).rpc("chat_hide_direct", { p_room: v.data, p_hidden: true });
+  if (error) return dbError(error);
+  redirect("/service/chat");
+}
+
 export async function archiveChatRoom(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
   await requireChat();
   const v = z.object({ room, archived: z.enum(["yes", "no"]) }).safeParse({ room: fd.get("room"), archived: fd.get("archived") });

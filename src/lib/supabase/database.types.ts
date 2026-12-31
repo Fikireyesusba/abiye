@@ -199,14 +199,14 @@ isOneToOne: false
                   ]
                 },"chat_members": {
                   Row: {
-                    "joined_at": string,"last_read_id": number,"profile_id": string,"role": string,"room_id": string
+                    "hidden_at": string | null,"joined_at": string,"last_read_id": number,"profile_id": string,"role": string,"room_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "joined_at"?: string,"last_read_id"?: number,"profile_id": string,"role"?: string,"room_id": string
+                    "hidden_at"?: string | null,"joined_at"?: string,"last_read_id"?: number,"profile_id": string,"role"?: string,"room_id": string
                   }
                   Update: {
-                    "joined_at"?: string,"last_read_id"?: number,"profile_id"?: string,"role"?: string,"room_id"?: string
+                    "hidden_at"?: string | null,"joined_at"?: string,"last_read_id"?: number,"profile_id"?: string,"role"?: string,"room_id"?: string
                   }
                   Relationships: [
                     {
@@ -3215,6 +3215,9 @@ isOneToOne: false
                            },
 "chat_edit":
 { Args: { "p_body": string,"p_message": number }; Returns: undefined
+                           },
+"chat_hide_direct":
+{ Args: { "p_hidden"?: boolean,"p_room": string }; Returns: undefined
                            },
 "chat_join":
 { Args: { "p_room": string }; Returns: undefined

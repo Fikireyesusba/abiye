@@ -11,6 +11,13 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
+## Team chat: hide a direct message (0200)
+
+- Migration **0200** `20261231000200_chat_hide_direct.sql`: `chat_members.hidden_at`; `chat_hide_direct(room, hidden)` (direct chats only, own row only, marks read); `chat_my_rooms` leaves out hidden direct chats until a newer message; `chat_direct` (Message again) un-hides.
+- UI: × on each direct message in the side bar (on hover; always on phones) → `hideDirectChat`; "Hide conversation" in the direct chat header (confirm) → back to /service/chat. Nothing is deleted; the other person still sees it.
+- Tests: db `…_chat_hide_direct_test.sql` (11); e2e team-chat 34/34, chat-mentions 24/24, chat-directory 11/11. Help: team-chat.md (+ manifest source 0200).
+- **Owner:** paste 0200.
+
 ## Home: one tap on a category opens it (no migration)
 
 - "Shop by Category" cards are now links straight to the department page (all its products, with its sub-categories as chips at the top). The drop-down panel (Back, "All …", sub-category pills) is gone; `HomeBrowse` is a plain server component. Unused `home.allOf` text removed.

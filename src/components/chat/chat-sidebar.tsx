@@ -1,8 +1,9 @@
 "use client";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { AtSign, Bell, BellOff, BookUser, MonitorSmartphone, Compass, Hash, Lock, MessageSquarePlus, PlusCircle, Settings2, Users } from "lucide-react";
+import { AtSign, Bell, BellOff, BookUser, MonitorSmartphone, Compass, Hash, Lock, MessageSquarePlus, PlusCircle, Settings2, Users, X } from "lucide-react";
+import { hideDirectChat } from "@/lib/chat/actions";
 import { CHAT_SOUND_EVENT, chatDesktopOn, chatSoundOn, setChatDesktop, setChatSound } from "@/lib/chat/sound";
 import type { ChatRoomItem, ChatRooms } from "@/lib/chat/types";
 import { cn } from "@/lib/utils";
@@ -13,6 +14,7 @@ const POLL_MS = 5_000;
 export function ChatSidebar({ initial, poll }: { initial: ChatRooms; poll: () => Promise<ChatRooms | null> }) {
   const [data, setData] = useState(initial);
   const pathname = usePathname();
+  const router = useRouter();
   const refresh = useCallback(() => poll().then((d) => { if (d) setData(d); }).catch(() => {}), [poll]);
   useEffect(() => {
     const t = window.setInterval(() => { if (document.visibilityState === "visible") void refresh(); }, POLL_MS);
@@ -34,6 +36,12 @@ export function ChatSidebar({ initial, poll }: { initial: ChatRooms; poll: () =>
     return () => window.removeEventListener(CHAT_SOUND_EVENT, read);
   }, []);
 
+  // Hide a direct chat from my list (nothing is deleted; it comes back with the next message).
+  const hide = (id: string) => {
+    setData((d) => ({ ...d, rooms: d.rooms.filter((r) => r.id !== id) }));
+    void hideDirectChat(id).then(() => { if (pathname === `/service/chat/${id}`) router.push("/service/chat"); return refresh(); });
+  };
+
   const total = data.rooms.reduce((s, r) => s + r.unread, 0);
   const mentionTotal = data.rooms.reduce((s, r) => s + (r.mentions ?? 0), 0);
   useEffect(() => { document.title = `${total ? `(${total}) ` : ""}Abiye Chat`; }, [total]);
@@ -49,7 +57,7 @@ export function ChatSidebar({ initial, poll }: { initial: ChatRooms; poll: () =>
             const active = pathname === `/service/chat/${r.id}`;
             const Icon = r.kind === "channel" ? (r.is_private ? Lock : Hash) : r.kind === "group" ? Users : null;
             return (
-              <li key={r.id}>
+              <li key={r.id} className="group/row relative">
                 <Link href={`/service/chat/${r.id}`} aria-current={active ? "page" : undefined} data-testid="chat-room-link" data-room={r.id} data-unread={r.unread} data-mentions={r.mentions ?? 0}
                   className={cn("flex items-center gap-2 rounded-md px-3 py-1.5 text-sm transition-colors",
                     active ? "bg-sidebar-primary text-sidebar-primary-foreground" : "text-sidebar-foreground/85 hover:bg-sidebar-accent",
@@ -58,7 +66,14 @@ export function ChatSidebar({ initial, poll }: { initial: ChatRooms; poll: () =>
                   <span className="min-w-0 flex-1 truncate">{r.name}</span>
                   {(r.mentions ?? 0) > 0 && !active && <span className="flex items-center rounded-full bg-amber-500 px-1.5 text-[11px] font-semibold leading-5 text-white" data-testid="chat-mention-badge" aria-label={`${r.mentions} ${r.mentions === 1 ? "mention" : "mentions"}`}><AtSign className="size-3" aria-hidden />{r.mentions}</span>}
                   {r.unread > 0 && !active && <span className="rounded-full bg-destructive px-1.5 text-[11px] font-semibold leading-5 text-white" aria-label={`${r.unread} unread`}>{r.unread}</span>}
+                  {r.kind === "direct" && <span className="w-5 shrink-0" aria-hidden />}
                 </Link>
+                {r.kind === "direct" && (
+                  <button type="button" onClick={() => hide(r.id)} title="Hide conversation" aria-label={`Hide conversation with ${r.name}`} data-testid="chat-hide-dm"
+                    className="absolute top-1/2 right-2 grid size-5 -translate-y-1/2 place-items-center rounded text-sidebar-foreground/60 opacity-100 transition-opacity hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:opacity-100 md:opacity-0 md:group-hover/row:opacity-100">
+                    <X className="size-3.5" aria-hidden />
+                  </button>
+                )}
               </li>
             );
           })}

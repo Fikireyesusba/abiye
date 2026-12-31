@@ -147,6 +147,34 @@ async function staffAccount(kind, role) {
     await a.press("[data-testid=team-input]", "Enter");
     await a.waitForSelector(`[data-testid=team-message-body]:has-text("Private note for you ${RUN}")`);
 
+    // ---- hide the direct message (own list only; comes back with a new message or when opened again)
+    const dmRow = (page) => page.locator(`[data-testid=chat-sidebar] [data-testid=chat-room-link][data-room="${dm}"]`);
+    check(await a.locator("[data-testid=chat-hide-direct]").count() === 1, "direct chat: Hide conversation button");
+    await a.locator(`[data-testid=chat-sidebar] li:has([data-room="${dm}"]) [data-testid=chat-hide-dm]`).first().click();
+    await a.waitForURL(/\/service\/chat$/);
+    await a.waitForFunction((id) => !document.querySelector(`[data-testid=chat-sidebar] [data-room="${id}"]`), dm, { timeout: 10000 }).catch(() => {});
+    check(await dmRow(a).count() === 0 && sql(`select count(*) from chat_messages where room_id = '${dm}'`) !== "0", "hide (×): gone from my list, messages kept");
+    await l.goto(`${B}/service/chat`);
+    await l.waitForSelector(`[data-testid=chat-sidebar] [data-room="${dm}"]`, { timeout: 10000 }).catch(() => {});
+    check(await dmRow(l).count() >= 1, "the other person still sees it");
+    sql(`update chat_members set hidden_at = now() - interval '1 minute' where room_id = '${dm}' and profile_id = '${agent.id}'`);
+    await l.goto(`${B}/service/chat/${dm}`);
+    await l.fill("[data-testid=team-input]", `Back again ${RUN}`);
+    await l.press("[data-testid=team-input]", "Enter");
+    await l.waitForSelector(`[data-testid=team-message-body]:has-text("Back again ${RUN}")`);
+    await a.waitForSelector(`[data-testid=chat-sidebar] [data-room="${dm}"]`, { timeout: 15000 }).catch(() => {});
+    check(await dmRow(a).count() >= 1, "a new message brings it back");
+    await a.goto(`${B}/service/chat/${dm}`);
+    await a.locator("[data-testid=chat-hide-direct] button").click();
+    await a.waitForURL(/\/service\/chat$/);
+    await a.waitForFunction((id) => !document.querySelector(`[data-testid=chat-sidebar] [data-room="${id}"]`), dm, { timeout: 10000 }).catch(() => {});
+    check(await dmRow(a).count() === 0, "Hide conversation (in the chat): gone from my list");
+    await a.goto(`${B}/service/chat/browse?q=${encodeURIComponent(`lead ${RUN}`)}`);
+    await a.click(`[data-testid=chat-person][data-person="${lead.id}"] button:has-text('Message')`);
+    await a.waitForURL(new RegExp(`/service/chat/${dm}$`));
+    await a.waitForSelector(`[data-testid=chat-sidebar] [data-room="${dm}"]`, { timeout: 10000 }).catch(() => {});
+    check(await dmRow(a).count() >= 1 && (await a.locator("[data-testid=team-message-body]").allInnerTexts()).some((t) => t.includes(`Private note for you ${RUN}`)), "Message again: same conversation, history kept, back in my list");
+
     // ---- Super Admin: Manage chat — rooms listed, direct chats only counted, archive
     const o = await (await b.newContext({ viewport: { width: 1280, height: 860 } })).newPage();
     o.on("dialog", (d) => d.accept());
