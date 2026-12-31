@@ -108,6 +108,23 @@ async function staffAccount(kind, role) {
     check((await l.inputValue("[data-testid=team-edit-input]")).startsWith(`Hello @${ana.name}`), "edit: the box shows @Name");
     await l.keyboard.press("Escape");
 
+    // ---- emoji picker: insert at the cursor; an emoji-only message is shown big
+    await l.click("[data-testid=team-input]");
+    await l.keyboard.type("Thanks ");
+    await l.click("[data-testid=team-emoji-button]");
+    await l.waitForSelector("[data-testid=team-emoji-picker]");
+    await l.locator("[data-testid=team-emoji][aria-label='🎉']").first().click();
+    check(await l.locator("[data-testid=team-emoji-picker]").count() === 0 && (await l.inputValue("[data-testid=team-input]")) === "Thanks 🎉", "emoji picker: the emoji goes into the message");
+    await l.keyboard.type(" all");
+    await l.keyboard.press("Enter");
+    await l.waitForSelector(`[data-testid=team-message-body]:has-text("Thanks 🎉 all")`);
+    await l.click("[data-testid=team-emoji-button]");
+    check(await l.locator("[data-testid=team-emoji-picker] p:has-text('Recent') + div [aria-label='🎉']").count() === 1, "emoji picker: recently used first");
+    await l.locator("[data-testid=team-emoji][aria-label='👍']").first().click();
+    await l.keyboard.press("Enter");
+    await l.waitForSelector("[data-testid=team-message-body][data-emoji-only=true]");
+    check(sql(`select body from chat_messages where room_id = '${group}' order by id desc limit 1`) === "👍", "an emoji-only message is saved and shown big");
+
     // ---- the desktop alerts switch is there
     check(await a.locator("[data-testid=chat-desktop-toggle]").count() >= 1, "\"Desktop alerts for @mentions\" switch in the side bar");
   } catch (e) {

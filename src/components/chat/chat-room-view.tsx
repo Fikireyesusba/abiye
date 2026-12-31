@@ -1,9 +1,10 @@
 "use client";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
-import { AtSign, Pencil, SendHorizontal, Trash2 } from "lucide-react";
+import { AtSign, Pencil, SendHorizontal, Smile, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { formatDate, formatTime, zoneStamp } from "@/lib/datetime";
+import { EmojiPicker, emojiOnly } from "@/components/chat/emoji-picker";
 import { ALL, mentionMatches, mentionQuery, splitBody, toPlain, toTokens, type MentionPerson } from "@/lib/chat/mentions";
 import type { ChatResult, ChatRoomState, TeamMessage } from "@/lib/chat/types";
 import { cn } from "@/lib/utils";
@@ -54,6 +55,15 @@ export function ChatRoomView({
     const q = mentionQuery(el.value, el.selectionStart ?? el.value.length);
     setPicker(q ? { ...q, index: 0 } : null);
   };
+  const [emojiOpen, setEmojiOpen] = useState(false);
+  const addEmoji = (e: string) => {
+    const el = input.current;
+    const at = el?.selectionStart ?? text.length;
+    const end = el?.selectionEnd ?? at;
+    caretTo.current = at + e.length;
+    setText(text.slice(0, at) + e + text.slice(end));
+    setEmojiOpen(false);
+  };
   const pick = (p: MentionPerson) => {
     if (!picker) return;
     const el = input.current;
@@ -97,6 +107,7 @@ export function ChatRoomView({
       if (!r.ok) { toast.error(r.error); return; }
       setText("");
       setPicker(null);
+      setEmojiOpen(false);
       atBottom.current = true;
       await refresh();
     });
@@ -164,7 +175,8 @@ export function ChatRoomView({
                     <p className="rounded-2xl border border-dashed px-3 py-1.5 text-sm italic text-muted-foreground">Message removed</p>
                   ) : (
                     <p data-testid="team-message-body" title={formatTime(m.created_at)}
-                      className={cn("whitespace-pre-wrap break-words rounded-2xl px-3 py-1.5 text-sm shadow-sm",
+                      data-emoji-only={emojiOnly(m.body ?? "") || undefined}
+                      className={cn("whitespace-pre-wrap break-words rounded-2xl px-3 py-1.5 text-sm shadow-sm", emojiOnly(m.body ?? "") && !m.edited && "text-3xl leading-tight",
                         m.mine ? "rounded-br-md bg-primary text-primary-foreground" : "rounded-bl-md border bg-card",
                         !m.mine && m.mention && "border-amber-500 bg-amber-50 ring-1 ring-amber-500/40 dark:bg-amber-500/10")}>
                       {splitBody(m.body ?? "", members, me).map((part, k) => ("text" in part ? <span key={k}>{part.text}</span> : (
@@ -221,6 +233,9 @@ export function ChatRoomView({
               }}
               onPaste={refuseFiles} onDrop={refuseFiles}
               className="min-h-11 flex-1 resize-none rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50" />
+            {emojiOpen && <EmojiPicker onPick={addEmoji} onClose={() => setEmojiOpen(false)} />}
+            <Button type="button" size="icon" variant="ghost" aria-label="Emoji" aria-expanded={emojiOpen} data-testid="team-emoji-button"
+              onClick={() => { setPicker(null); setEmojiOpen((o) => !o); }}><Smile className="size-4" /></Button>
             <Button type="button" size="icon" variant="ghost" aria-label="Mention someone" data-testid="team-mention-button"
               onClick={() => {
                 const el = input.current;
@@ -232,7 +247,7 @@ export function ChatRoomView({
               }}><AtSign className="size-4" /></Button>
             <Button type="submit" size="icon" disabled={pending || !text.trim()} aria-label="Send" data-testid="team-send"><SendHorizontal className="size-4" /></Button>
           </div>
-          <p className="mt-1 text-xs text-muted-foreground">Enter = send · Shift+Enter = new line · @ = mention{allowAll ? " · @all = everyone" : ""} · text only, no files</p>
+          <p className="mt-1 text-xs text-muted-foreground">Enter = send · Shift+Enter = new line · 🙂 = emoji · @ = mention{allowAll ? " · @all = everyone" : ""} · text only, no files</p>
         </form>
       ) : (
         <p className="border-t p-3 text-sm text-muted-foreground" data-testid="team-read-only">

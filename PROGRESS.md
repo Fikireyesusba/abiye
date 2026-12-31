@@ -11,6 +11,11 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
+## Team chat: emoji picker
+
+- 🙂 button next to the message box (`src/components/chat/emoji-picker.tsx`): ~150 built-in emojis in groups (Smileys, Gestures, Hearts & symbols, Work, Food & more), recently used first (this browser); inserts at the cursor. Emoji-only messages (1–3) are shown big. Emojis are plain text: no migration, no outside service.
+- Tests: chat-mentions 24/24 (picker, recent, big emoji), team-chat 28/28. Help: team-chat.
+
 ## Team chat: received on the left, sent on the right
 
 - `ChatRoomView` shows messages as bubbles: received on the left with the sender's initials and name, my own on the right in the primary colour (no name). Grouping, edit / remove, mentions (amber outline when a received message mentions me) unchanged. No migration.
