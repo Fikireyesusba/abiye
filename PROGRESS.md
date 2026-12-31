@@ -11,6 +11,11 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
+## Team chat: received on the left, sent on the right
+
+- `ChatRoomView` shows messages as bubbles: received on the left with the sender's initials and name, my own on the right in the primary colour (no name). Grouping, edit / remove, mentions (amber outline when a received message mentions me) unchanged. No migration.
+- Tests: chat-mentions 21/21 (adds left / right position checks), team-chat 28/28. Help: team-chat.
+
 ## Careers moved to the HR portal (0198 — live in Supabase)
 
 - Careers (job openings + the website's Careers page) is now **HR portal → Careers** (`src/app/hr/careers`), no longer in the admin portal menu. `/admin/careers` redirects there (old links and bookmarks).

@@ -78,6 +78,15 @@ async function staffAccount(kind, role) {
     await a.locator(`[data-testid=chat-room-link][data-room="${group}"]:visible`).first().click();
     await a.waitForSelector("[data-testid=team-message][data-mention=true]");
     check(await a.locator("[data-testid=team-mention][data-me=true]").count() === 1, "Ana: the message that mentions her stands out");
+    // Received messages on the left, my own on the right.
+    const side = async (page, mine) => {
+      const box = await page.locator(`[data-testid=team-message][data-mine=${mine}] [data-testid=team-message-body]`).first().boundingBox();
+      const area = await page.locator("[data-testid=team-messages]").boundingBox();
+      return box.x + box.width / 2 > area.x + area.width / 2 ? "right" : "left";
+    };
+    check(await side(a, false) === "left", "Ana: a received message is on the left");
+    check(await side(l, true) === "right", "lead: their own message is on the right");
+    await l.screenshot({ path: process.env.CHAT_SHOT ?? "/dev/null" }).catch(() => {});
     await a.goto(`${B}/service/chat`);
     check(await until(async () => (await badge.count()) === 0), "opening the conversation clears the @ badge");
 

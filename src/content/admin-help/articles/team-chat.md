@@ -10,7 +10,7 @@ The team's own chat: **channels**, **groups** and **direct messages** for everyo
 - **Groups** — a private conversation of the people chosen by its creator.
 - **Direct messages** — one to one with a colleague: **Browse channels & people** → **People** → **Message**. Only the two people ever see them (chat admins included).
 
-The side bar shows a red count of unread messages per conversation and the total; new messages appear within a few seconds. The **Team chat** item in the service portal menu shows the number of unread messages, and a short tone plays when a colleague writes (not for the conversation you are reading). **Message sound on / off** in the side bar mutes the tone on this browser; the browser plays sound only after you have clicked the page once. **Enter** sends, **Shift+Enter** starts a new line. Hover over your own message to **edit** or **remove** it.
+The side bar shows a red count of unread messages per conversation and the total; new messages appear within a few seconds. The **Team chat** item in the service portal menu shows the number of unread messages, and a short tone plays when a colleague writes (not for the conversation you are reading). **Message sound on / off** in the side bar mutes the tone on this browser; the browser plays sound only after you have clicked the page once. Messages you receive are on the **left** (with the sender's name), messages you send are on the **right** in green. **Enter** sends, **Shift+Enter** starts a new line. Hover over your own message to **edit** or **remove** it.
 
 ## Mentions and sounds
 
