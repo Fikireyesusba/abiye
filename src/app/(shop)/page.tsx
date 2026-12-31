@@ -1,5 +1,4 @@
 import Image from "next/image";
-import { AUDIENCE_FILTERS } from "@/lib/catalog/audience";
 import { departmentName, departmentText, getShopDepartments } from "@/lib/catalog/departments";
 import { HomeBrowse } from "@/components/shop/home-browse";
 import Link from "next/link";
@@ -8,7 +7,7 @@ import { ArrowRight, BadgeCheck, ShieldCheck, Truck, LogIn, UserPlus } from "luc
 import { getCustomerUser } from "@/lib/account/session";
 import { ProductGrid } from "@/components/shop/product-card";
 import { Button } from "@/components/ui/button";
-import { getCategories, getFeaturedProducts, getHomeAds, getHomepageBanners, getHomepagePromotions, getOnSaleProducts, hasAudienceProducts } from "@/lib/catalog/queries";
+import { getCategories, getFeaturedProducts, getHomeAds, getHomepageBanners, getHomepagePromotions, getOnSaleProducts } from "@/lib/catalog/queries";
 import { getSiteSettings } from "@/lib/catalog/settings";
 import { formatETB, toSantim } from "@/lib/money";
 import { publicImageUrl } from "@/lib/storage";
@@ -45,8 +44,6 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
     getHomepagePromotions(),
     getCategories(),
   ]);
-  // "Shop for: Women / Men / Kids" once any product is marked for someone.
-  const shopFor = s.services.shop && (await hasAudienceProducts());
   // Signed-out visitors get "Sign in" and "Create account" buttons.
   const viewer = await getCustomerUser();
   const pick = (v: { en: string; am: string }) => v[locale] || v.en;
@@ -129,10 +126,9 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
       {landing && <LandingStats s={s} locale={locale} name={name} />}
 
       <div className={`mx-auto w-full space-y-14 px-4 sm:px-6 lg:px-8 ${viewer ? "py-8" : "py-12"}`}>
-        {/* Shop by category (tap a department → its categories) and Shop for (tap Women / Men / Kids → the departments) */}
-        {shopOn && (departments.length > 0 || shopFor) && (
-          <HomeBrowse departments={departments} audiences={shopFor ? AUDIENCE_FILTERS.map((a) => ({ key: a, label: t(`catalog.for_${a}`) })) : []}
-            labels={{ title: t("home.departments"), shopFor: t("home.shopFor"), all: t("home.allOf", { name: "{name}" }), back: t("common.back") }} />
+        {/* Shop by category: tap a department → its categories (Women / Men / Kids are filters on the department pages) */}
+        {shopOn && departments.length > 0 && (
+          <HomeBrowse departments={departments} labels={{ title: t("home.departments"), all: t("home.allOf", { name: "{name}" }), back: t("common.back") }} />
         )}
 
         {/* Promotional banners (admin-managed) */}

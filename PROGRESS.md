@@ -11,6 +11,12 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
+## Home page: "Shop for" removed
+
+- Home keeps only **Shop by Category** (department → sub-categories). "Shop for: Women / Men / Kids" is gone from the home page (`HomeBrowse`, `(shop)/page.tsx`); the Women / Men / Kids chips stay on department pages and `/shop?for=…`. Message key `home.shopFor` removed. No migration.
+- Owner note: the live shop has three overlapping fashion departments (Fashion from 0199, Fashion & Clothing, Shoes & Footwear) — suggested hiding "Fashion".
+- Tests: storefront e2e passes (no Shop for on home, chips on department page).
+
 ## Shop departments and categories (0199 — live in Supabase)
 
 - Migration **0199** `20261231000199_shop_departments_categories.sql` (data only): 8 new departments, **hidden** — Fashion, Home & Kitchen, Groceries, Baby & Kids, Health & Wellness, Sports & Fitness, Books & Stationery, Car & Motorbike — each with a top category and 3–8 sub-categories (English + Amharic; Amharic to be checked by a native speaker). Cosmetics + 3 (Nail care, Bath & body, Men's grooming), Electronics + 5 (Tablets, Laptops & computers, TV & audio, Smartwatches & wearables, Phone cases & covers). Existing keys / slugs are skipped; nothing renamed or deleted. Cosmetics / Electronics top categories use the starter ids when missing (fresh databases).

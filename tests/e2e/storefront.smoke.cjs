@@ -148,16 +148,13 @@ function resetSampleStock() {
     psqlq("update products set audience = 'kids' where slug = 'sample-oud-perfume-100ml'");
     await p.goto(B + '/cosmetics?for=kids');
     check(await p.locator('a[href="/products/sample-oud-perfume-100ml"]').count() > 0 && (await p.locator('main').textContent()).includes('For kids'), 'For: Kids shows kids\' products with the tag');
+    // Shop for (Women / Men / Kids) is no longer on the home page: those are chips on the department pages.
     await p.goto(B + '/');
-    const sf = p.locator('[data-testid=home-shop-for]');
-    check(await sf.locator('button').count() === 3, 'home: Shop for Women / Men / Kids');
-    await p.click('[data-testid=home-for-kids]');
-    const forPanel = p.locator('[data-testid=home-browse-panel]');
-    check(await p.locator('[data-testid=home-for-kids][aria-expanded=true]').count() === 1 && await forPanel.locator('a[href="/cosmetics?for=kids"]').count() === 1,
-      'tapping Kids opens: all for kids and each department for kids');
-    await forPanel.locator('a[href="/shop?for=kids"]').click();
-    await p.waitForURL(/\/shop\?for=kids/);
-    check(await p.locator('a[href="/products/sample-oud-perfume-100ml"]').count() > 0 && await p.locator('nav a[aria-current=page]:text-is("Kids")').count() === 1, 'Shop for Kids → all products for kids, Kids selected');
+    check(await p.locator('[data-testid=home-shop-for]').count() === 0 && await p.locator('[data-testid^=home-for-]').count() === 0, 'home: no "Shop for" section (Shop by Category only)');
+    await p.goto(B + '/cosmetics');
+    check(await p.locator('a[href*="for=kids"]').count() >= 1 && await p.locator('a[href*="for=women"]').count() >= 1, 'department page: Women / Men / Kids chips');
+    await p.goto(B + '/shop?for=kids');
+    check(await p.locator('a[href="/products/sample-oud-perfume-100ml"]').count() > 0 && await p.locator('nav a[aria-current=page]:text-is("Kids")').count() === 1, 'all products for kids, Kids selected');
   } finally {
     psqlq("update products set audience = null where slug = 'sample-oud-perfume-100ml'");
   }

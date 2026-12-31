@@ -1,29 +1,21 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Baby, ChevronDown, Mars, Venus, type LucideIcon } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronDown } from "lucide-react";
 import { departmentLook } from "@/lib/catalog/department-look";
 import { cn } from "@/lib/utils";
 
 export type BrowseDepartment = { key: string; name: string; text: string; categories: { slug: string; name: string }[] };
-export type BrowseAudience = { key: "women" | "men" | "kids"; label: string };
-type Labels = { title: string; shopFor: string; all: string; back: string };
-
-const AUDIENCE_LOOK: Record<BrowseAudience["key"], { icon: LucideIcon; tone: string }> = {
-  women: { icon: Venus, tone: "from-cosmetics/25 via-cosmetics/10 to-transparent text-cosmetics" },
-  men: { icon: Mars, tone: "from-electronics/25 via-electronics/10 to-transparent text-electronics" },
-  kids: { icon: Baby, tone: "from-accent/40 via-accent/15 to-transparent text-accent-foreground" },
-};
+type Labels = { title: string; all: string; back: string };
 
 /**
- * Home page: "Shop by category" (tap a department to open its categories) and "Shop for" (tap Women / Men / Kids to
- * open the departments for them). One panel open at a time; every row is a link to the filtered catalog.
+ * Home page: "Shop by category" — tap a department to open its categories; every row is a link to the filtered catalog.
+ * ("Shop for: Women / Men / Kids" was removed from the home page: the Women / Men / Kids chips are on the department pages.)
  */
-export function HomeBrowse({ departments, audiences, labels }: { departments: BrowseDepartment[]; audiences: BrowseAudience[]; labels: Labels }) {
+export function HomeBrowse({ departments, labels }: { departments: BrowseDepartment[]; labels: Labels }) {
   const [open, setOpen] = useState<string | null>(null);
   const toggle = (k: string) => setOpen((o) => (o === k ? null : k));
   const dept = departments.find((d) => `d:${d.key}` === open);
-  const aud = audiences.find((a) => `a:${a.key}` === open);
   return (
     <section aria-labelledby="home-categories" className="relative -mt-4 overflow-hidden rounded-3xl border bg-card p-4 shadow-sm bg-mesh sm:mt-0 sm:p-6" data-testid="home-browse">
       <div className="pointer-events-none absolute inset-0 bg-dots opacity-60 [mask-image:linear-gradient(to_bottom,black,transparent_75%)]" aria-hidden />
@@ -56,38 +48,16 @@ export function HomeBrowse({ departments, audiences, labels }: { departments: Br
           </div>
         )}
 
-        {audiences.length > 0 && (
-          <div data-testid="home-shop-for">
-            <h2 className="mb-3 text-lg font-semibold tracking-tight">{labels.shopFor}</h2>
-            <div className="grid grid-cols-3 gap-3">
-              {audiences.map((a) => {
-                const look = AUDIENCE_LOOK[a.key];
-                const isOpen = open === `a:${a.key}`;
-                return (
-                  <button key={a.key} type="button" onClick={() => toggle(`a:${a.key}`)} aria-expanded={isOpen} aria-controls="home-browse-panel" data-testid={`home-for-${a.key}`}
-                    className={cn("relative flex flex-col items-center gap-2 overflow-hidden rounded-2xl border bg-card bg-gradient-to-b px-2 py-4 transition-all hover:-translate-y-0.5 hover:shadow-md",
-                      look.tone, isOpen && "border-current ring-2 ring-current/20")}>
-                    <span className="inline-flex size-11 items-center justify-center rounded-full bg-card shadow-xs"><look.icon className="size-5" aria-hidden /></span>
-                    <span className="flex items-center gap-1 text-sm font-semibold text-foreground">{a.label}
-                      <ChevronDown className={cn("size-4 text-foreground/60 transition-transform", isOpen && "rotate-180")} aria-hidden /></span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {(dept || aud) && (
+        {dept && (
           <div id="home-browse-panel" className="animate-in fade-in slide-in-from-top-2 rounded-2xl border bg-background/90 p-4 shadow-sm backdrop-blur" data-testid="home-browse-panel">
             <div className="mb-3 flex items-center gap-3">
               <button type="button" onClick={() => setOpen(null)} data-testid="home-browse-back"
                 className="inline-flex h-9 items-center gap-1.5 rounded-full border bg-card px-3 text-sm font-medium shadow-xs transition-colors hover:border-primary hover:text-primary">
                 <ArrowLeft className="size-4" aria-hidden /> {labels.back}
               </button>
-              <span className="truncate font-semibold">{dept?.name ?? aud?.label}</span>
+              <span className="truncate font-semibold">{dept.name}</span>
             </div>
-            {dept && (
-              <>
+            <>
                 <p className="mb-3 text-sm text-muted-foreground sm:hidden">{dept.text}</p>
                 <ul className="flex flex-wrap gap-2">
                   <li><Link href={`/${dept.key}`} className="inline-flex items-center gap-1 rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90" data-testid="home-browse-all">
@@ -97,23 +67,7 @@ export function HomeBrowse({ departments, audiences, labels }: { departments: Br
                       className="inline-flex rounded-full border bg-card px-4 py-2 text-sm font-medium transition-colors hover:border-primary hover:text-primary">{c.name}</Link></li>
                   ))}
                 </ul>
-              </>
-            )}
-            {aud && (
-              <ul className="grid gap-2 sm:grid-cols-3">
-                <li><Link href={`/shop?for=${aud.key}`} className="flex items-center justify-between rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground hover:opacity-90" data-testid="home-for-all">
-                  {labels.all.replace("{name}", aud.label)} <ArrowRight className="size-4" aria-hidden /></Link></li>
-                {departments.map((d) => {
-                  const look = departmentLook(d.key);
-                  return (
-                    <li key={d.key}><Link href={`/${d.key}?for=${aud.key}`} data-testid="home-for-department"
-                      className="flex items-center gap-3 rounded-xl border bg-card px-4 py-3 text-sm font-medium transition-colors hover:border-primary hover:text-primary">
-                      <span className={cn("inline-flex size-8 items-center justify-center rounded-lg", look.tone)}><look.icon className="size-4" aria-hidden /></span>
-                      {d.name}</Link></li>
-                  );
-                })}
-              </ul>
-            )}
+            </>
           </div>
         )}
       </div>
