@@ -11,7 +11,7 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
-## Shop departments and categories (0199)
+## Shop departments and categories (0199 — live in Supabase)
 
 - Migration **0199** `20261231000199_shop_departments_categories.sql` (data only): 8 new departments, **hidden** — Fashion, Home & Kitchen, Groceries, Baby & Kids, Health & Wellness, Sports & Fitness, Books & Stationery, Car & Motorbike — each with a top category and 3–8 sub-categories (English + Amharic; Amharic to be checked by a native speaker). Cosmetics + 3 (Nail care, Bath & body, Men's grooming), Electronics + 5 (Tablets, Laptops & computers, TV & audio, Smartwatches & wearables, Phone cases & covers). Existing keys / slugs are skipped; nothing renamed or deleted. Cosmetics / Electronics top categories use the starter ids when missing (fresh databases).
 - Owner switches a department on in Admin → Categories → Departments when it has products.
