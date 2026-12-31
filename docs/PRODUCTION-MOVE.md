@@ -1,142 +1,122 @@
-# Production on abiyemart.com, test on abiye.site
+# Production on abiyemart.com (new), test on abiye.site (the current setup)
 
-The **current** Vercel project and Supabase database become **production** on **abiyemart.com**. A **new** Vercel project
-and a **new** Supabase database become the **test** site on **abiye.site**. The code has no domain written in it: every
-address comes from Vercel settings, so this is all done in the dashboards.
+Everything built so far is test data. So the **current** Vercel project, Supabase database, users and Super Admin stay
+exactly as they are and simply **become the test site** on **abiye.site**. **Production** is built **new and clean** on
+**abiyemart.com**. Nothing on abiye.site has to change, so nothing can break while production is built.
 
-| | Production | Test |
+| | Test (current, unchanged) | Production (new) |
 |---|---|---|
-| Addresses | www.abiyemart.com, ocs., operations., courier., business., hr., service.abiyemart.com | the same on abiye.site |
-| GitHub branch | `main` | `phase-1-foundation` (new work lands here first) |
-| Vercel | the current project | a new project, e.g. `abiye-test` |
-| Supabase | the current project (Pro plan recommended: daily backups, never pauses) | a new project (Free is fine) |
-| Resend | domain abiyemart.com | domain abiye.site |
-| Telegram | the current bots and groups | separate test bots, or none |
+| Addresses | www.abiye.site, ocs., operations., courier., business., hr., service.abiye.site | the same on abiyemart.com |
+| GitHub branch | `phase-1-foundation` — new work lands here first | `main` |
+| Vercel | the current project | new project, e.g. `abiye-production` (Pro plan: Hobby is not for business use) |
+| Supabase | the current project (can stay Free) | new project, e.g. `abiye-production` (Pro plan: daily backups, never pauses) |
+| Resend | domain abiye.site | domain abiyemart.com |
+| Telegram | the current bots and groups | new bots and groups (one bot can only serve one website) |
+| Users | all current test users, including the current Super Admin | none — a new Super Admin, then real staff |
 
-**Rule that keeps it safe:** first *prepare* (add things, change nothing), then *switch* (one short step that can be
-undone), then *check*, and only then build the test site.
+The code has no domain written in it: every address comes from Vercel settings.
 
 ---
 
-## Phase 0 — Before you start (nothing changes)
+## Step 1 — GitHub: a production branch
+GitHub → repository → branch button (`phase-1-foundation`) → type `main` → **Create branch main from phase-1-foundation**.
+The current Vercel project keeps building `phase-1-foundation` (nothing changes for abiye.site).
 
-1. Paste any SQL that is still waiting (0200) into the current Supabase.
-2. Supabase (current project) → **Database → Backups**: make sure there is a recent backup. Upgrade to **Pro** if you
-   are on Free (production should have daily backups).
-3. **The way back.** Vercel hides sensitive values (lock icon), so they cannot be read or screenshotted. These are the
-   abiye.site values to put back if Phase 3 has to be undone (and to give the test project in Phase 5):
-   `APP_URL` = `https://www.abiye.site` · `CUSTOMER_HOST` = `www.abiye.site` · `STAFF_HOST` = `ocs.abiye.site` ·
-   `SUPER_ADMIN_HOST` = `operations.abiye.site` · `COURIER_HOST` = `courier.abiye.site` · `BUSINESS_HOST` =
-   `business.abiye.site` · `HR_HOST` = `hr.abiye.site` · `SERVICE_HOST` = `service.abiye.site` · `EMAIL_FROM` =
-   `Abiye <orders@abiye.site>` (the sender address verified in Resend).
-4. Know where the DNS for abiyemart.com is managed (the company you bought it from, or Cloudflare).
-5. Pick a quiet hour: Phase 3 signs everybody out once.
+## Step 2 — Supabase: the production database
+1. Supabase → **New project**: name `abiye-production`, the **same region** as the current project, a strong database
+   password (keep it in a password manager — it is not needed anywhere else). Plan **Pro**.
+2. **SQL Editor → New query** → paste all of `supabase/production-setup.sql` → **Run** (once). It contains every
+   migration (tables, security, storage buckets, scheduled jobs) and the department / category starter — no people, no
+   sample products.
+3. **Copy your settings and catalog from test:** in the **current (test)** project's SQL Editor run
+   `supabase/tools/copy-settings-to-test.sql` (it only reads). Copy the one cell it returns, paste it into the
+   **production** SQL Editor → Run. The last line returns `true`. (It copies website texts, fees, zones, departments,
+   categories, help articles, Fiki, careers page, ticket templates, terms and roles — no people, orders, shops, bank
+   accounts or pictures. It refuses to run on a database that has products or orders.)
 
-## Phase 1 — A production branch (nothing visible changes)
+## Step 3 — Resend: email from abiyemart.com
+Resend → **Domains → Add domain** `abiyemart.com` → it shows DNS records (SPF, DKIM, MX). Add them in Step 5, then wait
+for **Verified**. **API Keys → Create API key** (Sending access, domain abiyemart.com) — paste it only into Vercel and
+Supabase, never in a chat.
 
-1. GitHub → the repository → branch menu (shows `phase-1-foundation`) → type `main` → **Create branch main from
-   phase-1-foundation**.
-2. Vercel (current project) → **Settings → Environments → Production → Branch Tracking** (older screens:
-   Settings → Git → Production Branch) → `main` → Save.
+## Step 4 — Vercel: the production project
+1. Vercel → **Add New → Project** → import the same GitHub repository → name `abiye-production`.
+   **Settings → Environments → Production → Branch Tracking** → `main`.
+2. **Settings → Domains → Add**: `abiyemart.com` (redirect to `www.abiyemart.com`), `www.abiyemart.com`,
+   `ocs.abiyemart.com`, `operations.abiyemart.com`, `courier.abiyemart.com`, `business.abiyemart.com`,
+   `hr.abiyemart.com`, `service.abiyemart.com`. Vercel shows a DNS record for each (Step 5).
+3. **Database:** connect the **production** Supabase project through the Supabase integration (Storage / Integrations →
+   Supabase → `abiye-production`), or add these three by hand from Supabase → Project Settings → API:
+   `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`.
+   Never connect the production project to the test database or the other way round.
+4. **Environment Variables (Production):**
 
-From now on: new work goes to `phase-1-foundation`. Production changes only when you merge into `main`
-(GitHub → **Pull requests → New → base: main, compare: phase-1-foundation → Create → Merge**).
-The live site keeps running exactly as before.
+   | Name | Value |
+   |---|---|
+   | `APP_URL` | `https://www.abiyemart.com` |
+   | `CUSTOMER_HOST` | `www.abiyemart.com` |
+   | `STAFF_HOST` | `ocs.abiyemart.com` |
+   | `SUPER_ADMIN_HOST` | `operations.abiyemart.com` |
+   | `COURIER_HOST` | `courier.abiyemart.com` |
+   | `BUSINESS_HOST` | `business.abiyemart.com` |
+   | `HR_HOST` | `hr.abiyemart.com` |
+   | `SERVICE_HOST` | `service.abiyemart.com` |
+   | `EMAIL_FROM` | `Abiye <orders@abiyemart.com>` |
+   | `RESEND_API_KEY` | the abiyemart.com key from Step 3 (sensitive) |
+   | `CRON_SECRET` | a new long random value (sensitive) |
+   | `CLOUDMERSIVE_API_KEY` | the same as test (virus scan of uploads) |
+   | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | the same as test, or new ones (`docs/DEPLOYMENT.md` §10) |
+   | `BIOMETRIC_LOGIN` | the same as test, if set |
+   | `TELEGRAM_*` | later (Step 8) |
+   | `NEW_RELIC_LICENSE_KEY` | later (Step 9) |
+5. **Deployments → Redeploy** after the variables are in.
 
-## Phase 2 — Prepare abiyemart.com (nothing switches yet)
+## Step 5 — DNS for abiyemart.com
+At the company that manages abiyemart.com's DNS, add every record Vercel (Step 4.2) and Resend (Step 3) show. Wait until
+Vercel shows **Valid Configuration** for all eight addresses and Resend shows **Verified**.
 
-1. **Vercel (current project) → Settings → Domains → Add**, one by one (environment: Production):
-   `abiyemart.com`, `www.abiyemart.com`, `ocs.abiyemart.com`, `operations.abiyemart.com`, `courier.abiyemart.com`,
-   `business.abiyemart.com`, `hr.abiyemart.com`, `service.abiyemart.com`.
-   Set `abiyemart.com` to **redirect to `www.abiyemart.com`** (the same as abiye.site → www.abiye.site today).
-2. At the abiyemart.com DNS provider, add exactly the records Vercel shows for each (an **A** record for
-   `abiyemart.com`, **CNAME** records for the others). Wait until every domain says **Valid Configuration**.
-   Until Phase 3 these addresses just show the shop — harmless.
-3. **Resend → Domains → Add domain** `abiyemart.com` → add its DNS records (SPF, DKIM, MX) at the DNS provider → wait for
-   **Verified**. Then **API Keys → Create API key** (Sending access, domain abiyemart.com). Keep it for Phase 3
-   (only in Resend / Vercel — never in a chat).
-4. **Supabase (current) → Authentication → URL Configuration → Redirect URLs → Add** (keep the abiye.site ones for now):
-   `https://www.abiyemart.com/**`, `https://abiyemart.com/**`, `https://ocs.abiyemart.com/**`,
-   `https://operations.abiyemart.com/**`, `https://courier.abiyemart.com/**`, `https://business.abiyemart.com/**`,
-   `https://hr.abiyemart.com/**`, `https://service.abiyemart.com/**`.
+## Step 6 — Supabase production: sign-in settings
+Open each page in the test and production projects side by side and make production the same, except the addresses:
+- **Authentication → URL Configuration:** Site URL `https://www.abiyemart.com`; Redirect URLs `https://www.abiyemart.com/**`,
+  `https://abiyemart.com/**`, `https://ocs.abiyemart.com/**`, `https://operations.abiyemart.com/**`,
+  `https://courier.abiyemart.com/**`, `https://business.abiyemart.com/**`, `https://hr.abiyemart.com/**`,
+  `https://service.abiyemart.com/**`.
+- **Emails → Templates:** paste the five files from `supabase/templates/` (`confirm`, `invite`, `magic_link`,
+  `email_change`, `recovery`) with the same subjects as test. They use the Site URL, so the same files work on both.
+- **Emails → SMTP Settings:** host `smtp.resend.com`, port `465`, user `resend`, password = the abiyemart.com key,
+  sender `orders@abiyemart.com`, name `Abiye`.
+- **Sign In / Providers** (email on, confirm email as in test), **Multi-factor** (authenticator app on), **Rate limits**:
+  as in test.
 
-## Phase 3 — Switch production to abiyemart.com (about 10 minutes)
+## Step 7 — The production Super Admin
+1. Supabase (production) → **Authentication → Users → Add user → Create new user**: your email, a strong password,
+   tick **Auto Confirm User**.
+2. **SQL Editor:** `select public.bootstrap_super_admin((select id from auth.users where email = 'you@example.com'), 'Your Name');`
+3. Sign in at `https://operations.abiyemart.com/admin/login` and set up the authenticator app.
+4. **Admin → Settings:** check the copied texts (contact email and phone, About us, terms, privacy, social links) and
+   replace anything that says abiye.site. Add the real **bank accounts** (they are not copied).
 
-1. **Vercel (current) → Settings → Environment Variables (Production).** In each value, replace `abiye.site` with
-   `abiyemart.com` and change nothing else (if it was `www.abiye.site` it becomes `www.abiyemart.com`):
-   `APP_URL`, `CUSTOMER_HOST`, `STAFF_HOST`, `SUPER_ADMIN_HOST`, `COURIER_HOST`, `BUSINESS_HOST`, `HR_HOST`,
-   `SERVICE_HOST`, `EMAIL_FROM` (e.g. `Abiye <orders@abiyemart.com>`).
-   `RESEND_API_KEY` = the new abiyemart.com key from Phase 2.
-   If `VAPID_SUBJECT` contains an @abiye.site email, change it to an email that works.
-2. **Deployments → newest Production deployment → ⋯ → Redeploy.** Wait until it is **Ready**.
-3. **Supabase (current) → Authentication → URL Configuration → Site URL** = `https://www.abiyemart.com`.
-4. **Supabase → Authentication → Emails → Templates**: paste the five templates from the repository
-   (`supabase/templates/confirm.html`, `invite.html`, `magic_link.html`, `email_change.html`, `recovery.html`).
-   They now take the address from the Site URL, so they work on both sites.
-   **Supabase → Authentication → Emails → SMTP Settings** (if you send through Resend): sender email
-   `orders@abiyemart.com`, password = the new Resend key.
-5. **Vercel → Settings → Domains**: edit each abiye.site domain → **Redirect to** its abiyemart.com twin (308):
-   `abiye.site` and `www.abiye.site` → `www.abiyemart.com`, `ocs.abiye.site` → `ocs.abiyemart.com`, and so on.
-   Old links and bookmarks keep working until Phase 5.
-6. **operations.abiyemart.com → Admin → Notifications → Monitoring → Start monitoring** (Supabase must call the new
-   address). **Grafana** → the metrics data source → URL `https://www.abiyemart.com/api/metrics`.
-   The Telegram shop bot moves itself to the new address with its next message.
+## Step 8 — Telegram for production
+One bot can only send to one website's webhook, so production gets its own bots: in Telegram, **@BotFather → /newbot**
+for each one you use, add each bot to a new production group, then put the tokens and chat ids into the production
+Vercel project with the same names as in test (`TELEGRAM_*`). Redeploy. Admin → Notifications → **Send test** for each.
 
-**Undo (only if something is wrong):** put the abiye.site values from Phase 0 step 3 back, Redeploy, Site URL back to
-`https://www.abiye.site`, remove the redirects from step 5.
+## Step 9 — Monitoring for production
+`NEW_RELIC_LICENSE_KEY` in the production Vercel project → Redeploy → **Admin → Notifications → Monitoring → Start
+monitoring**. Grafana: a data source with `https://www.abiyemart.com/api/metrics` and a new token
+(`docs/GRAFANA.md`). The test site can keep its own, or stop monitoring.
 
-## Phase 4 — Check production
+## Step 10 — Check production end to end
+- `operations.abiyemart.com/admin` → **Admin → Security → Site health**: all green.
+- `www.abiyemart.com` → a real small order with a test account → pay → the receipt and emails arrive from @abiyemart.com.
+- Create a courier and a shop user; they sign in at courier. / business.abiyemart.com.
+- Then add the real products, shops, couriers and staff.
 
-- `https://operations.abiyemart.com/admin` → you sign in (password + authenticator code). **Admin → Security → Site
-  health**: all green.
-- `https://www.abiyemart.com` → place a small order; the email comes from @abiyemart.com and its links open abiyemart.com.
-- A courier signs in at courier.abiyemart.com; a shop user at business.abiyemart.com; HR at hr.abiyemart.com;
-  Team chat at service.abiyemart.com.
-- Telegram alerts arrive and their "Open in admin" links open abiyemart.com.
-- **Admin → Settings**: search your own texts (About us, contact, terms, privacy, social links) for "abiye.site".
-  Contact emails like `support@abiye.site` need a mailbox on abiyemart.com first.
-- What people notice: everyone signs in once more (passwords and codes stay); installed apps and phone notifications
-  are set up again on the new address. Orders, accounts, balances and history are unchanged.
-
-## Phase 5 — Build the test site on abiye.site
-
-1. **Supabase → New project** `abiye-test` (same region). **SQL Editor** → paste all of
-   `supabase/production-setup.sql` → Run (once).
-2. **Copy settings and catalog:** in the **production** Supabase SQL Editor, run
-   `supabase/tools/copy-settings-to-test.sql`. It only reads and returns one cell with a script: copy all of it, paste it
-   into the **test** SQL Editor → Run. The last line should return `true`. (It refuses to run on any database that has
-   products or orders, so it can never overwrite production. Pictures stay in production; people, orders, shops and
-   bank accounts are not copied.)
-3. **Test Supabase → Authentication**: Site URL `https://www.abiye.site`; Redirect URLs = the abiye.site ones (as listed
-   in Phase 2 step 4, with abiye.site); the same five email templates; the same sign-in settings as production
-   (open each Authentication page in both projects side by side: email sign-in, confirm email, MFA / authenticator,
-   rate limits, SMTP). For SMTP use a Resend key for **abiye.site** (Resend → API Keys → Create, domain abiye.site).
-4. **First Super Admin in test:** test Supabase → Authentication → Users → Add user (your email, strong password,
-   Auto Confirm) → SQL Editor:
-   `select public.bootstrap_super_admin((select id from auth.users where email = 'you@example.com'), 'Your Name');`
-5. **Vercel (current = production) → Settings → Domains**: **remove** every abiye.site domain (the redirects).
-6. **Vercel → Add New → Project** → import the same GitHub repository → name `abiye-test`. Settings → Environments →
-   Production → Branch Tracking → `phase-1-foundation`. **Environment Variables:** add the same names as production,
-   with these differences:
-   - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` → from the **test**
-     Supabase project (Project Settings → API).
-   - `APP_URL`, the seven `…_HOST` values, `EMAIL_FROM` → the abiye.site values listed in Phase 0 step 3.
-   - `RESEND_API_KEY` → the abiye.site key. `CRON_SECRET` → a new random value.
-   - `TELEGRAM_*` → test bots and test groups, or leave them out (no Telegram in test).
-   - `NEW_RELIC_LICENSE_KEY` → leave out (keeps test numbers out of production's charts).
-   - Everything else (`CLOUDMERSIVE_API_KEY`, `VAPID_*`, `BIOMETRIC_LOGIN`, …) → the same as production.
-7. `abiye-test` → Settings → **Domains** → add the abiye.site domains (`abiye.site` → redirect to `www.abiye.site`,
-   `www.abiye.site`, `ocs.`, `operations.`, `courier.`, `business.`, `hr.`, `service.abiye.site`). The DNS records are
-   already there. **Deployments → Redeploy.**
-8. Check: sign in at operations.abiye.site with the test Super Admin; the shop at www.abiye.site shows your
-   departments and categories (no products yet).
-
-## Phase 6 — Afterwards
-
-- **New work:** I push to `phase-1-foundation` → you try it on abiye.site → merge into `main` → abiyemart.com.
-- **Database changes:** paste each new SQL into the **test** Supabase first, then into **production** when you merge.
-- **Clean production:** the test orders, customers and shops made while building can be removed with a SQL written for
-  exactly the accounts you name (ask for it; it shows what it will delete before deleting).
-- **Fingerprint sign-in (later):** when you link it up, production uses `abiyemart.com` as the Relying Party ID and
-  courier.abiyemart.com / business.abiyemart.com as origins (see `supabase/config.toml`); test keeps abiye.site.
-- **Android apps** (if published): build them again for the abiyemart.com addresses (`docs/ANDROID_APPS.md`).
+## Afterwards — how we work
+- I push new work to `phase-1-foundation` → you try it on **abiye.site**.
+- Ready for customers: GitHub → **Pull requests → New** → base `main`, compare `phase-1-foundation` → **Create → Merge**
+  → abiyemart.com updates.
+- Database changes: paste each new SQL into the **test** Supabase first; paste the same into **production** when you merge.
+- Fingerprint sign-in (later): production uses Relying Party ID `abiyemart.com` with origins courier.abiyemart.com and
+  business.abiyemart.com (`supabase/config.toml`); test keeps abiye.site.
+- Android apps (if published): build them for the abiyemart.com addresses (`docs/ANDROID_APPS.md`).
