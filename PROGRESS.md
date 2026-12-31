@@ -11,6 +11,12 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
+## Production on abiyemart.com, test on abiye.site — guide (no migration)
+
+- `docs/PRODUCTION-MOVE.md`: phases 0–6 (backup + write down values → branch `main` → prepare abiyemart.com in Vercel / DNS / Resend / Supabase → switch env vars + Site URL + templates → check → new Supabase + Vercel project for test on abiye.site → workflow).
+- `supabase/tools/copy-settings-to-test.sql`: run in production (read-only) → prints a script for the new test database (website settings except monitoring, zones, departments, categories, KB, Fiki, careers page, ticket templates, terms, extra roles + role permissions by key; no people/orders/shops/banks/images). The script refuses to run where products or orders exist. Tested locally on a fresh schema copy, twice: counts match.
+- Supabase auth email templates: footer link is now `{{ .SiteURL }}` (was www.abiye.site), so one set works for both projects.
+
 ## Team chat: hide a direct message (0200)
 
 - Migration **0200** `20261231000200_chat_hide_direct.sql`: `chat_members.hidden_at`; `chat_hide_direct(room, hidden)` (direct chats only, own row only, marks read); `chat_my_rooms` leaves out hidden direct chats until a newer message; `chat_direct` (Message again) un-hides.

@@ -142,7 +142,8 @@ export function buildCodeEmail(code: string, purpose: CodePurpose, ctx: { busine
  * password reset after a lock) and older links.
  */
 export function authTemplates(): { file: string; subject: string; html: string }[] {
-  const base = { business: "Abiye", appUrl: "https://www.abiye.site" };
+  // The footer link is the Supabase project's Site URL, so the same templates work on every address (production and test).
+  const base = { business: "Abiye", appUrl: "{{ .SiteURL }}" };
   const link = (type: string, next: string) => `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=${type}&next=${next}`;
   return [
     {
