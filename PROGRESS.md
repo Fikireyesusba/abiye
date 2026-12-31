@@ -11,6 +11,11 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
+## Home: one tap on a category opens it (no migration)
+
+- "Shop by Category" cards are now links straight to the department page (all its products, with its sub-categories as chips at the top). The drop-down panel (Back, "All …", sub-category pills) is gone; `HomeBrowse` is a plain server component. Unused `home.allOf` text removed.
+- Tests: storefront, departments e2e pass.
+
 ## Fiki: professional chat, step-by-step search, common questions (no migration)
 
 - `support-chat.tsx` redesigned (all three apps + website visitors): header with avatar, green online dot, "Help assistant · Online" (shows "Searching the help center" while searching); welcome screen (big avatar, greeting, **Common questions** = Admin → Knowledge base → Fiki → Suggested questions, which were stored but never shown; "Browse the help center"); cards for answers (source article header, section, "Read the full article"), related articles as pills, "Checked N articles in N s" under answers; typing dots; note under the text box.

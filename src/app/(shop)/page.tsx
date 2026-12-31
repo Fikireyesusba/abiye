@@ -7,7 +7,7 @@ import { ArrowRight, BadgeCheck, ShieldCheck, Truck, LogIn, UserPlus } from "luc
 import { getCustomerUser } from "@/lib/account/session";
 import { ProductGrid } from "@/components/shop/product-card";
 import { Button } from "@/components/ui/button";
-import { getCategories, getFeaturedProducts, getHomeAds, getHomepageBanners, getHomepagePromotions, getOnSaleProducts } from "@/lib/catalog/queries";
+import { getFeaturedProducts, getHomeAds, getHomepageBanners, getHomepagePromotions, getOnSaleProducts } from "@/lib/catalog/queries";
 import { getSiteSettings } from "@/lib/catalog/settings";
 import { formatETB, toSantim } from "@/lib/money";
 import { publicImageUrl } from "@/lib/storage";
@@ -34,7 +34,7 @@ function SectionHeader({ title, href, linkLabel }: { title: string; href?: strin
 const WHY_ICONS = [BadgeCheck, ShieldCheck, Truck];
 
 export default async function HomePage({ searchParams }: PageProps<"/">) {
-  const [s, t, locale, featured, onSale, banners, promotions, categories] = await Promise.all([
+  const [s, t, locale, featured, onSale, banners, promotions] = await Promise.all([
     getSiteSettings(),
     getTranslations(),
     getLocale() as Promise<Locale>,
@@ -42,7 +42,6 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
     getOnSaleProducts(4),
     getHomepageBanners(),
     getHomepagePromotions(),
-    getCategories(),
   ]);
   // Signed-out visitors get "Sign in" and "Create account" buttons.
   const viewer = await getCustomerUser();
@@ -65,8 +64,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   const shopOn = s.services.shop;
   // Departments come from Admin → Categories → Departments.
   const departments = [
-    ...(shopOn ? (await getShopDepartments()).map((d) => ({ key: d.key, name: departmentName(d, locale), text: departmentText(d, locale),
-      categories: categories.filter((c) => c.parent_id !== null && c.department === d.key).map((c) => ({ slug: c.slug, name: (locale === "am" && c.name_am) || c.name_en })) })) : []),
+    ...(shopOn ? (await getShopDepartments()).map((d) => ({ key: d.key, name: departmentName(d, locale), text: departmentText(d, locale) })) : []),
   ];
 
   // Confirmed the email (link in the sign-up email): signed in and on the main page.
@@ -126,9 +124,9 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
       {landing && <LandingStats s={s} locale={locale} name={name} />}
 
       <div className={`mx-auto w-full space-y-14 px-4 sm:px-6 lg:px-8 ${viewer ? "py-8" : "py-12"}`}>
-        {/* Shop by category: tap a department → its categories (Women / Men / Kids are filters on the department pages) */}
+        {/* Shop by category: tap a department → its page (all its products; sub-categories and Women / Men / Kids as chips there) */}
         {shopOn && departments.length > 0 && (
-          <HomeBrowse departments={departments} labels={{ title: t("home.departments"), all: t("home.allOf", { name: "{name}" }), back: t("common.back") }} />
+          <HomeBrowse departments={departments} title={t("home.departments")} />
         )}
 
         {/* Promotional banners (admin-managed) */}

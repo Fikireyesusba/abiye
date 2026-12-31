@@ -162,16 +162,8 @@ function resetSampleStock() {
   await p.goto(B + '/');
   check(await p.locator('[data-testid=footer-links] a[href="/kb"]').count() === 1, 'signed-out visitor: Knowledge base in the footer');
   check(await p.locator('#home-categories').count() === 1 && await p.locator('[data-testid=home-category]').count() >= 2, 'home shows the categories');
-  check(await p.locator('[data-testid=home-subcategory]').count() === 0, 'sub-categories stay closed until a category is tapped');
-  await p.locator('[data-testid=home-category]', { hasText: 'Cosmetics' }).click();
-  check(await p.locator('[data-testid=home-subcategory]').count() >= 1 && await p.locator('[data-testid=home-browse-panel] a[href="/cosmetics?category=perfumes"]').count() === 1,
-    'tapping Cosmetics opens its categories');
-  await p.locator('[data-testid=home-category]', { hasText: 'Cosmetics' }).click();
-  check(await p.locator('[data-testid=home-browse-panel]').count() === 0, 'tapping it again closes it');
+  check(await p.locator('[data-testid=home-browse-panel]').count() === 0 && await p.locator('a[data-testid=home-category][href="/cosmetics"]').count() === 1, 'each category is a link to its page (no drop-down)');
   check(!/\d+ categories/.test(await p.locator('[data-testid=home-browse]').innerText()), 'no number of sub-categories on the category cards');
-  await p.locator('[data-testid=home-category]', { hasText: 'Cosmetics' }).click();
-  await p.click('[data-testid=home-browse-back]');
-  check(await p.locator('[data-testid=home-browse-panel]').count() === 0, 'Back in the open category returns to the category list');
   {
     // Computers: the banner stays pinned under the header and the rest of the page slides up over it
     await p.evaluate(() => window.scrollTo(0, 250)); await p.waitForTimeout(400);
@@ -182,8 +174,8 @@ function resetSampleStock() {
     await p.evaluate(() => window.scrollTo(0, 0));
   }
   await p.locator('[data-testid=home-category]', { hasText: 'Cosmetics' }).click();
-  await p.click('[data-testid=home-browse-all]');
   await p.waitForURL(/\/cosmetics$/);
+  check(await p.locator('nav[aria-label=Categories] a[href*="category="]').count() >= 1, 'one tap on Cosmetics opens all of Cosmetics, with its sub-categories to choose');
   await p.locator('nav[aria-label=Categories] a[href*="category="]').first().click();
   await p.waitForURL(/\/cosmetics\?category=/);
   check(true, 'Cosmetics → its sub-categories → products');
@@ -223,7 +215,7 @@ function resetSampleStock() {
       check(await m.locator('html[lang=am]').count() === 1, 'phone: Amharic page for the category check');
     }
     const clash = await m.locator('[data-testid=home-category]').evaluateAll((cards) => cards.filter((c) => {
-      const n = c.querySelector('[data-testid=home-category-name]').getBoundingClientRect(); const a = c.querySelector('svg.lucide-chevron-down').getBoundingClientRect();
+      const n = c.querySelector('[data-testid=home-category-name]').getBoundingClientRect(); const a = c.querySelector('svg.lucide-chevron-right').getBoundingClientRect();
       return !(n.right <= a.left || n.top >= a.bottom || n.bottom <= a.top) || n.right > c.getBoundingClientRect().right;
     }).length);
     check(clash === 0, `phone (${lang}): category names are not covered by the arrow`);
@@ -232,7 +224,8 @@ function resetSampleStock() {
   await m.context().clearCookies({ name: 'NEXT_LOCALE' });
   await m.reload({ waitUntil: 'networkidle' });
   await m.locator('[data-testid=home-category]', { hasText: 'Electronics' }).click();
-  await m.click('[data-testid=home-browse-panel] a[href="/electronics?category=chargers"]');
+  await m.waitForURL(/\/electronics$/);
+  await m.click('nav[aria-label=Categories] a[href*="category=chargers"]');
   await m.waitForURL(/electronics\?category=chargers/);
   check(true, 'phone reaches departments from the home page');
   const overflow = await m.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
