@@ -1,6 +1,6 @@
 Every ticket — from customers, couriers, shops and staff — waits in a queue until a member of that queue takes it. Tickets are **never handed out automatically**.
 
-This page is in the **service portal** (service.abiye.site). Tickets have `REQ-` numbers; a ticket is resolved with a resolution code and notes (see **Service portal**).
+This page is in the **service portal** (service.abiyemart.com). Tickets have `REQ-` numbers; a ticket is resolved with a resolution code and notes (see **Service portal**).
 
 ![Ticket queues](queues)
 

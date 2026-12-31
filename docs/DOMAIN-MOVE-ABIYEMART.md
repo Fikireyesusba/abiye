@@ -68,7 +68,7 @@ Supabase → **Authentication → URL Configuration → Redirect URLs → Add** 
 
 **Undo (only if something is wrong):** put the old values back, Redeploy, Site URL back to `https://www.abiye.site`.
 
-## Step 6 — Forward the old addresses
+## Step 6 — Forward the old addresses (the owner chose to delete them instead: old abiye.site links stop working)
 Vercel → **Settings → Domains** → each abiye.site domain → **Edit → Redirect to** (308 permanent):
 `abiye.site` and `www.abiye.site` → `www.abiyemart.com`, `ocs.abiye.site` → `ocs.abiyemart.com`,
 `operations.abiye.site` → `operations.abiyemart.com`, `courier.abiye.site` → `courier.abiyemart.com`,

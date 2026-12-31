@@ -8,7 +8,7 @@ Help articles for customers, couriers and shops, and Fiki — the chat bot that 
 - Each article: **Address (in the link)**, **Category**, **Order in the list**, titles, short descriptions and text in English and Amharic (English is shown when Amharic is empty).
 - Choose the app first (customers, couriers or shops) — each has its own articles and categories.
 - **Visibility** — **Published** (on that app's help center and used by Fiki), **Draft — nobody sees it**, or **Archived — hidden, kept for later**.
-- Published customer, courier and shop articles are public on the website help center (www.abiye.site/help, /help/courier, /help/business). The apps open them in the browser.
+- Published customer, courier and shop articles are public on the website help center (www.abiyemart.com/help, /help/courier, /help/business). The apps open them in the browser.
 
 ## Categories
 

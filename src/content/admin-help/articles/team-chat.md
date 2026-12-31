@@ -1,4 +1,4 @@
-The team's own chat: **channels**, **groups** and **direct messages** for everyone on the office staff (not couriers, shop users or customers). It is part of the **service portal** (service.abiye.site): **Team chat** at the top of its menu, with the service portal sign-in. The admin portal has no Team chat (no menu item, no message tone). Everyone on the office staff can use it, also people without ticket work (they see only the chat) — they sign in with their normal password. The HR portal has no chat.
+The team's own chat: **channels**, **groups** and **direct messages** for everyone on the office staff (not couriers, shop users or customers). It is part of the **service portal** (service.abiyemart.com): **Team chat** at the top of its menu, with the service portal sign-in. The admin portal has no Team chat (no menu item, no message tone). Everyone on the office staff can use it, also people without ticket work (they see only the chat) — they sign in with their normal password. The HR portal has no chat.
 
 ![A channel in Abiye Chat](team-chat)
 

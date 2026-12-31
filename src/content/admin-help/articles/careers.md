@@ -1,6 +1,6 @@
 Job openings for the website's Careers page, and the page's background picture or video.
 
-**Where:** the **HR portal** (hr.abiye.site) → **Careers**. It is no longer in the admin portal; old links open the HR portal. Only people with the **careers.manage** permission see it — the Super Admin has it, and gives it to others in **Permissions** (for example to the HR permission set or a recruiter). Someone with only careers.manage (no HR permission, no employee record) sees just **Careers** in the HR portal.
+**Where:** the **HR portal** (hr.abiyemart.com) → **Careers**. It is no longer in the admin portal; old links open the HR portal. Only people with the **careers.manage** permission see it — the Super Admin has it, and gives it to others in **Permissions** (for example to the HR permission set or a recruiter). Someone with only careers.manage (no HR permission, no employee record) sees just **Careers** in the HR portal.
 
 ![Job openings](careers)
 

@@ -11,9 +11,10 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
-## Domain move abiye.site → abiyemart.com — guide (no migration)
+## Domain move abiye.site → abiyemart.com (done — live)
 
 - Owner decided: one site (no separate test environment, for cost). `docs/DOMAIN-MOVE-ABIYEMART.md`: add domains → DNS → Resend → Supabase redirect URLs → switch env vars (old values listed for undo) + Site URL + templates + SMTP → forward abiye.site → restart monitoring, Grafana URL, checks.
+- 31.12.2026: switched (Vercel env vars, Redeploy); operations.abiyemart.com works. Owner chose to delete the abiye.site domains instead of forwarding them. Admin help and the HR portal page now show abiyemart.com addresses.
 - `supabase/tools/copy-settings-to-test.sql` kept for later (copies settings/catalog into a new empty database).
 - `supabase/tools/copy-settings-to-test.sql`: run in production (read-only) → prints a script for the new test database (website settings except monitoring, zones, departments, categories, KB, Fiki, careers page, ticket templates, terms, extra roles + role permissions by key; no people/orders/shops/banks/images). The script refuses to run where products or orders exist. Tested locally on a fresh schema copy, twice: counts match.
 - Supabase auth email templates: footer link is now `{{ .SiteURL }}` (was www.abiye.site), so one set works for both projects.

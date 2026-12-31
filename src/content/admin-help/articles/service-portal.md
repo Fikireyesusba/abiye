@@ -1,4 +1,4 @@
-The service portal is where every ticket lives: staff incidents, requests and changes, and the tickets from customers, couriers and shops. It has its own address (service.abiye.site) and its own menu. In the admin portal, **Service portal** in the menu opens it.
+The service portal is where every ticket lives: staff incidents, requests and changes, and the tickets from customers, couriers and shops. It has its own address (service.abiyemart.com) and its own menu. In the admin portal, **Service portal** in the menu opens it.
 
 ![Service portal dashboard](service-dashboard)
 

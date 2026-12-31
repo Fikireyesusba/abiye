@@ -34,7 +34,7 @@ export default async function HrPortalSetup() {
       <div className="mb-6 grid gap-6 lg:grid-cols-2">
         <Panel title="Address">
           <p className="text-sm">{hrUrl ? <a href={hrUrl} className="font-medium text-primary hover:underline" data-testid="hr-portal-url">{hrUrl}</a>
-            : <>Not set yet — the portal opens at <Link href="/hr" className="font-medium text-primary hover:underline">/hr</Link> here. Set <code>HR_HOST=hr.abiye.site</code> in Vercel and add the domain.</>}</p>
+            : <>Not set yet — the portal opens at <Link href="/hr" className="font-medium text-primary hover:underline">/hr</Link> here. Set <code>HR_HOST=hr.abiyemart.com</code> in Vercel and add the domain.</>}</p>
         </Panel>
         <Panel title="Who can use it" actions={<Link href="/admin/permissions" className="text-sm font-medium text-primary hover:underline">Permission sets</Link>}>
           <p className="text-sm" data-testid="hr-portal-roles">Permission <strong>HR</strong> (hr.manage): {[...roleNames, ...personNames].join(", ") || "nobody yet"}.</p>

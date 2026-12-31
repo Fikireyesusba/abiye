@@ -1,7 +1,7 @@
 {
   "system-overview": {
     "code": "6b2b677f8855d447",
-    "article": "bcb7e25f16f8114f"
+    "article": "778ee746daebb95a"
   },
   "order-lifecycle": {
     "code": "a73640ec6dc4de18",
@@ -17,7 +17,7 @@
   },
   "permissions-model": {
     "code": "2eb4ebef38381bb8",
-    "article": "4aabf0ce19bb8593"
+    "article": "9f4d9eb54b84d4fb"
   },
   "my-account": {
     "code": "8b64c84f110f88ba",
@@ -45,11 +45,11 @@
   },
   "customers": {
     "code": "8e93767ef736bf83",
-    "article": "8825f890524b1838"
+    "article": "6a8be56c424a1a89"
   },
   "staff": {
     "code": "47c043b3ec623985",
-    "article": "084b5c80f0ca512e"
+    "article": "5e132d501fe831dc"
   },
   "couriers": {
     "code": "a96dfaffb81d2f38",
@@ -105,7 +105,7 @@
   },
   "careers": {
     "code": "d272a17f399fadeb",
-    "article": "2d88f6b0b196c79d"
+    "article": "4ab6f76c4dc0ef7e"
   },
   "reviews": {
     "code": "25388cce3221fe98",
@@ -157,27 +157,27 @@
   },
   "service-portal": {
     "code": "5d292be14e80b72a",
-    "article": "18e299fe9236257b"
+    "article": "d18e924f07aed8a9"
   },
   "queues": {
     "code": "af6430e382be324a",
-    "article": "14ef98539d4baac8"
+    "article": "a28083293cc9bede"
   },
   "team-chat": {
     "code": "977d8b47e20279eb",
-    "article": "ca5320ef0e431ab3"
+    "article": "babdd6c5943805b9"
   },
   "support": {
     "code": "fb04dadba42368c3",
-    "article": "9190f9e1c477cda9"
+    "article": "4b5175619055dcd9"
   },
   "knowledge-base": {
     "code": "3e00e2b18a40c491",
-    "article": "cbf154045b990b09"
+    "article": "8fb4798dc245b6ec"
   },
   "internal-tickets": {
     "code": "538a89a2d46e7182",
-    "article": "283abe3a32089a5d"
+    "article": "ced9c035ad214f99"
   },
   "analytics": {
     "code": "65ebc2a520322b87",
@@ -228,8 +228,8 @@
     "article": "78df95a1217f6695"
   },
   "hr-portal": {
-    "code": "a9602a37ce247306",
-    "article": "8cf990cfde193e46"
+    "code": "40be64e2b03478fc",
+    "article": "ac6dba9220dbeb1d"
   },
   "data": {
     "code": "38561c8681b4950a",

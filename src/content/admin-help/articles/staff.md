@@ -23,7 +23,7 @@ What they can do comes from their permission set ([Permissions](/admin/permissio
 
 ## Add an account
 
-**Add account**: full name, **work email** (any domain, e.g. name@abiye.site), permission set and manager. **Create account** sends them an **activation email**: they confirm the address and choose their own password (the link works once, for 24 hours). No password is shown to you.
+**Add account**: full name, **work email** (any domain, e.g. name@abiyemart.com), permission set and manager. **Create account** sends them an **activation email**: they confirm the address and choose their own password (the link works once, for 24 hours). No password is shown to you.
 
 - If HR already started this person's onboarding with the same work email, the account is linked to their HR profile at once.
 - Otherwise an HR profile is started for the account; HR completes it (or links the account to the right profile).

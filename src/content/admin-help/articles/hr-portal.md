@@ -1,4 +1,4 @@
-The HR portal is a separate website (hr.abiye.site) for the HR team and, since 0178, for every employee (their own news, courses, leave and details). This page is for the Super Admin: it shows the portal's address and who may use it, and holds the ticket templates the portal sends to Engineering.
+The HR portal is a separate website (hr.abiyemart.com) for the HR team and, since 0178, for every employee (their own news, courses, leave and details). This page is for the Super Admin: it shows the portal's address and who may use it, and holds the ticket templates the portal sends to Engineering.
 
 ![HR portal](hr-portal)
 

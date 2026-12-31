@@ -1,6 +1,6 @@
 Customer tickets: from customers, couriers and shops (from the apps, the website and Fiki the chat bot).
 
-This page is in the **service portal** (service.abiye.site). Every ticket here is a **request** with a `REQ-` number; old `T-…` numbers are kept and searchable. See **Service portal** for incidents, changes and resolution codes.
+This page is in the **service portal** (service.abiyemart.com). Every ticket here is a **request** with a `REQ-` number; old `T-…` numbers are kept and searchable. See **Service portal** for incidents, changes and resolution codes.
 
 ![Support tickets](support-list)
 
