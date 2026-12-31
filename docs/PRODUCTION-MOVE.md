@@ -23,9 +23,12 @@ undone), then *check*, and only then build the test site.
 1. Paste any SQL that is still waiting (0200) into the current Supabase.
 2. Supabase (current project) → **Database → Backups**: make sure there is a recent backup. Upgrade to **Pro** if you
    are on Free (production should have daily backups).
-3. **Write down the current values.** Vercel (current project) → Settings → **Environment Variables**. For each of
-   these, note the value exactly as it is now (a screenshot is fine): `APP_URL`, `CUSTOMER_HOST`, `STAFF_HOST`,
-   `SUPER_ADMIN_HOST`, `COURIER_HOST`, `BUSINESS_HOST`, `HR_HOST`, `SERVICE_HOST`, `EMAIL_FROM`. That is your way back.
+3. **The way back.** Vercel hides sensitive values (lock icon), so they cannot be read or screenshotted. These are the
+   abiye.site values to put back if Phase 3 has to be undone (and to give the test project in Phase 5):
+   `APP_URL` = `https://www.abiye.site` · `CUSTOMER_HOST` = `www.abiye.site` · `STAFF_HOST` = `ocs.abiye.site` ·
+   `SUPER_ADMIN_HOST` = `operations.abiye.site` · `COURIER_HOST` = `courier.abiye.site` · `BUSINESS_HOST` =
+   `business.abiye.site` · `HR_HOST` = `hr.abiye.site` · `SERVICE_HOST` = `service.abiye.site` · `EMAIL_FROM` =
+   `Abiye <orders@abiye.site>` (the sender address verified in Resend).
 4. Know where the DNS for abiyemart.com is managed (the company you bought it from, or Cloudflare).
 5. Pick a quiet hour: Phase 3 signs everybody out once.
 
@@ -79,7 +82,7 @@ The live site keeps running exactly as before.
    address). **Grafana** → the metrics data source → URL `https://www.abiyemart.com/api/metrics`.
    The Telegram shop bot moves itself to the new address with its next message.
 
-**Undo (only if something is wrong):** put the values from Phase 0 step 3 back, Redeploy, Site URL back to
+**Undo (only if something is wrong):** put the abiye.site values from Phase 0 step 3 back, Redeploy, Site URL back to
 `https://www.abiye.site`, remove the redirects from step 5.
 
 ## Phase 4 — Check production
@@ -117,7 +120,7 @@ The live site keeps running exactly as before.
    with these differences:
    - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` → from the **test**
      Supabase project (Project Settings → API).
-   - `APP_URL`, the seven `…_HOST` values, `EMAIL_FROM` → the abiye.site values you wrote down in Phase 0.
+   - `APP_URL`, the seven `…_HOST` values, `EMAIL_FROM` → the abiye.site values listed in Phase 0 step 3.
    - `RESEND_API_KEY` → the abiye.site key. `CRON_SECRET` → a new random value.
    - `TELEGRAM_*` → test bots and test groups, or leave them out (no Telegram in test).
    - `NEW_RELIC_LICENSE_KEY` → leave out (keeps test numbers out of production's charts).
