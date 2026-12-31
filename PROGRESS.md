@@ -11,6 +11,14 @@ Living tracker so work can continue across sessions. **Update this file at the e
 
 
 
+## Fiki: professional chat, step-by-step search, common questions (no migration)
+
+- `support-chat.tsx` redesigned (all three apps + website visitors): header with avatar, green online dot, "Help assistant · Online" (shows "Searching the help center" while searching); welcome screen (big avatar, greeting, **Common questions** = Admin → Knowledge base → Fiki → Suggested questions, which were stored but never shown; "Browse the help center"); cards for answers (source article header, section, "Read the full article"), related articles as pills, "Checked N articles in N s" under answers; typing dots; note under the text box.
+- **Search time:** a question takes 5–10 s (2–3.5 s to open an article picked from a list); `ResearchCard` shows steps with a progress bar: understanding → "Searching N articles (M sections)" → reading the best matches (titles appear) → preparing the answer. Greetings / thank-yous / errors answer in ~1 s. The server call runs during the wait (no extra server cost). Browsers driven by tests (`navigator.webdriver`) skip the wait.
+- `fikirSend` / `fikirVisitorSend` return `searched: { articles, sections }`; `fikirSuggestions()` in `load.ts`. New `fikirSupport` texts (EN + AM).
+- New answers scroll into view from their start.
+- Tests: e2e fikir 74/74 (welcome + common questions, and a real-timing run: steps, article count, reading list, 5–10 s, "Checked … in … s"), ads 56/56. Help: knowledge-base.md.
+
 ## Home page: "Shop for" removed
 
 - Home keeps only **Shop by Category** (department → sub-categories). "Shop for: Women / Men / Kids" is gone from the home page (`HomeBrowse`, `(shop)/page.tsx`); the Women / Men / Kids chips stay on department pages and `/shop?for=…`. Message key `home.shopFor` removed. No migration.

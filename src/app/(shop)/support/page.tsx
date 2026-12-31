@@ -7,7 +7,7 @@ import { MenuGroup, MenuRow } from "@/components/app-ui/menu";
 import { Badge } from "@/components/ui/badge";
 import { SupportForm } from "@/components/shop/support-form";
 import { SupportChat } from "@/components/fikir/support-chat";
-import { getFikirSettings } from "@/lib/fikir/load";
+import { fikirSuggestions, getFikirSettings } from "@/lib/fikir/load";
 import { supportLabels } from "@/lib/fikir/support-labels";
 import { ORDER_OPTIONAL, ORDER_REQUIRED, TICKET_TOPICS } from "@/lib/support/topics";
 import { IMPACTS } from "@/lib/tickets/priority";
@@ -52,7 +52,7 @@ export default async function SupportPage({ searchParams }: PageProps<"/support"
         {/* Fiki first (answers from the help articles, then asks the details for a ticket); the plain form only once Fiki could not help. */}
         {fikir?.enabled ? (
           <SupportChat app="customer" name={fikir.name} avatar={fikir.avatar} orders={(orders ?? []).map((o) => o.order_number)}
-            labels={supportLabels(locale === "am" ? "am" : "en")} orderRequired={ORDER_REQUIRED} orderOptional={ORDER_OPTIONAL}
+            labels={supportLabels(locale === "am" ? "am" : "en")} suggestions={fikirSuggestions(fikir, "customer", locale === "am" ? "am" : "en")} orderRequired={ORDER_REQUIRED} orderOptional={ORDER_OPTIONAL}
             topics={TICKET_TOPICS.map((k) => ({ key: k, label: t(`support.topics.${k}`) }))} impacts={IMPACTS.map((k) => ({ key: k, label: t(`support.impacts.${k}`) }))}
             form={<SupportForm orders={(orders ?? []).map((o) => o.order_number)} />} />
         ) : (

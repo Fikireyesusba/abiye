@@ -24,8 +24,10 @@ import { toAppError } from "@/lib/errors";
  */
 
 export type FikirError = "login" | "off" | "rate" | "daily" | "invalid";
+/** How much of the help center was searched (shown under the answer). */
+export type FikirSearched = { articles: number; sections: number };
 export type FikirSendResult =
-  | { ok: true; conversationId: string; reply: FikirReply & { messageId: number }; hrefs: Record<string, string> }
+  | { ok: true; conversationId: string; reply: FikirReply & { messageId: number }; hrefs: Record<string, string>; searched: FikirSearched }
   | { ok: false; error: FikirError };
 
 const appSchema = z.enum(FIKIR_APPS);
@@ -104,10 +106,10 @@ export async function fikirSend(input: { app: string; conversationId?: string | 
 
   const hrefs: Record<string, string> = {};
   for (const id of reply.articleIds) { const a = index.articles.get(id); if (a) hrefs[id] = helpUrl(app.data, a.slug); }
-  return { ok: true, conversationId: conv.id, reply: { ...reply, messageId: Number(bot?.id ?? 0) }, hrefs };
+  return { ok: true, conversationId: conv.id, reply: { ...reply, messageId: Number(bot?.id ?? 0) }, hrefs, searched: { articles: index.articleCount, sections: index.sectionCount } };
 }
 
-export type FikirVisitorResult = { ok: true; reply: FikirReply & { messageId: number }; hrefs: Record<string, string> } | { ok: false; error: FikirError };
+export type FikirVisitorResult = { ok: true; reply: FikirReply & { messageId: number }; hrefs: Record<string, string>; searched: FikirSearched } | { ok: false; error: FikirError };
 
 /**
  * Fiki for visitors who are not signed in (Help centre, Contact, About us): answers only from the PUBLIC customer
@@ -138,7 +140,7 @@ export async function fikirVisitorSend(input: { message?: string; choose?: strin
     index, settings, rules.synonyms, rules.intents, ph);
   const hrefs: Record<string, string> = {};
   for (const id of reply.articleIds) { const a = index.articles.get(id); if (a) hrefs[id] = kbHref("customer", a.slug); }
-  return { ok: true, reply: { ...reply, messageId: 0 }, hrefs };
+  return { ok: true, reply: { ...reply, messageId: 0 }, hrefs, searched: { articles: index.articleCount, sections: index.sectionCount } };
 }
 
 /** 👍 / 👎 on one of Fiki's answers (only the person who asked). */

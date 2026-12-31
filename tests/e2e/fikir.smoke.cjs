@@ -78,6 +78,31 @@ const step = (page) => page.locator("[data-testid=support-chat]").getAttribute("
     check((await v.goto(`${B}/help/other`)).status() === 404, "unknown help center: not found");
     check((await v.goto(`${B}/courier/kb`)).url().includes("/admin/login"), "the old in-app address still needs a courier sign-in");
 
+    // ---- visitor, real timing (not a test browser): Fiki searches step by step for 5–10 s, then answers
+    {
+      const rc = await b.newContext({ viewport: { width: 1280, height: 900 } });
+      await rc.addInitScript(() => Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false }));
+      const r = await rc.newPage();
+      await r.goto(`${B}/about`);
+      await r.click("[data-testid=support-chat-open]");
+      await r.waitForSelector("[data-testid=support-chat-suggestion]");
+      const t0 = Date.now();
+      await r.locator("[data-testid=support-chat-suggestion]").first().click();
+      await r.waitForSelector("[data-testid=support-chat-research]", { timeout: 2000 });
+      check(await r.locator("[data-testid=support-chat-research-step]").count() === 4 && (await r.locator("[data-testid=support-chat-status]").innerText()).includes("Searching"),
+        "asking shows the search steps (understand, search, read, prepare)");
+      await r.waitForFunction(() => /Searching \d+ articles/.test(document.querySelector("[data-testid=support-chat-research]")?.textContent ?? ""), null, { timeout: 8000 }).catch(() => {});
+      check(/Searching \d+ articles \(\d+ sections\)/.test(await r.locator("[data-testid=support-chat-research]").innerText()), "the search says how many articles it looks through");
+      await r.waitForSelector("[data-testid=support-chat-research-doc]", { timeout: 9000 }).catch(() => {});
+      check(await r.locator("[data-testid=support-chat-research-doc]").count() >= 1, "it lists the articles it is reading");
+      await r.waitForSelector("[data-testid=support-chat-bot]", { timeout: 15000 });
+      const took = (Date.now() - t0) / 1000;
+      check(took >= 4.8 && took <= 12, `the answer comes after the search (${took.toFixed(1)} s, 5–10 s)`);
+      check(await r.locator("[data-testid=support-chat-research]").count() === 0 && /Checked \d+ articles in \d+ s/.test(await r.locator("[data-testid=support-chat-found]").innerText()),
+        "the answer says what was checked and how long it took");
+      await rc.close();
+    }
+
     // ---- signed-in customer: Fikir lives in Help & support (no floating button on the website)
     const c = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
     await loginCustomer(c, B, custEmail, "FikirE2E2026xx", "/support");
@@ -92,6 +117,10 @@ const step = (page) => page.locator("[data-testid=support-chat]").getAttribute("
     const focused = await c.waitForFunction(() => document.activeElement?.getAttribute("data-testid") === "support-chat-input", null, { timeout: 3000 }).then(() => true, () => false);
     check(focused, "tapping it opens the chat, ready to type");
     check(await c.locator("[data-testid=chat-ticket]").count() === 0, "no ticket option before the first question");
+    // Welcome screen: the common questions (Admin → Knowledge base → Fiki → Suggested questions)
+    check(await c.locator("[data-testid=support-chat-welcome]").count() === 1 && await c.locator("[data-testid=support-chat-suggestion]", { hasText: "How do I pay for my order?" }).count() === 1,
+      "welcome screen lists the common questions");
+    check(await c.locator("[data-testid=support-chat-disclaimer]").count() === 1 && (await c.locator("[data-testid=support-chat-status]").innerText()).includes("Online"), "header: Online; note under the text box");
     await c.click("[data-testid=support-chat-close]");
     check(await c.locator("[data-testid=support-chat]").count() === 0 && await c.locator("[data-testid=support-chat-open]").count() === 1, "the chat can be closed again");
     check(await c.locator("[data-testid=support-form-toggle]").count() === 0, "no plain ticket form before Fikir has tried");

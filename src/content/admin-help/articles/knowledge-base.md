@@ -18,6 +18,9 @@ Groups of articles, with names in both languages and an **Order**.
 
 Fiki's own sentences (**Before an answer**, **When several topics fit**, **When nothing fits well enough**, **Offer to send a ticket**, replies to "hello" and "thank you"). **Rebuild search index** after many article changes.
 
+- **Suggested questions** — up to 8 per app (customers, couriers, shops), with the Amharic line beside each. They show as **Common questions** when someone opens the chat; tapping one asks it.
+- When asked a question, Fiki searches the help center step by step for 5–10 seconds (understanding the question, searching the articles, reading the best matches, preparing the answer), then answers with its source and "Checked N articles in N s".
+
 ## Synonyms and intents
 
 - **Synonyms** — words that mean the same (for example "refund" and "money back"), so Fiki finds the right article.

@@ -2,7 +2,7 @@ import { getLocale } from "next-intl/server";
 import { SupportChat } from "@/components/fikir/support-chat";
 import { HideOnHelp } from "@/components/fikir/hide-on-help";
 import { getCustomerUser } from "@/lib/account/session";
-import { getFikirSettings } from "@/lib/fikir/load";
+import { fikirSuggestions, getFikirSettings } from "@/lib/fikir/load";
 import { supportLabels } from "@/lib/fikir/support-labels";
 
 /**
@@ -17,7 +17,7 @@ export async function VisitorFiki({ next = "/support", className, floating }: { 
     <HideOnHelp>
     <div className={className} data-testid="visitor-fiki">
       <SupportChat app="customer" name={fikir.name} avatar={fikir.avatar} labels={supportLabels(locale === "am" ? "am" : "en")}
-        topics={[]} impacts={[]} floating={floating} visitor={{ signInHref: `/account/login?next=${encodeURIComponent(next)}`, contactHref: "/contact" }} />
+        suggestions={fikirSuggestions(fikir, "customer", locale === "am" ? "am" : "en")} topics={[]} impacts={[]} floating={floating} visitor={{ signInHref: `/account/login?next=${encodeURIComponent(next)}`, contactHref: "/contact" }} />
     </div>
     </HideOnHelp>
   );

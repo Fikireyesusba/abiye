@@ -19,6 +19,10 @@ export interface FikirSettings extends FikirConfig {
   daily_limit: number; retention_days: number;
 }
 
+/** Common questions of one app (Admin → Knowledge base → Fiki → Suggested questions) in the reader's language. */
+export const fikirSuggestions = (s: FikirSettings, app: FikirApp, lang: Lang): string[] =>
+  (s.suggestions[app] ?? []).map((x) => (lang === "am" && x.am) || x.en).filter(Boolean);
+
 const ARTICLE_FIELDS = "id, app, slug, category, tags, sort_order, title_en, title_am, summary_en, summary_am, body_en, body_am";
 const cache = new Map<FikirApp, { stamp: string; index: KbIndex }>();
 

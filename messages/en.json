@@ -1124,7 +1124,19 @@
     "visitorReportError_details": "Please describe what happened (at least 10 characters).",
     "visitorReportError_rate": "You already sent several reports. Please wait — our team will contact you.",
     "visitorReportError_blocked": "This email can't be used here.",
-    "visitorReportError_ticket": "The report could not be sent. Please try again in a moment."
+    "visitorReportError_ticket": "The report could not be sent. Please try again in a moment.",
+    "role": "Help assistant",
+    "online": "Online",
+    "commonQuestions": "Common questions",
+    "browseHelp": "Browse the help center",
+    "researchUnderstand": "Understanding your question",
+    "researchSearch": "Searching the help center",
+    "researchSearchCount": "Searching {articles} articles ({sections} sections)",
+    "researchRead": "Reading the best matches",
+    "researchWrite": "Preparing your answer",
+    "researchOpen": "Opening the article",
+    "researched": "Checked {articles} articles in {seconds} s",
+    "disclaimer": "Answers come from our help center. Our team is one tap away."
   },
   "feedback": {
     "title": "How was your order?",

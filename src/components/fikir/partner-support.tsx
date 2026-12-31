@@ -2,7 +2,7 @@ import { BookOpen } from "lucide-react";
 import { MenuGroup, MenuRow } from "@/components/app-ui/menu";
 import { SupportChat } from "@/components/fikir/support-chat";
 import { makeT, type AppLang } from "@/lib/i18n/app-text";
-import { getFikirSettings } from "@/lib/fikir/load";
+import { fikirSuggestions, getFikirSettings } from "@/lib/fikir/load";
 import { supportLabels } from "@/lib/fikir/support-labels";
 import { helpUrl } from "@/lib/fikir/links";
 import { NewTicketForm } from "@/components/requests/partner-requests";
@@ -29,7 +29,7 @@ export async function PartnerSupport({ app, lang, topics }: { app: "courier" | "
   return (
     <div className="space-y-3">
       <SupportChat app={app} helpHome={helpUrl(app)} name={fikir.name} avatar={fikir.avatar}
-        labels={labels}
+        labels={labels} suggestions={fikirSuggestions(fikir, app, lang === "am" ? "am" : "en")}
         topics={topics.map((k) => ({ key: k, label: t(TOPIC_LABEL[k] ?? k) }))}
         impacts={IMPACTS.map((k) => ({ key: k, label: t(IMPACT_LABEL[k]) }))}
         form={<NewTicketForm topics={topics} />} />

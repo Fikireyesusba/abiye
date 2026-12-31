@@ -1124,7 +1124,19 @@
     "visitorReportError_details": "እባክዎ ምን እንደተከሰተ ይግለጹ (ቢያንስ 10 ፊደላት)።",
     "visitorReportError_rate": "ብዙ ሪፖርቶችን ልከዋል። እባክዎ ይጠብቁ — ቡድናችን ያገኝዎታል።",
     "visitorReportError_blocked": "ይህ ኢሜይል እዚህ መጠቀም አይቻልም።",
-    "visitorReportError_ticket": "ሪፖርቱ መላክ አልተቻለም። እባክዎ ትንሽ ቆይተው እንደገና ይሞክሩ።"
+    "visitorReportError_ticket": "ሪፖርቱ መላክ አልተቻለም። እባክዎ ትንሽ ቆይተው እንደገና ይሞክሩ።",
+    "role": "የእገዛ ረዳት",
+    "online": "መስመር ላይ",
+    "commonQuestions": "ተደጋግመው የሚጠየቁ ጥያቄዎች",
+    "browseHelp": "የእገዛ ማዕከሉን ይመልከቱ",
+    "researchUnderstand": "ጥያቄዎን በመረዳት ላይ",
+    "researchSearch": "የእገዛ ማዕከሉን በመፈለግ ላይ",
+    "researchSearchCount": "{articles} ጽሑፎችን ({sections} ክፍሎች) በመፈለግ ላይ",
+    "researchRead": "ተስማሚ ጽሑፎችን በማንበብ ላይ",
+    "researchWrite": "መልስዎን በማዘጋጀት ላይ",
+    "researchOpen": "ጽሑፉን በመክፈት ላይ",
+    "researched": "{articles} ጽሑፎች በ{seconds} ሰከንድ ተፈትሸዋል",
+    "disclaimer": "መልሶቹ ከእገዛ ማዕከላችን ናቸው። ቡድናችን ሁል ጊዜ ዝግጁ ነው።"
   },
   "feedback": {
     "title": "ትዕዛዝዎ እንዴት ነበር?",
