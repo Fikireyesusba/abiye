@@ -19,6 +19,14 @@ describe("server environment", () => {
     expect(env.getServerEnv().VAPID_PUBLIC_KEY).toBe(PUB);
     expect(env.optionalEnvProblems()).toEqual({});
   });
+  it("tolerates spaces and quotes pasted around the email sender and key", async () => {
+    vi.stubEnv("EMAIL_FROM", ` "no-reply@shop.example"\n`);
+    vi.stubEnv("RESEND_API_KEY", ` re_abcdefghijklmnop \n`);
+    const env = await import("@/lib/env");
+    expect(env.getServerEnv().EMAIL_FROM).toBe("no-reply@shop.example");
+    expect(env.getServerEnv().RESEND_API_KEY).toBe("re_abcdefghijklmnop");
+    expect(env.optionalEnvProblems()).toEqual({});
+  });
   it("an invalid optional key switches that feature off instead of breaking the site", async () => {
     vi.stubEnv("VAPID_SUBJECT", "orders@shop.example"); // missing mailto:
     vi.stubEnv("RESEND_API_KEY", "not-a-key");
